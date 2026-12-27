@@ -9,11 +9,11 @@ export const TUNING = {
   },
   sift: {
     /** Taps needed to fill the bowl with powder. */
-    taps: 3,
+    taps: 1,
   },
   pour: {
     /** Seconds of holding to go from empty to full. */
-    secondsToFull: 2,
+    secondsToFull: 1.4,
     fillLine: 0.7,
     /** Distance from the line that still counts as near. */
     nearRange: 0.1,
@@ -46,15 +46,25 @@ export const TUNING = {
   },
   foam: {
     /** Foam rate: foam per second for steady, quick strokes. */
-    rateGood: 0.17,
-    rateSlow: 0.057,
-    rateWild: 0.077,
+    rateGood: 0.24,
+    rateSlow: 0.08,
+    rateWild: 0.11,
     /** Speed above the splash limit over which the rate eases down to rateWild. */
     wildEase: 1.5,
     /** Share of the rate kept when strokes are very uneven. */
     unevenShare: 0.6,
     /** Foam needed to enter stages 1, 2 and 3. */
     stages: [0.15, 0.5, 0.88],
+  },
+  milk: {
+    /** Seconds of pouring until the jug is empty. */
+    secondsToEmpty: 2.4,
+    /** Distance between two dabs of milk, in bowl space. Small enough to look like one line. */
+    dabEvery: 0.05,
+  },
+  ice: {
+    /** Cubes that fit in the bowl. */
+    most: 3,
   },
   splash: {
     /** Shortest gap between splashes, in seconds. */
@@ -66,62 +76,84 @@ export const TUNING = {
     /** Seconds after serving before a tap replays, so a stray tap does not skip the thank-you. */
     replayDelay: 0.9,
     /** Seconds the served bowl takes to leave before a clean one is ready. */
-    clearSeconds: 0.7,
+    clearSeconds: 0.35,
   },
   day: {
-    /** Seconds before the first guest, and between one guest leaving a seat and the next arriving. */
-    firstGuest: 0.6,
-    guestGap: 0.5,
-    arriveSeconds: 0.6,
-    enjoySeconds: 2.4,
-    leaveSeconds: 0.5,
+    /** Seconds before the first guest, and between two guests when the plan does not say. */
+    firstGuest: 0.5,
+    arrivalGap: 8,
+    /** An empty terrace never waits longer than this for the next guest. */
+    emptyGap: 0.8,
+    /** Guests who fit in the line. More wait out of sight. */
+    line: 3,
+    /** Seconds a guest pads across the whole width of the terrace. */
+    walkSeconds: 1.2,
+    eatSeconds: 2.6,
+    leaveSeconds: 0.6,
     /** Seconds after the last guest before the day is counted. */
-    endPause: 0.6,
-    /** Seconds a guest waits happily, then seconds until the tea cup is cold. */
-    patienceGrace: 6,
-    patienceSeconds: 40,
-    /** Each later guest is this much less patient, but never below the floor. */
-    patienceDrop: 0.06,
-    patienceFloor: 0.6,
+    endPause: 0.9,
+    /** Seconds until no steam is left above an order. */
+    warmSeconds: 26,
   },
   coins: {
-    /** Paid for any drink. A day of these must buy one first upgrade. */
-    base: 10,
+    /** For any order, and for dango on top. */
+    order: 12,
+    dango: 4,
     /** Extra for 1, 2 and 3 paws. */
-    foamTip: [0, 5, 12],
-    /** Extra for a guest who hardly waited. Shrinks to 0 with warmth. */
-    warmTip: 6,
+    foamTip: [0, 2, 4],
+    /** Extra for a warm drink: more than half the steam, some steam, none. */
+    warmTip: [2, 1, 0],
+    /** For milk, ice or soda added by hand. */
+    handmade: 2,
+    kitten: 3,
+    /** Orders finished during the party pay this many times as much. */
+    party: 2,
   },
+  /** Milk that must be on the tea to count as a picture. */
+  art: { least: 0.3 },
   flow: {
-    /** Seconds after serving in which the next guest keeps the flow going. */
-    seconds: 11,
-    /** Extra coins for silky foam to the second guest in a row, the third, and so on. */
-    tips: [0, 2, 4, 6, 8],
-    /** Share of that tip for 1, 2 and 3 paws, so hurrying never beats whisking. */
-    pawShare: [0, 0.5, 1],
-    /** Coin sounds climb by this many semitones with each guest in a row. */
-    semitones: 2,
+    /** Seconds after finishing an order in which the next one keeps the flow going. */
+    seconds: 8,
   },
+  grill: {
+    seconds: 4,
+    /** Seconds after turning golden in which sending it earns a spark. */
+    freshSeconds: 4,
+  },
+  waiter: {
+    /** Seconds to cross the whole terrace. */
+    crossSeconds: 1.5,
+    /** Seconds to take something, and to put it down. */
+    takeSeconds: 0.12,
+    giveSeconds: 0.22,
+    /** Seconds he waits for a second cup when he can carry two. */
+    pairSeconds: 0.55,
+    /** Seconds the second window of the long truck needs to hand out dango. */
+    windowSeconds: 0.5,
+  },
+  party: { lanterns: 5, seconds: 9, foam: 1.6, walk: 1.6 },
+  kitten: { sneakSeconds: 3.4, caughtSeconds: 0.9, runSeconds: 1.1, gapSeconds: 9 },
   /** Cost of each level, and how strong the effect is at level 0, 1, 2 and 3. */
   upgrades: {
-    whisk: { costs: [50, 100, 160], power: [1, 1.3, 1.6, 2] },
-    kettle: { costs: [50, 100, 160], power: [1, 1.5, 2, 2.6] },
+    tyres: { costs: [45], power: [0, 1] },
+    grill: { costs: [60], power: [0, 1] },
+    soba: { costs: [65], power: [0, 1] },
+    icebox: { costs: [80], power: [0, 1] },
+    soda: { costs: [90], power: [0, 1] },
+    sumi: { costs: [80], power: [0, 1] },
+    yoke: { costs: [95], power: [0, 1] },
+    longTruck: { costs: [190], power: [0, 1] },
+    whisk: { costs: [40, 90, 160], power: [1, 1.25, 1.5, 1.8] },
     /** Extra coins for every drink. */
-    bowls: { costs: [60, 120, 200], power: [0, 3, 6, 10] },
-    cushions: { costs: [50, 100, 160], power: [1, 1.4, 1.8, 2.4] },
-    soba: { costs: [90], power: [0, 1] },
-    sumi: { costs: [140], power: [0, 1] },
-    chasen: { costs: [200], power: [0, 1] },
-    truck: { costs: [150, 250, 400], power: [0, 0, 0, 0] },
+    bowls: { costs: [40, 90, 160], power: [0, 1, 2, 4] },
+    shoes: { costs: [40, 90, 160], power: [1, 1.25, 1.5, 1.8] },
+    cushions: { costs: [40, 90, 160], power: [1, 1.3, 1.6, 2] },
   },
   /** How cats who help keep pace. Quick enough to be useful, slow enough to watch. */
   staff: {
-    /** Seconds before Soba starts on a clean bowl, and between two of his shakes. */
-    siftDelay: 0.45,
-    siftGap: 0.28,
-    pourDelay: 0.35,
-    /** Seconds a drink stands on the tray before Chasen takes it to a guest. */
-    carryDelay: 0.9,
+    /** Seconds before Soba sifts a clean bowl. */
+    siftDelay: 0.35,
+    pourDelay: 0.3,
     happySeconds: 0.9,
     hop: 0.09,
     hopSeconds: 0.3,

@@ -1,88 +1,132 @@
-import type { DayPlan, Visitor } from '../config/content';
+import { type DayPlan, PARTS } from '../config/content';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
-import type { BowlPoint, DaySnapshot, GameEvents, GuestSnapshot, Paws, StationId, UpgradeId } from '../shared/types';
+import type {
+  BowlPoint, DaySnapshot, DrinkId, Feat, GameEvents, GameSnapshot, GrillStage, GuestSnapshot, ItemId, KittenStage, OrderPart,
+  Parcel, PartId, Paws, StationId, TableSnapshot, TrayItem, UpgradeId,
+} from '../shared/types';
 import { pawsFor } from './foam';
 import { type Boost, Session } from './Session';
+import { Waiter } from './Waiter';
 
 type Writable<T> = { -readonly [K in keyof T]: T[K] };
-type Guest = Writable<GuestSnapshot> & { waited: number; patience: number };
-type State = Writable<Omit<DaySnapshot, 'guests' | 'upgrades'>> & {
+type Guest = Writable<Omit<GuestSnapshot, 'order'>> & {
+  order: Writable<OrderPart>[];
+  /** Everything about the coming coins that is already decided. */
+  tip: number;
+  times: number;
+};
+type State = Writable<Omit<DaySnapshot, 'guests' | 'tables' | 'rail' | 'trays' | 'grill' | 'kitten' | 'goal' | 'upgrades'>> & {
   guests: Guest[];
+  tables: Writable<TableSnapshot>[];
+  rail: Parcel[];
+  trays: (TrayItem | null)[];
+  grill: { stage: GrillStage; progress: number; fresh: number } | null;
+  kitten: { stage: KittenStage; progress: number } | null;
+  goal: { feat: Feat; count: number; have: number };
   upgrades: Record<UpgradeId, number>;
 };
 
 /** What is kept between visits. */
 export interface Progress {
+  readonly day: number;
+  /** The day is over and the shop is open. */
+  readonly evening: boolean;
   readonly coins: number;
-  readonly best: number;
-  readonly visits: number;
+  /** Most seals on each day, by day number. */
+  readonly best: Readonly<Record<number, number>>;
   readonly upgrades: Readonly<Partial<Record<UpgradeId, number>>>;
 }
 
 /**
- * One day in the tea house: the story, the guests, the coins and the evening's upgrade.
+ * The matcha truck, one day after another: story, guests, kitchen, Chasen's walks, coins and the evening shop.
  * It runs the bowl too, so the scene talks only to this. Times are performance.now() milliseconds.
  */
 export class DayRun {
   private readonly boost: Boost = { foam: 1, pour: 1 };
   private readonly session: Session;
+  private readonly waiter: Waiter;
   private readonly state: State;
+  private readonly best: Record<number, number> = {};
+  private plan: DayPlan;
   private clock: number | null = null;
-  /** Seconds until the next guest may come in. */
+  /** Seconds until the next guest, or until the day is counted. */
   private wait = 0;
-  /** Everybody who comes today, in order. */
-  private today: readonly Visitor[];
   private arrived = 0;
+  private visits = 0;
+  private things = 0;
   private bowlAway = 0;
   private flowTime = 0;
-  /** The player's finger is on a guest. */
-  private reaching = false;
+  private partyTime = 0;
+  /** Drinks sent with fine or silky foam. */
+  private goodDrinks = 0;
+  /** The table the player pointed at, or -1. */
+  private chosen = -1;
+  /** Dango on its way through the truck's second window. */
+  private readonly window: { parcel: Parcel; time: number }[] = [];
+  private kittens = 0;
+  private kittenWait = 0;
   /** Seconds each helping cat has been ready to act. */
-  private readonly ready = { sift: 0, pour: 0, carry: 0 };
+  private readonly ready = { sift: 0, pour: 0 };
 
-  constructor(private readonly bus: EventBus<GameEvents>, private readonly plan: DayPlan, kept?: Progress) {
+  constructor(private readonly bus: EventBus<GameEvents>, private readonly days: readonly DayPlan[], kept?: Progress) {
     this.session = new Session(bus, this.boost);
-    this.today = plan.guests;
+    this.plan = days[0]!;
+    this.waiter = new Waiter((parcel) => this.deliver(parcel), (count) => this.pickedUp(count));
     this.state = {
       screen: 'story',
-      day: plan.day,
+      day: this.plan.day,
+      stop: this.plan.stop,
       storyLine: 0,
       bowl: this.session.snapshot,
-      seats: plan.seats,
+      stations: this.plan.stations,
+      tables: [],
       guests: [],
+      waiter: this.waiter.snapshot,
+      rail: this.waiter.rail,
+      trays: [],
+      grill: null,
+      kitten: null,
+      target: -1,
       served: 0,
-      totalGuests: plan.guests.length,
+      totalGuests: 0,
       coins: 0,
       earned: 0,
-      visits: 0,
-      goals: plan.goals,
-      dayPaws: 0,
+      goal: { feat: this.plan.goal.feat, count: this.plan.goal.count, have: 0 },
+      seals: 0,
       best: 0,
-      tray: 0,
       flow: 0,
       flowLeft: 0,
-      upgrades: { whisk: 0, kettle: 0, bowls: 0, cushions: 0, soba: 0, sumi: 0, chasen: 0, truck: 0 },
+      lanterns: null,
+      party: 0,
+      nextDay: false,
+      nextPart: null,
+      upgrades: {
+        tyres: 0, grill: 0, soba: 0, icebox: 0, soda: 0, sumi: 0, yoke: 0, longTruck: 0, whisk: 0, bowls: 0, shoes: 0, cushions: 0,
+      },
     };
-    if (kept) this.bringBack(kept);
-  }
-
-  /** A copy of everything worth saving. */
-  get progress(): Progress {
-    const { coins, best, earned, visits, upgrades } = this.state;
-    // Coins count at once, a record only when the day is over.
-    return { coins, visits, best: this.state.screen === 'dayEnd' ? Math.max(best, earned) : best, upgrades: { ...upgrades } };
+    const evening = kept ? this.bringBack(kept) : false;
+    this.prepare();
+    if (evening) this.state.screen = 'dayEnd';
+    else if (this.plan.story.length === 0 || this.state.best > 0) this.state.screen = 'service';
+    this.lookAhead();
   }
 
   get snapshot(): DaySnapshot {
     return this.state;
   }
 
-  /** Shows the next line of the story, or opens the doors after the last one. */
+  /** A copy of everything worth saving. */
+  get progress(): Progress {
+    const { day, screen, coins, upgrades } = this.state;
+    return { day, evening: screen === 'dayEnd', coins, best: { ...this.best }, upgrades: { ...upgrades } };
+  }
+
+  /** Shows the next line of the story, or opens the shutter after the last one. */
   tellMore(): void {
     if (this.state.screen !== 'story') return;
     if (this.state.storyLine + 1 >= this.plan.story.length) {
-      this.open();
+      this.show('service');
       return;
     }
     this.state.storyLine += 1;
@@ -90,35 +134,48 @@ export class DayRun {
   }
 
   skipStory(): void {
-    if (this.state.screen === 'story') this.open();
+    if (this.state.screen === 'story') this.show('service');
   }
 
-  /** Plays the same day once more. Coins and upgrades stay. */
+  /** The same day once more. Coins and parts stay. */
   playAgain(): void {
-    if (this.state.screen === 'dayEnd') this.open();
+    if (this.state.screen !== 'dayEnd') return;
+    this.prepare();
+    this.show('service');
+  }
+
+  /** Drives on. Chasen fits a part the new day needs, when it is paid for but still on the shelf. */
+  openNext(): boolean {
+    const next = this.following;
+    if (this.state.screen !== 'dayEnd' || !next || !this.state.nextDay) {
+      this.bus.emit('notYet', { what: 'upgrade' });
+      return false;
+    }
+    if (next.needs && !this.state.upgrades[next.needs]) this.buy(next.needs);
+    this.plan = next;
+    this.prepare();
+    this.show(next.story.length > 0 && !this.best[next.day] ? 'story' : 'service');
+    return true;
+  }
+
+  /** Jumps to a day that has been played before, or is the newest one. */
+  visit(day: number): boolean {
+    const plan = this.days.find((one) => one.day === day);
+    if (this.state.screen !== 'dayEnd' || !plan || !this.best[day]) return false;
+    this.plan = plan;
+    this.prepare();
+    this.show('service');
+    return true;
   }
 
   /** Finger down on the bowl. */
   press(at: BowlPoint, timeMs: number): void {
     this.step(timeMs);
-    if (this.canWork()) this.session.press(at, timeMs);
-  }
-
-  /** Finger down on a station. The wrong one only wiggles. */
-  pressStation(station: StationId, timeMs: number): boolean {
-    this.step(timeMs);
-    if (!this.canWork()) return false;
-    const wanted: StationId | null = this.phase === 'sift' ? 'sifter' : this.phase === 'pour' ? 'kettle' : null;
-    if (station !== wanted) {
-      this.bus.emit('notYet', { what: 'station' });
-      return false;
-    }
-    this.session.press(MIDDLE, timeMs);
-    return true;
+    if (this.canWork) this.session.press(at, timeMs);
   }
 
   move(at: BowlPoint, timeMs: number): void {
-    if (this.canWork()) this.session.move(at, timeMs);
+    if (this.canWork) this.session.move(at, timeMs);
   }
 
   release(timeMs: number): void {
@@ -129,69 +186,132 @@ export class DayRun {
     this.session.cancel(timeMs);
   }
 
-  /** The player is about to serve somebody, so Chasen waits instead of getting in the way. */
-  reachFor(guest: boolean): void {
-    this.reaching = guest;
+  /** Finger down on a station. The wrong one only wiggles. Returns true when the finger should stay on it. */
+  pressStation(station: StationId, timeMs: number): boolean {
+    this.step(timeMs);
+    if (!this.canWork) return false;
+    const { session } = this;
+    const { phase } = this.state.bowl;
+    if ((station === 'sifter' && phase === 'sift') || (station === 'kettle' && phase === 'pour')) {
+      session.press(MIDDLE, timeMs);
+      return true;
+    }
+    const added =
+      (station === 'milk' && session.takeMilk(timeMs)) ||
+      (station === 'ice' && session.dropIce(timeMs)) ||
+      (station === 'soda' && session.addFizz(timeMs));
+    if (added) this.aim();
+    else this.bus.emit('notYet', { what: 'station', index: this.state.stations.indexOf(station) });
+    return false;
   }
 
-  /** Puts the drink on the tray for a later guest, so the next one can be started. */
-  setAside(timeMs: number): boolean {
+  /** The one tap on a table does what it needs: seat a guest, choose who is served next, or clear it. */
+  tapTable(table: number, timeMs: number): boolean {
     this.step(timeMs);
-    if (this.state.screen !== 'service' || this.allServed) return false;
-    if (this.state.tray || this.phase !== 'whisk') {
-      this.bus.emit('notYet', { what: 'tray' });
-      return false;
+    const place = this.state.tables[table];
+    if (this.state.screen !== 'service' || !place) return false;
+    if (place.state === 'dirty') {
+      this.collect(table);
+      return true;
     }
-    const paws = pawsFor(this.state.bowl.foamStage);
-    this.state.tray = paws;
-    this.session.restart();
-    this.bus.emit('setAside', { paws });
-    return true;
+    if (place.state === 'free') {
+      const front = this.state.guests.find((guest) => guest.place === 0);
+      if (front) {
+        this.seat(front, table);
+        return true;
+      }
+    } else if (this.wants(this.at(table), isDrink) || this.wants(this.at(table), isDango)) {
+      this.chosen = table;
+      this.aim();
+      return true;
+    }
+    this.bus.emit('notYet', { what: 'table', index: table });
+    return false;
   }
 
   /**
-   * Gives a drink to the guest in this seat: the one on the tray if there is one, otherwise the bowl.
-   * The bowl works from the first stroke on, even with flat tea.
+   * The paw button. The bowl goes to the guest it is aimed at, from the first stroke on, and Chasen adds what is missing.
+   * With nobody to serve it waits on a tray.
    */
-  serve(seat: number, timeMs: number): boolean {
+  send(timeMs: number): boolean {
     this.step(timeMs);
-    const guest = this.state.guests.find((one) => one.seat === seat);
-    if (this.state.screen !== 'service' || !guest || guest.stage === 'enjoying' || guest.stage === 'leaving') return false;
-    const paws = guest.stage === 'waiting' ? this.takeDrink(timeMs) : 0;
-    if (!paws) {
-      this.bus.emit('notYet', { what: 'guest' });
+    if (this.state.screen !== 'service') return false;
+    const { bowl } = this.state;
+    if (bowl.phase !== 'whisk' && bowl.phase !== 'milk') {
+      this.bus.emit('notYet', { what: 'paw' });
       return false;
     }
-    const { state } = this;
-    state.flow += 1;
-    this.flowTime = TUNING.flow.seconds;
-    state.flowLeft = 1;
-    const { tips, pawShare } = TUNING.flow;
-    const { base, foamTip, warmTip } = TUNING.coins;
-    guest.paws = paws;
-    guest.coins = base + this.power('bowls') + foamTip[paws - 1]! + Math.round(warmTip * guest.warmth)
-      + Math.round(tips[Math.min(state.flow, tips.length) - 1]! * pawShare[paws - 1]!);
-    guest.stage = 'enjoying';
-    guest.progress = 0;
-    state.served += 1;
-    state.coins += guest.coins;
-    state.earned += guest.coins;
-    state.dayPaws = state.goals.filter((goal) => state.earned >= goal).length as 0 | Paws;
-    this.bus.emit('guestServed', { seat, guest: guest.guest, paws, coins: guest.coins, flow: state.flow });
-    // Nobody is left to pour for.
-    if (this.allServed && this.phase === 'pour') this.session.restart();
+    const guest = this.at(this.state.target);
+    if (!guest) {
+      const tray = this.state.trays.indexOf(null);
+      if (tray >= 0) return this.park(tray, timeMs);
+      this.bus.emit('notYet', { what: 'table', index: this.state.tables.findIndex((table) => table.state !== 'taken') });
+      return false;
+    }
+    const made = kindOf(bowl);
+    const paws = pawsFor(bowl.foamStage);
+    if (!this.session.serve(timeMs)) return false;
+    this.bowlAway = TUNING.serve.clearSeconds;
+    this.sendDrink(guest, made, paws, 'bowl');
     return true;
   }
 
-  private takeDrink(timeMs: number): 0 | Paws {
-    const { tray, bowl } = this.state;
-    if (tray) {
-      this.state.tray = 0;
-      return tray;
+  /** An empty tray takes the bowl. A full one sends its drink. */
+  tapTray(tray: number, timeMs: number): boolean {
+    this.step(timeMs);
+    const { trays, bowl } = this.state;
+    if (this.state.screen !== 'service' || tray < 0 || tray >= trays.length) return false;
+    const kept = trays[tray];
+    if (kept) {
+      const guest = this.whoTakes(kept.item);
+      if (guest) {
+        trays[tray] = null;
+        this.sendDrink(guest, kept.item, kept.paws, 'tray');
+        return true;
+      }
+    } else if (bowl.phase === 'whisk' || bowl.phase === 'milk') {
+      return this.park(tray, timeMs);
     }
-    if (!this.session.serve(timeMs)) return 0;
-    this.bowlAway = TUNING.serve.clearSeconds;
-    return pawsFor(bowl.foamStage);
+    this.bus.emit('notYet', { what: 'tray', index: tray });
+    return false;
+  }
+
+  /** Starts a skewer, or sends the golden one. It never burns. */
+  tapGrill(timeMs: number): boolean {
+    this.step(timeMs);
+    const { grill } = this.state;
+    if (this.state.screen !== 'service' || !grill) return false;
+    if (grill.stage === 'empty') {
+      grill.stage = 'raw';
+      grill.progress = 0;
+      this.bus.emit('grill', { stage: 'raw' });
+      return true;
+    }
+    const aimed = this.at(this.chosen);
+    const guest = this.wants(aimed, isDango) ? aimed : this.oldest(isDango);
+    if (grill.stage === 'raw' || !guest) {
+      this.bus.emit('notYet', { what: 'grill' });
+      return false;
+    }
+    const fresh = grill.fresh > 0;
+    grill.stage = 'empty';
+    grill.progress = 0;
+    grill.fresh = 0;
+    this.dispatch(guest, isDango, 'dango', 3, 'grill');
+    if (fresh) this.spark('golden', guest.table);
+    this.bus.emit('grill', { stage: 'empty' });
+    return true;
+  }
+
+  /** Catches the kitten at the grill. */
+  tapKitten(timeMs: number): boolean {
+    this.step(timeMs);
+    const { kitten } = this.state;
+    if (kitten?.stage !== 'sneak') return false;
+    this.setKitten('caught');
+    this.earn(TUNING.coins.kitten);
+    this.spark('kitten', -1);
+    return true;
   }
 
   /** What the next level costs, or null when there is none left. */
@@ -199,15 +319,25 @@ export class DayRun {
     return TUNING.upgrades[upgrade].costs[this.state.upgrades[upgrade]] ?? null;
   }
 
-  buy(upgrade: UpgradeId): boolean {
+  /** Coins for the part that tomorrow needs are kept aside, so an extra never blocks the road. */
+  canBuy(upgrade: UpgradeId): boolean {
     const cost = this.costOf(upgrade);
-    if (this.state.screen !== 'dayEnd' || cost === null || cost > this.state.coins) {
+    const { screen, coins, nextPart } = this.state;
+    if (screen !== 'dayEnd' || cost === null) return false;
+    if (isPart(upgrade)) return upgrade === nextPart && coins >= cost;
+    const needed = this.following?.needs;
+    const aside = needed && !this.state.upgrades[needed] ? this.costOf(needed)! : 0;
+    return coins - aside >= cost;
+  }
+
+  buy(upgrade: UpgradeId): boolean {
+    if (!this.canBuy(upgrade)) {
       this.bus.emit('notYet', { what: 'upgrade' });
       return false;
     }
-    this.state.coins -= cost;
+    this.state.coins -= this.costOf(upgrade)!;
     this.state.upgrades[upgrade] += 1;
-    this.useTools();
+    this.lookAhead();
     this.bus.emit('upgraded', { upgrade, level: this.state.upgrades[upgrade] });
     return true;
   }
@@ -223,107 +353,160 @@ export class DayRun {
     if (dt === 0 || this.state.screen !== 'service') return;
     this.clearBowl(dt);
     this.keepFlow(dt);
+    this.toast(dt);
+    this.play(dt);
+    const party = this.partyTime > 0;
+    this.waiter.pace = this.power('shoes') * (party ? TUNING.party.walk : 1);
+    this.waiter.hands = party || this.state.upgrades.yoke ? 2 : 1;
+    this.waiter.step(dt);
+    this.useWindow(dt);
     for (const guest of this.state.guests) this.live(guest, dt);
     this.seeOff();
     this.welcome(dt);
-    this.help(dt, timeMs);
+    this.help(dt);
+    this.boost.foam = this.power('whisk') * (party ? TUNING.party.foam : 1);
+    this.aim();
   }
 
-  private get phase() {
-    return this.session.snapshot.phase;
+  private get canWork(): boolean {
+    return this.state.screen === 'service' && this.state.bowl.phase !== 'served';
   }
 
-  /** Nobody is left to make tea for. */
-  private get allServed(): boolean {
-    return this.state.served === this.state.totalGuests;
-  }
-
-  private canWork(): boolean {
-    return this.state.screen === 'service' && this.phase !== 'served' && !this.allServed;
+  private get following(): DayPlan | undefined {
+    return this.days[this.days.indexOf(this.plan) + 1];
   }
 
   private power(upgrade: UpgradeId): number {
     return TUNING.upgrades[upgrade].power[this.state.upgrades[upgrade]]!;
   }
 
-  private useTools(): void {
-    this.boost.foam = this.power('whisk');
-    this.boost.pour = this.power('kettle');
+  private at(table: number): Guest | undefined {
+    return table < 0 ? undefined : this.state.guests.find((guest) => guest.table === table && guest.stage === 'waiting');
   }
 
-  /** Saved numbers can come from an older version, so each one is checked. */
-  private bringBack({ coins, best, visits, upgrades }: Progress): void {
+  private wants(guest: Guest | undefined, what: Kind): boolean {
+    return guest?.stage === 'waiting' && guest.order.some((part) => !part.sent && what(part.item));
+  }
+
+  /** Guests are kept in the order they came. */
+  private oldest(what: Kind): Guest | undefined {
+    let first: Guest | undefined;
+    for (const guest of this.state.guests) if (this.wants(guest, what) && (!first || guest.warmth < first.warmth)) first = guest;
+    return first;
+  }
+
+  /** Who gets a kept drink: the chosen guest, then whoever ordered exactly this. Plain tea can still become anything. */
+  private whoTakes(item: DrinkId): Guest | undefined {
+    const same: Kind = (wanted) => wanted === item;
+    const suits: Kind = item === 'usucha' ? isDrink : same;
+    const aimed = this.at(this.chosen);
+    if (this.wants(aimed, suits)) return aimed;
+    return this.oldest(same) ?? this.oldest(suits);
+  }
+
+  /** Points the paw button: at the chosen guest, else at whoever ordered what is in the bowl, else at the longest waiting. */
+  private aim(): void {
     const { state } = this;
-    state.coins = whole(coins);
-    state.best = whole(best);
-    state.visits = whole(visits);
-    for (const id of Object.keys(state.upgrades) as UpgradeId[]) {
-      state.upgrades[id] = Math.min(TUNING.upgrades[id].costs.length, whole(upgrades?.[id]));
+    if (!this.at(this.chosen)) this.chosen = -1;
+    const made = kindOf(state.bowl);
+    const aimed = this.at(this.chosen);
+    const guest = this.wants(aimed, isDrink) ? aimed : (made !== 'usucha' && this.oldest((item) => item === made)) || this.oldest(isDrink);
+    state.target = guest?.table ?? -1;
+  }
+
+  private park(tray: number, timeMs: number): boolean {
+    const { bowl, trays } = this.state;
+    const kept: TrayItem = { id: ++this.things, item: kindOf(bowl), paws: pawsFor(bowl.foamStage) };
+    if (!this.session.serve(timeMs)) return false;
+    this.bowlAway = TUNING.serve.clearSeconds;
+    trays[tray] = kept;
+    this.bus.emit('parked', { tray, item: kept.item });
+    return true;
+  }
+
+  private sendDrink(guest: Guest, made: DrinkId, paws: Paws, from: 'bowl' | 'tray'): void {
+    const wanted = guest.order.find((part) => isDrink(part.item))!.item as DrinkId;
+    const { foamTip, warmTip, handmade } = TUNING.coins;
+    const byHand = made === wanted && made !== 'usucha';
+    guest.paws = paws;
+    guest.tip = foamTip[paws - 1]! + this.power('bowls') + warmTip[guest.warmth > 0.5 ? 0 : guest.warmth > 0 ? 1 : 2]! + (byHand ? handmade : 0);
+    if (paws >= 2) this.goodDrinks += 1;
+    if (this.chosen === guest.table) this.chosen = -1;
+    this.dispatch(guest, isDrink, wanted, paws, from);
+    if (byHand) this.spark(BY_HAND[made]!, guest.table);
+    if (paws === 3) this.spark('silky', guest.table);
+    this.aim();
+  }
+
+  /** Puts something on the sill for Chasen, or through the second window. */
+  private dispatch(guest: Guest, what: Kind, item: ItemId, paws: Paws, from: 'bowl' | 'tray' | 'grill'): void {
+    const { state } = this;
+    guest.order.find((part) => !part.sent && what(part.item))!.sent = true;
+    const last = guest.order.every((part) => part.sent);
+    const parcel: Parcel = { id: ++this.things, item, paws, table: guest.table };
+    if (last) guest.times = this.partyTime > 0 ? TUNING.coins.party : 1;
+    this.bus.emit('sent', { parcel, from, last });
+    if (from === 'grill' && state.upgrades.longTruck) this.window.push({ parcel, time: TUNING.waiter.windowSeconds });
+    else this.waiter.rail.push(parcel);
+    if (!last) return;
+    state.flow = this.flowTime > 0 ? state.flow + 1 : 1;
+    this.flowTime = TUNING.flow.seconds;
+    state.flowLeft = 1;
+    if (state.flow < 2) return;
+    this.bus.emit('flow', { count: state.flow });
+    this.spark('flow', guest.table);
+  }
+
+  private pickedUp(count: number): void {
+    this.bus.emit('pickedUp', { count });
+    if (count > 1) this.spark('pair', -1);
+  }
+
+  private useWindow(dt: number): void {
+    for (const one of this.window) one.time -= dt;
+    while (this.window[0] && this.window[0].time <= 0) this.deliver(this.window.shift()!.parcel);
+  }
+
+  private deliver({ table, item, paws }: Parcel): void {
+    const guest = this.at(table);
+    const part = guest?.order.find((one) => one.sent && !one.served && (item === 'dango') === isDango(one.item));
+    if (!guest || !part) return;
+    part.served = true;
+    this.bus.emit('guestServed', { id: guest.id, table, item, paws });
+    if (!guest.order.every((one) => one.served)) return;
+    guest.stage = 'eating';
+    guest.progress = 0;
+  }
+
+  /** Something done well. It counts for the day's challenge and lights a lantern. */
+  private spark(why: Feat, table: number): void {
+    const { state } = this;
+    if (state.goal.feat === why) state.goal.have += 1;
+    this.countSeals(false);
+    if (state.lanterns === null) return;
+    this.bus.emit('spark', { why, table });
+    const { lanterns, seconds } = TUNING.party;
+    if (this.partyTime > 0) {
+      // The next party starts lighting up during this one, but never cuts it short.
+      state.lanterns = Math.min(lanterns - 1, state.lanterns + 1);
+      return;
     }
-    this.useTools();
+    state.lanterns += 1;
+    if (state.lanterns < lanterns) return;
+    state.lanterns = 0;
+    this.partyTime = seconds;
+    state.party = 1;
+    this.bus.emit('party', { on: true });
   }
 
-  /** Hired cats do the chores around the whisking. */
-  private help(dt: number, timeMs: number): void {
-    const { ready, state, session } = this;
-    const { siftDelay, siftGap, pourDelay, carryDelay } = TUNING.staff;
-    const working = this.canWork();
-    const sifting = working && state.upgrades.soba > 0 && this.phase === 'sift';
-    ready.sift = sifting ? ready.sift + dt : 0;
-    if (ready.sift >= siftDelay) {
-      ready.sift = siftDelay - siftGap;
-      session.helpSift();
-    }
-    const pouring = working && state.upgrades.sumi > 0 && this.phase === 'pour';
-    ready.pour = pouring ? ready.pour + dt : 0;
-    if (ready.pour >= pourDelay) session.helpPour();
-
-    const guest = state.tray && state.upgrades.chasen > 0 && !this.reaching ? this.longestWaiting() : undefined;
-    ready.carry = guest ? ready.carry + dt : 0;
-    if (guest && ready.carry >= carryDelay) this.serve(guest.seat, timeMs);
+  private toast(dt: number): void {
+    if (this.partyTime <= 0) return;
+    this.partyTime = Math.max(0, this.partyTime - dt);
+    this.state.party = this.partyTime / TUNING.party.seconds;
+    if (this.partyTime === 0) this.bus.emit('party', { on: false });
   }
 
-  private longestWaiting(): Guest | undefined {
-    let longest: Guest | undefined;
-    for (const guest of this.state.guests) {
-      if (guest.stage === 'waiting' && (!longest || guest.waited > longest.waited)) longest = guest;
-    }
-    return longest;
-  }
-
-  private open(): void {
-    const { state, plan } = this;
-    this.today = [...plan.guests, ...plan.regulars.slice(0, state.visits)];
-    const crowd = this.today.length / plan.guests.length;
-    state.totalGuests = this.today.length;
-    state.goals = plan.goals.map((goal) => Math.round((goal * crowd) / 5) * 5) as [number, number, number];
-    state.guests.length = 0;
-    state.best = Math.max(state.best, state.earned);
-    state.served = 0;
-    state.earned = 0;
-    state.dayPaws = 0;
-    state.tray = 0;
-    state.flow = 0;
-    state.flowLeft = 0;
-    this.arrived = 0;
-    this.bowlAway = 0;
-    this.wait = TUNING.day.firstGuest;
-    this.session.restart();
-    this.show('service');
-  }
-
-  private show(screen: DaySnapshot['screen']): void {
-    this.state.screen = screen;
-    this.bus.emit('screen', { screen });
-  }
-
-  private clearBowl(dt: number): void {
-    if (this.bowlAway <= 0) return;
-    this.bowlAway -= dt;
-    if (this.bowlAway <= 0) this.session.replay();
-  }
-
-  /** Flow never costs anything: when it runs out, the next guest simply starts a new one. */
+  /** Flow never costs anything: when it runs out, the next order simply starts a new one. */
   private keepFlow(dt: number): void {
     const { state } = this;
     if (!state.flow) return;
@@ -332,28 +515,73 @@ export class DayRun {
     if (this.flowTime === 0) state.flow = 0;
   }
 
-  private live(guest: Guest, dt: number): void {
-    const { arriveSeconds, enjoySeconds, leaveSeconds, patienceGrace, patienceSeconds } = TUNING.day;
-    switch (guest.stage) {
-      case 'arriving':
-        guest.progress = Math.min(1, guest.progress + dt / arriveSeconds);
-        if (guest.progress === 1) {
-          guest.stage = 'waiting';
-          guest.progress = 0;
-        }
-        break;
-      case 'waiting': {
-        guest.waited += dt;
-        const cooling = Math.max(0, guest.waited - patienceGrace);
-        guest.warmth = Math.max(0, 1 - cooling / (patienceSeconds * guest.patience * this.power('cushions')));
-        break;
+  /** The grill and the kitten who loves it. */
+  private play(dt: number): void {
+    const { grill, kitten } = this.state;
+    const { seconds, freshSeconds } = TUNING.grill;
+    if (grill?.stage === 'raw') {
+      grill.progress = Math.min(1, grill.progress + dt / seconds);
+      if (grill.progress === 1) {
+        grill.stage = 'golden';
+        grill.fresh = 1;
+        this.bus.emit('grill', { stage: 'golden' });
       }
-      case 'enjoying':
-        guest.progress = Math.min(1, guest.progress + dt / enjoySeconds);
-        if (guest.progress === 1) {
-          guest.stage = 'leaving';
-          guest.progress = 0;
-        }
+    } else if (grill?.stage === 'golden') grill.fresh = Math.max(0, grill.fresh - dt / freshSeconds);
+
+    const { sneakSeconds, caughtSeconds, runSeconds, gapSeconds } = TUNING.kitten;
+    if (!kitten) {
+      if (!grill || this.kittens === 0) return;
+      this.kittenWait -= dt;
+      if (this.kittenWait > 0 || this.state.served === this.state.totalGuests) return;
+      this.kittens -= 1;
+      this.kittenWait = gapSeconds;
+      this.setKitten('sneak');
+      return;
+    }
+    kitten.progress = Math.min(1, kitten.progress + dt / { sneak: sneakSeconds, caught: caughtSeconds, run: runSeconds }[kitten.stage]);
+    if (kitten.progress < 1) return;
+    if (kitten.stage === 'sneak') this.setKitten('run');
+    else this.state.kitten = null;
+  }
+
+  private setKitten(stage: KittenStage): void {
+    this.state.kitten = { stage, progress: 0 };
+    this.bus.emit('kitten', { stage });
+  }
+
+  /** Hired cats do the chores around the whisking. */
+  private help(dt: number): void {
+    const { ready, state, session } = this;
+    const sifting = state.upgrades.soba > 0 && state.bowl.phase === 'sift';
+    ready.sift = sifting ? ready.sift + dt : 0;
+    if (ready.sift >= TUNING.staff.siftDelay) {
+      ready.sift = 0;
+      session.helpSift();
+    }
+    const pouring = state.upgrades.sumi > 0 && state.bowl.phase === 'pour';
+    ready.pour = pouring ? ready.pour + dt : 0;
+    if (ready.pour >= TUNING.staff.pourDelay) session.helpPour();
+  }
+
+  private live(guest: Guest, dt: number): void {
+    const { walkSeconds, eatSeconds, leaveSeconds, warmSeconds } = TUNING.day;
+    switch (guest.stage) {
+      case 'line':
+        break;
+      case 'walking':
+        guest.progress = Math.min(1, guest.progress + dt / walkSeconds);
+        if (guest.progress < 1) break;
+        guest.stage = 'waiting';
+        guest.progress = 0;
+        this.bus.emit('ordered', { id: guest.id, table: guest.table });
+        break;
+      case 'waiting':
+        // Once the drink is on its way, Chasen's walk costs nothing.
+        if (guest.paws === 0) guest.warmth = Math.max(0, guest.warmth - dt / (warmSeconds * this.power('cushions')));
+        break;
+      case 'eating':
+        guest.progress = Math.min(1, guest.progress + dt / eatSeconds);
+        if (guest.progress === 1) this.finish(guest);
         break;
       case 'leaving':
         guest.progress = Math.min(1, guest.progress + dt / leaveSeconds);
@@ -361,58 +589,186 @@ export class DayRun {
     }
   }
 
+  private finish(guest: Guest): void {
+    const { order, dango } = TUNING.coins;
+    const coins = (order + (guest.order.length > 1 ? dango : 0) + guest.tip) * guest.times;
+    const { id, table } = guest;
+    guest.stage = 'leaving';
+    guest.progress = 0;
+    this.state.served += 1;
+    this.state.tables[table] = { state: 'dirty', coins };
+    this.earn(coins);
+    this.countSeals(false);
+    this.bus.emit('guestDone', { id, table, paws: guest.paws || 1, coins });
+  }
+
+  private earn(coins: number): void {
+    this.state.coins += coins;
+    this.state.earned += coins;
+  }
+
+  private collect(table: number): void {
+    const { coins } = this.state.tables[table]!;
+    this.state.tables[table] = { state: 'free', coins: 0 };
+    this.bus.emit('collected', { table, coins });
+  }
+
+  private seat(guest: Guest, table: number): void {
+    guest.stage = 'walking';
+    guest.progress = 0;
+    guest.table = table;
+    guest.place = -1;
+    this.state.tables[table] = { state: 'taken', coins: 0 };
+    for (const other of this.state.guests) if (other.place > 0) other.place -= 1;
+    this.bus.emit('seated', { id: guest.id, table });
+  }
+
   private seeOff(): void {
     const { guests } = this.state;
     for (let i = guests.length - 1; i >= 0; i--) {
-      const { stage, progress, seat, guest } = guests[i]!;
-      if (stage !== 'leaving' || progress < 1) continue;
-      guests.splice(i, 1);
-      this.wait = this.arrived < this.today.length ? Math.max(this.wait, TUNING.day.guestGap) : TUNING.day.endPause;
-      this.bus.emit('guestLeft', { seat, guest });
+      if (guests[i]!.stage === 'leaving' && guests[i]!.progress === 1) guests.splice(i, 1);
     }
   }
 
-  /** Lets the next guest in when a seat is free, and closes the day after the last one. */
+  /** Lets the next guest join the line, and closes the day after the last one. */
   private welcome(dt: number): void {
-    const { state, today } = this;
+    const { state } = this;
+    const { emptyGap, endPause, line, arrivalGap } = TUNING.day;
     this.wait -= dt;
-    if (this.wait > 0) return;
-    const next = today[this.arrived];
+    const next = this.plan.guests[this.arrived];
     if (!next) {
-      if (state.guests.length === 0) this.close();
+      if (state.guests.length > 0) this.wait = endPause;
+      else if (this.wait <= 0) this.close();
       return;
     }
-    // A regular who is still here cannot come in again.
-    if (state.guests.some((one) => one.guest === next.guest)) return;
-    const seat = this.freeSeat();
-    if (seat === null) return;
-    const { guestGap, patienceDrop, patienceFloor } = TUNING.day;
-    const { guest, drink } = next;
-    const patience = Math.max(patienceFloor, 1 - patienceDrop * this.arrived);
+    if (this.arrived > 0 && !state.guests.some((guest) => guest.stage !== 'leaving')) this.wait = Math.min(this.wait, emptyGap);
+    const waiting = state.guests.filter((guest) => guest.stage === 'line').length;
+    // Somebody who is still here cannot come in again.
+    if (this.wait > 0 || waiting >= line || state.guests.some(({ guest }) => guest === next.guest)) return;
     this.arrived += 1;
-    this.wait = today[this.arrived]?.after ?? guestGap;
-    state.guests.push({ guest, drink, patience, seat, stage: 'arriving', progress: 0, warmth: 1, paws: 0, coins: 0, waited: 0 });
-    this.bus.emit('guestArrived', { seat, guest });
+    this.wait = this.plan.guests[this.arrived]?.after ?? arrivalGap;
+    const order: Writable<OrderPart>[] = [{ item: next.drink, sent: false, served: false }];
+    if (next.dango) order.push({ item: 'dango', sent: false, served: false });
+    const guest: Guest = {
+      id: ++this.visits, guest: next.guest, stage: 'line', progress: 0, place: waiting, table: -1, warmth: 1, order, paws: 0, tip: 0, times: 1,
+    };
+    state.guests.push(guest);
+    this.bus.emit('guestArrived', { id: guest.id, guest: guest.guest });
+    // The first one knows the way.
+    if (this.arrived === 1) this.seat(guest, 0);
   }
 
-  private freeSeat(): number | null {
-    for (let seat = 0; seat < this.plan.seats; seat++) {
-      if (!this.state.guests.some((guest) => guest.seat === seat)) return seat;
-    }
-    return null;
+  private clearBowl(dt: number): void {
+    if (this.bowlAway <= 0) return;
+    this.bowlAway -= dt;
+    if (this.bowlAway <= 0) this.session.replay();
+  }
+
+  private countSeals(over: boolean): void {
+    const { state } = this;
+    const good = this.goodDrinks * 2 >= state.totalGuests;
+    const won = state.goal.have >= state.goal.count;
+    state.seals = (Number(over) + Number(good) + Number(won)) as 0 | Paws;
   }
 
   private close(): void {
-    this.state.tray = 0;
-    this.state.visits += 1;
-    this.state.dayPaws = Math.max(1, this.state.dayPaws) as Paws;
+    const { state } = this;
+    state.tables.forEach((table, i) => table.state === 'dirty' && this.collect(i));
+    this.countSeals(true);
+    this.best[state.day] = Math.max(this.best[state.day] ?? 0, state.seals);
+    this.partyTime = 0;
+    state.party = 0;
+    state.kitten = null;
     // Whatever was being prepared is put away, so nothing keeps pouring behind the evening screen.
     this.session.restart();
+    this.lookAhead();
     this.show('dayEnd');
+  }
+
+  /** Sets the truck up for `plan`, ready to open. */
+  private prepare(): void {
+    const { state, plan } = this;
+    state.day = plan.day;
+    state.stop = plan.stop;
+    state.storyLine = 0;
+    state.stations = plan.stations;
+    state.tables = Array.from({ length: plan.tables }, () => ({ state: 'free' as const, coins: 0 }));
+    state.guests.length = 0;
+    state.trays = Array.from({ length: 1 + this.power('tyres') }, () => null);
+    const sweets = state.upgrades.grill > 0 && plan.guests.some((guest) => guest.dango);
+    state.grill = sweets ? { stage: 'empty', progress: 0, fresh: 0 } : null;
+    state.kitten = null;
+    state.target = -1;
+    state.served = 0;
+    state.totalGuests = plan.guests.length;
+    state.earned = 0;
+    state.goal = { feat: plan.goal.feat, count: plan.goal.count, have: 0 };
+    state.seals = 0;
+    state.best = (this.best[plan.day] ?? 0) as 0 | Paws;
+    state.flow = 0;
+    state.flowLeft = 0;
+    state.lanterns = plan.lanterns ? 0 : null;
+    state.party = 0;
+    this.waiter.reset(plan.tables);
+    this.window.length = 0;
+    this.wait = TUNING.day.firstGuest;
+    this.arrived = 0;
+    this.bowlAway = 0;
+    this.flowTime = 0;
+    this.partyTime = 0;
+    this.goodDrinks = 0;
+    this.chosen = -1;
+    this.kittens = plan.kitten;
+    this.kittenWait = TUNING.kitten.gapSeconds;
+    this.session.restart();
+  }
+
+  private show(screen: DaySnapshot['screen']): void {
+    this.state.screen = screen;
+    this.bus.emit('screen', { screen });
+  }
+
+  /** What to buy next, and whether the road is free. */
+  private lookAhead(): void {
+    const { state } = this;
+    state.nextPart = PARTS.find(({ id }) => state.upgrades[id] === 0)?.id ?? null;
+    const next = this.following;
+    state.nextDay = !!next && (!next.needs || state.upgrades[next.needs] > 0 || (state.nextPart === next.needs && state.coins >= this.costOf(next.needs)!));
+  }
+
+  /** Saved numbers can come from an older version, so each one is checked. Returns whether the shop was open. */
+  private bringBack({ day, evening, coins, best, upgrades }: Progress): boolean {
+    const { state } = this;
+    state.coins = whole(coins);
+    for (const plan of this.days) {
+      const seals = Math.min(3, whole(best?.[plan.day]));
+      if (seals) this.best[plan.day] = seals;
+    }
+    for (const id of Object.keys(state.upgrades) as UpgradeId[]) {
+      state.upgrades[id] = Math.min(TUNING.upgrades[id].costs.length, whole(upgrades?.[id]));
+    }
+    const kept = this.days.find((plan) => plan.day === day);
+    // A day without its part cannot open. Start from the last one that can.
+    const open = this.days.filter((plan) => !plan.needs || state.upgrades[plan.needs] > 0);
+    this.plan = kept && open.includes(kept) ? kept : this.days[0]!;
+    return evening === true && (this.best[this.plan.day] ?? 0) > 0;
   }
 }
 
+type Kind = (item: ItemId) => boolean;
+const isDango: Kind = (item) => item === 'dango';
+const isDrink: Kind = (item) => item !== 'dango';
+const isPart = (upgrade: UpgradeId): upgrade is PartId => PARTS.some(({ id }) => id === upgrade);
+
 const MIDDLE: BowlPoint = { x: 0, y: 0 };
+const BY_HAND: Partial<Record<DrinkId, Feat>> = { latte: 'art', iced: 'ice', float: 'fizz' };
+
+/** What the bowl has become. */
+export function kindOf({ milk, ice, fizz }: GameSnapshot): DrinkId {
+  if (fizz) return 'float';
+  if (ice > 0) return 'iced';
+  return milk >= TUNING.art.least ? 'latte' : 'usucha';
+}
 
 function whole(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;

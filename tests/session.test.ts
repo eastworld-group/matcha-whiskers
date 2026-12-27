@@ -273,3 +273,56 @@ describe('serving', () => {
     expect(again).toBeCloseTo(foamAfter(GOOD, 4), 5);
   });
 });
+
+describe('milk and ice', () => {
+  const ready = () => {
+    const player = new Player().sift();
+    player.session.press({ x: 0, y: 0 }, player.ms);
+    player.wait(TUNING.pour.secondsToFull * TUNING.pour.fillLine);
+    player.session.release(player.ms);
+    expect(player.now.phase).toBe('whisk');
+    return player;
+  };
+  const draw = (player: Player, seconds: number) => {
+    const dabs: { x: number; y: number }[] = [];
+    player.bus.on('milk', ({ at }) => dabs.push(at));
+    player.session.press({ x: -0.5, y: 0 }, player.ms);
+    const steps = Math.round(seconds * 60);
+    for (let i = 1; i <= steps; i++) {
+      player.wait(1 / 60);
+      player.session.move({ x: -0.5 + i / steps, y: 0 }, player.ms);
+    }
+    player.session.release(player.ms);
+    return dabs;
+  };
+
+  it('lets the player draw one unbroken line of milk', () => {
+    const player = ready();
+    expect(player.session.takeMilk(player.ms)).toBe(true);
+    const dabs = draw(player, 1);
+    expect(dabs.length).toBeGreaterThan(15);
+    for (let i = 1; i < dabs.length; i++) {
+      expect(Math.hypot(dabs[i]!.x - dabs[i - 1]!.x, dabs[i]!.y - dabs[i - 1]!.y)).toBeLessThan(TUNING.milk.dabEvery * 2);
+    }
+    expect(player.now.milk).toBeCloseTo(1 / TUNING.milk.secondsToEmpty, 1);
+    expect(player.now.pouringMilk).toBe(false);
+  });
+
+  it('stops when the jug is empty, and the drink can be served', () => {
+    const player = ready();
+    player.session.takeMilk(player.ms);
+    draw(player, TUNING.milk.secondsToEmpty + 1);
+    expect(player.now.milk).toBe(1);
+    expect(player.session.serve(player.ms)).toBe(true);
+  });
+
+  it('takes a few ice cubes, and starts the next bowl clean', () => {
+    const player = ready();
+    for (let i = 0; i < TUNING.ice.most; i++) expect(player.session.dropIce(player.ms)).toBe(true);
+    expect(player.session.dropIce(player.ms)).toBe(false);
+    player.session.restart();
+    expect(player.now).toMatchObject({ ice: 0, milk: 0, phase: 'sift' });
+    expect(player.session.dropIce(player.ms)).toBe(false);
+    expect(player.session.takeMilk(player.ms)).toBe(false);
+  });
+});

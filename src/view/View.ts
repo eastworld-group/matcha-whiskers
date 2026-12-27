@@ -10,14 +10,16 @@ export interface View<Snapshot = GameSnapshot> extends Presenter<Snapshot> {
 /** A view of the whole day, not only the bowl. */
 export type DayView = View<DaySnapshot>;
 
-/** Drawing order, back to front. */
+/** Drawing order, back to front. Things on the terrace use `floorDepth`, so whoever is closer hides whoever is behind. */
 export const DEPTH = {
-  room: 0,
-  guests: 10,
-  counter: 20,
-  drinks: 22,
-  chasen: 26,
-  chasenPaws: 27,
+  scenery: 0,
+  terrace: 10,
+  /** Slips above the guests, and the hatch of the truck. */
+  slips: 21,
+  hatch: 22,
+  sill: 24,
+  trays: 25,
+  kitchen: 28,
   bowl: 30,
   tools: 40,
   effects: 50,
@@ -27,3 +29,8 @@ export const DEPTH = {
   dayEnd: 90,
   mute: 100,
 } as const;
+
+/** `v` is the place on the terrace, 0 far away to 1 at the sill. */
+export function floorDepth(v: number, step = 0): number {
+  return DEPTH.terrace + v * 10 + step * 0.01;
+}
