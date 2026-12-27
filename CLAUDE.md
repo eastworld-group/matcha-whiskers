@@ -25,6 +25,7 @@ Scope: Chapter 1 as described in `docs/chapter-1.md`: story, five days, guests, 
 
 ## Art
 - Every character is a cat, drawn in the house look described in `docs/chapter-1.md`.
+- The setting and interface follow the Japanese design language in `docs/chapter-1.md`.
 - Clean hand-drawn 2D: even warm-brown outlines, flat pastel colour, muted matcha greens, cream, warm wood, chubby simple shapes, no fur or paper texture.
 - Chasen: elderly, round, cream-colored cat with a natural cat build, small dark eyes, a little matcha-foam mustache, a small indigo apron and a plain, slim cat tail. His tail is never a whisk.
 - Everything is original. Never copy or trace another game's or artist's characters, props or layout, never use its images as generation input, and never name it in a prompt.

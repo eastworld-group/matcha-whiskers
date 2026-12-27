@@ -54,6 +54,17 @@ Every upgrade also changes how the tea house looks. No energy, no ads, no paid c
 - **Kasa:** grey farmer cat in a little straw rain cape.
 - **Kuri and Goma:** ginger tabby twins. Always order the same thing, always argue about it.
 
+## Japanese design language
+The game should feel like a cozy Japanese mobile game set in a real country tea house, not a generic cafe with green tea in it.
+
+- **Place:** cedar tea house with paper screens, tatami, an open veranda, a tiled roof and tea terraces behind. A split indigo door curtain (noren) carries our own crest: a tea leaf inside a paw print.
+- **Tea things:** hand-thrown tea bowls with dripping glaze, bamboo whisk and scoop, iron kettle on a sunken hearth, lacquer trays, small seasonal sweets.
+- **Interface as objects:** orders hang on paper slips, station buttons sit on round lacquer trays, upgrades are wooden plaques on cord, panels are cream paper with a wood edge.
+- **Rating:** 1 to 3 red paw-shaped seal stamps, pressed with a satisfying thump.
+- **Pattern and colour:** quiet wave, hemp-leaf and stitched indigo patterns in small areas. Cream paper, cedar, matcha, indigo, with vermilion only for stamps and lanterns.
+- **Season:** Chapter 1 is early summer, first harvest. Wind chime, fresh green maple, warm evening lanterns.
+- **Lettering:** none inside generated pictures. Any Japanese text is added later as real type and checked by a reader.
+
 ## Screen (portrait)
 - Top: open tea-house front with terraced hills behind, and up to three guests at the counter.
 - Middle: wooden counter with the big whisking bowl.
