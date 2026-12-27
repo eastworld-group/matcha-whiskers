@@ -51,7 +51,7 @@ It starts dusty and nearly empty on Day 1. Every upgrade appears in the room, so
 During service the view moves in to the counter, where you whisk and serve by hand.
 
 ## Characters: everyone is a cat
-**House look:** the owner's chosen pictures are `assets/concepts/01-cat-cast.png`, `03-room-view.png`, `05-truck.png` and `06-truck-gameplay.png`. Keep their drawing exactly; only tone and clutter change.
+**House look:** match the pictures in `assets/concepts/light/`. They are the owner's chosen drawings with lighter colour and less clutter. No paper, cardboard or grain texture.
 
 - **Cats:** short, wide, squishy bodies like rice dumplings, big round heads, stubby paws. Small round dot eyes set wide and low, tiny nose and mouth, two fine whiskers each side, plain slim tails. Coats are a few bold flat patches.
 - **Line:** even, medium-weight brown outlines on cats, props and buttons. Background things have thin pale lines or none.
