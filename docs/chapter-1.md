@@ -51,7 +51,13 @@ It starts dusty and nearly empty on Day 1. Every upgrade appears in the room, so
 During service the view moves in to the counter, where you whisk and serve by hand.
 
 ## Characters: everyone is a cat
-**House look:** clean, flat and simple, like a modern cozy mobile game. Even, medium-weight warm-brown outlines. Flat pastel colour with at most one soft shadow shape, and no fur texture. Short, wide, squishy bodies like rice dumplings, with a big round head and stubby paws. Small round dot eyes set wide and low, a tiny nose and mouth, two fine whiskers on each side that reach past the cheeks, plain slim tails. Coat patterns are a few bold flat patches. Personality comes from coat, pose and one small prop.
+**House look:** simple shapes, softly painted, easy on the eyes.
+
+- **Cats:** short, wide, squishy bodies like rice dumplings, big round heads, stubby paws. Small round dot eyes set wide and low, tiny nose and mouth, two fine whiskers each side, plain slim tails. Coats are a few soft patches.
+- **Line:** thin, soft warm-brown outlines, lighter on background things. Never black, never heavy.
+- **Colour:** muted and slightly warm, as if seen in late afternoon light. Dusty sage and moss instead of bright green, faded indigo, oat cream, honeyed cedar, dusty terracotta instead of bright red. No neon, no pure white, no strong blue sky.
+- **Shade and texture:** two or three gentle tones per object, soft edges, a warm light from one side, a quiet gouache and washi-paper grain. No fur strokes and no busy wood grain.
+- **Calm:** one clear focus per screen, about a third of it left quiet. Backgrounds are pale, blurred shapes. At most three small props that are not part of play. Pattern in one place only.
 
 - **Chasen:** elderly cream cat, soft white brows, a small smudge of matcha foam on his upper lip, a small indigo apron, plain slim cream tail.
 - **Postie:** black-and-white tuxedo cat with a canvas satchel. Slow, proud, never late.

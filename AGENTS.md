@@ -27,7 +27,7 @@ Later chapters are a matcha truck world tour (`docs/world-tour.md`). Keep places
 ## Art
 - Every character is a cat, drawn in the house look described in `docs/chapter-1.md`.
 - The setting and interface follow the Japanese design language in `docs/chapter-1.md`.
-- Clean hand-drawn 2D: even warm-brown outlines, flat pastel colour, muted matcha greens, cream, warm wood, chubby simple shapes, no fur or paper texture.
+- Softly painted 2D: thin warm-brown outlines, muted low-contrast colour, gentle shading, quiet gouache and paper grain, chubby simple shapes, few details and plenty of empty space. No bright or neon colour.
 - Chasen: elderly, round, cream-colored cat with a natural cat build, small dark eyes, a little matcha-foam mustache, a small indigo apron and a plain, slim cat tail. His tail is never a whisk.
 - Everything is original. Never copy or trace another game's or artist's characters, props or layout, never use its images as generation input, and never name it in a prompt.
 - Animate layers in code, not as frame-by-frame images. Record prompts in `docs/art-prompts.md`.

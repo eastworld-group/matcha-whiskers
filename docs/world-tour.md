@@ -1,6 +1,6 @@
 # Matcha truck world tour
 
-Status: the art style is approved by the owner (2026-12-27). Places and drinks below are a draft.
+Status: the owner likes the cats and the truck idea, and asked for softer colour, more shading and texture, and less detail (2026-12-27). Places and drinks below are a draft.
 
 ## The idea
 Chapter 1 reopens Grandmother's tea house. At its end Chasen pulls a dusty cloth off something behind the shed: her little matcha truck, with a map of all the places she meant to visit.
