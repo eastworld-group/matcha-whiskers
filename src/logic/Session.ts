@@ -7,6 +7,12 @@ import { StrokeTracker } from './StrokeTracker';
 type Writable<T> = { -readonly [K in keyof T]: T[K] };
 type State = Writable<Omit<GameSnapshot, 'whisk'>> & { whisk: Writable<BowlPoint> };
 
+/** How much faster than normal foam and water grow. Bought with coins. */
+export interface Boost {
+  foam: number;
+  pour: number;
+}
+
 /**
  * One bowl of matcha, from sifting to serving. Owns the snapshot and sends every game event.
  * Times are in milliseconds on one shared clock (performance.now). Late or repeated times are fine.
@@ -34,7 +40,10 @@ export class Session {
   private servedAt = 0;
   private lastSplash = -Infinity;
 
-  constructor(private readonly bus: EventBus<GameEvents>) {
+  constructor(
+    private readonly bus: EventBus<GameEvents>,
+    private readonly boost: Readonly<Boost> = { foam: 1, pour: 1 },
+  ) {
     this.fresh();
   }
 
@@ -104,7 +113,7 @@ export class Session {
     if (dt === 0) return;
     if (this.pouring) {
       const { secondsToFull } = TUNING.pour;
-      this.state.water = Math.min(1, this.state.water + growthTime(dt) / secondsToFull);
+      this.state.water = Math.min(1, this.state.water + (growthTime(dt) * this.boost.pour) / secondsToFull);
       if (this.state.water >= 1) this.endPour();
     } else if (this.state.phase === 'whisk') {
       const quiet = Math.max(0, timeMs - this.reading) / 1000;
@@ -125,6 +134,13 @@ export class Session {
     this.servedAt = timeMs;
     this.bus.emit('served', { paws: pawsFor(state.foamStage), foamStage: state.foamStage });
     return true;
+  }
+
+  /** Throws away the bowl, whatever is in it, and starts with a clean one. */
+  restart(): void {
+    if (this.pouring) this.endPour(false);
+    this.fresh();
+    this.bus.emit('replay', undefined);
   }
 
   replay(): void {
@@ -206,7 +222,8 @@ export class Session {
   /** Foam only grows with movement, over the time that movement took. */
   private growFoam(dt: number): void {
     const { state } = this;
-    state.foam = Math.min(1, state.foam + foamRate(state.strokeSpeed, state.steadiness) * growthTime(dt));
+    const rate = foamRate(state.strokeSpeed, state.steadiness) * this.boost.foam;
+    state.foam = Math.min(1, state.foam + rate * growthTime(dt));
     const reached = stageOf(state.foam);
     while (state.foamStage < reached) {
       state.foamStage = (state.foamStage + 1) as FoamStage;
