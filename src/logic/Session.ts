@@ -1,0 +1,238 @@
+import { TUNING } from '../config/tuning';
+import type { EventBus } from '../shared/events';
+import type { BowlPoint, FoamStage, GameEvents, GameSnapshot } from '../shared/types';
+import { foamRate, pawsFor, qualityOf, stageOf } from './foam';
+import { StrokeTracker } from './StrokeTracker';
+
+type Writable<T> = { -readonly [K in keyof T]: T[K] };
+type State = Writable<Omit<GameSnapshot, 'whisk'>> & { whisk: Writable<BowlPoint> };
+
+/**
+ * One bowl of matcha, from sifting to serving. Owns the snapshot and sends every game event.
+ * Times are in milliseconds on one shared clock (performance.now). Late or repeated times are fine.
+ */
+export class Session {
+  private readonly tracker = new StrokeTracker();
+  private readonly state: State = {
+    phase: 'sift',
+    powder: 0,
+    water: 0,
+    foam: 0,
+    foamStage: 0,
+    whisk: { x: 0, y: 0 },
+    whisking: false,
+    strokeSpeed: 0,
+    strokeQuality: 'idle',
+    steadiness: 0,
+  };
+  private clock: number | null = null;
+  /** Time of the last finger reading. Kept apart from frames, so frame timing never changes a stroke. */
+  private reading = 0;
+  private held = false;
+  private pouring = false;
+  private taps = 0;
+  private servedAt = 0;
+  private lastSplash = -Infinity;
+
+  constructor(private readonly bus: EventBus<GameEvents>) {
+    this.fresh();
+  }
+
+  get snapshot(): GameSnapshot {
+    return this.state;
+  }
+
+  /** Finger down on the bowl area. `at` may lie outside the bowl. */
+  press(at: BowlPoint, timeMs: number): void {
+    this.step(timeMs);
+    this.held = true;
+    switch (this.state.phase) {
+      case 'sift':
+        this.sift();
+        break;
+      case 'pour':
+        this.pouring = true;
+        this.bus.emit('pourStart', undefined);
+        break;
+      case 'whisk':
+        this.beginWhisking(at, timeMs);
+        break;
+      case 'served':
+        if (timeMs - this.servedAt >= TUNING.serve.replayDelay * 1000) this.replay();
+        break;
+    }
+  }
+
+  move(at: BowlPoint, timeMs: number): void {
+    if (!this.held || this.state.phase !== 'whisk') return;
+    // A finger still down when the bowl fills up can go straight on to whisking.
+    if (!this.tracker.touching) {
+      this.step(timeMs);
+      this.beginWhisking(at, timeMs);
+      return;
+    }
+    const dt = this.sinceReading(timeMs);
+    this.elapse(timeMs);
+    const { x, y } = this.state.whisk;
+    this.placeWhisk(at);
+    const turned = this.tracker.move(this.state.whisk, dt);
+    this.readTracker();
+    if (this.state.whisk.x !== x || this.state.whisk.y !== y) this.growFoam(dt);
+    if (turned) {
+      this.bus.emit('stroke', {
+        at: { x: this.tracker.turnX, y: this.tracker.turnY },
+        speed: this.state.strokeSpeed,
+        quality: this.state.strokeQuality,
+      });
+    }
+    if (this.state.strokeQuality === 'wild') this.splash();
+  }
+
+  /** The player lifted the finger. */
+  release(timeMs: number): void {
+    this.letGo(timeMs, true);
+  }
+
+  /** The phone took the finger away (a call, a gesture, a hidden page). A pour can go on afterwards. */
+  cancel(timeMs: number): void {
+    this.letGo(timeMs, false);
+  }
+
+  /** Call once per frame. */
+  step(timeMs: number): void {
+    const dt = this.elapse(timeMs);
+    if (dt === 0) return;
+    if (this.pouring) {
+      const { secondsToFull } = TUNING.pour;
+      this.state.water = Math.min(1, this.state.water + growthTime(dt) / secondsToFull);
+      if (this.state.water >= 1) this.endPour();
+    } else if (this.state.phase === 'whisk') {
+      const quiet = Math.max(0, timeMs - this.reading) / 1000;
+      this.state.strokeSpeed = this.tracker.speedAfter(quiet);
+      this.state.strokeQuality = qualityOf(this.state.strokeSpeed);
+    }
+  }
+
+  /** Works at any time while whisking, even on flat tea. */
+  serve(timeMs: number): boolean {
+    this.step(timeMs);
+    const { state } = this;
+    if (state.phase !== 'whisk') return false;
+    this.tracker.reset();
+    state.phase = 'served';
+    state.whisking = false;
+    this.readTracker();
+    this.servedAt = timeMs;
+    this.bus.emit('served', { paws: pawsFor(state.foamStage), foamStage: state.foamStage });
+    return true;
+  }
+
+  replay(): void {
+    if (this.state.phase !== 'served') return;
+    this.fresh();
+    this.bus.emit('replay', undefined);
+  }
+
+  private fresh(): void {
+    const { state } = this;
+    this.tracker.reset();
+    this.held = false;
+    this.pouring = false;
+    this.taps = 0;
+    this.lastSplash = -Infinity;
+    state.phase = 'sift';
+    state.powder = 0;
+    state.water = 0;
+    state.foam = 0;
+    state.foamStage = 0;
+    state.whisk.x = 0;
+    state.whisk.y = 0;
+    state.whisking = false;
+    this.readTracker();
+  }
+
+  private letGo(timeMs: number, onPurpose: boolean): void {
+    this.step(timeMs);
+    this.held = false;
+    if (this.pouring) this.endPour(onPurpose);
+    this.tracker.end();
+    this.state.whisking = false;
+  }
+
+  /** Seconds since the last finger reading. Zero for repeated or late ones. */
+  private sinceReading(timeMs: number): number {
+    const dt = Math.max(0, timeMs - this.reading) / 1000;
+    this.reading = Math.max(this.reading, timeMs);
+    return dt;
+  }
+
+  /** Seconds since the last call. Never negative, and zero for repeated or late times. */
+  private elapse(timeMs: number): number {
+    if (this.clock === null) this.clock = timeMs;
+    const dt = Math.max(0, timeMs - this.clock) / 1000;
+    this.clock = Math.max(this.clock, timeMs);
+    return dt;
+  }
+
+  private sift(): void {
+    this.taps += 1;
+    this.state.powder = Math.min(1, this.taps / TUNING.sift.taps);
+    if (this.taps >= TUNING.sift.taps) this.state.phase = 'pour';
+    this.bus.emit('sift', { powder: this.state.powder });
+  }
+
+  private endPour(onPurpose = true): void {
+    const { water } = this.state;
+    const { fillLine, nearRange, minimum } = TUNING.pour;
+    this.pouring = false;
+    if (onPurpose && water >= minimum) this.state.phase = 'whisk';
+    this.bus.emit('pourEnd', { water, nearLine: onPurpose && Math.abs(water - fillLine) <= nearRange });
+  }
+
+  private beginWhisking(at: BowlPoint, timeMs: number): void {
+    this.tracker.wait(this.sinceReading(timeMs));
+    this.placeWhisk(at);
+    this.tracker.begin(this.state.whisk);
+    this.state.whisking = true;
+  }
+
+  /** Under the finger, or at the rim when the finger is outside the bowl. */
+  private placeWhisk(at: BowlPoint): void {
+    const pull = Math.max(1, Math.hypot(at.x, at.y));
+    this.state.whisk.x = at.x / pull;
+    this.state.whisk.y = at.y / pull;
+  }
+
+  /** Foam only grows with movement, over the time that movement took. */
+  private growFoam(dt: number): void {
+    const { state } = this;
+    state.foam = Math.min(1, state.foam + foamRate(state.strokeSpeed, state.steadiness) * growthTime(dt));
+    const reached = stageOf(state.foam);
+    while (state.foamStage < reached) {
+      state.foamStage = (state.foamStage + 1) as FoamStage;
+      this.bus.emit('foamStage', { stage: state.foamStage });
+    }
+  }
+
+  private splash(): void {
+    const now = this.reading;
+    const { cooldown, minimumStrength } = TUNING.splash;
+    if (now - this.lastSplash < cooldown * 1000) return;
+    this.lastSplash = now;
+    const over = this.state.strokeSpeed / TUNING.stroke.splashAbove - 1;
+    this.bus.emit('splash', {
+      at: { x: this.state.whisk.x, y: this.state.whisk.y },
+      strength: Math.min(1, minimumStrength + over),
+    });
+  }
+
+  private readTracker(): void {
+    this.state.strokeSpeed = this.tracker.speed;
+    this.state.strokeQuality = qualityOf(this.tracker.speed);
+    this.state.steadiness = this.tracker.steadiness;
+  }
+}
+
+function growthTime(dt: number): number {
+  return Math.min(dt, TUNING.time.longestStep);
+}

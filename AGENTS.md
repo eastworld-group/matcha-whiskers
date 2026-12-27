@@ -25,8 +25,8 @@ Scope: one cat (Chasen), one bowl, one drink (usucha). No shop, menus, levels, c
 
 ## Art
 - Hand-drawn storybook 2D: soft brown outlines, muted matcha greens, cream, warm wood, chubby simple shapes, gentle texture.
-- Chasen: elderly, round, cream-colored cat with a matcha-foam mustache, a tail shaped like a bamboo whisk and a small indigo apron.
-- Everything is original. Never copy or trace another game's characters, props or layout, never use its images as generation input, and never name it in a prompt.
+- Chasen: elderly, round, cream-colored cat with a matcha-foam mustache, a small indigo apron and a plain, slim cat tail. His tail is never a whisk.
+- Everything is original. Never copy or trace another game's or artist's characters, props or layout, never use its images as generation input, and never name it in a prompt.
 - Animate layers in code, not as frame-by-frame images. Record prompts in `docs/art-prompts.md`.
 
 ## Working together
