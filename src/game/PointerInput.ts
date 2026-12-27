@@ -46,6 +46,11 @@ export class PointerInput<Button extends string> {
     this.handler.cancel(performance.now());
   };
 
+  /** The bowl under the finger was replaced. Its finger has to land again, buttons are not touched. */
+  dropBowl(): void {
+    this.bowlFinger = null;
+  }
+
   destroy(): void {
     const { element } = this;
     element.removeEventListener('pointerdown', this.onDown);

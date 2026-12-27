@@ -1,5 +1,6 @@
 import type * as Phaser from 'phaser';
-import { type Layout, slipPlace } from '../config/layout';
+import { type Box, type Layout, slipPlace } from '../config/layout';
+import { TUNING } from '../config/tuning';
 import type { DaySnapshot, GuestSnapshot } from '../shared/types';
 import { ArtSheet, box, finish, line, type Pen } from './ArtSheet';
 import { lerp, pop } from './motion';
@@ -7,6 +8,7 @@ import { picture } from './pictures';
 import { INK, PAINT } from './palette';
 import { DEPTH, type DayView } from './View';
 
+const { ui } = TUNING;
 const SEATS = 3;
 /** Drawing units of one slip. */
 const HALF = { w: 43, h: 50 };
@@ -18,6 +20,8 @@ interface Slip {
   readonly tea: Phaser.GameObjects.Image;
   readonly steam: Phaser.GameObjects.Image;
   shown: number;
+  place: Box;
+  cut: number;
 }
 
 /** A paper slip above each guest: the drink they want, and a cup of tea that slowly empties while they wait. */
@@ -25,6 +29,7 @@ export class OrdersView implements DayView {
   private readonly art: ArtSheet;
   private readonly slips: Slip[] = [];
   private screen: Layout | null = null;
+  private seats = 1;
   private clock = 0;
 
   constructor(scene: Phaser.Scene) {
@@ -48,12 +53,13 @@ export class OrdersView implements DayView {
         .container(0, 0, [art.image('slip'), drink, tea, art.image('cup').setPosition(-3, CUP.y - CUP.h), steam])
         .setDepth(DEPTH.ui)
         .setVisible(false);
-      this.slips.push({ body, drink, tea, steam, shown: 0 });
+      this.slips.push({ body, drink, tea, steam, shown: 0, place: { x: 0, y: 0, w: 0, h: 0 }, cut: -1 });
     }
   }
 
   layout(layout: Layout): void {
     this.screen = layout;
+    this.placeSlips();
     const { h } = slipPlace(layout, 0, 1);
     this.art.paint((h / (HALF.h * 2)) * layout.density);
     for (const { drink } of this.slips) drink.setScale(Math.min(58 / drink.width, 38 / drink.height));
@@ -62,17 +68,21 @@ export class OrdersView implements DayView {
   update({ screen, seats, guests, bowl, tray }: DaySnapshot, dtMs: number): void {
     if (!this.screen) return;
     const dt = dtMs / 1000;
+    if (seats !== this.seats) {
+      this.seats = seats;
+      this.placeSlips();
+    }
     this.clock += dt;
     const ready = tray > 0 || bowl.phase === 'whisk' && bowl.foamStage >= 2;
     for (let seat = 0; seat < SEATS; seat++) {
       const slip = this.slips[seat]!;
       const guest = screen === 'service' ? guestAt(guests, seat) : undefined;
       const wanted = guest?.stage === 'waiting';
-      slip.shown = wanted ? Math.min(1, slip.shown + dt * 3.5) : Math.max(0, slip.shown - dt * 6);
+      slip.shown = wanted ? Math.min(1, slip.shown + dt * ui.slipIn) : Math.max(0, slip.shown - dt * ui.slipOut);
       slip.body.setVisible(slip.shown > 0);
       if (slip.shown === 0) continue;
 
-      const place = slipPlace(this.screen, seat, seats);
+      const { place } = slip;
       // Nods gently once the bowl is good enough to hand over.
       const nod = ready && wanted ? Math.sin(this.clock * 6) : 0;
       slip.body.setPosition(place.x, place.y + nod * 2);
@@ -86,10 +96,20 @@ export class OrdersView implements DayView {
     this.art.destroy();
   }
 
-  private showWarmth({ tea, steam }: Slip, warmth: number): void {
+  private placeSlips(): void {
+    if (!this.screen) return;
+    for (let seat = 0; seat < this.seats; seat++) {
+      const slip = this.slips[seat]!;
+      slip.place = slipPlace(this.screen, seat, this.seats);
+      slip.cut = -1;
+    }
+  }
+
+  private showWarmth(slip: Slip, warmth: number): void {
+    const { tea, steam } = slip;
     const { width, height } = tea.frame;
     const top = Math.round(lerp(height * 0.86, height * 0.12, warmth));
-    tea.setCrop(0, top, width, height - top);
+    if (top !== slip.cut) tea.setCrop(0, (slip.cut = top), width, height - top);
     steam.setAlpha(warmth).setY(CUP.y - CUP.h - 10 + Math.sin(this.clock * 2.4) * 1.5);
   }
 }

@@ -214,3 +214,52 @@ Draw only ONE little hanging coral Japanese paper lantern exactly like a single 
 ```text
 Create the finished opaque vertical opening story illustration for our original Japanese tea house cat game. Image 1 is our scene to edit. Preserve that exact staging and character design, but REMOVE the whole dialogue box, border and UI entirely. Extend the tabletop to fill all the bottom with plain pale honey wood. Image 2 is the target clean lighter palette and rendering. Tall narrow phone portrait 1024 x 1856, full bleed. Top quarter: softly glowing pale apricot evening light shining through the shoji screens, a few maple leaf silhouettes, one delicate cobweb in upper right. Middle half of image: Chasen, elderly round cream cat with white brows, tiny dark dot eyes, little green matcha foam moustache, short plain cream tail and small indigo apron, sitting ON the counter, head tilted toward us. Just as in image 1 he is gently pushing an old EMPTY cream tea bowl with dripping honey glaze toward us with one paw on its rim. A cold dark iron kettle on left with arch handle, no steam. Two stacked cushions behind him on right. Keep cat, bowl and kettle fully inside the middle half of the height. Lowest quarter completely empty calm light wooden counter surface continuing all the way to bottom edge, no panel, lines, frame, objects or decoration there. Light and airy, pale peach, muted periwinkle, light honey, cream. No dark brown or sepia wash. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, symbols, logos, numbers or watermarks.
 ```
+
+## Ginger twins
+
+2026-12-28 · Built-in image generation and editing tool `image_gen.imagegen`
+
+Each sprite used one generation or edit. Goma’s base used Kuri’s original drawing. Each happy expression used the corresponding waiting drawing. The exports keep the original body and alpha mask and share one crop per twin.
+
+## kuri-wait.png
+
+1. `assets/concepts/01-cat-cast.png`
+2. `assets/game/postie-wait.png`
+3. `assets/game/kasa-wait.png`
+
+`transparent_background=true`
+
+```text
+Draw Kuri, the ginger tabby kitten second from the right on the TOP row of our cast sheet (image 1), now as a single front-facing counter guest. Image 2 shows the precise desired pose, paw position, framing, straight bottom edge and rendering. Image 3 shows proportions for a guest wearing a neck accessory. Kuri has light golden ginger fur, three short rounded darker orange tabby stripes on the forehead, pink inner ears, an ivory cream blaze flowing into a cream muzzle and chest, orange shoulders with short darker orange stripes, and two cream paws. Tiny nose, two fine brown whiskers per cheek, small dark open dot eyes wide apart, little cheeky closed smile turned up a touch more on one side. A small chestnut-brown bow tie under the chin with two rounded loops and a round knot. No cape. Big broad squishy head, short chest, and two separate round smooth mitten paws resting on an invisible counter. The drawing ends in a single flat straight horizontal line at the very bottom of both paws as in image 2. No tail or lower body. Original Japanese tea-house mobile game sprite. Match the supplied game drawings exactly. Clean flat hand-drawn 2D, even medium dark chocolate brown outlines with round ends, light opaque pastel solid colors. No texture, grain, paper, brushwork, shading, gradients or glossy lighting. One single isolated character on real transparent alpha with a clear margin around the entire drawing. No background, shadow, white border, counter, objects, symbols, lettering or watermark.
+```
+
+## kuri-happy.png
+
+1. kuri-wait.png (original generated image before export)
+
+`transparent_background=true`
+
+```text
+Edit this one sprite in place. Change ONLY the expression. Kuri is delighted, with two closed happy upside-down U arcs replacing the dots, two small flat coral-pink oval blush marks below the eyes, and a joyful open smile with a pink tongue. Keep his chestnut bow tie. Keep every other pixel identical, especially the cat's outline, markings, eye spacing, ears, whiskers, body, neckwear, paws, flat bottom edge, pose, scale, margins and canvas. No tilt. Original Japanese tea-house mobile game sprite. Match the supplied game drawings exactly. Clean flat hand-drawn 2D, even medium dark chocolate brown outlines with round ends, light opaque pastel solid colors. No texture, grain, paper, brushwork, shading, gradients or glossy lighting. One single isolated character on real transparent alpha with a clear margin around the entire drawing. No background, shadow, white border, counter, objects, symbols, lettering or watermark.
+```
+
+## goma-wait.png
+
+1. kuri-wait.png (original generated image before export)
+2. `assets/concepts/01-cat-cast.png`
+
+`transparent_background=true`
+
+```text
+Edit the single ginger tabby in image 1 to create his twin Goma. Image 2 is our cast sheet, Goma at the far right of the top row. Keep the exact front-facing counter framing of image 1. Change just two things. Replace the brown bow tie with a soft sage-green triangular neckerchief tied around the neck, a little side knot and two short ends. Give him a playfully sulky expression with small open dark dot eyes, two short slightly grumpy little brows sloping toward the nose, a little pursed pout and one distinctly puffed-out cheek on the viewer's right. Cute, never angry. Preserve everything else from image 1, same ginger fur, cream muzzle, three forehead stripes, striped shoulders, pink ears, whiskers, smooth cream paws, scale, pose, margins and straight horizontal bottom cut. No tail. Original Japanese tea-house mobile game sprite. Match the supplied game drawings exactly. Clean flat hand-drawn 2D, even medium dark chocolate brown outlines with round ends, light opaque pastel solid colors. No texture, grain, paper, brushwork, shading, gradients or glossy lighting. One single isolated character on real transparent alpha with a clear margin around the entire drawing. No background, shadow, white border, counter, objects, symbols, lettering or watermark.
+```
+
+## goma-happy.png
+
+1. goma-wait.png (original generated image before export)
+
+`transparent_background=true`
+
+```text
+Edit this one sprite in place. Change ONLY the expression. Goma is suddenly delighted, with bright open dark dot eyes with one small white glint each, and a big joyful open smile with a pink tongue. Remove the grumpy eyebrows completely, relax the puffed cheek into a smooth cream muzzle. Keep the sage-green neckerchief with knot on the right. Keep every other pixel identical, especially the cat's outline, markings, eye spacing, ears, whiskers, body, neckwear, paws, flat bottom edge, pose, scale, margins and canvas. No tilt. Original Japanese tea-house mobile game sprite. Match the supplied game drawings exactly. Clean flat hand-drawn 2D, even medium dark chocolate brown outlines with round ends, light opaque pastel solid colors. No texture, grain, paper, brushwork, shading, gradients or glossy lighting. One single isolated character on real transparent alpha with a clear margin around the entire drawing. No background, shadow, white border, counter, objects, symbols, lettering or watermark.
+```

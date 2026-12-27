@@ -1,4 +1,5 @@
 import type { DrinkId, GuestId, StationId, UpgradeId } from '../shared/types';
+import type { ArtName } from './art';
 
 /** What happens on each day. A new day or stop is new data here, not new code. */
 export interface DayPlan {
@@ -36,10 +37,47 @@ export const DAY_1: DayPlan = {
   goodnight: 'Postie says the whole hill will know by morning.',
 };
 
-export const UPGRADES: Readonly<Record<UpgradeId, { readonly name: string; readonly effect: string }>> = {
-  whisk: { name: 'Finer whisk', effect: 'Foam builds faster' },
-  kettle: { name: 'Bigger spout', effect: 'Water pours faster' },
-  cushions: { name: 'Soft cushions', effect: 'Guests wait longer' },
-};
+export type ShopTab = 'tools' | 'cats' | 'truck';
 
-export const UPGRADE_ORDER: readonly UpgradeId[] = ['whisk', 'kettle', 'cushions'];
+export interface ShopItem {
+  readonly id: UpgradeId;
+  readonly tab: ShopTab;
+  readonly icon: ArtName;
+  /** One text for all levels, or one for each level. */
+  readonly name: string | readonly string[];
+  readonly effect: string | readonly string[];
+}
+
+export const SHOP_TABS: readonly { readonly tab: ShopTab; readonly name: string }[] = [
+  { tab: 'tools', name: 'Tools' },
+  { tab: 'cats', name: 'Cats' },
+  { tab: 'truck', name: 'Truck' },
+];
+
+export const SHOP: readonly ShopItem[] = [
+  { id: 'whisk', tab: 'tools', icon: 'whisk', name: 'Finer whisk', effect: 'Foam builds faster' },
+  { id: 'kettle', tab: 'tools', icon: 'kettle', name: 'Bigger spout', effect: 'Water pours faster' },
+  { id: 'bowls', tab: 'tools', icon: 'usucha', name: 'Lovely bowls', effect: 'Every drink pays more' },
+  { id: 'cushions', tab: 'tools', icon: 'cushion', name: 'Soft cushions', effect: 'Guests wait longer' },
+  { id: 'soba', tab: 'cats', icon: 'soba-wait', name: 'Hire Soba', effect: 'Sifts the matcha for you' },
+  { id: 'sumi', tab: 'cats', icon: 'sumi-wait', name: 'Hire Sumi', effect: 'Pours just enough water' },
+  { id: 'chasen', tab: 'cats', icon: 'chasen-happy', name: 'Chasen helps', effect: 'Carries drinks from the tray' },
+  {
+    id: 'truck',
+    tab: 'truck',
+    icon: 'coin',
+    name: ['New wheels', 'Engine and kettle', 'Paint and lanterns'],
+    effect: ['She can roll again', 'She purrs, and so does the tea', 'Ready for the road'],
+  },
+];
+
+/** The picture of the truck after 0, 1, 2 and 3 repairs. */
+export const TRUCK_STAGES: readonly ArtName[] = ['truck-1', 'truck-2', 'truck-2', 'truck-3'];
+export const TRUCK_LINES: readonly string[] = [
+  'Under a cloth behind the shed:\nGrandmother’s matcha truck.',
+  'She stands on her own wheels.',
+  'The engine purrs like Chasen.',
+  'All repaired! The road to Tokyo is being built.',
+];
+/** The way ahead, in order. The first is home. */
+export const ROAD: readonly string[] = ['Home', 'Tokyo', 'Seoul', 'Bangkok', 'Paris', 'New York'];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type Box, computeLayout, flowPlace, goalPlace, guestTouch, onButton, seatPlace, slipPlace, stationPlace, trayPlace } from '../src/config/layout';
+import { type Box, computeLayout, flowPlace, goalPlace, guestTouch, onButton, seatPlace, slipPlace, staffPlace, stationPlace, trayPlace } from '../src/config/layout';
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
 const NOTCH = { top: 59, right: 0, bottom: 34, left: 0 };
@@ -55,6 +55,30 @@ describe.each(screens)('layout on a %s', (_name, width, height, safe, ratio) => 
     const flow = edges(flowPlace(place));
     expect(flow.top).toBeGreaterThanOrEqual(edges(mute).bottom);
     expect(flow.right).toBeLessThanOrEqual(width - safe.right);
+  });
+
+  it('keeps touch targets apart', () => {
+    const apart = (a: Box, b: Box) => {
+      const [p, q] = [edges(a), edges(b)];
+      return p.right <= q.left || q.right <= p.left || p.bottom <= q.top || q.bottom <= p.top;
+    };
+    for (const seats of [1, 2, 3]) {
+      for (let seat = 0; seat < seats; seat++) {
+        const guest = guestTouch(place, seat, seats);
+        expect(apart(guest, mute)).toBe(true);
+        expect(apart(guest, trayPlace(place))).toBe(true);
+      }
+    }
+  });
+
+  it('stands hired cats beside the stations', () => {
+    for (const side of [0, 1] as const) {
+      const { x, y, height: tall } = staffPlace(place, side, 2);
+      if (tall === 0) continue;
+      expect(y - tall).toBeGreaterThan(stripY);
+      expect(Math.abs(x - stationPlace(place, side, 2).x)).toBeGreaterThan(stationPlace(place, side, 2).w / 2 + tall * 0.45);
+    }
+    if (width < 500 && height > width) expect(staffPlace(place, 0, 2).height).toBeGreaterThan(50);
   });
 
   it.each([1, 2, 3])('fits %i guests with their slips below the top bar', (seats) => {

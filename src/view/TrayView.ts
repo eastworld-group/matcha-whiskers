@@ -1,5 +1,6 @@
 import type * as Phaser from 'phaser';
 import { type Layout, onButton, trayPlace } from '../config/layout';
+import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents, Paws } from '../shared/types';
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
@@ -8,6 +9,7 @@ import { picture, scaleFor } from './pictures';
 import { INK, PAINT } from './palette';
 import { DEPTH, type DayView } from './View';
 
+const { ui } = TUNING;
 const HALF = { w: 50, h: 17 };
 
 /** A small tray on the counter that keeps one finished drink for a later guest. */
@@ -73,13 +75,13 @@ export class TrayView implements DayView {
       this.paws = tray;
       this.dots.forEach((dot, i) => dot.setVisible(i < tray).setPosition((i - (tray - 1) / 2) * 11, 12));
     }
-    this.shown = tray ? Math.min(1, this.shown + dt * 3.5) : 0;
+    this.shown = tray ? Math.min(1, this.shown + dt * ui.slipIn) : 0;
     this.drink.setVisible(tray > 0).setScale(scaleFor(this.drink, 46) * pop(this.shown));
 
     const useful = screen === 'service' && !tray && bowl.phase === 'whisk' && bowl.foamStage >= 2;
-    this.glow.setAlpha(follow(this.glow.alpha, useful ? 0.6 + 0.25 * Math.sin(this.clock * 4) : 0, 0.12, dt));
-    this.wiggle = Math.max(0, this.wiggle - dt * 2.5);
-    this.body.rotation = Math.sin(this.wiggle * Math.PI * 5) * this.wiggle * 0.08;
+    this.glow.setAlpha(follow(this.glow.alpha, useful ? 0.6 + 0.25 * Math.sin(this.clock * ui.glowPulse) : 0, ui.glowLag, dt));
+    this.wiggle = Math.max(0, this.wiggle - dt * ui.wiggleSpeed);
+    this.body.rotation = Math.sin(this.wiggle * Math.PI * ui.wiggleTurns) * this.wiggle * ui.wiggleSway;
   }
 
   destroy(): void {

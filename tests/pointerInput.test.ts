@@ -3,6 +3,7 @@ import { PointerInput } from '../src/game/PointerInput';
 
 const calls: string[] = [];
 let element: EventTarget;
+let input: PointerInput<string>;
 
 function fire(type: string, x: number, pointerId = 1): void {
   element.dispatchEvent(Object.assign(new Event(type), { pointerId, clientX: x, clientY: 0, pointerType: 'touch' }));
@@ -13,7 +14,7 @@ beforeEach(() => {
   element = new EventTarget();
   vi.stubGlobal('window', new EventTarget());
   vi.stubGlobal('document', new EventTarget());
-  new PointerInput(element as HTMLElement, {
+  input = new PointerInput(element as HTMLElement, {
     down: (x) => calls.push(`down ${x}`) > 0,
     move: (x) => void calls.push(`move ${x}`),
     up: () => void calls.push('up'),
@@ -53,4 +54,13 @@ it('ignores a second finger', () => {
   fire('pointerup', 60, 2);
   fire('pointermove', 20);
   expect(calls).toEqual(['down 10', 'move 20']);
+});
+
+it('lets another finger work the next bowl after the old one was replaced', () => {
+  fire('pointerdown', 10);
+  input.dropBowl();
+  fire('pointermove', 30);
+  fire('pointerdown', 50, 2);
+  fire('pointerup', 30);
+  expect(calls).toEqual(['down 10', 'down 50']);
 });

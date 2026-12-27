@@ -77,7 +77,11 @@ export type Screen = 'story' | 'service' | 'dayEnd';
 export type GuestId = 'kasa' | 'mochi' | 'kuri' | 'goma' | 'postie';
 export type DrinkId = 'usucha';
 export type StationId = 'sifter' | 'kettle';
-export type UpgradeId = 'whisk' | 'kettle' | 'cushions';
+export type ToolId = 'whisk' | 'kettle' | 'bowls' | 'cushions';
+/** Cats who take over a chore. Whisking always stays with the player. */
+export type StaffId = 'soba' | 'sumi' | 'chasen';
+/** Everything coins can buy. The truck is repaired in steps. */
+export type UpgradeId = ToolId | StaffId | 'truck';
 
 /** arriving: popping up. waiting: wants a drink. enjoying: drinking and happy. leaving: ducking away. */
 export type GuestStage = 'arriving' | 'waiting' | 'enjoying' | 'leaving';

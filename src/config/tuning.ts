@@ -103,7 +103,53 @@ export const TUNING = {
   upgrades: {
     whisk: { costs: [50, 100, 160], power: [1, 1.3, 1.6, 2] },
     kettle: { costs: [50, 100, 160], power: [1, 1.5, 2, 2.6] },
+    /** Extra coins for every drink. */
+    bowls: { costs: [60, 120, 200], power: [0, 3, 6, 10] },
     cushions: { costs: [50, 100, 160], power: [1, 1.4, 1.8, 2.4] },
+    soba: { costs: [90], power: [0, 1] },
+    sumi: { costs: [140], power: [0, 1] },
+    chasen: { costs: [200], power: [0, 1] },
+    truck: { costs: [150, 250, 400], power: [0, 0, 0, 0] },
+  },
+  /** How cats who help keep pace. Quick enough to be useful, slow enough to watch. */
+  staff: {
+    /** Seconds before Soba starts on a clean bowl, and between two of his shakes. */
+    siftDelay: 0.45,
+    siftGap: 0.28,
+    pourDelay: 0.35,
+    /** Seconds a drink stands on the tray before Chasen takes it to a guest. */
+    carryDelay: 0.9,
+    happySeconds: 0.9,
+    hop: 0.09,
+    hopSeconds: 0.3,
+    breathSeconds: 3,
+    breath: 0.014,
+  },
+  /** Screens, panels and buttons. Speeds are shares per second, sways in radians. */
+  ui: {
+    storyFade: 2.2,
+    lineSpeed: 2.9,
+    panelIn: 2.2,
+    panelOut: 5,
+    panelRise: 40,
+    sealGap: 0.9,
+    sealSpeed: 3.2,
+    wiggleSpeed: 2.5,
+    wiggleTurns: 5,
+    wiggleSway: 0.14,
+    refuseShift: 6,
+    hopSpeed: 2,
+    cardHop: 0.05,
+    pressDepth: 0.06,
+    pressLag: 0.04,
+    glowLag: 0.1,
+    glowPulse: 4,
+    slipIn: 3.5,
+    slipOut: 6,
+    badgeSpeed: 4,
+    badgeHop: 0.25,
+    markSpeed: 3,
+    countLag: 0.12,
   },
   /** How guests move. Seconds and shares of the guest's height. */
   guests: {

@@ -1,13 +1,16 @@
 import type * as Phaser from 'phaser';
 import { type Box, flowPlace, goalPlace, type Layout } from '../config/layout';
+import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents } from '../shared/types';
 import { ArtSheet, box, drawPaw, ellipse, finish } from './ArtSheet';
 import { follow, pop } from './motion';
 import { COLOUR, INK, PAINT } from './palette';
+import { coinsInTheAir } from './payout';
 import { label, sharpen } from './text';
 import { DEPTH, type DayView } from './View';
 
+const { ui } = TUNING;
 const TEA = toNumber(PAINT.matcha);
 const CREAM = toNumber(PAINT.cream);
 const MARK = 13;
@@ -77,26 +80,25 @@ export class GoalView implements DayView {
     const open = screen === 'service';
     this.bar.setVisible(open);
     // Fill up when the coins land, not when the bowl is handed over.
-    const flying = guests.some((guest) => guest.stage === 'enjoying' && guest.progress < 0.6);
-    if (earned < this.filled) this.filled = earned;
-    else if (!flying) this.filled = follow(this.filled, earned, 0.15, dt);
+    const landed = earned - coinsInTheAir(guests);
+    this.filled = landed < this.filled ? landed : follow(this.filled, landed, ui.countLag, dt);
     const share = Math.min(1, this.filled / this.goals[2]);
     if (Math.abs(share - this.drawn) > 0.002) this.drawBar(share);
 
     const { unit } = this.art;
     this.marks.forEach((mark, i) => {
       const reached = this.filled >= this.goals[i]! - 0.5;
-      mark.age = reached ? Math.min(1, mark.age + dt * 3) : 0;
+      mark.age = reached ? Math.min(1, mark.age + dt * ui.markSpeed) : 0;
       mark.off.setVisible(open);
       mark.on.setVisible(open && reached).setScale(unit * pop(mark.age));
     });
 
     const wanted = open && flow > 1;
-    this.badgeShown = wanted ? Math.min(1, this.badgeShown + dt * 4) : Math.max(0, this.badgeShown - dt * 4);
+    this.badgeShown = wanted ? Math.min(1, this.badgeShown + dt * ui.badgeSpeed) : Math.max(0, this.badgeShown - dt * ui.badgeSpeed);
     this.badge.setVisible(this.badgeShown > 0);
     if (this.badgeShown === 0) return;
-    this.hop = Math.max(0, this.hop - dt * 2.5);
-    this.badge.setScale((wanted ? pop(this.badgeShown) : this.badgeShown) * (1 + 0.25 * Math.sin(this.hop * Math.PI)));
+    this.hop = Math.max(0, this.hop - dt * ui.wiggleSpeed);
+    this.badge.setScale((wanted ? pop(this.badgeShown) : this.badgeShown) * (1 + ui.badgeHop * Math.sin(this.hop * Math.PI)));
     if (wanted && flow !== this.written) this.count.setText(`×${(this.written = flow)}`);
     if (Math.abs(flowLeft - this.ringDrawn) > 0.01) {
       this.ringDrawn = flowLeft;

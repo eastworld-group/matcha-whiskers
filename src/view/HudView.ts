@@ -1,9 +1,11 @@
 import type * as Phaser from 'phaser';
 import type { MuteSwitch } from '../audio/MuteSwitch';
 import { type Layout, onButton } from '../config/layout';
+import { TUNING } from '../config/tuning';
 import type { DaySnapshot } from '../shared/types';
 import { ArtSheet, box, ellipse, finish, type Pen } from './ArtSheet';
 import { follow } from './motion';
+import { coinsInTheAir } from './payout';
 import { picture, scaleFor } from './pictures';
 import { INK, PAINT } from './palette';
 import { label, sharpen } from './text';
@@ -60,8 +62,8 @@ export class HudView implements DayView {
   update({ coins, screen, guests }: DaySnapshot, dtMs: number): void {
     const dt = dtMs / 1000;
     // Coins are counted when they land, not when the bowl is handed over.
-    const flying = guests.some((guest) => guest.stage === 'enjoying' && guest.progress < 0.6);
-    if (!flying || coins < this.shownCoins) this.shownCoins = follow(this.shownCoins, coins, 0.12, dt);
+    const landed = coins - coinsInTheAir(guests);
+    this.shownCoins = follow(this.shownCoins, landed, TUNING.ui.countLag, dt);
     const whole = Math.round(this.shownCoins);
     if (whole !== this.written) this.amount.setText(String((this.written = whole)));
     this.purse.setVisible(screen === 'service');

@@ -1,5 +1,6 @@
 import type * as Phaser from 'phaser';
 import { type Box, type Layout, onButton } from '../config/layout';
+import { TUNING } from '../config/tuning';
 import type { DaySnapshot } from '../shared/types';
 import { ArtSheet, box, finish } from './ArtSheet';
 import { follow, smooth } from './motion';
@@ -8,9 +9,7 @@ import { COLOUR, INK } from './palette';
 import { label, sharpen } from './text';
 import { DEPTH, type DayView } from './View';
 
-/** Seconds for the picture to fade away when the doors open, and for a new line to appear. */
-const LEAVE = 0.45;
-const LINE_IN = 0.35;
+const { ui } = TUNING;
 
 /** The opening picture with one short line at a time. A tap anywhere goes on. */
 export class StoryView implements DayView {
@@ -75,6 +74,11 @@ export class StoryView implements DayView {
     this.skip.setPosition(this.skipBox.x, mute.y);
   }
 
+  /** Still fading out over the tea house. */
+  get leaving(): boolean {
+    return !this.open && this.space.visible;
+  }
+
   onSkip(x: number, y: number): boolean {
     return this.open && onButton(this.skipBox, x, y);
   }
@@ -84,7 +88,7 @@ export class StoryView implements DayView {
     this.open = screen === 'story';
     if (!this.open) {
       if (!this.space.visible) return;
-      this.space.setAlpha(this.space.alpha - dt / LEAVE);
+      this.space.setAlpha(this.space.alpha - dt * ui.storyFade);
       if (this.space.alpha <= 0) this.space.setVisible(false);
       return;
     }
@@ -94,7 +98,7 @@ export class StoryView implements DayView {
       this.lineAge = 0;
       this.words.setText(this.lines[storyLine] ?? '');
     }
-    this.lineAge = Math.min(1, this.lineAge + dt / LINE_IN);
+    this.lineAge = Math.min(1, this.lineAge + dt * ui.lineSpeed);
     this.words.setAlpha(smooth(this.lineAge));
     this.next.setAlpha(follow(this.next.alpha, this.lineAge === 1 ? 1 : 0, 0.1, dt));
     this.next.y = this.nextY + Math.sin(this.clock * 4) * 2;

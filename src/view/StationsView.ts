@@ -1,5 +1,6 @@
 import type * as Phaser from 'phaser';
 import { type Layout, onButton, stationPlace } from '../config/layout';
+import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents, Phase, StationId } from '../shared/types';
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
@@ -9,6 +10,7 @@ import { INK, PAINT } from './palette';
 import { DEPTH, type DayView } from './View';
 
 const NEEDED: Partial<Record<Phase, StationId>> = { sift: 'sifter', pour: 'kettle' };
+const { ui } = TUNING;
 const RADIUS = 50;
 
 interface Button {
@@ -71,17 +73,17 @@ export class StationsView implements DayView {
     this.held = station;
   }
 
-  update({ screen, bowl }: DaySnapshot, dtMs: number): void {
+  update({ screen, bowl, served, totalGuests }: DaySnapshot, dtMs: number): void {
     const dt = dtMs / 1000;
     this.clock += dt;
-    this.wiggle = Math.max(0, this.wiggle - dt * 2.5);
-    const needed = screen === 'service' ? NEEDED[bowl.phase] : undefined;
+    this.wiggle = Math.max(0, this.wiggle - dt * ui.wiggleSpeed);
+    const needed = screen === 'service' && served < totalGuests ? NEEDED[bowl.phase] : undefined;
     for (const button of this.buttons) {
       const wanted = button.station === needed;
-      button.pressed = follow(button.pressed, this.held === button.station ? 1 : 0, 0.04, dt);
-      button.glow.setAlpha(follow(button.glow.alpha, wanted ? 0.75 + 0.25 * Math.sin(this.clock * 4) : 0, 0.1, dt));
-      button.body.setScale(this.scale * (1 - 0.08 * button.pressed));
-      button.body.rotation = wanted ? Math.sin(this.wiggle * Math.PI * 5) * this.wiggle * 0.14 : 0;
+      button.pressed = follow(button.pressed, this.held === button.station ? 1 : 0, ui.pressLag, dt);
+      button.glow.setAlpha(follow(button.glow.alpha, wanted ? 0.75 + 0.25 * Math.sin(this.clock * ui.glowPulse) : 0, ui.glowLag, dt));
+      button.body.setScale(this.scale * (1 - ui.pressDepth * button.pressed));
+      button.body.rotation = wanted ? Math.sin(this.wiggle * Math.PI * ui.wiggleTurns) * this.wiggle * ui.wiggleSway : 0;
     }
   }
 

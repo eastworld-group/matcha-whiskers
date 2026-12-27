@@ -10,8 +10,8 @@ Her recipe book is there, but its pages are missing. The neighbours each kept on
 
 | Day | Story beat | New in play | Guests |
 |---|---|---|---|
-| 1. The dusty door | Chasen wakes, looks at you, and pushes the old bowl across the counter | Usucha, one guest at a time | 3 |
-| 2. Word gets around | Postie the mail cat tells the whole hill you are open | Two guests at once, tips for good foam | 5 |
+| 1. The dusty door | Chasen wakes, looks at you, and pushes the old bowl across the counter | Usucha, two seats, the tray and flow | 5 |
+| 2. Word gets around | Postie the mail cat tells the whole hill you are open | A new drink or helper (to decide) | 6 |
 | 3. The first page | Momiji, a shy calico, returns the latte page | Matcha latte: add milk | 6 |
 | 4. A hot afternoon | The heat brings a crowd, and Chasen starts helping | Iced latte: add ice. Chasen carries drinks | 8 |
 | 5. Lantern night | Everyone you served comes back together | Three guests at once, mixed orders | 10 |
@@ -25,7 +25,7 @@ Story is told in short picture scenes with one or two lines each. One tap moves 
 2. Tap the stations in order: sift, water, then milk or ice if the guest wants it.
 3. **Whisk by hand.** A short zigzag of 3 to 5 seconds. Better foam earns a better tip.
 4. Tap the guest to serve. They react, pay and leave a paw print.
-5. Drinks can be prepared ahead on two serving mats, so a quick player keeps several orders moving. Serving guests one after another builds a **flow** that adds small tips.
+5. One drink can be prepared ahead and kept on the tray, so a quick player keeps several orders moving. Serving guests one after another builds a **flow** that adds small tips.
 6. The day ends with coins, paw prints and one upgrade choice.
 
 ## Pressure, the cozy way

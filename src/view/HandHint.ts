@@ -86,8 +86,10 @@ export class HandHint implements DayView {
   }
 
   /** What the player could do next, or null when there is nothing to teach. */
-  private lessonFor({ screen, bowl, guests, seats, tray }: DaySnapshot): Lesson | null {
-    if (screen !== 'service' || bowl.phase === 'served') return null;
+  private lessonFor({ screen, bowl, guests, seats, tray, served, totalGuests, upgrades }: DaySnapshot): Lesson | null {
+    if (screen !== 'service' || bowl.phase === 'served' || served === totalGuests) return null;
+    // Hired cats need no lesson.
+    if ((bowl.phase === 'sift' && upgrades.soba) || (bowl.phase === 'pour' && upgrades.sumi)) return null;
     const waiting = guests.find((guest) => guest.stage === 'waiting');
     if (!tray || !waiting) {
       if (bowl.phase !== 'whisk') return bowl.phase;

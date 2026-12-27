@@ -15,6 +15,11 @@ export const ART = {
   'goma-happy': { x: 0.5, y: 1 },
   'postie-wait': { x: 0.5, y: 1 },
   'postie-happy': { x: 0.5, y: 1 },
+  // Cats for hire, framed like the guests.
+  'soba-wait': { x: 0.5, y: 1 },
+  'soba-happy': { x: 0.5, y: 1 },
+  'sumi-wait': { x: 0.5, y: 1 },
+  'sumi-happy': { x: 0.5, y: 1 },
   // Chasen sitting, full body without a tail. All four line up exactly when drawn on top of each other.
   'chasen-idle': { x: 0.5, y: 1 },
   'chasen-blink': { x: 0.5, y: 1 },
@@ -34,6 +39,10 @@ export const ART = {
   /** Hangs from the middle of its top edge. */
   noren: { x: 0.5, y: 0 },
   lantern: { x: 0.5, y: 0 },
+  // Grandmother's truck, from found to finished. All three line up.
+  'truck-1': { x: 0.5, y: 0.5 },
+  'truck-2': { x: 0.5, y: 0.5 },
+  'truck-3': { x: 0.5, y: 0.5 },
   /** Full portrait picture for the opening story. */
   'story-wake': { x: 0.5, y: 0.5 },
 } as const;

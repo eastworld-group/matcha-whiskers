@@ -36,6 +36,8 @@ export class Session {
   private reading = 0;
   private held = false;
   private pouring = false;
+  /** A helper pours: stops by itself at the fill line. */
+  private helped = false;
   private taps = 0;
   private servedAt = 0;
   private lastSplash = -Infinity;
@@ -60,6 +62,8 @@ export class Session {
         this.sift();
         break;
       case 'pour':
+        this.helped = false;
+        if (this.pouring) break;
         this.pouring = true;
         this.bus.emit('pourStart', undefined);
         break;
@@ -70,6 +74,19 @@ export class Session {
         if (timeMs - this.servedAt >= TUNING.serve.replayDelay * 1000) this.replay();
         break;
     }
+  }
+
+  /** A helping cat does one shake of the sifter. */
+  helpSift(): void {
+    if (this.state.phase === 'sift') this.sift();
+  }
+
+  /** A helping cat pours up to the fill line. */
+  helpPour(): void {
+    if (this.state.phase !== 'pour' || this.pouring) return;
+    this.pouring = true;
+    this.helped = true;
+    this.bus.emit('pourStart', undefined);
   }
 
   move(at: BowlPoint, timeMs: number): void {
@@ -113,8 +130,9 @@ export class Session {
     if (dt === 0) return;
     if (this.pouring) {
       const { secondsToFull } = TUNING.pour;
-      this.state.water = Math.min(1, this.state.water + (growthTime(dt) * this.boost.pour) / secondsToFull);
-      if (this.state.water >= 1) this.endPour();
+      const top = this.helped ? TUNING.pour.fillLine : 1;
+      this.state.water = Math.min(top, this.state.water + (growthTime(dt) * this.boost.pour) / secondsToFull);
+      if (this.state.water >= top) this.endPour();
     } else if (this.state.phase === 'whisk') {
       const quiet = Math.max(0, timeMs - this.reading) / 1000;
       this.state.strokeSpeed = this.tracker.speedAfter(quiet);
@@ -154,6 +172,7 @@ export class Session {
     this.tracker.reset();
     this.held = false;
     this.pouring = false;
+    this.helped = false;
     this.taps = 0;
     this.lastSplash = -Infinity;
     state.phase = 'sift';
@@ -170,7 +189,7 @@ export class Session {
   private letGo(timeMs: number, onPurpose: boolean): void {
     this.step(timeMs);
     this.held = false;
-    if (this.pouring) this.endPour(onPurpose);
+    if (this.pouring && !this.helped) this.endPour(onPurpose);
     this.tracker.end();
     this.state.whisking = false;
   }
@@ -201,6 +220,7 @@ export class Session {
     const { water } = this.state;
     const { fillLine, nearRange, minimum } = TUNING.pour;
     this.pouring = false;
+    this.helped = false;
     if (onPurpose && water >= minimum) this.state.phase = 'whisk';
     this.bus.emit('pourEnd', { water, nearLine: onPurpose && Math.abs(water - fillLine) <= nearRange });
   }

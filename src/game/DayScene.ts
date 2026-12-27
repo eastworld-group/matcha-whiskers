@@ -2,11 +2,11 @@ import * as Phaser from 'phaser';
 import { MuteSwitch } from '../audio/MuteSwitch';
 import { SoundPresenter } from '../audio/SoundPresenter';
 import { VibrationPresenter } from '../audio/VibrationPresenter';
-import { DAY_1 } from '../config/content';
-import { computeLayout, guestTouch, inBox, type Layout, onButton } from '../config/layout';
+import { DAY_1, type ShopTab } from '../config/content';
+import { computeLayout, flowPlace, guestTouch, inBox, type Layout, onButton } from '../config/layout';
 import { DayRun } from '../logic/DayRun';
 import { EventBus } from '../shared/events';
-import type { BowlPoint, DaySnapshot, GameEvents, Presenter, UpgradeId } from '../shared/types';
+import type { BowlPoint, DaySnapshot, GameEvents, GuestId, Presenter, UpgradeId } from '../shared/types';
 import { BowlView } from '../view/BowlView';
 import { ChasenView } from '../view/ChasenView';
 import { DayEndView, type EveningButton } from '../view/DayEndView';
@@ -18,6 +18,7 @@ import { HudView } from '../view/HudView';
 import { OrdersView } from '../view/OrdersView';
 import { loadPictures } from '../view/pictures';
 import { RoomView } from '../view/RoomView';
+import { StaffView } from '../view/StaffView';
 import { StationsView } from '../view/StationsView';
 import { StoryView } from '../view/StoryView';
 import { ToolsView } from '../view/ToolsView';
@@ -25,17 +26,18 @@ import { TrayView } from '../view/TrayView';
 import type { DayView, View } from '../view/View';
 import { PointerInput, type PointerHandler } from './PointerInput';
 import { readSafeArea } from './safeArea';
+import { loadProgress, saveProgress } from './save';
 
 /** Longest frame the pictures play through, so nothing jumps after a pause. */
 const LONGEST_FRAME_MS = 100;
 
-type ButtonName = 'mute' | 'next' | 'skip' | 'tray' | `guest-${number}` | EveningButton;
+type ButtonName = 'mute' | 'next' | 'skip' | 'tray' | `guest-${number}-${GuestId}` | EveningButton;
 
 /** Connects fingers to the day, and the day to everything that shows or plays it. */
 export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName> {
   private readonly bus = new EventBus<GameEvents>();
   private readonly plan = DAY_1;
-  private readonly day = new DayRun(this.bus, this.plan);
+  private readonly day = new DayRun(this.bus, this.plan, loadProgress());
   private readonly mute = new MuteSwitch();
   /** Views of the whole day, and views and sounds that only follow the bowl. */
   private dayViews: DayView[] = [];
@@ -85,6 +87,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       new OrdersView(this),
       new GoalView(this, bus, plan.goals),
       this.stations,
+      new StaffView(this, bus, plan.stations.length),
       this.hud,
       new HandHint(this, plan.stations),
       this.story,
@@ -93,6 +96,17 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     this.bowlViews = [new BowlView(this, bus), new ToolsView(this, bus), new EffectsView(this, bus)];
     this.bowlPresenters = [...this.bowlViews, new SoundPresenter(bus, mute), new VibrationPresenter(bus, mute)];
     this.fitScreen();
+
+    const dropBowl = () => {
+      this.pointers.dropBowl();
+      this.letGo();
+    };
+    bus.on('replay', dropBowl);
+    bus.on('screen', ({ screen }) => {
+      dropBowl();
+      if (screen === 'dayEnd') saveProgress(this.day.progress);
+    });
+    bus.on('upgraded', () => saveProgress(this.day.progress));
 
     const parent = this.game.canvas.parentElement!;
     this.pointers = new PointerInput(parent, this);
@@ -108,6 +122,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     observer.observe(parent);
     window.addEventListener('resize', onResize);
     this.lastFrame = performance.now();
+    // Whoever has played before knows the story.
+    if (this.snapshot.best > 0) this.day.skipStory();
 
     this.events.once(Phaser.Scenes.Events.DESTROY, () => {
       observer.disconnect();
@@ -133,7 +149,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   down(x: number, y: number, timeMs: number): boolean {
     this.greet();
     if (this.resized) this.fitScreen();
-    if (!this.place || this.snapshot.screen !== 'service') return false;
+    if (!this.place || this.snapshot.screen !== 'service' || this.covered) return false;
     const station = this.stations.stationAt(x, y);
     if (station) {
       this.stations.setHeld(station);
@@ -147,7 +163,14 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   }
 
   move(x: number, y: number, timeMs: number): void {
-    if (this.resized || this.onStation) return;
+    if (this.resized) return;
+    if (this.onStation) {
+      // Once the water is in, a finger can slide from the kettle straight into the bowl.
+      if (this.snapshot.bowl.phase !== 'whisk' || !inBox(this.place!.touchArea, x, y)) return;
+      this.letGo();
+      this.day.press(this.toBowl(x, y), timeMs);
+      return;
+    }
     if (this.regrip && this.snapshot.bowl.phase === 'whisk') this.day.press(this.toBowl(x, y), timeMs);
     else this.day.move(this.toBowl(x, y), timeMs);
     this.regrip = false;
@@ -165,13 +188,14 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
 
   buttonAt(x: number, y: number): ButtonName | null {
     if (this.hud.onMute(x, y)) return 'mute';
-    const { screen, seats, guests } = this.snapshot;
+    const { screen, seats, guests, flow } = this.snapshot;
     if (screen === 'story') return this.story.onSkip(x, y) ? 'skip' : 'next';
     if (screen === 'dayEnd') return this.evening.buttonAt(x, y);
-    if (!this.place) return null;
+    if (!this.place || this.covered) return null;
+    if (flow > 1 && onButton(flowPlace(this.place), x, y)) return null;
     if (this.tray.onTray(x, y)) return 'tray';
-    for (const { seat } of guests) {
-      if (onButton(guestTouch(this.place, seat, seats), x, y)) return `guest-${seat}`;
+    for (const { seat, guest } of guests) {
+      if (onButton(guestTouch(this.place, seat, seats), x, y)) return `guest-${seat}-${guest}`;
     }
     return null;
   }
@@ -179,7 +203,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   buttonHeld(button: ButtonName | null): void {
     if (button !== null) this.greet();
     this.hud.setPressed(button === 'mute');
-    this.evening.setPressed(button === 'again' || button?.startsWith('buy-') ? (button as EveningButton) : null);
+    this.evening.setPressed(button === 'again' || button?.startsWith('buy-') || button?.startsWith('tab-') ? (button as EveningButton) : null);
   }
 
   buttonTapped(button: ButtonName, timeMs: number): void {
@@ -189,7 +213,13 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     else if (button === 'tray') this.day.setAside(timeMs);
     else if (button === 'again') this.day.playAgain();
     else if (button.startsWith('buy-')) this.day.buy(button.slice(4) as UpgradeId);
-    else this.day.serve(Number(button.slice(6)), timeMs);
+    else if (button.startsWith('tab-')) this.evening.show(button.slice(4) as ShopTab);
+    else this.day.serve(Number(button.split('-')[1]), timeMs);
+  }
+
+  /** The screen before is still fading away, so a tap meant for it must not work the bowl. */
+  private get covered(): boolean {
+    return this.story.leaving || this.evening.leaving;
   }
 
   private letGo(): void {

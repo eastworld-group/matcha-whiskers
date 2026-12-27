@@ -110,7 +110,8 @@ export function stationPlace({ stage, stripY }: Layout, index: number, count: nu
 /** The little tray at the left end of the counter, by centre. */
 export function trayPlace({ stage, counterY }: Layout): Box {
   const w = Math.max(60, Math.min(stage.w * 0.25, stage.h * 0.15));
-  return { x: stage.x + w / 2 + 6, y: counterY + stage.h * 0.07, w, h: Math.max(52, stage.h * 0.1) };
+  const h = Math.max(52, stage.h * 0.1);
+  return { x: stage.x + w / 2 + 6, y: counterY + Math.max(stage.h * 0.07, h / 2), w, h };
 }
 
 /** The flow badge, below the sound button, by centre. */
@@ -121,6 +122,20 @@ export function flowPlace({ mute }: Layout): Box {
 /** The day's goal bar on the wooden beam under the top row, by centre. */
 export function goalPlace({ stage, purse }: Layout): Box {
   return { x: stage.x + stage.w / 2, y: purse.y + purse.h / 2 + 6, w: stage.w * 0.62, h: 11 };
+}
+
+/** A hired cat beside the stations: 0 on the left, 1 on the right. Height 0 when there is no room. */
+export function staffPlace(layout: Layout, side: 0 | 1, stations: number): Standing {
+  const { stage, stripY, height } = layout;
+  const first = stationPlace(layout, 0, stations);
+  const room = first.x - first.w / 2 - stage.x - 6;
+  const tall = Math.min(room / 0.97, height - layout.safe.bottom - stripY - 6);
+  const x = stage.x + 3 + room / 2;
+  return {
+    x: side === 0 ? x : 2 * stage.x + stage.w - x,
+    y: height - layout.safe.bottom,
+    height: tall < 40 ? 0 : tall,
+  };
 }
 
 /** Where a guest sits. The bottom of the guest is on the counter's back edge. */
@@ -145,7 +160,8 @@ export function slipPlace(layout: Layout, seat: number, seats: number): Box {
 export function guestTouch(layout: Layout, seat: number, seats: number): Box {
   const place = seatPlace(layout, seat, seats);
   const slip = slipPlace(layout, seat, seats);
-  const top = slip.y - slip.h / 2;
+  // Never under the top row, however low the screen.
+  const top = Math.max(slip.y - slip.h / 2, layout.mute.y + layout.mute.h / 2);
   return { x: place.x, y: (top + place.y) / 2, w: Math.max(place.height, slip.w), h: place.y - top };
 }
 

@@ -12,6 +12,13 @@ type State = Writable<Omit<DaySnapshot, 'guests' | 'upgrades'>> & {
   upgrades: Record<UpgradeId, number>;
 };
 
+/** What is kept between visits. */
+export interface Progress {
+  readonly coins: number;
+  readonly best: number;
+  readonly upgrades: Readonly<Partial<Record<UpgradeId, number>>>;
+}
+
 /**
  * One day in the tea house: the story, the guests, the coins and the evening's upgrade.
  * It runs the bowl too, so the scene talks only to this. Times are performance.now() milliseconds.
@@ -26,8 +33,10 @@ export class DayRun {
   private arrived = 0;
   private bowlAway = 0;
   private flowTime = 0;
+  /** Seconds each helping cat has been ready to act. */
+  private readonly ready = { sift: 0, pour: 0, carry: 0 };
 
-  constructor(private readonly bus: EventBus<GameEvents>, private readonly plan: DayPlan) {
+  constructor(private readonly bus: EventBus<GameEvents>, private readonly plan: DayPlan, kept?: Progress) {
     this.session = new Session(bus, this.boost);
     this.state = {
       screen: 'story',
@@ -46,8 +55,15 @@ export class DayRun {
       tray: 0,
       flow: 0,
       flowLeft: 0,
-      upgrades: { whisk: 0, kettle: 0, cushions: 0 },
+      upgrades: { whisk: 0, kettle: 0, bowls: 0, cushions: 0, soba: 0, sumi: 0, chasen: 0, truck: 0 },
     };
+    if (kept) this.bringBack(kept);
+  }
+
+  /** A copy of everything worth saving. */
+  get progress(): Progress {
+    const { coins, best, earned, upgrades } = this.state;
+    return { coins, best: Math.max(best, earned), upgrades: { ...upgrades } };
   }
 
   get snapshot(): DaySnapshot {
@@ -108,7 +124,7 @@ export class DayRun {
   /** Puts the drink on the tray for a later guest, so the next one can be started. */
   setAside(timeMs: number): boolean {
     this.step(timeMs);
-    if (this.state.screen !== 'service') return false;
+    if (this.state.screen !== 'service' || this.allServed) return false;
     if (this.state.tray || this.phase !== 'whisk') {
       this.bus.emit('notYet', { what: 'tray' });
       return false;
@@ -140,7 +156,7 @@ export class DayRun {
     const { tips, pawShare } = TUNING.flow;
     const { base, foamTip, warmTip } = TUNING.coins;
     guest.paws = paws;
-    guest.coins = base + foamTip[paws - 1]! + Math.round(warmTip * guest.warmth)
+    guest.coins = base + this.power('bowls') + foamTip[paws - 1]! + Math.round(warmTip * guest.warmth)
       + Math.round(tips[Math.min(state.flow, tips.length) - 1]! * pawShare[paws - 1]!);
     guest.stage = 'enjoying';
     guest.progress = 0;
@@ -176,8 +192,7 @@ export class DayRun {
     }
     this.state.coins -= cost;
     this.state.upgrades[upgrade] += 1;
-    this.boost.foam = this.power('whisk');
-    this.boost.pour = this.power('kettle');
+    this.useTools();
     this.bus.emit('upgraded', { upgrade, level: this.state.upgrades[upgrade] });
     return true;
   }
@@ -196,18 +211,68 @@ export class DayRun {
     for (const guest of this.state.guests) this.live(guest, dt);
     this.seeOff();
     this.welcome(dt);
+    this.help(dt, timeMs);
   }
 
   private get phase() {
     return this.session.snapshot.phase;
   }
 
+  /** Nobody is left to make tea for. */
+  private get allServed(): boolean {
+    return this.state.served === this.state.totalGuests;
+  }
+
   private canWork(): boolean {
-    return this.state.screen === 'service' && this.phase !== 'served';
+    return this.state.screen === 'service' && this.phase !== 'served' && !this.allServed;
   }
 
   private power(upgrade: UpgradeId): number {
     return TUNING.upgrades[upgrade].power[this.state.upgrades[upgrade]]!;
+  }
+
+  private useTools(): void {
+    this.boost.foam = this.power('whisk');
+    this.boost.pour = this.power('kettle');
+  }
+
+  /** Saved numbers can come from an older version, so each one is checked. */
+  private bringBack({ coins, best, upgrades }: Progress): void {
+    const { state } = this;
+    state.coins = whole(coins);
+    state.best = whole(best);
+    for (const id of Object.keys(state.upgrades) as UpgradeId[]) {
+      state.upgrades[id] = Math.min(TUNING.upgrades[id].costs.length, whole(upgrades?.[id]));
+    }
+    this.useTools();
+  }
+
+  /** Hired cats do the chores around the whisking. */
+  private help(dt: number, timeMs: number): void {
+    const { ready, state, session } = this;
+    const { siftDelay, siftGap, pourDelay, carryDelay } = TUNING.staff;
+    const working = this.canWork();
+    const sifting = working && state.upgrades.soba > 0 && this.phase === 'sift';
+    ready.sift = sifting ? ready.sift + dt : 0;
+    if (ready.sift >= siftDelay) {
+      ready.sift = siftDelay - siftGap;
+      session.helpSift();
+    }
+    const pouring = working && state.upgrades.sumi > 0 && this.phase === 'pour';
+    ready.pour = pouring ? ready.pour + dt : 0;
+    if (ready.pour >= pourDelay) session.helpPour();
+
+    const guest = state.tray && state.upgrades.chasen > 0 ? this.longestWaiting() : undefined;
+    ready.carry = guest ? ready.carry + dt : 0;
+    if (guest && ready.carry >= carryDelay) this.serve(guest.seat, timeMs);
+  }
+
+  private longestWaiting(): Guest | undefined {
+    let longest: Guest | undefined;
+    for (const guest of this.state.guests) {
+      if (guest.stage === 'waiting' && (!longest || guest.waited > longest.waited)) longest = guest;
+    }
+    return longest;
   }
 
   private open(): void {
@@ -322,3 +387,7 @@ export class DayRun {
 }
 
 const MIDDLE: BowlPoint = { x: 0, y: 0 };
+
+function whole(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+}
