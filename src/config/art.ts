@@ -84,6 +84,21 @@ export const ART = {
   'bg-hills': { x: 0.5, y: 0 },
   'bg-tokyo': { x: 0.5, y: 0 },
   hatch: { x: 0.5, y: 0 },
+  /** The curtain in three loose pieces. The anchor is the rod it hangs from. */
+  'curtain-1': { x: 0.5, y: 0.16 },
+  'curtain-2': { x: 0.5, y: 0.16 },
+  'curtain-3': { x: 0.5, y: 0.16 },
+  // Eyes closed, exactly on top of the open ones.
+  'kasa-wait-blink': { x: 0.5, y: 1 },
+  'kuri-wait-blink': { x: 0.5, y: 1 },
+  'goma-wait-blink': { x: 0.5, y: 1 },
+  'yuzu-wait-blink': { x: 0.5, y: 1 },
+  'kabocha-wait-blink': { x: 0.5, y: 1 },
+  'ohagi-wait-blink': { x: 0.5, y: 1 },
+  'soba-wait-blink': { x: 0.5, y: 1 },
+  'anko-wait-blink': { x: 0.5, y: 1 },
+  'sumi-wait-blink': { x: 0.5, y: 1 },
+  'chasen-stand-blink': { x: 0.5, y: 1 },
   /** Full portrait picture for the opening story. */
   'story-truck': { x: 0.5, y: 0.5 },
 } as const;

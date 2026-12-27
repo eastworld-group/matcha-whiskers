@@ -19,6 +19,7 @@ import { StationsView } from '../view/StationsView';
 import { StoryView } from '../view/StoryView';
 import { TerraceView } from '../view/TerraceView';
 import { ToolsView } from '../view/ToolsView';
+import { AirView } from '../view/AirView';
 import { TruckView } from '../view/TruckView';
 import type { DayView, View } from '../view/View';
 import { WaiterView } from '../view/WaiterView';
@@ -79,7 +80,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     this.kitchen = new KitchenView(this, bus);
     this.evening = new DayEndView(this, bus, DAYS, (upgrade) => day.canBuy(upgrade), (one) => day.bestOf(one));
     this.dayViews = [
-      new TruckView(this),
+      new TruckView(this, bus),
+      new AirView(this),
       new TerraceView(this, bus),
       new WaiterView(this, bus),
       this.kitchen,

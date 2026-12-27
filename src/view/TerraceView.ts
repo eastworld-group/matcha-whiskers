@@ -8,7 +8,7 @@ import type { DaySnapshot, GameEvents, GuestId, GuestSnapshot, OrderPart, TableS
 import { ArtSheet, box, drawPaw, ellipse, finish, line } from './ArtSheet';
 import { follow, lerp, pop, smooth } from './motion';
 import { INK, PAINT } from './palette';
-import { fit, picture, scaleFor, swap } from './pictures';
+import { blink, fit, picture, scaleFor, swap } from './pictures';
 import { DEPTH, floorDepth, type DayView } from './View';
 
 const { terrace: motion } = TUNING;
@@ -191,12 +191,14 @@ export class TerraceView implements DayView {
     actor.age += dt;
     const { place, clock } = this;
     const { cat, shadow } = actor;
-    const tall = walkerHeight(place);
     const phase = guest.id * 0.73;
     const breath = 1 + Math.sin((clock / motion.breathSeconds + phase) * TAU) * motion.breath;
     cat.setVisible(true).setAlpha(1).setRotation(0);
     let squash = breath;
     let { v } = lineSpot(Math.max(0, guest.place));
+    if (guest.stage === 'walking') v = lerp(v, tableSpot(guest.table, this.count).v - 0.03, smooth(guest.progress / (1 - motion.jump)));
+    if (guest.stage === 'leaving') v = tableSpot(guest.table, this.count).v - 0.05;
+    const tall = walkerHeight(place, v);
 
     if (guest.stage === 'line') {
       const goal = spotPlace(place, lineSpot(guest.place));
@@ -218,7 +220,6 @@ export class TerraceView implements DayView {
       const jump = Math.max(0, (t - 1 + motion.jump) / motion.jump);
       actor.x = lerp(actor.fromX, seat.x, walk);
       actor.y = lerp(actor.fromY, seat.y + tall * 0.2, walk);
-      v = lerp(v, tableSpot(guest.table, this.count).v - 0.03, walk);
       const hop = jump > 0 ? Math.sin(jump * Math.PI) * motion.jumpHeight : Math.abs(Math.sin(walk * Math.PI * motion.hops)) * motion.hop;
       const sits = jump > 0.55;
       this.stand(cat, guest.guest, sits);
@@ -233,7 +234,6 @@ export class TerraceView implements DayView {
       const t = guest.progress;
       actor.x = lerp(seat.x, lerp(seat.x, gate.x, 0.62), t);
       actor.y = lerp(seat.y + tall * 0.2, gate.y, t);
-      v = tableSpot(guest.table, this.count).v - 0.05;
       this.stand(cat, guest.guest, false);
       cat.setPosition(actor.x, actor.y - Math.abs(Math.sin(t * Math.PI * 4)) * motion.hop * tall).setFlipX(true).setAlpha(1 - smooth((t - 0.6) / 0.4));
       this.size(cat, tall, 1);
@@ -242,12 +242,15 @@ export class TerraceView implements DayView {
       const seat = guestPlace(place, guest.table, this.count);
       v = tableSpot(guest.table, this.count).v;
       const happy = guest.stage === 'eating';
-      swap(cat, `${guest.guest}-${happy ? 'happy' : 'wait'}`);
+      swap(cat, happy ? `${guest.guest}-happy` : blink(`${guest.guest}-wait`, clock, phase));
       const t = guest.progress * TUNING.day.eatSeconds;
       const cheer = happy ? Math.abs(Math.sin((t / TUNING.day.eatSeconds) * Math.PI * motion.happyHops)) * motion.happyHop * (1 - guest.progress * 0.6) : 0;
-      const cold = guest.stage === 'waiting' && guest.warmth < 0.5 ? Math.sin((clock / motion.tiltSeconds) * TAU + phase) * motion.tilt : 0;
-      cat.setPosition(seat.x, seat.y - cheer * seat.height).setFlipX(false).setRotation(cold);
-      this.size(cat, seat.height, breath + cheer * 0.5);
+      const cold = guest.stage === 'waiting' && guest.warmth < 0.5 ? Math.sin((clock / motion.tiltSeconds) * TAU + phase) * motion.tilt : Math.sin((clock / motion.rockSeconds + phase) * TAU) * motion.rock;
+      // Now and then a little bounce, as if to look for the tea.
+      const beat = ((clock + phase * motion.bounceEvery) % motion.bounceEvery) / motion.bounceSeconds;
+      const hop = !happy && beat < 1 ? Math.abs(Math.sin(beat * TAU)) * motion.bounce : 0;
+      cat.setPosition(seat.x, seat.y - hop * seat.height).setFlipX(false).setRotation(cold);
+      this.size(cat, seat.height, breath + cheer + hop);
       actor.x = seat.x;
       actor.y = seat.y;
     }
@@ -338,7 +341,7 @@ export class TerraceView implements DayView {
     const small = guest.stage === 'line' || guest.stage === 'walking';
     const items = guest.order.length;
     if (small) {
-      const tall = walkerHeight(this.place);
+      const tall = walkerHeight(this.place, lineSpot(0).v);
       const { stage } = this.place;
       const size = tall * 0.36;
       slip.body.setPosition(Math.max(stage.x + size * (items > 1 ? 0.84 : 0.52), actor.x), actor.y - tall * 1.02 - size / 2).setScale((size / 100) * pop(slip.shown));

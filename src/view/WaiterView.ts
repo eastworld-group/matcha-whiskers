@@ -6,7 +6,7 @@ import type { DaySnapshot, GameEvents } from '../shared/types';
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
 import { follow } from './motion';
 import { INK } from './palette';
-import { fit, picture, scaleFor, swap } from './pictures';
+import { blink, fit, picture, scaleFor, swap } from './pictures';
 import { floorDepth, type DayView } from './View';
 
 const { chasen: motion } = TUNING;
@@ -48,12 +48,13 @@ export class WaiterView implements DayView {
   update({ waiter, party }: DaySnapshot, dtMs: number): void {
     const dt = dtMs / 1000;
     this.clock += dt;
-    const tall = walkerHeight(this.place);
+    const tall = walkerHeight(this.place, waiter.v);
     const { x, y } = spotPlace(this.place, waiter);
-    const { walking, facing, carrying } = waiter;
+    const { walking, carrying } = waiter;
+    const facing = walking || carrying.length > 0 ? waiter.facing : Math.floor(this.clock / motion.lookSeconds) % 2 ? 1 : -1;
     const step = this.clock / motion.stepSeconds;
-    swap(this.cat, !walking ? 'chasen-stand' : Math.floor(step) % 2 ? 'chasen-walk-1' : 'chasen-walk-2');
-    this.lean = follow(this.lean, walking ? motion.lean * facing : 0, motion.leanLag, dt);
+    swap(this.cat, !walking ? blink('chasen-stand', this.clock, 0.4) : Math.floor(step) % 2 ? 'chasen-walk-1' : 'chasen-walk-2');
+    this.lean = follow(this.lean, walking ? motion.lean * facing : Math.sin((this.clock / motion.rockSeconds) * Math.PI * 2) * motion.rock, motion.leanLag, dt);
     this.turn = follow(this.turn, facing, motion.turnLag, dt);
     this.nod = Math.max(0, this.nod - dt / motion.nodSeconds);
     const breath = Math.sin((this.clock / motion.breathSeconds) * Math.PI * 2) * motion.breath;

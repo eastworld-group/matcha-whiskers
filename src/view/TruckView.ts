@@ -1,27 +1,39 @@
 import type * as Phaser from 'phaser';
 import type { Layout } from '../config/layout';
-import type { DaySnapshot, StopId } from '../shared/types';
+import type { DaySnapshot, GameEvents, StopId } from '../shared/types';
 import { picture, swap } from './pictures';
 import { COLOUR } from './palette';
 import { DEPTH, type DayView } from './View';
+import { TUNING } from '../config/tuning';
+import type { EventBus } from '../shared/events';
 
 const BACKDROP: Readonly<Record<StopId, 'bg-hills' | 'bg-tokyo'>> = { hills: 'bg-hills', tokyo: 'bg-tokyo' };
 /** Where the terrace floor starts in the painted backdrops, from the top. */
 const HORIZON = 0.55;
 /** The same line in the view through the window. */
 const FLOOR = 0.5;
+/** Height of the curtain rod in the hatch picture. */
+const ROD = 60;
 
 /** The truck around the player: what lies outside, the open hatch, the sill and the kitchen. */
 export class TruckView implements DayView {
   private readonly backdrop: Phaser.GameObjects.Image;
   private readonly hatch: Phaser.GameObjects.Image;
+  /** The curtain hangs in front of the hatch in three pieces that swing on their own. */
+  private readonly curtain: readonly Phaser.GameObjects.Image[];
+  private readonly offs: (() => void)[];
   private readonly sill: Phaser.GameObjects.Graphics;
+  private clock = 0;
+  private gust = 0;
+  private size = 1;
   private place: Layout | null = null;
   private stop: StopId = 'hills';
 
-  constructor(scene: Phaser.Scene) {
+  constructor(scene: Phaser.Scene, bus: EventBus<GameEvents>) {
     this.backdrop = picture(scene, 'bg-hills').setDepth(DEPTH.scenery);
     this.hatch = picture(scene, 'hatch').setDepth(DEPTH.hatch);
+    this.curtain = (['curtain-1', 'curtain-2', 'curtain-3'] as const).map((name) => picture(scene, name).setDepth(DEPTH.hatch + 0.1));
+    this.offs = [bus.on('guestArrived', () => (this.gust = 1)), bus.on('party', () => (this.gust = 1))];
     this.sill = scene.add.graphics().setDepth(DEPTH.sill);
   }
 
@@ -31,7 +43,8 @@ export class TruckView implements DayView {
     const { width, height, view, stripY, kitchenY, stage } = layout;
     const sillY = view.y + view.h;
     // The hatch is a little wider than the window, so its struts stand at the edges.
-    this.hatch.setPosition(stage.x + stage.w / 2, view.y - 6).setScale((stage.w * 1.02) / this.hatch.width);
+    this.hatch.setPosition(stage.x + stage.w / 2, view.y - 6).setScale((this.size = (stage.w * 1.02) / this.hatch.width));
+    this.curtain.forEach((piece, i) => piece.setPosition(this.hatch.x + (i - 1) * 200 * this.size, this.hatch.y + ROD * this.size));
     const g = this.sill.clear();
     g.fillStyle(COLOUR.wall).fillRect(0, sillY, width, height - sillY);
     g.fillStyle(COLOUR.woodLight).fillRect(0, sillY, width, kitchenY - sillY);
@@ -48,7 +61,15 @@ export class TruckView implements DayView {
     }
   }
 
-  update({ stop }: DaySnapshot): void {
+  update({ stop }: DaySnapshot, dtMs: number): void {
+    const { curtain, curtainSeconds, curtainStretch, gust, gustSeconds } = TUNING.air;
+    this.clock += dtMs / 1000;
+    this.gust = Math.max(0, this.gust - dtMs / 1000 / gustSeconds);
+    this.curtain.forEach((piece, i) => {
+      const wave = Math.sin((this.clock / curtainSeconds + i * 0.13) * Math.PI * 2);
+      const flap = Math.sin(this.clock * 9 + i * 0.8) * this.gust * this.gust * gust;
+      piece.setRotation(wave * curtain + flap).setScale(this.size, this.size * (1 + Math.sin((this.clock / curtainSeconds) * 9 + i) * curtainStretch - Math.abs(flap)));
+    });
     if (stop === this.stop) return;
     this.stop = stop;
     swap(this.backdrop, BACKDROP[stop]);
@@ -58,6 +79,8 @@ export class TruckView implements DayView {
   destroy(): void {
     this.backdrop.destroy();
     this.hatch.destroy();
+    for (const off of this.offs) off();
+    for (const piece of this.curtain) piece.destroy();
     this.sill.destroy();
   }
 

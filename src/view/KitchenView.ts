@@ -8,7 +8,7 @@ import type { DaySnapshot, GameEvents, Parcel } from '../shared/types';
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
 import { clamp01, follow, lerp, pop, smooth } from './motion';
 import { PAINT } from './palette';
-import { fit, picture, scaleFor, swap } from './pictures';
+import { blink, fit, picture, scaleFor, swap } from './pictures';
 import { DEPTH, type DayView } from './View';
 
 const { kitchen: motion, ui, staff: crew } = TUNING;
@@ -306,7 +306,7 @@ export class KitchenView implements DayView {
     cat.setVisible(helper.shown > 0.02);
     if (!cat.visible) return;
     helper.happy = Math.max(0, helper.happy - dt / crew.happySeconds);
-    swap(cat, `${name}-${helper.happy > 0 ? 'happy' : 'wait'}`);
+    swap(cat, helper.happy > 0 ? `${name}-happy` : blink(`${name}-wait`, this.clock, side * 0.5 + 0.2));
     const hop = helper.happy > 0 ? Math.abs(Math.sin((helper.happy * crew.happySeconds * Math.PI) / crew.hopSeconds)) * crew.hop : 0;
     const breath = 1 + Math.sin((this.clock / crew.breathSeconds) * Math.PI * 2) * crew.breath;
     const scale = scaleFor(cat, height);

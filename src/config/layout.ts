@@ -112,9 +112,9 @@ export function guestHeight({ view }: Layout, tables: number): number {
   return Math.min(view.w * (tables > 2 ? 0.215 : 0.25), view.h * 0.235);
 }
 
-/** Height of a cat on its feet: Chasen, and guests on the move. */
-export function walkerHeight({ view }: Layout): number {
-  return Math.min(view.w * 0.27, view.h * 0.27);
+/** Height of a cat on its feet: Chasen, and guests on the move. Whoever is closer to the window is bigger. */
+export function walkerHeight({ view }: Layout, v: number): number {
+  return Math.min(view.w * 0.36, view.h * 0.36) * (1 + (v - 0.75) * 0.95);
 }
 
 /** A low table, by the middle of its feet. */
@@ -152,7 +152,7 @@ export function tableTouch(layout: Layout, table: number, tables: number): Box {
 export function lineTouch(layout: Layout): Box {
   const { view } = layout;
   const { y } = spotPlace(layout, lineSpot(0));
-  const h = walkerHeight(layout) * 1.3;
+  const h = walkerHeight(layout, lineSpot(0).v) * 1.15;
   return { x: view.x + view.w * 0.1, y: y - h / 2 + 8, w: view.w * 0.2, h };
 }
 

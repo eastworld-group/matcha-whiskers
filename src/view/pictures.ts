@@ -1,5 +1,6 @@
 import type * as Phaser from 'phaser';
 import { ART, type ArtName } from '../config/art';
+import { TUNING } from '../config/tuning';
 
 const FILES = import.meta.glob<string>('../../assets/game/*.png', { eager: true, query: '?url', import: 'default' });
 
@@ -23,6 +24,13 @@ export function swap(image: Phaser.GameObjects.Image, name: ArtName): Phaser.Gam
   if (image.texture.key === name) return image;
   const { x, y } = ART[name];
   return image.setTexture(name).setOrigin(x, y);
+}
+
+/** The same picture with its eyes closed for a moment, now and then. `phase` keeps cats from blinking together. */
+export function blink(name: ArtName, seconds: number, phase: number): ArtName {
+  const { every, closed } = TUNING.blink;
+  const closedEyes = `${name}-blink`;
+  return (seconds + phase * every) % every < closed && closedEyes in ART ? (closedEyes as ArtName) : name;
 }
 
 /** The scale that shows a picture at this height. */

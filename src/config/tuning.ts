@@ -198,10 +198,31 @@ export const TUNING = {
     jugPour: -0.75,
     jugRest: -0.1,
   },
+  /** Cats close their eyes for a moment every few seconds. */
+  blink: { every: 3.7, closed: 0.14 },
+  /** What the air does: the curtain, petals and steam. Sways in radians, times in seconds. */
+  air: {
+    curtain: 0.035,
+    curtainSeconds: 3.4,
+    curtainStretch: 0.03,
+    /** A gust when a guest walks in or leaves, and seconds until it calms down. */
+    gust: 0.07,
+    gustSeconds: 1.4,
+    petals: 7,
+    petalSeconds: 9,
+    petalSway: 0.05,
+    steamSeconds: 1.7,
+  },
   /** How the terrace moves. Seconds, and shares of a cat's height. */
   terrace: {
-    breathSeconds: 3.2,
-    breath: 0.012,
+    breathSeconds: 2.6,
+    breath: 0.022,
+    /** Seated guests rock gently, in radians, and bounce for a moment every few seconds. */
+    rock: 0.022,
+    rockSeconds: 4.1,
+    bounce: 0.035,
+    bounceEvery: 5.3,
+    bounceSeconds: 0.5,
     /** Hops per walk, and how high. */
     hops: 5,
     hop: 0.09,
@@ -234,8 +255,12 @@ export const TUNING = {
     bob: 0.045,
     lean: 0.07,
     leanLag: 0.07,
-    breathSeconds: 3.4,
-    breath: 0.012,
+    breathSeconds: 2.8,
+    breath: 0.02,
+    /** While he rests he rocks a little and looks around at the tables. */
+    rock: 0.025,
+    rockSeconds: 3.6,
+    lookSeconds: 3.1,
     /** Cups on his tray trail a little behind. */
     cupLag: 0.06,
     turnLag: 0.05,
