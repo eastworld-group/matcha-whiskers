@@ -196,3 +196,151 @@ Inputs in order were `grandma-idle.png`, `chasen-idle.png`, `tetsu-idle.png`, `b
 Inputs in order were `intro-photo.png`, `chasen-idle.png`.
 
 > Tight quiet closeup at a wooden tea counter at night, lantern warmth against muted lilac. Two MATCHING white glazed Japanese tea bowls touching side by side, thin jade rim and low foot, filled with green matcha. Their painted motif is crucial: ONE small vivid green heart-shaped leaf split exactly vertically down its center by the seam between bowls. Left half painted on the rightmost edge of left bowl, right half on leftmost edge of right bowl, together making one whole green heart. A pair of fine ivory steam curls rise from both bowls joining into one small heart in the air. Hana's white paw from a mauve sleeve cups the left outside, Chasen's pale cream paw cups the right outside. Only the two paws and bowls, no faces. References for palette and style. Opaque full-bleed portrait 1024 by 1300 illustration. A single clear, tender story moment. Compose the main action in the middle, keep the lowest 15 percent quiet empty foreground for later dialogue. No frame around the scene. Match the provided game art exactly. Clean hand-drawn 2D, even smooth dark chocolate brown outlines, chubby simple shapes, small dark eyes, mitten-like cat paws, airy pastel flat fills and one soft shadow shape. Minimal detail. No texture, gradient, grain, paper effect, glow, lettering, symbols, watermark or speech bubbles. Every character is a cat.
+
+# Japan tour
+
+These prompts were used with the built-in image generator. The three truck parts and Take portraits requested transparency. All other outputs requested opaque backgrounds. When an image lists itself as an input, that input is the first draft. Floor registration uses the game’s existing terrace artwork. Take’s expressions share the idle outline.
+
+## bg-hokkaido.png
+
+Inputs in order were `bg-hills.png`, `bg-tokyo.png`.
+
+> Change ONLY the scenery above the pale wooden terrace to snowy Hokkaido. Pale blue winter day with two small clouds, distant rolling snow hills, a small wooden lodge with a snow-covered pitched roof and one warmly lit window on the right, a few snowy firs on left. Keep broad empty vista in center and a low stone curb directly above the original pale swept wooden plank floor. No snow on floor. Match scale and very simple detail of references. Opaque 1000 by 1150 game background. Preserve exact framing of first reference. Floor starts 55 percent down image, flat uninterrupted horizontal boundary. Entire bottom 45 percent is EMPTY pale terrace flooring. Large blank sky above distant hills at 28 percent height. No characters, vehicles, furniture or props on terrace. Match our reference art exactly. Clean hand-drawn 2D, smooth even chocolate brown outlines, simple rounded forms, light airy pastel flat fills, one soft shadow shape, little clutter. No texture, gradient, grain, paper effect, lettering, logos, glyphs, watermark, signage or speech bubbles.
+
+## bg-kyoto.png, attempt 1
+
+Inputs in order were `bg-hills.png`, `bg-tokyo.png`.
+
+> Replace ONLY the scenery above the terrace with Kyoto in warm autumn afternoon. Pale apricot sky with two simple clouds, low hills, a small distant pagoda peeking up in center, soft coral red and orange maple canopies framing left, sparse bamboo grove on right, mossy stone edging. Same scale and minimal detail as reference, a few large groups of color, no individual leaf detail. Retain pale empty terrace floor and low stone curb at same height. Opaque 1000 by 1150 game background. Preserve exact framing of first reference. Floor starts 55 percent down image, flat uninterrupted horizontal boundary. Entire bottom 45 percent is EMPTY pale terrace flooring. Large blank sky above distant hills at 28 percent height. No characters, vehicles, furniture or props on terrace. Match our reference art exactly. Clean hand-drawn 2D, smooth even chocolate brown outlines, simple rounded forms, light airy pastel flat fills, one soft shadow shape, little clutter. No texture, gradient, grain, paper effect, lettering, logos, glyphs, watermark, signage or speech bubbles.
+
+## bg-kyoto.png, attempt 2
+
+Inputs in order were `bg-kyoto.png`.
+
+> Correct this autumn Kyoto landscape. Replace the palm-like plants at right with an unmistakable grove of 6 slender tall JADE GREEN BAMBOO stalks with distinct segmented joints and delicate side branches with narrow pointed bamboo leaves. Taller than the gate. Show a few distinctive five-pointed red maple leaves among the left maple canopy. Raise the distant hills and little pagoda slightly, keep the pagoda clearly visible against sky. Preserve warm colors, roof, gate, stone curb and floor. Opaque 1000 by 1150 game background. Preserve exact framing of first reference. Floor starts 55 percent down image, flat uninterrupted horizontal boundary. Entire bottom 45 percent is EMPTY pale terrace flooring. Large blank sky above distant hills at 28 percent height. No characters, vehicles, furniture or props on terrace. Match our reference art exactly. Clean hand-drawn 2D, smooth even chocolate brown outlines, simple rounded forms, light airy pastel flat fills, one soft shadow shape, little clutter. No texture, gradient, grain, paper effect, lettering, logos, glyphs, watermark, signage or speech bubbles.
+
+## bg-osaka.png
+
+Inputs in order were `bg-tokyo.png`, `bg-hills.png`.
+
+> Change ONLY the scenery above the low curb of the first picture. Osaka festival by a canal in lilac evening light. A small round arched bridge in middle distance over calm canal, a few soft coral paper lanterns, one small simple wooden food stall with blank awning on each side. No vendors. Distant muted purple skyline. Match first reference sky, sparse detail and scale. Retain the same pale terrace floor and curb exactly. Opaque 1000 by 1150 game background. Preserve exact framing of first reference. Floor starts 55 percent down image, flat uninterrupted horizontal boundary. Entire bottom 45 percent is EMPTY pale terrace flooring. Large blank sky above distant hills at 28 percent height. No characters, vehicles, furniture or props on terrace. Match our reference art exactly. Clean hand-drawn 2D, smooth even chocolate brown outlines, simple rounded forms, light airy pastel flat fills, one soft shadow shape, little clutter. No texture, gradient, grain, paper effect, lettering, logos, glyphs, watermark, signage or speech bubbles.
+
+## stove.png
+
+Inputs in order were `icebox.png`.
+
+> Single small round charcoal-grey cast iron potbelly stove with three stubby feet, round fire door showing a warm orange gold flame, and a small pale powder blue kettle with curved handle and short spout sitting on top. No pipe. Big readable shapes, strong thick brown outline at small size. Square upgrade icon, same front view from slightly above as reference, no icebox. Isolated sprite on genuine transparent background. Entire silhouette visible, no ground shadow, no halo or sticker border. Match our reference art exactly. Clean hand-drawn 2D, smooth even chocolate brown outlines, simple rounded forms, light airy pastel flat fills, one soft shadow shape, little clutter. No texture, gradient, grain, paper effect, lettering, logos, glyphs, watermark, signage or speech bubbles.
+
+## tea-jar.png
+
+Inputs in order were `icebox.png`.
+
+> One tall rounded green-glazed Kyoto ceramic tea jar with a small fitted lid. Bright orange cord tied in a neat bow around the neck. Small cream glossy highlight. Simple bold shapes, thick brown outline. Square upgrade icon, same front view from slightly above as reference, no icebox. Isolated sprite on genuine transparent background. Entire silhouette visible, no ground shadow, no halo or sticker border. Match our reference art exactly. Clean hand-drawn 2D, smooth even chocolate brown outlines, simple rounded forms, light airy pastel flat fills, one soft shadow shape, little clutter. No texture, gradient, grain, paper effect, lettering, logos, glyphs, watermark, signage or speech bubbles.
+
+## drum.png
+
+Inputs in order were `icebox.png`.
+
+> One small round Japanese festival taiko drum with cream drumhead, vermilion barrel and a few dark studs, tilted slightly up on a low honey wooden stand. Two short wood drumsticks resting diagonally together across drumhead. Big readable shapes with thick brown outlines, square upgrade icon, same front view from slightly above as reference. No icebox. Isolated sprite on genuine transparent background. Entire silhouette visible, no ground shadow, no halo or sticker border. Match our reference art exactly. Clean hand-drawn 2D, smooth even chocolate brown outlines, simple rounded forms, light airy pastel flat fills, one soft shadow shape, little clutter. No texture, gradient, grain, paper effect, lettering, logos, glyphs, watermark, signage or speech bubbles.
+
+## take-idle.png
+
+Inputs in order were `grandma-idle.png`, `chasen-idle.png`.
+
+> Create Take, a thin elderly light brown tabby cat whisk carver with darker caramel tabby stripes on forehead and cheeks, a little pointed grey goatee on chin, small bamboo green cap perched neatly between both pink-lined ears and plain moss green Japanese work jacket. Gentle closed smile, small open dark dot eyes, grey eyebrows. No glasses or scarf. First reference is the precise framing and pose template: perfectly front-facing symmetrical seated dialogue bust, very broad round head filling top 60 percent, whiskers reach out to both edges, slightly slimmer body, two small paws resting on the flat bottom edge like reference one. No legs or tail showing. Second reference for style. Isolated sprite on genuine transparent background. Entire silhouette visible, no ground shadow, no halo or sticker border. Match our reference art exactly. Clean hand-drawn 2D, smooth even chocolate brown outlines, simple rounded forms, light airy pastel flat fills, one soft shadow shape, little clutter. No texture, gradient, grain, paper effect, lettering, logos, glyphs, watermark, signage or speech bubbles.
+
+## take-idle-blink.png
+
+Inputs in order were `take-idle.png`.
+
+> Edit the supplied sprite. Change ONLY the two eyes to gently closed downward curved chocolate brown lines. Keep all other pixels exactly unchanged. Same closed smile, golden tabby markings, grey goatee, green cap and jacket, identical sitting pose and paw placement. Isolated sprite on genuine transparent background. Entire silhouette visible, no ground shadow, no halo or sticker border. Match our reference art exactly. Clean hand-drawn 2D, smooth even chocolate brown outlines, simple rounded forms, light airy pastel flat fills, one soft shadow shape, little clutter. No texture, gradient, grain, paper effect, lettering, logos, glyphs, watermark, signage or speech bubbles.
+
+## take-happy.png
+
+Inputs in order were `take-idle.png`.
+
+> Edit the supplied sprite. Change ONLY the two eyes to happy closed upward arches and the mouth to a small open delighted smile with pink tongue. Keep his tiny pointed grey goatee. Same markings, cap, clothes, identical sitting pose and paws. All other pixels unchanged. Isolated sprite on genuine transparent background. Entire silhouette visible, no ground shadow, no halo or sticker border. Match our reference art exactly. Clean hand-drawn 2D, smooth even chocolate brown outlines, simple rounded forms, light airy pastel flat fills, one soft shadow shape, little clutter. No texture, gradient, grain, paper effect, lettering, logos, glyphs, watermark, signage or speech bubbles.
+
+## story-map.png, attempt 1
+
+Inputs in order were `grandma-idle.png`, `chasen-idle.png`, `intro-two-awake.png`.
+
+> Inside the mint green and cream tea truck cab, seen directly from in front through a broad windshield. Tight two-shot with Grandma Hana on left and Chasen on right, heads bowed together, eyes following an unfolded old pale honey map held above the dash. Show its face tilted toward us clearly in lower middle. A simple hand drawn chain of green Japanese islands with exactly THREE little coral red X marks on them, no writing. Each holds one outer corner with one visible paw. Hint of simple steering wheel. Excited curiosity. Hana is the elderly pale grey and white cat with two tabby marks, round glasses, coral headscarf tied under chin, mauve dress and scalloped cream apron. Chasen is the round cream cat with white oval brows, tiny green matcha foam moustache over his lip, stitched indigo apron and plain slim cream tail. Third image for seating order only. Opaque full bleed portrait 1024 by 1300 game story scene. One warm, tender moment, subjects centered, keep the bottom 15 percent plain quiet foreground for dialogue. All characters are cats with simple mitten paws. Match our reference art exactly. Clean hand-drawn 2D, smooth even chocolate brown outlines, simple rounded forms, light airy pastel flat fills, one soft shadow shape, little clutter. No texture, gradient, grain, paper effect, lettering, logos, glyphs, watermark, signage or speech bubbles.
+
+## story-map.png, attempt 2
+
+Inputs in order were `story-map.png`.
+
+> Keep this picture, same smiling cats holding up the map with exactly three red crosses. Correct the bottom edge where the bumper cuts off abruptly. Zoom in a little so the cab fills entire width. Show the mint and cream truck front continuing naturally to the VERY BOTTOM of the canvas. No blank band, panel, text or stripe covering it. Preserve all features of characters including glasses, scarf and green moustache. Opaque full bleed portrait 1024 by 1300 game story scene. One warm, tender moment, subjects centered, keep the bottom 15 percent plain quiet foreground for dialogue. All characters are cats with simple mitten paws. Match our reference art exactly. Clean hand-drawn 2D, smooth even chocolate brown outlines, simple rounded forms, light airy pastel flat fills, one soft shadow shape, little clutter. No texture, gradient, grain, paper effect, lettering, logos, glyphs, watermark, signage or speech bubbles.
+
+## story-snow.png
+
+Inputs in order were `grandma-idle.png`, `chasen-idle.png`, `intro-truck.png`.
+
+> On a gentle snowy Hokkaido hill in pale winter daylight, Grandma Hana on left seeing real snow for first time, both front paws open lifted to sky, looking upwards with small joyful smile and one tiny tear. Beside her Chasen gently cross-eyed looking at a SINGLE white snowflake perched on his dark nose above his green matcha moustache. Whole bodies visible. A few big flakes falling. Behind the two cats their mint and cream truck with big bamboo whisk on roof is parked, a few firs. Hana is the elderly pale grey and white cat with two tabby marks, round glasses, coral headscarf tied under chin, mauve dress and scalloped cream apron. Chasen is the round cream cat with white oval brows, tiny green matcha foam moustache over his lip, stitched indigo apron and plain slim cream tail.  Opaque full bleed portrait 1024 by 1300 game story scene. One warm, tender moment, subjects centered, keep the bottom 15 percent plain quiet foreground for dialogue. All characters are cats with simple mitten paws. Match our reference art exactly. Clean hand-drawn 2D, smooth even chocolate brown outlines, simple rounded forms, light airy pastel flat fills, one soft shadow shape, little clutter. No texture, gradient, grain, paper effect, lettering, logos, glyphs, watermark, signage or speech bubbles.
+
+## story-lodge.png
+
+Inputs in order were `grandma-idle.png`, `stove.png`, `bg-hokkaido.png`.
+
+> Inside a cozy little timber lodge, snow hills and a fir through one window. Yuki, a big fluffy long-haired white-and-silver cat with a pale blue knitted scarf and fluffy chest ruff, on the left hands ONE small folded ivory note to Grandma Hana on right. Show the note clearly between them, one paw each touching an opposite end. Tender welcoming smiles. Hana is the elderly pale grey and white cat with two tabby marks, round glasses, coral headscarf tied under chin, mauve dress and scalloped cream apron. A round dark cast iron stove with glowing fire and a pale blue kettle like second reference is on the far left. Amber warmth. No other characters. Opaque full bleed portrait 1024 by 1300 game story scene. One warm, tender moment, subjects centered, keep the bottom 15 percent plain quiet foreground for dialogue. All characters are cats with simple mitten paws. Match our reference art exactly. Clean hand-drawn 2D, smooth even chocolate brown outlines, simple rounded forms, light airy pastel flat fills, one soft shadow shape, little clutter. No texture, gradient, grain, paper effect, lettering, logos, glyphs, watermark, signage or speech bubbles.
+
+## story-carver.png
+
+Inputs in order were `take-idle.png`, `chasen-idle.png`, `story-whisk.png`.
+
+> In a small open Kyoto workshop framed by wooden posts, a green bamboo grove with segmented stalks behind, a few red maple leaves. Take, the slender elderly light-brown tabby in first image with grey goatee, little green cap and moss work jacket, kneels on left amid a few curled pale bamboo shavings. He presents ONE tiny golden bamboo matcha whisk on a folded powder blue cloth held out with both paws. Amazed Chasen on right, little O mouth and raised brows, leans in to look, front paws clasped. Chasen is the round cream cat with white oval brows, tiny green matcha foam moustache over his lip, stitched indigo apron and plain slim cream tail. Third reference for the tiny whisk only. Clear silhouettes, zoom close enough to see tiny whisk, quiet wooden floor. Opaque full bleed portrait 1024 by 1300 game story scene. One warm, tender moment, subjects centered, keep the bottom 15 percent plain quiet foreground for dialogue. All characters are cats with simple mitten paws. Match our reference art exactly. Clean hand-drawn 2D, smooth even chocolate brown outlines, simple rounded forms, light airy pastel flat fills, one soft shadow shape, little clutter. No texture, gradient, grain, paper effect, lettering, logos, glyphs, watermark, signage or speech bubbles.
+
+## story-whisk.png
+
+Inputs in order were `chasen-idle.png`, `grandma-idle.png`, `story-promise.png`.
+
+> Intimate close-up, only three paws visible. Chasen's two rounded CREAM cat paws coming from below gently cradle ONE very small, finely made golden bamboo matcha whisk, bristles facing upward. Grandma's one creamy WHITE paw from a mauve sleeve enters from left and rests tenderly across his paws. The tiny whisk fits his paws exactly. One red maple leaf caught falling at right. Quiet warm wooden workshop, soft bamboo green background and a glimpse of his indigo apron behind. Use third reference for whisk shape only. No faces, no other objects, only three mitten-shaped paws. Opaque full bleed portrait 1024 by 1300 game story scene. One warm, tender moment, subjects centered, keep the bottom 15 percent plain quiet foreground for dialogue. All characters are cats with simple mitten paws. Match our reference art exactly. Clean hand-drawn 2D, smooth even chocolate brown outlines, simple rounded forms, light airy pastel flat fills, one soft shadow shape, little clutter. No texture, gradient, grain, paper effect, lettering, logos, glyphs, watermark, signage or speech bubbles.
+
+## story-festival.png, attempt 1
+
+Inputs in order were `bg-osaka.png`, `drum.png`, `grandma-idle.png`.
+
+> At a small raised wooden festival stage by an Osaka canal at night. Tako is a cheerful round orange-and-white cat with a red-and-white rolled headband and a short blue festival coat. Show Tako alone center stage standing and cheering with both front paws raised high, happy closed eyes and open smile. One small red taiko from second reference beside him. A string of warm round coral paper lanterns across upper scene. Just three small pastel cats in audience seen from behind, round heads and ears along lower edge. Night violet sky, distant canal bridge from first image. Third reference is for drawing style only, no Grandma in scene. Opaque full bleed portrait 1024 by 1300 game story scene. One warm, tender moment, subjects centered, keep the bottom 15 percent plain quiet foreground for dialogue. All characters are cats with simple mitten paws. Match our reference art exactly. Clean hand-drawn 2D, smooth even chocolate brown outlines, simple rounded forms, light airy pastel flat fills, one soft shadow shape, little clutter. No texture, gradient, grain, paper effect, lettering, logos, glyphs, watermark, signage or speech bubbles.
+
+## story-festival.png, attempt 2
+
+Inputs in order were `story-festival.png`.
+
+> Keep this exact artwork and extend the bodies of the three seated spectator cats into the bottom blank area instead of being cut off. Show them sitting on the ground facing stage with rounded backs, bodies fully visible, one simple shadow beneath. Keep Tako, red drum, lanterns, canal bridge and wooden stage unchanged. No horizontal cutoff. Opaque full bleed portrait 1024 by 1300 game story scene. One warm, tender moment, subjects centered, keep the bottom 15 percent plain quiet foreground for dialogue. All characters are cats with simple mitten paws. Match our reference art exactly. Clean hand-drawn 2D, smooth even chocolate brown outlines, simple rounded forms, light airy pastel flat fills, one soft shadow shape, little clutter. No texture, gradient, grain, paper effect, lettering, logos, glyphs, watermark, signage or speech bubbles.
+
+## story-together.png, attempt 1
+
+Inputs in order were `grandma-idle.png`, `chasen-idle.png`, `story-festival.png`, `story-whisk.png`.
+
+> Close view of Hana on LEFT and Chasen on RIGHT sitting shoulder to shoulder behind a LOW wooden table on the same outdoor stage as third reference at night. Only these TWO characters. Both smiling with eyes closed, cheeks touching, lanterns above, canal bridge behind. Focus on them whisking ONE bowl together, no spills. One small golden bamboo whisk upright in a single ivory bowl of green matcha at center. Hana's two white paws hold the handle together. Chasen's two cream paws gently cup hers from outside in a single shared grip, like teaching someone. Exactly four rounded front paws total, no fingers, no other paws on table. Hana is the elderly pale grey and white cat with two tabby marks, round glasses, coral headscarf tied under chin, mauve dress and scalloped cream apron. Chasen is the round cream cat with white oval brows, tiny green matcha foam moustache over his lip, stitched indigo apron and plain slim cream tail. Fourth image for colors only. Warm light. Wooden tabletop fills lower edge. Opaque full bleed portrait 1024 by 1300 game story scene. One warm, tender moment, subjects centered, keep the bottom 15 percent plain quiet foreground for dialogue. All characters are cats with simple mitten paws. Match our reference art exactly. Clean hand-drawn 2D, smooth even chocolate brown outlines, simple rounded forms, light airy pastel flat fills, one soft shadow shape, little clutter. No texture, gradient, grain, paper effect, lettering, logos, glyphs, watermark, signage or speech bubbles.
+
+## story-together.png, attempt 2
+
+Inputs in order were `story-together.png`.
+
+> Preserve this exact sweet scene and faces. Correct ONLY their grip on the whisk. Show FOUR front paws clearly grouped together: two small white paws from left in mauve sleeves on the whisk handle, with two cream paws from the right gently covering those white paws from above and below like a protective embrace, holding it together. Keep the bamboo whisk submerged in green matcha, the one bowl a little higher in frame so its bottom is above the last 15 percent. Leave tabletop empty below. No other changes. Opaque full bleed portrait 1024 by 1300 game story scene. One warm, tender moment, subjects centered, keep the bottom 15 percent plain quiet foreground for dialogue. All characters are cats with simple mitten paws. Match our reference art exactly. Clean hand-drawn 2D, smooth even chocolate brown outlines, simple rounded forms, light airy pastel flat fills, one soft shadow shape, little clutter. No texture, gradient, grain, paper effect, lettering, logos, glyphs, watermark, signage or speech bubbles.
+
+## story-note.png, attempt 1
+
+Inputs in order were `grandma-idle.png`, `story-bowls.png`.
+
+> Top-down close-up on a warm honey wooden counter. Grandma Hana's TWO white round paws with mauve sleeve cuffs enter from below holding a single little cream folded note at its edges on left center. Small folded triangular flap visible. The ONLY drawing on the note is one simple green heart-shaped leaf with a short stem and midrib in the center, no writing. To right two small matching cream tea cups with thin jade rims filled with green tea, seen straight from above. Quiet moment of gratitude in warm lantern light. No faces, no other props, no hearts on cups. Opaque full bleed portrait 1024 by 1300 game story scene. One warm, tender moment, subjects centered, keep the bottom 15 percent plain quiet foreground for dialogue. All characters are cats with simple mitten paws. Match our reference art exactly. Clean hand-drawn 2D, smooth even chocolate brown outlines, simple rounded forms, light airy pastel flat fills, one soft shadow shape, little clutter. No texture, gradient, grain, paper effect, lettering, logos, glyphs, watermark, signage or speech bubbles.
+
+## story-note.png, attempt 2
+
+Inputs in order were `story-note.png`.
+
+> Keep the same overhead image of the heart leaf note and cups. Correct ONLY the cutoff at the bottom of both mauve sleeves, extending both all the way through the bottom edge of the canvas. Her two arms enter from the bottom edge. Keep just two white paws, two cups and the single heart-shaped leaf. Opaque full bleed portrait 1024 by 1300 game story scene. One warm, tender moment, subjects centered, keep the bottom 15 percent plain quiet foreground for dialogue. All characters are cats with simple mitten paws. Match our reference art exactly. Clean hand-drawn 2D, smooth even chocolate brown outlines, simple rounded forms, light airy pastel flat fills, one soft shadow shape, little clutter. No texture, gradient, grain, paper effect, lettering, logos, glyphs, watermark, signage or speech bubbles.
+
+## story-ferry.png, attempt 1
+
+Inputs in order were `grandma-idle.png`, `chasen-idle.png`, `intro-truck.png`, `story-festival.png`.
+
+> Wide view on board an open vehicle ferry leaving Osaka harbour at pink dawn. In foreground center Grandma Hana and Chasen stand together at the white rail looking ahead to the right over water, in three-quarter profile, smiling with hope. Their small mint green and cream truck with big golden whisk on roof is securely parked ON the same wooden deck behind them on left. Beyond the railing on right, a visible ribbon of sea and foamy wake separates the ferry from a short pier. On distant pier the orange cat Tako from fourth picture and two little cat friends wave farewell. Hana is the elderly pale grey and white cat with two tabby marks, round glasses, coral headscarf tied under chin, mauve dress and scalloped cream apron. Chasen is the round cream cat with white oval brows, tiny green matcha foam moustache over his lip, stitched indigo apron and plain slim cream tail. Tako is a cheerful round orange-and-white cat with a red-and-white rolled headband and a short blue festival coat. Quiet soft pink sky, sunrise over simple blue sea, spare composition, empty deck at bottom. Opaque full bleed portrait 1024 by 1300 game story scene. One warm, tender moment, subjects centered, keep the bottom 15 percent plain quiet foreground for dialogue. All characters are cats with simple mitten paws. Match our reference art exactly. Clean hand-drawn 2D, smooth even chocolate brown outlines, simple rounded forms, light airy pastel flat fills, one soft shadow shape, little clutter. No texture, gradient, grain, paper effect, lettering, logos, glyphs, watermark, signage or speech bubbles.
+
+## story-ferry.png, attempt 2
+
+Inputs in order were `story-ferry.png`.
+
+> Preserve everything in this image except fix the odd short white bar across the foreground cats that ends in Grandma's waist. Replace it with a continuous white horizontal ship railing UNDER their front paws extending from the left edge of the image across both cats to meet the railing at right, with upright white supports on the deck. Keep four paws resting atop rail, their clothing, slim tail, ferry, truck, pink sky and three friends waving on pier unchanged. Opaque full bleed portrait 1024 by 1300 game story scene. One warm, tender moment, subjects centered, keep the bottom 15 percent plain quiet foreground for dialogue. All characters are cats with simple mitten paws. Match our reference art exactly. Clean hand-drawn 2D, smooth even chocolate brown outlines, simple rounded forms, light airy pastel flat fills, one soft shadow shape, little clutter. No texture, gradient, grain, paper effect, lettering, logos, glyphs, watermark, signage or speech bubbles.
