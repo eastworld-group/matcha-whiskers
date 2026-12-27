@@ -241,7 +241,7 @@ export const DAYS: readonly DayPlan[] = [
       { guest: 'kuri', drink: 'usucha', sweet: 'cake', after: 1 },
       { guest: 'yuzu', drink: 'latte', after: 6 },
     ],
-    goal: { feat: 'art', count: 4 },
+    goal: { feat: 'art', count: 5 },
     goodnight: 'Snow on the roof, snow on the whisk, snow on Chasen.',
   },
   {
@@ -259,7 +259,7 @@ export const DAYS: readonly DayPlan[] = [
       { guest: 'ohagi', drink: 'latte', sweet: 'cake', after: 4 },
       { guest: 'yuzu', drink: 'usucha', sweet: 'dango', after: 2 },
     ],
-    goal: { feat: 'silky', count: 4 },
+    goal: { feat: 'silky', count: 6 },
     goodnight: 'The next cross on the map smells of autumn.',
   },
   {
@@ -277,7 +277,7 @@ export const DAYS: readonly DayPlan[] = [
       { guest: 'kabocha', drink: 'latte', sweet: 'dango', after: 6 },
       { guest: 'ohagi', drink: 'usucha', sweet: 'cake', after: 3 },
     ],
-    goal: { feat: 'cake', count: 4 },
+    goal: { feat: 'cake', count: 5 },
     goodnight: 'Somewhere in the bamboo, somebody is carving.',
   },
   {
@@ -295,7 +295,7 @@ export const DAYS: readonly DayPlan[] = [
       { guest: 'kasa', drink: 'latte', sweet: 'dango', after: 3 },
       { guest: 'anko', drink: 'iced', after: 5 },
     ],
-    goal: { feat: 'flow', count: 5 },
+    goal: { feat: 'flow', count: 7 },
     goodnight: 'One cross is left in Japan. It has a little lantern on it.',
   },
   {
@@ -314,7 +314,7 @@ export const DAYS: readonly DayPlan[] = [
       { guest: 'kasa', drink: 'float', sweet: 'dango', after: 4 },
       { guest: 'tako', drink: 'usucha', after: 2 },
     ],
-    goal: { feat: 'golden', count: 4 },
+    goal: { feat: 'golden', count: 6 },
     goodnight: 'Tomorrow there is a stage. And one free place on it.',
   },
   {
@@ -334,7 +334,7 @@ export const DAYS: readonly DayPlan[] = [
       { guest: 'yuzu', drink: 'usucha', sweet: 'cake', after: 3 },
       { guest: 'tako', drink: 'iced', sweet: 'dango', after: 2 },
     ],
-    goal: { feat: 'pair', count: 4 },
+    goal: { feat: 'pair', count: 5 },
     goodnight: 'The ferry to Seoul leaves at sunrise.',
   },
 ];

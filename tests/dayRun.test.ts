@@ -270,3 +270,15 @@ describe('the whole road', () => {
     }
   });
 });
+
+describe('money', () => {
+  it('never locks the road for a slow player who spends every spare coin', () => {
+    const robot = new Robot(undefined, 0.3, 0.9);
+    for (const { day } of DAYS) {
+      robot.playDay();
+      if (robot.now.nextPart) robot.run.buy(robot.now.nextPart);
+      for (const { id } of EXTRAS) robot.run.buy(id);
+      if (day < DAYS.length) expect(robot.run.openNext(), `after day ${day}, ${robot.now.coins} coins`).toBe(true);
+    }
+  });
+});

@@ -141,25 +141,25 @@ export const TUNING = {
   /** Cost of each level, and how strong the effect is at level 0, 1, 2 and 3. */
   upgrades: {
     tyres: { costs: [45], power: [0, 1] },
-    grill: { costs: [60], power: [0, 1] },
-    soba: { costs: [65], power: [0, 1] },
-    cake: { costs: [70], power: [0, 1] },
-    icebox: { costs: [80], power: [0, 1] },
-    soda: { costs: [90], power: [0, 1] },
-    sumi: { costs: [80], power: [0, 1] },
-    yoke: { costs: [95], power: [0, 1] },
-    longTruck: { costs: [190], power: [0, 1] },
+    grill: { costs: [75], power: [0, 1] },
+    soba: { costs: [100], power: [0, 1] },
+    cake: { costs: [130], power: [0, 1] },
+    icebox: { costs: [155], power: [0, 1] },
+    soda: { costs: [190], power: [0, 1] },
+    sumi: { costs: [170], power: [0, 1] },
+    yoke: { costs: [220], power: [0, 1] },
+    longTruck: { costs: [300], power: [0, 1] },
     /** Guests stay warm this much longer. */
-    stove: { costs: [170], power: [1, 1.3] },
+    stove: { costs: [320], power: [1, 1.3] },
     /** Extra coins for every drink. */
-    teaJar: { costs: [190], power: [0, 2] },
+    teaJar: { costs: [310], power: [0, 2] },
     /** A party lasts this much longer. */
-    drum: { costs: [210], power: [1, 1.4] },
-    whisk: { costs: [40, 90, 160], power: [1, 1.25, 1.5, 1.8] },
+    drum: { costs: [350], power: [1, 1.4] },
+    whisk: { costs: [50, 140, 320], power: [1, 1.25, 1.5, 1.8] },
     /** Extra coins for every drink. */
-    bowls: { costs: [40, 90, 160], power: [0, 1, 2, 4] },
-    shoes: { costs: [40, 90, 160], power: [1, 1.25, 1.5, 1.8] },
-    cushions: { costs: [40, 90, 160], power: [1, 1.3, 1.6, 2] },
+    bowls: { costs: [50, 140, 320], power: [0, 1, 2, 4] },
+    shoes: { costs: [50, 140, 320], power: [1, 1.25, 1.5, 1.8] },
+    cushions: { costs: [50, 140, 320], power: [1, 1.3, 1.6, 2] },
   },
   /** How cats who help keep pace. Quick enough to be useful, slow enough to watch. */
   staff: {
