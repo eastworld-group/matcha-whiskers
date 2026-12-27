@@ -1,0 +1,59 @@
+# Chapter 1: The Lantern Is Lit
+
+Status: draft, waiting for approval. This replaces the "whisking only" scope.
+
+**Pitch:** a cozy tea-house rush. Guests queue, you whisk by hand, cats help, and every day the old tea house wakes up a little more.
+
+## Story
+You inherit your grandmother's closed tea house on a terraced tea farm. Her old cat, Chasen, is still waiting by the cold kettle.
+Her recipe book is there, but its pages are missing. The neighbours each kept one. Serve them well and the pages come home.
+
+| Day | Story beat | New in play | Guests |
+|---|---|---|---|
+| 1. The dusty door | Chasen wakes, looks at you, and pushes the old bowl across the counter | Usucha, one guest at a time | 3 |
+| 2. Word gets around | The postal tortoise tells the whole hill you are open | Two guests at once, tips for good foam | 5 |
+| 3. The first page | A shy fox returns the latte page | Matcha latte: add milk | 6 |
+| 4. A hot afternoon | The heat brings a crowd, and Chasen starts helping | Iced latte: add ice. Chasen carries drinks | 8 |
+| 5. Lantern night | Everyone you served comes back together | Three guests at once, mixed orders | 10 |
+
+Ending: you light the lantern outside. Behind it is a letter from Grandmother, and a page for something that grows on the top terrace. That opens Chapter 2.
+
+Story is told in short picture scenes with one or two lines each. One tap moves on, and a scene can be skipped.
+
+## One day of play (about 2 to 3 minutes)
+1. A guest sits at the counter and a picture bubble shows the order.
+2. Tap the stations in order: sift, water, then milk or ice if the guest wants it.
+3. **Whisk by hand.** A short zigzag of 3 to 5 seconds. Better foam earns a better tip.
+4. Tap the guest to serve. They react, pay and leave a paw print.
+5. Serving guests one after another builds a **flow** that adds small tips.
+6. The day ends with coins, paw prints and one upgrade choice.
+
+## Pressure, the cozy way
+Guests have a patience meter shaped like a steaming cup. As it cools, the tip shrinks.
+Guests never storm out, there is no fail screen, and the day always finishes. Three paw prints for a day reward speed and foam.
+This keeps the rush of a restaurant game and the promise that nobody shouts at you.
+
+## Upgrades (bought with coins earned in play)
+| Upgrade | Levels | What the player feels |
+|---|---|---|
+| Whisk | 3 | Foam builds faster |
+| Kettle | 3 | Pours faster, then by itself |
+| Second bowl | 1 | Prepare two drinks at once |
+| Cushions | 3 | Guests stay patient longer |
+| Tea bowls | 3 | Every drink earns more |
+| Chasen's helping paw | 2 | He carries drinks, then sifts |
+
+Every upgrade also changes how the tea house looks. No energy, no ads, no paid currency.
+
+## Characters
+- **Chasen:** elderly cream house cat with a natural cat build, small dark eyes, a little smudge of matcha foam on his upper lip like a mustache, a small indigo apron, and a plain slim tail.
+- **Postal tortoise:** slow, proud, never late. Carries a canvas satchel.
+- **Shy fox:** hides behind a big scarf.
+- **Heron:** tall tea farmer in a straw rain cape.
+- **Twin rabbits:** always order the same thing, always argue about it.
+
+## Screen (portrait)
+- Top: open tea-house front with terraced hills behind, and up to three guests at the counter.
+- Middle: wooden counter with the big whisking bowl.
+- Bottom: station row in thumb reach: sifter, kettle, milk, ice.
+- Corners: coins, day progress, mute.

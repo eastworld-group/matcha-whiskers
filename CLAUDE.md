@@ -3,11 +3,11 @@
 CLAUDE.md and AGENTS.md hold the same text. Change both together.
 
 ## What we are building
-A cozy, portrait, touch-first matcha game. This build answers one question: is whisking fun by itself?
-Scope: one cat (Chasen), one bowl, one drink (usucha). No shop, menus, levels, currency or ads.
+A cozy, portrait, touch-first tea-house game: guests queue, the player whisks by hand, cats help.
+Scope: Chapter 1 as described in `docs/chapter-1.md`: story, five days, guests, coins and upgrades. No ads, energy or paid currency.
 
 ## Game rules
-- No timer, fail screen or energy limit. Foam never goes down.
+- Guests have patience, and waiting only lowers the tip. No fail screen, no energy limit, no guest storms out. Foam never goes down.
 - Teach with one small hand hint, never with text.
 - Serve works at any time while whisking and always gets a warm reaction with 1 to 3 paw prints.
 - The player can keep whisking after silky foam. Replay takes one tap.
@@ -25,7 +25,7 @@ Scope: one cat (Chasen), one bowl, one drink (usucha). No shop, menus, levels, c
 
 ## Art
 - Hand-drawn storybook 2D: soft brown outlines, muted matcha greens, cream, warm wood, chubby simple shapes, gentle texture.
-- Chasen: elderly, round, cream-colored cat with a matcha-foam mustache, a small indigo apron and a plain, slim cat tail. His tail is never a whisk.
+- Chasen: elderly, round, cream-colored cat with a natural cat build, small dark eyes, a little matcha-foam mustache, a small indigo apron and a plain, slim cat tail. His tail is never a whisk.
 - Everything is original. Never copy or trace another game's or artist's characters, props or layout, never use its images as generation input, and never name it in a prompt.
 - Animate layers in code, not as frame-by-frame images. Record prompts in `docs/art-prompts.md`.
 
