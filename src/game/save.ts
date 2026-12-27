@@ -1,6 +1,6 @@
 import type { Progress } from '../logic/DayRun';
 
-const KEY = 'matcha-whiskers-progress-1';
+const KEY = 'matcha-whiskers-progress-2';
 
 /** How many times this progress was saved, as far as this page knows. */
 let saves = 0;

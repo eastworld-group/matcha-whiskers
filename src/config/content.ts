@@ -227,3 +227,15 @@ export const RIGS: readonly { readonly part: PartId | null; readonly picture: Ar
 export const ROAD: readonly { readonly name: string; readonly day?: number }[] = [
   { name: 'Home', day: 1 }, { name: 'Tokyo', day: 6 }, { name: 'Seoul' }, { name: 'Bangkok' }, { name: 'Paris' }, { name: 'New York' },
 ];
+
+/** What the day's challenge asks for, and its picture. */
+export const FEATS: Readonly<Record<Feat, { readonly icon: ArtName; readonly text: string }>> = {
+  silky: { icon: 'whisk', text: 'Whisk silky foam' },
+  flow: { icon: 'usucha', text: 'Finish orders quickly in a row' },
+  golden: { icon: 'dango-golden', text: 'Send dango while it is fresh' },
+  art: { icon: 'latte', text: 'Pour milk by hand' },
+  ice: { icon: 'iced', text: 'Add ice by hand' },
+  fizz: { icon: 'float', text: 'Add soda by hand' },
+  pair: { icon: 'yoke', text: 'Let Chasen carry two' },
+  kitten: { icon: 'kitten-sneak', text: 'Catch the kitten' },
+};

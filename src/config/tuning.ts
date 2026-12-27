@@ -162,14 +162,13 @@ export const TUNING = {
   },
   /** Screens, panels and buttons. Speeds are shares per second, sways in radians. */
   ui: {
-    /** Each cushion level lifts Chasen by this share of his height. */
-    cushionLift: 0.09,
-    cushionWidth: 0.7,
     storyFade: 2.2,
     lineSpeed: 2.9,
     panelIn: 2.2,
     panelOut: 5,
     panelRise: 40,
+    /** How fast the truck drives off the page. */
+    driveOff: 9000,
     sealGap: 0.9,
     sealSpeed: 3.2,
     wiggleSpeed: 2.5,
@@ -182,11 +181,6 @@ export const TUNING = {
     pressLag: 0.04,
     glowLag: 0.1,
     glowPulse: 4,
-    slipIn: 3.5,
-    slipOut: 6,
-    badgeSpeed: 4,
-    badgeHop: 0.25,
-    markSpeed: 3,
     countLag: 0.12,
     /** The little arrow in the story. */
     nextLag: 0.1,
@@ -201,57 +195,68 @@ export const TUNING = {
     kettlePour: -0.3,
     kettleRest: 0.12,
     kettleLag: 0.07,
+    jugPour: -0.75,
+    jugRest: -0.1,
   },
-  /** How guests move. Seconds and shares of the guest's height. */
-  guests: {
+  /** How the terrace moves. Seconds, and shares of a cat's height. */
+  terrace: {
     breathSeconds: 3.2,
-    breathSize: 0.012,
-    breathStagger: 0.73,
-    sleepBreathSeconds: 5.2,
-    bubbleSeconds: 2.6,
-    bubbleX: 0.36,
-    bubbleY: 0.5,
-    bubbleRise: 0.43,
-    bubbleDrift: 0.09,
-    bubbleSize: 0.1,
-    tiltGap: 5.4,
-    tiltSeconds: 1.35,
-    tilt: 0.048,
-    /** Blend between a smooth rise and a full pop. */
-    arrivalPop: 0.84,
-    /** Bounces while enjoying a drink. */
-    happyHop: 0.05,
-    happyHopSeconds: 0.42,
-    hops: 2,
-    drinkHeight: 0.32,
-    drinkY: 0.23,
-    drinkSeconds: 0.32,
-    drinkFade: 0.22,
-    catClearance: 0.58,
-    heartSize: 0.16,
-    heartX: 0.34,
-    heartY: 0.72,
-    heartRise: 0.45,
-    heartDrift: 0.14,
-    heartSeconds: 0.56,
-    heartGap: 0.12,
-    sealSize: 0.23,
-    sealX: 0.62,
-    sealY: 0.52,
-    sealStep: 0.24,
-    sealAngle: 0.16,
-    sealSeconds: 0.14,
-    sealDrop: 0.55,
-    sealSquash: 0.12,
-    coinSize: 0.18,
-    coinY: 0.25,
-    coinArc: 0.51,
-    coinShrink: 0.38,
-    /** Wiggle when tapped too early, in radians. */
-    wiggle: 0.06,
-    wiggleSeconds: 0.48,
-    wiggleCycles: 2,
+    breath: 0.012,
+    /** Hops per walk, and how high. */
+    hops: 5,
+    hop: 0.09,
+    lean: 0.05,
+    /** Share of the walk spent jumping onto the cushion. */
+    jump: 0.22,
+    jumpHeight: 0.4,
+    lineLag: 0.16,
+    /** Guests who wait long tilt their heads. */
+    tilt: 0.05,
+    tiltSeconds: 2.4,
+    happyHops: 5,
+    happyHop: 0.08,
+    sipSeconds: 0.45,
+    slipSpeed: 6,
+    /** The slip the paw button is aimed at. */
+    aimPulse: 3.2,
+    aimSize: 0.035,
+    partSpeed: 5,
+    cushionPulse: 3.4,
+    dirtyHop: 0.06,
+    dirtySeconds: 1.1,
+    wiggle: 0.1,
+    wiggleSpeed: 2.4,
+    wiggleTurns: 4,
   },
+  /** How Chasen looks while he works. */
+  chasen: {
+    stepSeconds: 0.13,
+    bob: 0.045,
+    lean: 0.07,
+    leanLag: 0.07,
+    breathSeconds: 3.4,
+    breath: 0.012,
+    /** Cups on his tray trail a little behind. */
+    cupLag: 0.06,
+    turnLag: 0.05,
+    nodSeconds: 0.3,
+    nod: 0.05,
+  },
+  /** Trays, grill, paw button and kitten. */
+  kitchen: {
+    flyLag: 0.075,
+    popSpeed: 5,
+    readyPulse: 4,
+    readySize: 0.04,
+    /** Skewer hops when it turns golden. */
+    goldenHop: 0.3,
+    sizzle: 0.9,
+    steamSeconds: 1.5,
+    kittenRise: 5,
+    kittenRun: 0.5,
+  },
+  /** Seconds the day's name stays up when the shutter opens. */
+  banner: { seconds: 3, speed: 3 },
   bowl: {
     /** Travel in tea radii. Lift uses serve.clearSeconds, settle starts on replay. */
     lift: 1.32,
@@ -263,6 +268,9 @@ export const TUNING = {
     settleScale: 0.84,
     powderScale: 0.45,
     powderGone: 0.5,
+    /** Dabs of milk that can lie on the tea, and their size. */
+    dabs: 220,
+    dabSize: 1,
     rippleCount: 12,
     rippleTipReach: 0.92,
     rippleReach: [0.45, 1.25],
@@ -319,31 +327,6 @@ export const TUNING = {
     /** Seconds for the lean to follow. Only the lean lags, never the position. */
     leanLag: 0.06,
   },
-  chasen: {
-    /** Tail placement as shares of body height, swings in radians. */
-    tailX: -0.24,
-    tailY: -0.12,
-    tailHeight: 0.42,
-    tailSeconds: 4.6,
-    tailSway: 0.1,
-    tailSwing: 0.18,
-    follow: 0.09,
-    /** Shortest and longest gap between blinks, and blink length, in seconds. */
-    blinkGap: [1.8, 4.6],
-    blinkLength: 0.15,
-    surprisedSeconds: 0.12,
-    /** Seconds of happy face after silky foam, serving or a good pour. */
-    happySilky: 2.6,
-    happyServe: 1.4,
-    happySmall: 0.8,
-    /** Share of body height and seconds for one happy hop. */
-    hopHeight: 0.07,
-    hopSeconds: 0.36,
-    breathSeconds: 3.4,
-    breathSize: 0.014,
-    sleepAfter: 12,
-    sleepTempo: 0.58,
-  },
   effects: {
     /** Chance that a stroke shows a word, and shortest gap between words in seconds. */
     wordChance: 0.22,
@@ -367,24 +350,7 @@ export const TUNING = {
     pourSparkles: 4,
     silkySparkles: 10,
     sparkle: { rx: 92, ry: 60, jitter: 0.4, life: 0.7, gap: 0.05, speed: -24, size: [0.8, 1.3] },
-    servedHearts: 3,
-    /** Shared cues in seconds since guestServed. Indices start at zero. */
-    pawStart: 0.98,
     pawGap: 0.22,
-    coinDelay: 0.18,
-    coinGap: 0.085,
-    coinSeconds: 0.48,
-    maxCoins: 4,
-    coinsPerPicture: 6,
-    pawAt(index: number): number {
-      return this.pawStart + index * this.pawGap;
-    },
-    coinAt(paws: number, index: number): number {
-      return this.pawAt(paws - 1) + this.coinDelay + index * this.coinGap;
-    },
-    coinCount(coins: number): number {
-      return Math.min(this.maxCoins, Math.ceil(coins / this.coinsPerPicture));
-    },
   },
   hint: {
     /** Seconds of doing nothing before the hand appears, first time and later. */

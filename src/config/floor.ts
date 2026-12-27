@@ -16,7 +16,7 @@ export function tableSpot(table: number, tables: number): Spot {
 
 /** Where a guest stands in line. 0 is the front, closest to the tables. */
 export function lineSpot(place: number): Spot {
-  return { u: 0.115 - place * 0.065, v: 0.74 - place * 0.055 };
+  return { u: 0.135 - place * 0.075, v: 0.74 - place * 0.055 };
 }
 
 /** Where Chasen stands to serve a table: in front of it, a little to the side, so the guest stays in view. */

@@ -158,7 +158,12 @@ export class DayRun {
     return true;
   }
 
-  /** Jumps to a day that has been played before, or is the newest one. */
+  /** Most seals on a day so far. 0 when it was never finished. */
+  bestOf(day: number): number {
+    return this.best[day] ?? 0;
+  }
+
+  /** Opens a day that has been played before. */
   visit(day: number): boolean {
     const plan = this.days.find((one) => one.day === day);
     if (this.state.screen !== 'dayEnd' || !plan || !this.best[day]) return false;
@@ -748,7 +753,7 @@ export class DayRun {
       state.upgrades[id] = Math.min(TUNING.upgrades[id].costs.length, whole(upgrades?.[id]));
     }
     const kept = this.days.find((plan) => plan.day === day);
-    // A day without its part cannot open. Start from the last one that can.
+    // A day without its part cannot open. Then the road starts over, with everything else kept.
     const open = this.days.filter((plan) => !plan.needs || state.upgrades[plan.needs] > 0);
     this.plan = kept && open.includes(kept) ? kept : this.days[0]!;
     return evening === true && (this.best[this.plan.day] ?? 0) > 0;

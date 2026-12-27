@@ -87,13 +87,13 @@ describe('whisking', () => {
     expect(Math.abs(player.now.foam / foamAfter(GOOD, 6, 120) - 1)).toBeLessThan(0.03);
   });
 
-  it('reaches silky foam in 4 to 8 seconds of steady quick strokes', () => {
+  it('reaches silky foam in 3 to 6 seconds of steady quick strokes', () => {
     const player = new Player().toWhisk();
     const start = player.ms;
     player.whisk(GOOD, 25);
     const silky = player.events('foamStage')[2]!;
-    expect((silky.ms - start) / 1000).toBeGreaterThan(4);
-    expect((silky.ms - start) / 1000).toBeLessThan(8);
+    expect((silky.ms - start) / 1000).toBeGreaterThan(3);
+    expect((silky.ms - start) / 1000).toBeLessThan(6);
   });
 
   it('never loses foam, and announces each stage once and in order', () => {

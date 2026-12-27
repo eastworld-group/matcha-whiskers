@@ -51,6 +51,8 @@ export interface Standing {
 export const BOWL_UNITS = 100;
 /** How round the tea looks from where the player sits. */
 export const BOWL_TILT = 0.66;
+/** Half the width of the whole bowl, compared with the tea in it. */
+const BOWL_BODY = 1.16;
 
 const MAX_DENSITY = 2;
 const MAX_CANVAS_PIXELS = 6_000_000;
@@ -70,8 +72,8 @@ export function computeLayout(width: number, height: number, safe: Insets, pixel
   const sillY = safe.top + innerHeight * 0.53;
   const kitchenY = sillY + Math.max(46, innerHeight * 0.088);
   const stripY = height - safe.bottom - stationSize(stage) - 2 * STATION_GAP;
-  const rx = Math.min(stage.w * 0.265, (stripY - kitchenY) * 0.5);
-  const side = (stage.w - 2 * rx) / 2;
+  const rx = Math.min(stage.w * 0.235, (stripY - kitchenY) * 0.48);
+  const side = stage.w / 2 - rx * BOWL_BODY;
   return {
     width,
     height,
@@ -81,7 +83,7 @@ export function computeLayout(width: number, height: number, safe: Insets, pixel
     bowl: { x: stage.x + stage.w / 2, y: stripY - rx * 1.12, rx, ry: rx * BOWL_TILT },
     view: { x: stage.x, y: top, w: stage.w, h: sillY - top },
     kitchenY,
-    touchArea: { x: stage.x + side - 4, y: kitchenY, w: 2 * rx + 8, h: stripY - kitchenY },
+    touchArea: { x: stage.x + side, y: kitchenY, w: 2 * rx * BOWL_BODY, h: stripY - kitchenY },
     stripY,
     mute: { x: stage.x + stage.w - MARGIN - BAR / 2, y: barY, w: BAR, h: BAR },
     purse: { x: stage.x + MARGIN + 44, y: barY, w: 88, h: 38 },
@@ -130,7 +132,7 @@ export function guestPlace(layout: Layout, table: number, tables: number): Stand
 /** The order slip above a guest, by centre. */
 export function slipPlace(layout: Layout, table: number, tables: number, items: number): Box {
   const { x, y, height } = guestPlace(layout, table, tables);
-  const h = Math.max(36, height * 0.52);
+  const h = Math.max(38, height * 0.62);
   const w = h * (items > 1 ? 1.62 : 0.98);
   const { stage } = layout;
   const half = w / 2 + 3;
@@ -167,11 +169,18 @@ export function railPlace({ stage, view }: Layout, index: number): Standing {
   return { x: stage.x + stage.w * (0.5 - index * 0.085), y: view.y + view.h + 6, height: Math.min(34, view.h * 0.09) };
 }
 
-/** Left of the bowl, by centre. */
+/** Left of the bowl, by centre. A hired cat finds room below it. */
 export function grillPlace({ stage, bowl, kitchenY, stripY }: Layout): Box {
-  const room = bowl.x - bowl.rx - stage.x;
-  const size = Math.max(52, Math.min(room - 8, 92));
-  return { x: stage.x + room / 2, y: (kitchenY + stripY) / 2 + 14, w: size, h: size };
+  const room = bowl.x - bowl.rx * BOWL_BODY - stage.x;
+  const band = stripY - kitchenY;
+  const size = Math.max(48, Math.min(room - 6, band * 0.5, 92));
+  return { x: stage.x + room / 2, y: kitchenY + Math.max(4, (band - size) * 0.3) + size / 2, w: size, h: size };
+}
+
+/** A hired cat peeks over the button strip: 0 below the grill, 1 below the paw button. */
+export function staffPlace(layout: Layout, side: 0 | 1): Standing {
+  const above = side === 0 ? grillPlace(layout) : pawPlace(layout);
+  return { x: above.x, y: layout.stripY, height: Math.min(66, layout.stripY - above.y - above.h / 2 - 2) };
 }
 
 /** The paw button that sends the drink, right of the bowl, by centre. */
@@ -180,10 +189,10 @@ export function pawPlace(layout: Layout): Box {
   return { ...grill, x: 2 * layout.stage.x + layout.stage.w - grill.x };
 }
 
-/** The kitten peeks over the sill behind the grill: bottom middle of the picture. */
+/** The kitten peeks out from behind the grill: bottom middle of the picture. */
 export function kittenPlace(layout: Layout): Standing {
   const grill = grillPlace(layout);
-  return { x: grill.x, y: layout.kitchenY, height: Math.max(48, grill.h * 0.72) };
+  return { x: grill.x, y: grill.y - grill.h * 0.28, height: Math.max(48, grill.h * 0.74) };
 }
 
 /** Lanterns along the top, by the middle of their upper edge. */
