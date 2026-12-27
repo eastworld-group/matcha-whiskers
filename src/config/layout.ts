@@ -87,7 +87,7 @@ export function computeLayout(width: number, height: number, safe: Insets, pixel
     stage,
     bowl: { x: centre, y: bowlY, rx, ry },
     counterY,
-    cat: { x: stage.x + stage.w - catHeight * 0.48, y: counterY + catHeight * 0.66, height: catHeight },
+    cat: { x: stage.x + stage.w - catHeight * 0.52, y: counterY + catHeight * 0.66, height: catHeight },
     touchArea: { x: 0, y: touchTop, w: width, h: stripY - touchTop },
     stripY,
     mute: { x: stage.x + stage.w - MARGIN - BAR / 2, y: barY, w: BAR, h: BAR },

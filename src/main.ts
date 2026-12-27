@@ -1,12 +1,12 @@
 import * as Phaser from 'phaser';
-import { WhiskScene } from './game/WhiskScene';
+import { DayScene } from './game/DayScene';
 
-const scene = new WhiskScene();
+const scene = new DayScene();
 
 new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
-  backgroundColor: '#f3ead7',
+  backgroundColor: '#fdeedd',
   // The scene sizes the canvas itself, to stay sharp on dense screens.
   scale: { mode: Phaser.Scale.NONE, width: 1, height: 1 },
   // Fingers and sound are handled in src/game/PointerInput.ts and src/audio.

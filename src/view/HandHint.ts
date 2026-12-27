@@ -1,27 +1,33 @@
 import type * as Phaser from 'phaser';
-import { BOWL_UNITS, type Layout } from '../config/layout';
+import { BOWL_UNITS, type Layout, seatPlace, stationPlace } from '../config/layout';
 import { TUNING } from '../config/tuning';
-import type { GameSnapshot, Phase } from '../shared/types';
+import type { DaySnapshot, GameSnapshot, StationId } from '../shared/types';
 import { ArtSheet, box, ellipse, finish, line, type Pen } from './ArtSheet';
 import { clamp01, lerp, smooth } from './motion';
 import { INK, PAINT } from './palette';
-import { DEPTH, type View } from './View';
+import { DEPTH, type DayView } from './View';
+
+type Lesson = 'sift' | 'pour' | 'whisk' | 'serve';
 
 /** One small hand that shows what to do after a quiet moment, and leaves when the player acts. */
-export class HandHint implements View {
+export class HandHint implements DayView {
   private readonly art: ArtSheet;
   private readonly space: Phaser.GameObjects.Container;
   private readonly hand: Phaser.GameObjects.Image;
   private readonly ring: Phaser.GameObjects.Image;
-  private readonly learned = new Set<Phase>();
+  private readonly learned = new Set<Lesson>();
 
-  private phase: Phase = 'sift';
+  private lesson: Lesson | null = null;
+  private screen: Layout | null = null;
+  private scale = 1;
+  private seat = 0;
+  private seats = 1;
   private progress = 0;
   private quiet = 0;
   private clock = 0;
   private shown = 0;
 
-  constructor(scene: Phaser.Scene) {
+  constructor(scene: Phaser.Scene, private readonly stations: readonly StationId[]) {
     this.art = new ArtSheet(scene);
     this.art.add('hand', { left: -22, top: -5, right: 34, bottom: 64 }, drawHand);
     this.art.add('ring', box(24, 18), (pen) => {
@@ -33,35 +39,38 @@ export class HandHint implements View {
     this.space = scene.add.container(0, 0, [this.ring, this.hand]).setDepth(DEPTH.hint).setVisible(false);
   }
 
-  layout({ bowl, density }: Layout): void {
-    const scale = bowl.rx / BOWL_UNITS;
-    this.art.paint(scale * density);
-    this.space.setPosition(bowl.x, bowl.y).setScale(scale);
+  layout(layout: Layout): void {
+    this.screen = layout;
+    this.scale = layout.bowl.rx / BOWL_UNITS;
+    this.art.paint(this.scale * layout.density);
+    this.space.setScale(this.scale);
   }
 
-  update(snapshot: GameSnapshot, dtMs: number): void {
+  update(day: DaySnapshot, dtMs: number): void {
     const dt = dtMs / 1000;
     const { firstDelay, laterDelay, fadeSeconds } = TUNING.hint;
-    const acted = this.playerActed(snapshot);
-    if (snapshot.phase !== this.phase) {
+    const acted = this.playerActed(day.bowl);
+    const lesson = this.lessonFor(day);
+    if (lesson !== this.lesson) {
       // The action that ended a step belongs to that step, not to the new one.
-      this.learned.add(this.phase);
-      this.phase = snapshot.phase;
+      if (this.lesson) this.learned.add(this.lesson);
+      this.lesson = lesson;
       this.quiet = 0;
+      this.shown = 0;
     } else if (acted) {
-      this.learned.add(this.phase);
+      if (lesson) this.learned.add(lesson);
       this.quiet = 0;
     }
     this.quiet += dt;
 
-    const needed = this.phase !== 'served' && snapshot.foamStage < 3;
-    const wanted = needed && this.quiet > (this.learned.has(this.phase) ? laterDelay : firstDelay);
+    const wanted = lesson !== null && this.quiet > (this.learned.has(lesson) ? laterDelay : firstDelay);
     if (wanted && this.shown === 0) this.clock = 0;
     this.shown = clamp01(this.shown + (wanted ? dt : -dt) / fadeSeconds);
     this.space.setVisible(this.shown > 0).setAlpha(this.shown);
-    if (this.shown === 0) return;
+    if (this.shown === 0 || !lesson || !this.screen) return;
     this.clock += dt;
-    this.animate();
+    this.point(lesson, this.screen);
+    this.animate(lesson);
   }
 
   destroy(): void {
@@ -76,16 +85,42 @@ export class HandHint implements View {
     return acted;
   }
 
-  private animate(): void {
+  /** What the player could do next, or null when there is nothing to teach. */
+  private lessonFor({ screen, bowl, guests, seats }: DaySnapshot): Lesson | null {
+    if (screen !== 'service' || bowl.phase === 'served') return null;
+    if (bowl.phase !== 'whisk') return bowl.phase;
+    if (bowl.foamStage < 2) return 'whisk';
+    const waiting = guests.find((guest) => guest.stage === 'waiting');
+    if (!waiting) return bowl.foamStage < 3 ? 'whisk' : null;
+    this.seat = waiting.seat;
+    this.seats = seats;
+    return 'serve';
+  }
+
+  private point(lesson: Lesson, screen: Layout): void {
+    if (lesson === 'whisk') {
+      this.space.setPosition(screen.bowl.x, screen.bowl.y);
+    } else if (lesson === 'serve') {
+      const { x, y, height } = seatPlace(screen, this.seat, this.seats);
+      this.space.setPosition(x + height * 0.12, y - height * 0.3);
+    } else {
+      const index = this.stations.indexOf(lesson === 'sift' ? 'sifter' : 'kettle');
+      const { x, y } = stationPlace(screen, index, this.stations.length);
+      // The hand hangs below the finger, so it points at the upper part of a low button.
+      this.space.setPosition(x, y - 6);
+    }
+  }
+
+  private animate(lesson: Lesson): void {
     const { tapLoop, holdLoop, zigzagLoop } = TUNING.hint;
-    if (this.phase === 'sift') {
+    if (lesson === 'sift' || lesson === 'serve') {
       const t = (this.clock / tapLoop) % 1;
       const press = t < 0.25 ? smooth(t / 0.25) : 1 - smooth((t - 0.35) / 0.25);
-      this.press(0, -20, press, t < 0.25 ? 0 : 1 - clamp01((t - 0.25) / 0.45), 1 + t * 0.5);
-    } else if (this.phase === 'pour') {
+      this.press(0, 0, press, t < 0.25 ? 0 : 1 - clamp01((t - 0.25) / 0.45), 1 + t * 0.5);
+    } else if (lesson === 'pour') {
       const t = (this.clock / holdLoop) % 1;
       const press = Math.min(smooth(t / 0.12), 1 - smooth((t - 0.85) / 0.12));
-      this.press(0, 4, press, press, 0.7 + t * 0.9);
+      this.press(0, 0, press, press, 0.7 + t * 0.9);
     } else {
       // Side to side, drifting slowly up and down.
       const t = this.clock / zigzagLoop;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type Box, computeLayout, onButton } from '../src/config/layout';
+import { type Box, computeLayout, guestTouch, onButton, seatPlace, slipPlace, stationPlace } from '../src/config/layout';
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
 const NOTCH = { top: 59, right: 0, bottom: 34, left: 0 };
@@ -19,10 +19,11 @@ const edges = (b: Box) => ({ left: b.x - b.w / 2, right: b.x + b.w / 2, top: b.y
 
 describe.each(screens)('layout on a %s', (_name, width, height, safe, ratio) => {
   const place = computeLayout(width, height, safe, ratio);
-  const { bowl, serve, replay, mute, stage, cat } = place;
+  const { bowl, purse, mute, stage, cat, counterY, stripY } = place;
+  const stations = [0, 1, 2, 3].map((i) => stationPlace(place, i, 4));
 
   it('keeps everything inside the safe area', () => {
-    for (const button of [serve, replay, mute]) {
+    for (const button of [purse, mute, ...stations]) {
       const { left, right, top, bottom } = edges(button);
       expect(left).toBeGreaterThanOrEqual(safe.left);
       expect(right).toBeLessThanOrEqual(width - safe.right);
@@ -30,17 +31,37 @@ describe.each(screens)('layout on a %s', (_name, width, height, safe, ratio) => 
       expect(bottom).toBeLessThanOrEqual(height - safe.bottom);
     }
     expect(bowl.x - bowl.rx * 1.14).toBeGreaterThanOrEqual(0);
-    expect(cat.scale).toBeGreaterThan(0.4);
+    expect(cat.x + cat.height * 0.5).toBeLessThanOrEqual(width + 1);
   });
 
-  it('has buttons big enough for a thumb', () => {
-    for (const { w, h } of [serve, replay, mute]) expect(Math.min(w, h)).toBeGreaterThanOrEqual(44);
+  it('has station buttons big enough for a thumb, and apart from each other', () => {
+    for (const { w } of [mute, ...stations]) expect(w).toBeGreaterThanOrEqual(44);
+    for (let i = 1; i < 4; i++) expect(edges(stations[i]!).left).toBeGreaterThanOrEqual(edges(stations[i - 1]!).right);
   });
 
-  it('puts the bowl low, with Serve clear below it', () => {
-    if (height > width) expect(bowl.y).toBeGreaterThan(height * 0.55);
-    expect(edges(serve).top - (bowl.y + bowl.ry)).toBeGreaterThan(30);
-    expect(onButton(serve, bowl.x, bowl.y + bowl.ry)).toBe(false);
+  it('puts the whole bowl between the guests and the stations', () => {
+    expect(bowl.y - bowl.ry).toBeGreaterThan(counterY);
+    expect(bowl.y + bowl.rx * 1.05).toBeLessThan(stripY);
+    if (height > width) expect(bowl.y).toBeGreaterThan(height * 0.5);
+  });
+
+  it.each([1, 2, 3])('fits %i guests with their slips below the top bar', (seats) => {
+    const boxes: Box[] = [];
+    for (let seat = 0; seat < seats; seat++) {
+      const guest = seatPlace(place, seat, seats);
+      expect(guest.y).toBe(counterY);
+      if (height > width) expect(guest.height).toBeGreaterThan(60);
+      const slip = edges(slipPlace(place, seat, seats));
+      expect(slip.top).toBeGreaterThanOrEqual(safe.top);
+      expect(slip.left).toBeGreaterThanOrEqual(stage.x);
+      expect(slip.right).toBeLessThanOrEqual(stage.x + stage.w);
+      if (height > width) expect(slip.top).toBeGreaterThanOrEqual(edges(purse).bottom);
+      const touch = guestTouch(place, seat, seats);
+      expect(onButton(touch, guest.x, guest.y - guest.height / 2)).toBe(true);
+      expect(edges(touch).bottom).toBeLessThanOrEqual(counterY + 1);
+      boxes.push(slipPlace(place, seat, seats));
+    }
+    for (let i = 1; i < seats; i++) expect(edges(boxes[i]!).left).toBeGreaterThanOrEqual(edges(boxes[i - 1]!).right);
   });
 
   it('keeps a portrait stage and a sensible canvas', () => {

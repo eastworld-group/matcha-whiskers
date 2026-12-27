@@ -3,14 +3,21 @@ import { BOWL_TILT, BOWL_UNITS, type Layout, teaDepth } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 import type { GameEvents, GameSnapshot, Phase } from '../shared/types';
-import { ArtSheet, ellipse, finish, line, type Pen } from './ArtSheet';
+import { ArtSheet, finish, line, type Pen } from './ArtSheet';
 import { follow } from './motion';
-import { INK, PAINT } from './palette';
+import { picture, scaleFor } from './pictures';
+import { PAINT } from './palette';
 import { DEPTH, type View } from './View';
 
 const SIFTER_Y = -86;
 /** The kettle turns around its spout tip, so the stream always starts there. */
 const SPOUT = { x: 4, y: -112 };
+/** Where the spout tip is in the kettle picture, as shares of its width and height. */
+const SPOUT_TIP = { x: 0.03, y: 0.45 };
+/** Sizes of the painted tools, in drawing units. */
+const SIFTER_WIDTH = 142;
+const KETTLE_WIDTH = 128;
+const WHISK_HEIGHT = 134;
 const STREAM = 100;
 /** Top of the whisk handle above its tip, and half its width. */
 const HANDLE = { height: 124, half: 11 };
@@ -34,14 +41,14 @@ export class ToolsView implements View {
 
   constructor(scene: Phaser.Scene, bus: EventBus<GameEvents>) {
     const art = (this.art = new ArtSheet(scene));
-    art.add('sifter', { left: -58, top: -34, right: 98, bottom: 36 }, drawSifter);
-    art.add('kettle', { left: -10, top: -60, right: 124, bottom: 52 }, drawKettle);
     art.add('stream', { left: -7, top: 0, right: 7, bottom: STREAM }, drawStream);
-    art.add('whisk', { left: -24, top: -132, right: 24, bottom: 5 }, drawWhisk);
-    this.sifter = art.image('sifter').setPosition(0, SIFTER_Y).setAlpha(0);
+    this.sifter = picture(scene, 'sifter').setPosition(0, SIFTER_Y).setAlpha(0);
     this.stream = art.image('stream').setPosition(SPOUT.x, SPOUT.y).setVisible(false);
-    this.kettle = art.image('kettle').setPosition(SPOUT.x, SPOUT.y).setAlpha(0);
-    this.whisk = art.image('whisk').setAlpha(0);
+    this.kettle = picture(scene, 'kettle').setOrigin(SPOUT_TIP.x, SPOUT_TIP.y).setPosition(SPOUT.x, SPOUT.y).setAlpha(0);
+    this.whisk = picture(scene, 'whisk').setAlpha(0);
+    this.sifter.setScale(SIFTER_WIDTH / this.sifter.width);
+    this.kettle.setScale(KETTLE_WIDTH / this.kettle.width);
+    this.whisk.setScale(scaleFor(this.whisk, WHISK_HEIGHT));
     this.tools = scene.add.container(0, 0, [this.stream, this.kettle, this.sifter, this.whisk]);
     this.tools.setDepth(DEPTH.tools);
     this.offs = [
@@ -56,6 +63,8 @@ export class ToolsView implements View {
     this.edge = (width - bowl.x) / scale;
     this.art.paint(scale * density);
     this.tools.setPosition(bowl.x, bowl.y).setScale(scale);
+    // A held kettle never leaves the screen on the right.
+    this.kettle.x = this.stream.x = Math.min(SPOUT.x, this.edge - KETTLE_WIDTH);
   }
 
   update(snapshot: GameSnapshot, dtMs: number): void {
@@ -112,48 +121,6 @@ export class ToolsView implements View {
   }
 }
 
-function drawSifter(pen: Pen): void {
-  line(pen, [46, 0, 90, -14], INK, 12);
-  line(pen, [46, 0, 90, -14], PAINT.bamboo, 7.5);
-  pen.beginPath();
-  pen.moveTo(-48, -2);
-  pen.bezierCurveTo(-42, 40, 42, 40, 48, -2);
-  finish(pen, PAINT.ironLight, INK, 2.6);
-  pen.save();
-  pen.clip();
-  for (let i = -9; i < 10; i++) {
-    line(pen, [i * 10, -5, i * 10 + 22, 34], 'rgba(255, 250, 236, 0.4)', 1.2);
-    line(pen, [i * 10, -5, i * 10 - 22, 34], 'rgba(255, 250, 236, 0.4)', 1.2);
-  }
-  pen.restore();
-  ellipse(pen, 0, -3, 49, 17);
-  finish(pen, PAINT.matchaDark, INK, 2.6);
-  ellipse(pen, 0, -4, 38, 11);
-  finish(pen, PAINT.matcha, null);
-}
-
-function drawKettle(pen: Pen): void {
-  pen.beginPath();
-  pen.ellipse(78, -12, 27, 36, 0, Math.PI, 0);
-  finish(pen, null, INK, 9);
-  finish(pen, null, PAINT.bamboo, 5);
-  pen.beginPath();
-  pen.moveTo(-3, -4);
-  pen.quadraticCurveTo(20, 4, 44, 26);
-  pen.lineTo(50, 2);
-  pen.quadraticCurveTo(24, -8, 2, -8);
-  pen.closePath();
-  finish(pen, PAINT.iron, INK, 2.6);
-  ellipse(pen, 78, 12, 41, 33);
-  finish(pen, PAINT.iron, INK, 2.8);
-  ellipse(pen, 66, 2, 15, 9, -0.5);
-  finish(pen, PAINT.ironLight, null);
-  ellipse(pen, 78, -18, 20, 6);
-  finish(pen, PAINT.ironLight, INK, 2.4);
-  ellipse(pen, 78, -26, 5, 4.5);
-  finish(pen, PAINT.bamboo, INK, 2);
-}
-
 function drawStream(pen: Pen): void {
   pen.beginPath();
   pen.moveTo(-3, 0);
@@ -163,23 +130,4 @@ function drawStream(pen: Pen): void {
   pen.closePath();
   finish(pen, PAINT.water, 'rgba(107, 79, 58, 0.45)', 1.4);
   line(pen, [-0.5, 2, -1, STREAM - 2], '#f6fbf5', 1.8);
-}
-
-/** Bamboo whisk standing on its tine tips. */
-function drawWhisk(pen: Pen): void {
-  for (const [ink, extra] of [[INK, 2.6], [null, 0]] as const) {
-    for (let i = -5; i <= 5; i++) {
-      const lean = i / 5;
-      pen.beginPath();
-      pen.moveTo(lean * 8, -58);
-      pen.bezierCurveTo(lean * 20, -42, lean * 23, -20, lean * 15, -Math.abs(lean) * 4);
-      finish(pen, null, ink ?? (i % 2 ? PAINT.bamboo : PAINT.bambooShade), 2.2 + extra);
-    }
-  }
-  line(pen, [0, -66, 0, -124], INK, 21);
-  line(pen, [0, -66, 0, -124], PAINT.bamboo, 16);
-  line(pen, [4.5, -68, 4.5, -122], PAINT.bambooShade, 4);
-  line(pen, [-7, -94, 7, -94], INK, 1.6);
-  line(pen, [-9, -60, 9, -60], INK, 8);
-  line(pen, [-9, -60, 9, -60], PAINT.indigoLight, 4.4);
 }
