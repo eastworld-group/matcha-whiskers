@@ -717,3 +717,19 @@ Draw a cheerful round orange cat with a white muzzle, tummy, paws and tail tip. 
 ```text
 Use even dark brown outlines, light flat pastel fills, simple rounded shapes and a transparent canvas. No lettering, texture, grain, gradients, glow, sticker border or shadow. Keep the seated head 449 pixels across excluding whiskers. Use a 529 × 560 canvas with the seated bottom on row 555. Wait faces forward with both paws resting low. Wait-blink replaces only the eyes with little closed curves. Happy opens the smiling mouth, lifts the closed eyes into arcs and adds two small blush marks. Sip raises both paws around a round cream tea bowl with a wavy honey glaze and a narrow green surface, covering the mouth. Walk and step use the same 440 × 520 right-facing three-quarter drawing with raised forepaws, tail behind on the left and the planted foot on row 513. Alternate the hind legs while keeping the upper drawing fixed.
 ```
+
+## Chasen's portrait and the later trucks
+
+### Chasen · chat portraits
+
+```text
+Draw one front-facing 529 × 560 bust of our elderly Chasen for all four chat moods. Use chasen-stand.png for his soft cream fur #ffe5bc, brown ink #502a17, white brows #fff7ef, foam mustache #b5bf56 and indigo apron #444e72. Use chasen-happy.png for his front view. Match kasa-wait.png and tako-wait.png with a broad round head 449 pixels across excluding whiskers, a short chubby body and two little paws resting at the bottom cut on row 555. Show the straps and one row of white stitches. Keep the ears, whiskers, head outline, body, clothes and paws fixed. Idle has small dark eyes and a little smile. Idle-blink closes only the eyes. Happy has two joyful eye arcs and a small open pink mouth. Sad lifts the inner ends of the brows and turns down the tiny closed mouth. No tray or props.
+```
+
+### Trucks · rigs 5–7
+
+```text
+Build the upgrades in layers over our own rig-4.png. Preserve the 900 × 620 canvas, view, long blue body, two serving windows, roof whisk, wheels and ground on row 607. Rig 5 adds a short round stovepipe on the roof rack with one pale curl of smoke, plus snow-white knitted scallops on both awnings. Rig 6 keeps the pipe, removes the winter trim and adds a green-glazed jar with an orange cord bow on the left serving ledge, a small red maple sprig at the roof rack and warm bamboo rails between the wheels. Rig 7 keeps these additions and hangs two shallow swags of round coral and honey festival lanterns along the roof. Put a little red taiko with cream drumskin and gold lacing on a wooden rear step. Keep the windows and wheels clear.
+```
+
+Use the same clean drawn curves, even brown outlines, flat pastel fills and transparent backgrounds throughout. No lettering, texture, grain, gradients, shadows, glow or sticker borders.
