@@ -49,11 +49,68 @@ export interface GameEvents {
   splash: { readonly at: BowlPoint; readonly strength: number };
   foamStage: { readonly stage: FoamStage };
   served: { readonly paws: Paws; readonly foamStage: FoamStage };
+  /** The bowl is empty and clean again. */
   replay: undefined;
+
+  /** The game moved to another screen. */
+  screen: { readonly screen: Screen };
+  storyLine: { readonly line: number };
+  guestArrived: { readonly seat: number; readonly guest: GuestId };
+  /** Sent right after `served`, with what this guest gave. */
+  guestServed: { readonly seat: number; readonly guest: GuestId; readonly paws: Paws; readonly coins: number };
+  guestLeft: { readonly seat: number; readonly guest: GuestId };
+  /** The player tried something that has to wait. Show a friendly wiggle, never a scolding. */
+  notYet: { readonly what: 'station' | 'guest' | 'upgrade' };
+  upgraded: { readonly upgrade: UpgradeId; readonly level: number };
+}
+
+export type Screen = 'story' | 'service' | 'dayEnd';
+export type GuestId = 'kasa' | 'mochi' | 'postie';
+export type DrinkId = 'usucha';
+export type StationId = 'sifter' | 'kettle';
+export type UpgradeId = 'whisk' | 'kettle' | 'cushions';
+
+/** arriving: popping up. waiting: wants a drink. enjoying: drinking and happy. leaving: ducking away. */
+export type GuestStage = 'arriving' | 'waiting' | 'enjoying' | 'leaving';
+
+export interface GuestSnapshot {
+  /** 0 is the leftmost seat. */
+  readonly seat: number;
+  readonly guest: GuestId;
+  readonly drink: DrinkId;
+  readonly stage: GuestStage;
+  /** How far through the stage, 0 to 1. Stays 0 while waiting. */
+  readonly progress: number;
+  /** Patience left, 1 to 0. At 0 the guest still waits, just with a smaller tip. */
+  readonly warmth: number;
+  /** What the guest gave. 0 until served. */
+  readonly paws: 0 | Paws;
+  readonly coins: number;
+}
+
+/** Everything about the day around the bowl. */
+export interface DaySnapshot {
+  readonly screen: Screen;
+  readonly day: number;
+  /** Line of the story on show, from 0. */
+  readonly storyLine: number;
+  readonly bowl: GameSnapshot;
+  readonly seats: number;
+  /** Guests in the room, at most one per seat. */
+  readonly guests: readonly GuestSnapshot[];
+  readonly served: number;
+  readonly totalGuests: number;
+  /** Coins the player owns. */
+  readonly coins: number;
+  /** Coins earned today. */
+  readonly earned: number;
+  /** Paw stamps for the whole day. Set on the dayEnd screen, 0 before. */
+  readonly dayPaws: 0 | Paws;
+  readonly upgrades: Readonly<Record<UpgradeId, number>>;
 }
 
 /** Anything drawn or heard. The scene calls update once per frame. */
-export interface Presenter {
-  update(snapshot: GameSnapshot, dtMs: number): void;
+export interface Presenter<Snapshot = GameSnapshot> {
+  update(snapshot: Snapshot, dtMs: number): void;
   destroy(): void;
 }

@@ -19,19 +19,29 @@ export interface Layout {
   readonly height: number;
   /** Canvas pixels per CSS pixel. */
   readonly density: number;
+  readonly safe: Insets;
   /** Portrait area that holds the game. Wider screens only add wall and counter around it. */
   readonly stage: Box;
   /** Surface of a full bowl of tea: bowl space (0,0) is its centre, 1 its rim. */
   readonly bowl: { readonly x: number; readonly y: number; readonly rx: number; readonly ry: number };
-  /** Back edge of the counter. Chasen sits behind it. */
+  /** Back edge of the counter. Guests sit behind it. */
   readonly counterY: number;
-  readonly cat: { readonly x: number; readonly y: number; readonly scale: number };
+  /** Chasen sits on the counter. `y` is his seat, `height` his full height. */
+  readonly cat: Standing;
   /** Touches that start here work the bowl. */
   readonly touchArea: Box;
-  /** Buttons, by centre. */
-  readonly serve: Box;
-  readonly replay: Box;
+  /** Top of the buttons' strip. */
+  readonly stripY: number;
+  /** By centre. */
   readonly mute: Box;
+  readonly purse: Box;
+}
+
+/** Something that stands on a spot: its bottom middle, and how tall it is. */
+export interface Standing {
+  readonly x: number;
+  readonly y: number;
+  readonly height: number;
 }
 
 /** Drawing units: the bowl is drawn 100 units from centre to rim. */
@@ -42,9 +52,9 @@ export const BOWL_TILT = 0.66;
 const MAX_DENSITY = 2;
 const MAX_CANVAS_PIXELS = 6_000_000;
 const WIDEST_STAGE = 0.64;
-const MARGIN = 14;
-const CAT_WIDTH = 135;
-const CAT_HEIGHT = 182;
+const MARGIN = 12;
+const BAR = 48;
+const STATION_GAP = 14;
 
 export function computeLayout(width: number, height: number, safe: Insets, pixelRatio: number): Layout {
   const density = Math.min(pixelRatio, MAX_DENSITY, Math.sqrt(MAX_CANVAS_PIXELS / (width * height)));
@@ -59,29 +69,68 @@ export function computeLayout(width: number, height: number, safe: Insets, pixel
   };
   const centre = stage.x + stage.w / 2;
 
-  const serveHeight = 52;
-  const serveY = height - safe.bottom - MARGIN - serveHeight / 2;
-  const rx = Math.min(stage.w * 0.41, stage.h * 0.25);
+  const stripY = height - safe.bottom - stationSize(stage) - 2 * STATION_GAP;
+  const rx = Math.min(stage.w * 0.37, stage.h * 0.19);
   const ry = rx * BOWL_TILT;
-  const lowest = serveY - serveHeight / 2 - 8 - rx;
-  const bowlY = Math.min(lowest, safe.top + stage.h * 0.66);
-  const counterY = bowlY - ry - rx * 0.34;
-  const roomForCat = counterY - safe.top - MARGIN;
+  const bowlY = stripY - rx * 1.12;
+  const bowlTop = bowlY - ry;
+  const counterY = bowlTop - stage.h * 0.115;
+  const barY = safe.top + MARGIN + BAR / 2;
+  const catHeight = Math.min(stage.h * 0.17, stage.w * 0.34);
 
-  const touchTop = bowlY - ry * 2.3;
+  const touchTop = counterY + 4;
   return {
     width,
     height,
     density,
+    safe,
     stage,
     bowl: { x: centre, y: bowlY, rx, ry },
     counterY,
-    cat: { x: centre, y: counterY, scale: Math.min((stage.w * 0.62) / CAT_WIDTH, roomForCat / CAT_HEIGHT) },
-    touchArea: { x: 0, y: touchTop, w: width, h: height - touchTop },
-    serve: { x: centre, y: serveY, w: 148, h: serveHeight },
-    replay: { x: centre, y: serveY - 4, w: 60, h: 60 },
-    mute: { x: stage.x + stage.w - MARGIN - 24, y: safe.top + MARGIN + 24, w: 48, h: 48 },
+    cat: { x: stage.x + stage.w - catHeight * 0.48, y: counterY + catHeight * 0.66, height: catHeight },
+    touchArea: { x: 0, y: touchTop, w: width, h: stripY - touchTop },
+    stripY,
+    mute: { x: stage.x + stage.w - MARGIN - BAR / 2, y: barY, w: BAR, h: BAR },
+    purse: { x: stage.x + MARGIN + 50, y: barY, w: 100, h: 40 },
   };
+}
+
+/** Width of a round station button. */
+export function stationSize(stage: Box): number {
+  return Math.max(56, Math.min(84, stage.w * 0.21, stage.h * 0.11));
+}
+
+/** Station buttons, by centre, spread evenly in thumb reach. */
+export function stationPlace({ stage, stripY }: Layout, index: number, count: number): Box {
+  const size = stationSize(stage);
+  const step = Math.min(stage.w / count, size * 1.7);
+  return { x: stage.x + stage.w / 2 + (index - (count - 1) / 2) * step, y: stripY + STATION_GAP + size / 2, w: size, h: size };
+}
+
+/** Where a guest sits. The bottom of the guest is on the counter's back edge. */
+export function seatPlace({ stage, counterY }: Layout, seat: number, seats: number): Standing {
+  const share = (seat + 1) / (seats + 1);
+  const spread = seats > 1 ? 1.12 : 1;
+  const x = stage.x + stage.w * (0.5 + (share - 0.5) * spread);
+  const room = counterY - stage.y - BAR - MARGIN;
+  return { x, y: counterY, height: Math.min(room * 0.6, stage.w * (seats > 2 ? 0.36 : 0.46)) };
+}
+
+/** The paper order slip above a guest, by centre. It may touch the guest's ears. */
+export function slipPlace(layout: Layout, seat: number, seats: number): Box {
+  const place = seatPlace(layout, seat, seats);
+  const top = layout.stage.y + BAR + MARGIN + 10;
+  const bottom = place.y - place.height * 0.94;
+  const h = Math.max(62, Math.min(112, bottom - top));
+  return { x: place.x, y: bottom - h / 2, w: Math.min(h * 0.86, layout.stage.w / Math.max(seats, 3) - 8), h };
+}
+
+/** Touch area of a guest and their slip, by centre. */
+export function guestTouch(layout: Layout, seat: number, seats: number): Box {
+  const place = seatPlace(layout, seat, seats);
+  const slip = slipPlace(layout, seat, seats);
+  const top = slip.y - slip.h / 2;
+  return { x: place.x, y: (top + place.y) / 2, w: Math.max(place.height, slip.w), h: place.y - top };
 }
 
 /** Size of the tea surface at a water level, as a share of a full bowl. */

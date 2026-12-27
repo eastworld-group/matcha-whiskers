@@ -13,7 +13,7 @@ export const TUNING = {
   },
   pour: {
     /** Seconds of holding to go from empty to full. */
-    secondsToFull: 2.6,
+    secondsToFull: 2,
     fillLine: 0.7,
     /** Distance from the line that still counts as near. */
     nearRange: 0.1,
@@ -46,9 +46,9 @@ export const TUNING = {
   },
   foam: {
     /** Foam rate: foam per second for steady, quick strokes. */
-    rateGood: 0.066,
-    rateSlow: 0.022,
-    rateWild: 0.03,
+    rateGood: 0.17,
+    rateSlow: 0.057,
+    rateWild: 0.077,
     /** Speed above the splash limit over which the rate eases down to rateWild. */
     wildEase: 1.5,
     /** Share of the rate kept when strokes are very uneven. */
@@ -65,6 +65,45 @@ export const TUNING = {
   serve: {
     /** Seconds after serving before a tap replays, so a stray tap does not skip the thank-you. */
     replayDelay: 0.9,
+    /** Seconds the served bowl takes to leave before a clean one is ready. */
+    clearSeconds: 0.7,
+  },
+  day: {
+    /** Seconds before the first guest, and between one guest leaving a seat and the next arriving. */
+    firstGuest: 0.6,
+    guestGap: 0.5,
+    arriveSeconds: 0.6,
+    enjoySeconds: 2.4,
+    leaveSeconds: 0.5,
+    /** Seconds after the last guest before the day is counted. */
+    endPause: 0.6,
+    /** Seconds a guest waits happily, then seconds until the tea cup is cold. */
+    patienceGrace: 6,
+    patienceSeconds: 40,
+  },
+  coins: {
+    /** Paid for any drink. Three of these must buy one first upgrade. */
+    base: 10,
+    /** Extra for 1, 2 and 3 paws. */
+    foamTip: [0, 4, 8],
+    /** Extra for a guest who hardly waited. Shrinks to 0 with warmth. */
+    warmTip: 6,
+  },
+  /** Cost of each level, and how strong the effect is at level 0, 1, 2 and 3. */
+  upgrades: {
+    whisk: { costs: [30, 60, 100], power: [1, 1.3, 1.6, 2] },
+    kettle: { costs: [30, 60, 100], power: [1, 1.5, 2, 2.6] },
+    cushions: { costs: [30, 60, 100], power: [1, 1.4, 1.8, 2.4] },
+  },
+  /** How guests move. Seconds and shares of the guest's height. */
+  guests: {
+    breathSeconds: 3.2,
+    breathSize: 0.012,
+    /** Bounces while enjoying a drink. */
+    happyHop: 0.05,
+    happyHopSeconds: 0.42,
+    /** Wiggle when tapped too early, in radians. */
+    wiggle: 0.06,
   },
   bowl: {
     /** Bowl widths of whisk travel between ripples. */
