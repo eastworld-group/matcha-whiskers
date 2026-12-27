@@ -46,7 +46,7 @@ This keeps the rush of a restaurant game and the promise that nobody shouts at y
 Every upgrade also changes how the tea house looks. No energy, no ads, no paid currency.
 
 ## Characters: everyone is a cat
-**House look:** small, round and soft. Head about as big as the body, stubby legs, tiny dark dot eyes set wide and low, a very small nose and mouth, a few long fine whiskers that reach past the cheeks, plain slim tails. Thin, slightly sketchy dark-brown ink with soft painted shading. Personality comes from coat, pose and one small prop, not from big faces.
+**House look:** clean, flat and simple, like a modern cozy mobile game. Even, medium-weight warm-brown outlines. Flat pastel colour with at most one soft shadow shape, and no fur texture. Short, wide, squishy bodies like rice dumplings, with a big round head and stubby paws. Small round dot eyes set wide and low, a tiny nose and mouth, two fine whiskers on each side that reach past the cheeks, plain slim tails. Coat patterns are a few bold flat patches. Personality comes from coat, pose and one small prop.
 
 - **Chasen:** elderly cream cat, soft white brows, a small smudge of matcha foam on his upper lip, a small indigo apron, plain slim cream tail.
 - **Postie:** black-and-white tuxedo cat with a canvas satchel. Slow, proud, never late.
