@@ -77,7 +77,7 @@ export interface GameEvents {
   /** A drink was put on a tray for later. */
   parked: { readonly tray: number; readonly item: ItemId };
   /** Something finished is on its way to a guest. `last` when it completes the order. */
-  sent: { readonly parcel: Parcel; readonly from: 'bowl' | 'tray' | 'grill'; readonly last: boolean };
+  sent: { readonly parcel: Parcel; readonly from: 'bowl' | 'tray' | 'grill' | 'cake'; readonly last: boolean };
   /** Chasen took parcels in his paws. */
   pickedUp: { readonly count: number };
   /** Something reached the guest. */
@@ -91,22 +91,24 @@ export interface GameEvents {
   /** Orders finished quickly after one another, 2 or more. */
   flow: { readonly count: number };
   grill: { readonly stage: GrillStage };
+  /** A fresh cake is on the stand. */
+  cake: { readonly slices: number };
   kitten: { readonly stage: KittenStage };
   party: { readonly on: boolean };
   /** The player tried something that has to wait. Show a friendly wiggle, never a scolding. */
-  notYet: { readonly what: 'station' | 'paw' | 'tray' | 'grill' | 'table' | 'upgrade'; readonly index?: number };
+  notYet: { readonly what: 'station' | 'paw' | 'tray' | 'grill' | 'cake' | 'table' | 'upgrade'; readonly index?: number };
   upgraded: { readonly upgrade: UpgradeId; readonly level: number };
 }
 
 export type Screen = 'story' | 'service' | 'dayEnd';
 export type GuestId = 'kasa' | 'mochi' | 'kuri' | 'goma' | 'postie' | 'yuzu' | 'anko' | 'kabocha' | 'ohagi';
 export type DrinkId = 'usucha' | 'latte' | 'iced' | 'float';
-export type ItemId = DrinkId | 'dango';
+export type ItemId = DrinkId | 'dango' | 'cake';
 export type StationId = 'sifter' | 'kettle' | 'milk' | 'ice' | 'soda';
 /** Things done well. The day's third seal asks for some of one kind. */
-export type Feat = 'silky' | 'flow' | 'golden' | 'art' | 'ice' | 'fizz' | 'pair' | 'kitten';
+export type Feat = 'silky' | 'flow' | 'golden' | 'art' | 'ice' | 'fizz' | 'pair' | 'kitten' | 'cake';
 /** Bought in this order. Each one changes the truck or its crew, and the next day. */
-export type PartId = 'tyres' | 'grill' | 'soba' | 'icebox' | 'soda' | 'sumi' | 'yoke' | 'longTruck';
+export type PartId = 'tyres' | 'grill' | 'soba' | 'cake' | 'icebox' | 'soda' | 'sumi' | 'yoke' | 'longTruck';
 /** Extras in any order, three levels each. */
 export type ToolId = 'whisk' | 'bowls' | 'shoes' | 'cushions';
 export type UpgradeId = PartId | ToolId;
@@ -201,6 +203,8 @@ export interface DaySnapshot {
   readonly trays: readonly (TrayItem | null)[];
   /** Null until the truck has a grill. `progress` runs to golden, `fresh` from 1 to 0 while a quick send earns a spark. */
   readonly grill: { readonly stage: GrillStage; readonly progress: number; readonly fresh: number } | null;
+  /** Null until the truck has a cake stand. `progress` runs from 0 to 1 while an empty stand waits for the next cake. */
+  readonly cake: { readonly slices: number; readonly progress: number } | null;
   readonly kitten: { readonly stage: KittenStage; readonly progress: number } | null;
   /** The table the paw button would serve now, or -1. */
   readonly target: number;

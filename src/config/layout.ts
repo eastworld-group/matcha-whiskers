@@ -112,9 +112,14 @@ export function guestHeight({ view }: Layout, tables: number): number {
   return Math.min(view.w * (tables > 2 ? 0.215 : 0.25), view.h * 0.235);
 }
 
-/** Height of a cat on its feet: Chasen, and guests on the move. Whoever is closer to the window is bigger. */
-export function walkerHeight({ view }: Layout, v: number): number {
-  return Math.min(view.w * 0.36, view.h * 0.36) * (1 + (v - 0.75) * 0.95);
+/** Whoever is closer to the window looks a little bigger. 1 at the tables. */
+export function nearness(v: number): number {
+  return 1 + (v - 0.7) * 0.75;
+}
+
+/** Height of a cat on its feet. Heads are as big as on the guests who sit, so nobody grows or shrinks by standing up. */
+export function walkerHeight(layout: Layout, v: number, tables: number): number {
+  return guestHeight(layout, tables) * 1.5 * nearness(v);
 }
 
 /** A low table, by the middle of its feet. */
@@ -152,7 +157,7 @@ export function tableTouch(layout: Layout, table: number, tables: number): Box {
 export function lineTouch(layout: Layout): Box {
   const { view } = layout;
   const { y } = spotPlace(layout, lineSpot(0));
-  const h = walkerHeight(layout, lineSpot(0).v) * 1.15;
+  const h = walkerHeight(layout, lineSpot(0).v, 2) * 1.1;
   return { x: view.x + view.w * 0.1, y: y - h / 2 + 8, w: view.w * 0.2, h };
 }
 
@@ -162,6 +167,12 @@ export function trayPlace({ stage, view, kitchenY }: Layout, index: number, coun
   const w = Math.min(stage.w * 0.28, 116);
   const h = Math.max(44, (kitchenY - sill) * 0.86);
   return { x: stage.x + stage.w * (0.56 + (index - (count - 1) / 2) * 0.31), y: kitchenY - h / 2 - 2, w, h };
+}
+
+/** The cake stand at the left end of the sill: bottom middle. */
+export function cakePlace({ stage, view, kitchenY }: Layout): Standing & { readonly w: number } {
+  const sill = view.y + view.h;
+  return { x: stage.x + stage.w * 0.13, y: kitchenY - 9, w: Math.min(stage.w * 0.225, 100), height: (kitchenY - sill) * 1.12 };
 }
 
 /** Finished things in line for Chasen, on the back edge of the sill: bottom middle. 0 is the next one he takes. */

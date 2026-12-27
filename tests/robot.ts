@@ -71,6 +71,8 @@ export class Robot {
     if (free >= 0 && guests.some((guest) => guest.stage === 'line')) return this.did(run.tapTable(free, ms));
     const sweet = guests.some((guest) => guest.stage === 'waiting' && guest.order.some((part) => part.item === 'dango' && !part.sent));
     if (sweet && grill && grill.stage !== 'raw') return this.did(run.tapGrill(ms));
+    const asks = guests.some((guest) => guest.stage === 'waiting' && guest.order.some((part) => part.item === 'cake' && !part.sent));
+    if (asks && now.cake?.slices) return this.did(run.tapCake(ms));
     switch (bowl.phase) {
       case 'sift':
         if (!now.upgrades.soba && run.pressStation('sifter', ms)) this.did(true);

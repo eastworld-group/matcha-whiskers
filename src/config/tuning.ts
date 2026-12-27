@@ -96,9 +96,9 @@ export const TUNING = {
     warmSeconds: 26,
   },
   coins: {
-    /** For any order, and for dango on top. */
+    /** For any order, and for dango or cake on top. */
     order: 12,
-    dango: 4,
+    sweet: 4,
     /** Extra for 1, 2 and 3 paws. */
     foamTip: [0, 2, 4],
     /** Extra for a warm drink: more than half the steam, some steam, none. */
@@ -120,6 +120,11 @@ export const TUNING = {
     /** Seconds after turning golden in which sending it earns a spark. */
     freshSeconds: 4,
   },
+  cake: {
+    /** Slices of one cake, and seconds until the next cake is ready. */
+    slices: 3,
+    bakeSeconds: 5,
+  },
   waiter: {
     /** Seconds to cross the whole terrace. */
     crossSeconds: 1.5,
@@ -138,6 +143,7 @@ export const TUNING = {
     tyres: { costs: [45], power: [0, 1] },
     grill: { costs: [60], power: [0, 1] },
     soba: { costs: [65], power: [0, 1] },
+    cake: { costs: [70], power: [0, 1] },
     icebox: { costs: [80], power: [0, 1] },
     soda: { costs: [90], power: [0, 1] },
     sumi: { costs: [80], power: [0, 1] },
@@ -242,6 +248,12 @@ export const TUNING = {
     aimPulse: 3.2,
     aimSize: 0.035,
     partSpeed: 5,
+    /** Guests hop with joy while their order is on its way. */
+    eager: 0.05,
+    eagerSpeed: 9,
+    /** A table gives a little when something is put on it. */
+    bump: 0.09,
+    bumpSpeed: 4,
     cushionPulse: 3.4,
     dirtyHop: 0.06,
     dirtySeconds: 1.1,
@@ -266,6 +278,15 @@ export const TUNING = {
     turnLag: 0.05,
     nodSeconds: 0.3,
     nod: 0.05,
+    /** His tail: slow while he rests, quick on the way. Radians and seconds. */
+    tail: 0.13,
+    tailSeconds: 1.9,
+    tailBusy: 0.2,
+    tailBusySeconds: 0.55,
+    dance: 0.06,
+    danceSpeed: 6,
+    /** Little puffs of dust under his feet. */
+    dustSeconds: 0.4,
   },
   /** Trays, grill, paw button and kitten. */
   kitchen: {
@@ -276,6 +297,8 @@ export const TUNING = {
     /** Skewer hops when it turns golden. */
     goldenHop: 0.3,
     sizzle: 0.9,
+    sizzleSpeed: 40,
+    helperLag: 0.12,
     steamSeconds: 1.5,
     kittenRise: 5,
     kittenRun: 0.5,

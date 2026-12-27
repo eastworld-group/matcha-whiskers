@@ -1,6 +1,7 @@
 import type * as Phaser from 'phaser';
 import { ART, type ArtName } from '../config/art';
 import { TUNING } from '../config/tuning';
+import type { ItemId } from '../shared/types';
 
 const FILES = import.meta.glob<string>('../../assets/game/*.png', { eager: true, query: '?url', import: 'default' });
 
@@ -31,6 +32,11 @@ export function blink(name: ArtName, seconds: number, phase: number): ArtName {
   const { every, closed } = TUNING.blink;
   const closedEyes = `${name}-blink`;
   return (seconds + phase * every) % every < closed && closedEyes in ART ? (closedEyes as ArtName) : name;
+}
+
+/** How something to eat or drink looks once it is ready. */
+export function served(item: ItemId): ArtName {
+  return item === 'dango' ? 'dango-golden' : item === 'cake' ? 'cake-slice' : item;
 }
 
 /** The scale that shows a picture at this height. */

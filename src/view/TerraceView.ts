@@ -1,14 +1,14 @@
 import type * as Phaser from 'phaser';
 import type { ArtName } from '../config/art';
 import { GATE, lineSpot, tableSpot } from '../config/floor';
-import { guestPlace, type Layout, slipPlace, spotPlace, tablePlace, walkerHeight } from '../config/layout';
+import { guestHeight, guestPlace, type Layout, nearness, slipPlace, spotPlace, tablePlace, walkerHeight } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents, GuestId, GuestSnapshot, OrderPart, TableSnapshot } from '../shared/types';
 import { ArtSheet, box, drawPaw, ellipse, finish, line } from './ArtSheet';
 import { follow, lerp, pop, smooth } from './motion';
 import { INK, PAINT } from './palette';
-import { blink, fit, picture, scaleFor, swap } from './pictures';
+import { blink, fit, picture, scaleFor, served, swap } from './pictures';
 import { DEPTH, floorDepth, type DayView } from './View';
 
 const { terrace: motion } = TUNING;
@@ -26,6 +26,7 @@ interface Table {
   readonly dishes: Image;
   readonly coins: Image;
   dirtyAge: number;
+  bump: number;
   wiggle: number;
 }
 
@@ -75,6 +76,7 @@ export class TerraceView implements DayView {
       dishes: picture(scene, 'dishes'),
       coins: art.image('coins'),
       dirtyAge: 0,
+      bump: 0,
       wiggle: 0,
     }));
     this.actors = Array.from({ length: MAX_GUESTS }, () => ({
@@ -86,6 +88,7 @@ export class TerraceView implements DayView {
       x: 0, y: 0, fromX: 0, fromY: 0, age: 0,
     }));
     this.offs = [
+      bus.on('guestServed', ({ table }) => this.tables[table] && (this.tables[table].bump = 1)),
       bus.on('notYet', ({ what, index }) => {
         const table = what === 'table' && index !== undefined ? this.tables[index] : undefined;
         if (table) table.wiggle = 1;
@@ -156,6 +159,9 @@ export class TerraceView implements DayView {
     const sway = Math.sin(one.wiggle * Math.PI * motion.wiggleTurns) * one.wiggle * motion.wiggle;
     cushion.setRotation(sway).setVisible(true);
     table.setRotation(sway * 0.3);
+    one.bump = Math.max(0, one.bump - dt * motion.bumpSpeed);
+    const give = Math.sin(one.bump * Math.PI) * motion.bump;
+    table.setScale(table.scaleX, table.scaleX * (1 - give));
     const dirty = state === 'dirty';
     one.dirtyAge = dirty ? one.dirtyAge + dt : 0;
     dishes.setVisible(dirty);
@@ -198,7 +204,9 @@ export class TerraceView implements DayView {
     let { v } = lineSpot(Math.max(0, guest.place));
     if (guest.stage === 'walking') v = lerp(v, tableSpot(guest.table, this.count).v - 0.03, smooth(guest.progress / (1 - motion.jump)));
     if (guest.stage === 'leaving') v = tableSpot(guest.table, this.count).v - 0.05;
-    const tall = walkerHeight(place, v);
+    // A bust keeps the size it has at the table, and a standing cat keeps the same head.
+    const upright = this.scene.textures.exists(`${guest.guest}-walk`);
+    const tall = upright ? walkerHeight(place, v, this.count) : guestHeight(place, this.count) * nearness(v);
 
     if (guest.stage === 'line') {
       const goal = spotPlace(place, lineSpot(guest.place));
@@ -248,7 +256,8 @@ export class TerraceView implements DayView {
       const cold = guest.stage === 'waiting' && guest.warmth < 0.5 ? Math.sin((clock / motion.tiltSeconds) * TAU + phase) * motion.tilt : Math.sin((clock / motion.rockSeconds + phase) * TAU) * motion.rock;
       // Now and then a little bounce, as if to look for the tea.
       const beat = ((clock + phase * motion.bounceEvery) % motion.bounceEvery) / motion.bounceSeconds;
-      const hop = !happy && beat < 1 ? Math.abs(Math.sin(beat * TAU)) * motion.bounce : 0;
+      const coming = !happy && guest.order.some((part) => part.sent && !part.served);
+      const hop = coming ? Math.abs(Math.sin(clock * motion.eagerSpeed)) * motion.eager : !happy && beat < 1 ? Math.abs(Math.sin(beat * TAU)) * motion.bounce : 0;
       cat.setPosition(seat.x, seat.y - hop * seat.height).setFlipX(false).setRotation(cold);
       this.size(cat, seat.height, breath + cheer + hop);
       actor.x = seat.x;
@@ -288,15 +297,16 @@ export class TerraceView implements DayView {
       if (!image.visible) image.setData('age', 0);
       image.setData('age', (image.getData('age') as number) + dt);
       const land = pop((image.getData('age') as number) * 4);
-      swap(image, part.item === 'dango' ? 'dango-golden' : part.item);
-      const drink = part.item !== 'dango';
+      swap(image, served(part.item));
+      const dango = part.item === 'dango';
+      const drink = !dango && part.item !== 'cake';
       const spread = order.length > 1 ? (drink ? -0.16 : 0.24) : 0;
       // A sip: the cup goes up to the mouth and comes back.
       const t = stage === 'eating' ? progress * TUNING.day.eatSeconds : 0;
       const sip = drink ? Math.max(0, Math.sin((t / motion.sipSeconds / 2) * Math.PI)) * (t < motion.sipSeconds * 6 ? 1 : 0) : 0;
-      image.setVisible(true).setDepth(floorDepth(v, 1)).setRotation(drink ? -sip * 0.12 : 1.25);
-      image.setPosition(x + spread * w, y - h * (drink ? 0.55 : 0.78) - sip * h * 0.22);
-      image.setScale(fit(image, drink ? w * 0.34 : w, drink ? h * 0.74 : h * 0.78) * land);
+      image.setVisible(true).setDepth(floorDepth(v, 1)).setRotation(dango ? 1.25 : -sip * 0.12);
+      image.setPosition(x + spread * w, y - h * (dango ? 0.78 : 0.55) - sip * h * 0.22);
+      image.setScale(fit(image, dango ? w : w * 0.34, dango ? h * 0.78 : h * 0.74) * land);
       if (age < 0) image.setVisible(false);
     });
   }
@@ -323,7 +333,7 @@ export class TerraceView implements DayView {
       check.setVisible(false);
       if (!part) return;
       const x = two ? (i === 0 ? -36 : 38) : 0;
-      swap(icon, part.item === 'dango' ? 'dango-golden' : part.item).setOrigin(0.5).setPosition(x, -9);
+      swap(icon, served(part.item)).setOrigin(0.5).setPosition(x, -9);
       icon.setRotation(part.item === 'dango' ? 0.5 : 0).setScale(fit(icon, 66, 66));
       check.setPosition(x + 20, 12);
     });
@@ -341,9 +351,9 @@ export class TerraceView implements DayView {
     const small = guest.stage === 'line' || guest.stage === 'walking';
     const items = guest.order.length;
     if (small) {
-      const tall = walkerHeight(this.place, lineSpot(0).v);
+      const tall = actor.cat.displayHeight;
       const { stage } = this.place;
-      const size = tall * 0.36;
+      const size = guestHeight(this.place, this.count) * 0.5;
       slip.body.setPosition(Math.max(stage.x + size * (items > 1 ? 0.84 : 0.52), actor.x), actor.y - tall * 1.02 - size / 2).setScale((size / 100) * pop(slip.shown));
     } else {
       const spot = slipPlace(this.place, guest.table, this.count, items);

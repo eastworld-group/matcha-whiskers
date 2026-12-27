@@ -64,7 +64,9 @@ export class StationsView implements DayView {
 
   layout(layout: Layout): void {
     this.screen = layout;
+    const { stations } = this;
     this.stations = [];
+    if (stations.length > 0) this.place(stations);
   }
 
   stationAt(x: number, y: number): StationId | null {
@@ -122,7 +124,7 @@ export function neededStation({ screen, bowl, guests, target }: DaySnapshot): St
   if (bowl.phase === 'pour') return 'kettle';
   if (bowl.phase !== 'whisk' || bowl.foamStage < 1) return null;
   const drink = guests.find((guest) => guest.table === target)?.order[0]?.item;
-  if (!drink || drink === 'dango') return null;
+  if (!drink || drink === 'dango' || drink === 'cake') return null;
   const done = (drink === 'iced' && bowl.ice > 0) || (drink === 'float' && bowl.fizz);
   return done ? null : (FINISH[drink] ?? null);
 }

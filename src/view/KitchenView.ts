@@ -1,6 +1,6 @@
 import type * as Phaser from 'phaser';
 import {
-  grillPlace, guestPlace, kittenPlace, type Layout, onButton, pawPlace, railPlace, staffPlace, trayPlace,
+  cakePlace, grillPlace, guestPlace, kittenPlace, type Layout, onButton, pawPlace, railPlace, staffPlace, trayPlace,
 } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
@@ -8,7 +8,7 @@ import type { DaySnapshot, GameEvents, Parcel } from '../shared/types';
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
 import { clamp01, follow, lerp, pop, smooth } from './motion';
 import { PAINT } from './palette';
-import { blink, fit, picture, scaleFor, swap } from './pictures';
+import { blink, fit, picture, scaleFor, served, swap } from './pictures';
 import { DEPTH, type DayView } from './View';
 
 const { kitchen: motion, ui, staff: crew } = TUNING;
@@ -16,7 +16,7 @@ const TRAYS = 2;
 const PARCELS = 6;
 type Image = Phaser.GameObjects.Image;
 
-export type KitchenButton = 'paw' | 'grill' | 'kitten' | `tray-${number}`;
+export type KitchenButton = 'paw' | 'grill' | 'cake' | 'kitten' | `tray-${number}`;
 
 interface Flyer {
   readonly image: Image;
@@ -39,6 +39,10 @@ export class KitchenView implements DayView {
   private readonly trays: { readonly tray: Image; readonly cup: Image; pop: number; wiggle: number; id: number }[];
   private readonly grill: Image;
   private readonly skewer: Image;
+  private readonly cake: Image;
+  private readonly cakeGlow: Image;
+  private cakePop = 1;
+  private cakeWiggle = 0;
   private readonly glow: Image;
   private readonly timer: Phaser.GameObjects.Graphics;
   private readonly steam: readonly Image[];
@@ -81,6 +85,8 @@ export class KitchenView implements DayView {
     this.glow = art.image('glow').setDepth(DEPTH.kitchen).setVisible(false);
     this.grill = picture(scene, 'grill').setDepth(DEPTH.kitchen);
     this.skewer = picture(scene, 'dango-raw').setDepth(DEPTH.kitchen + 0.1).setVisible(false);
+    this.cakeGlow = art.image('glow').setDepth(DEPTH.trays - 0.1).setVisible(false);
+    this.cake = picture(scene, 'cake-3').setDepth(DEPTH.trays).setVisible(false);
     this.steam = [0, 1].map(() => art.image('steam').setDepth(DEPTH.kitchen + 0.2).setVisible(false));
     this.timer = scene.add.graphics().setDepth(DEPTH.kitchen + 0.2);
     this.pawGlow = art.image('glow').setDepth(DEPTH.kitchen);
@@ -99,8 +105,10 @@ export class KitchenView implements DayView {
       bus.on('notYet', ({ what, index }) => {
         if (what === 'paw') this.pawWiggle = 1;
         if (what === 'grill') this.grillWiggle = 1;
+        if (what === 'cake') this.cakeWiggle = 1;
         if (what === 'tray') wiggle(index);
       }),
+      bus.on('cake', () => (this.cakePop = 0)),
       bus.on('sift', () => (soba.happy = 1)),
       bus.on('pourStart', () => (sumi.happy = 1)),
       bus.on('party', ({ on }) => on && this.helpers.forEach((helper) => (helper.happy = 1))),
@@ -113,14 +121,19 @@ export class KitchenView implements DayView {
     this.count = 0;
   }
 
-  buttonAt(x: number, y: number, { kitten, trays, grill }: DaySnapshot): KitchenButton | null {
+  buttonAt(x: number, y: number, { kitten, trays, grill, cake }: DaySnapshot): KitchenButton | null {
     if (!this.place) return null;
     if (kitten?.stage === 'sneak') {
       const spot = kittenPlace(this.place);
-      if (onButton({ x: spot.x, y: spot.y - spot.height / 2, w: spot.height * 1.3, h: spot.height }, x, y)) return 'kitten';
+      const stove = grillPlace(this.place);
+      if (y < stove.y - stove.h / 2 && onButton({ x: spot.x, y: spot.y - spot.height / 2, w: spot.height * 1.3, h: spot.height }, x, y)) return 'kitten';
     }
     if (onButton(pawPlace(this.place), x, y)) return 'paw';
     if (grill && onButton(grillPlace(this.place), x, y)) return 'grill';
+    if (cake) {
+      const stand = cakePlace(this.place);
+      if (onButton({ x: stand.x, y: stand.y - stand.height / 2, w: stand.w, h: stand.height }, x, y)) return 'cake';
+    }
     for (let i = 0; i < trays.length; i++) if (onButton(trayPlace(this.place, i, trays.length), x, y)) return `tray-${i}`;
     return null;
   }
@@ -134,6 +147,7 @@ export class KitchenView implements DayView {
     this.clock += dt;
     this.showTrays(day, dt);
     this.showGrill(day, dt);
+    this.showCake(day, dt);
     this.showPaw(day, dt);
     this.showParcels(day, dt);
     this.showKitten(day, dt);
@@ -143,7 +157,7 @@ export class KitchenView implements DayView {
   destroy(): void {
     for (const off of this.offs) off();
     for (const { tray, cup } of this.trays) [tray, cup].forEach((image) => image.destroy());
-    for (const image of [this.grill, this.skewer, this.glow, ...this.steam, this.paw, this.pawGlow, this.kitten]) image.destroy();
+    for (const image of [this.grill, this.skewer, this.cake, this.cakeGlow, this.glow, ...this.steam, this.paw, this.pawGlow, this.kitten]) image.destroy();
     for (const { image } of this.flyers) image.destroy();
     for (const { cat } of this.helpers) cat.destroy();
     this.timer.destroy();
@@ -200,7 +214,7 @@ export class KitchenView implements DayView {
     this.goldenAge = golden ? this.goldenAge + dt : 0;
     const top = y - this.grill.displayHeight * 0.18;
     const hop = golden ? Math.max(0, Math.sin(Math.min(1, this.goldenAge * 3) * Math.PI)) * motion.goldenHop * h * 0.5 : 0;
-    const shiver = golden ? 0 : Math.sin(this.clock * 40) * motion.sizzle * grill.progress;
+    const shiver = golden ? 0 : Math.sin(this.clock * motion.sizzleSpeed) * motion.sizzle * grill.progress;
     swap(this.skewer, golden ? 'dango-golden' : 'dango-raw').setPosition(x + shiver, top - hop).setRotation(1.4 + sway);
     this.skewer.setScale(scaleFor(this.skewer, w * 0.92));
     if (golden) {
@@ -211,12 +225,36 @@ export class KitchenView implements DayView {
         image.setVisible(true).setPosition(x + (i - 0.5) * w * 0.3, top - h * (0.18 + t * 0.35)).setAlpha(Math.sin(t * Math.PI) * 0.9).setScale(this.art.unit * (w / 80));
       });
     } else {
-      // A small ring fills up while it toasts, so the player can plan.
-      const r = w * 0.15;
-      const [cx, cy] = [x + w * 0.38, y - h * 0.36];
-      this.timer.fillStyle(0xfffdf6).fillCircle(cx, cy, r).fillStyle(0xfbd868).slice(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + grill.progress * Math.PI * 2).fillPath();
-      this.timer.lineStyle(2, 0x5b3a26).strokeCircle(cx, cy, r);
+      this.pie(x + w * 0.38, y - h * 0.36, w * 0.15, grill.progress);
     }
+  }
+
+  /** The stand glows while somebody waits for cake. An empty one fills its little clock until the next cake lands. */
+  private showCake({ cake, guests }: DaySnapshot, dt: number): void {
+    this.cake.setVisible(!!cake);
+    this.cakeGlow.setVisible(false);
+    if (!cake) return;
+    const { x, y, w, height } = cakePlace(this.place);
+    this.cakeWiggle = Math.max(0, this.cakeWiggle - dt * ui.wiggleSpeed);
+    this.cakePop = Math.min(1, this.cakePop + dt * motion.popSpeed * 0.6);
+    swap(this.cake, `cake-${cake.slices as 0 | 1 | 2 | 3}`);
+    const land = pop(this.cakePop);
+    const size = fit(this.cake, w, height) * (this.held === 'cake' ? 1 - ui.pressDepth : 1);
+    this.cake.setPosition(x, y).setScale(size * (2 - land), size * land);
+    this.cake.setRotation(Math.sin(this.cakeWiggle * Math.PI * ui.wiggleTurns) * this.cakeWiggle * ui.wiggleSway * 0.5);
+    if (cake.slices === 0) {
+      const r = w * 0.13;
+      this.pie(x, y - height * 0.72, r, cake.progress);
+    } else if (guests.some((guest) => guest.stage === 'waiting' && guest.order.some((part) => part.item === 'cake' && !part.sent))) {
+      const beat = 0.5 + 0.5 * Math.sin(this.clock * motion.readyPulse * 1.5);
+      this.cakeGlow.setVisible(true).setPosition(x, y - height * 0.45).setAlpha(0.35 + 0.35 * beat).setScale((w / 92) * this.art.unit * (1 + 0.05 * beat));
+    }
+  }
+
+  /** A small clock that fills up, so the player can plan. */
+  private pie(x: number, y: number, r: number, progress: number): void {
+    this.timer.fillStyle(0xfffdf6).fillCircle(x, y, r).fillStyle(0xfbd868).slice(x, y, r, -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2).fillPath();
+    this.timer.lineStyle(2, 0x5b3a26).strokeCircle(x, y, r);
   }
 
   private showPaw({ bowl, target }: DaySnapshot, dt: number): void {
@@ -235,11 +273,12 @@ export class KitchenView implements DayView {
   }
 
   /** Something new flies from the kitchen to the sill, or straight to the guest through the second window. */
-  private launch(parcel: Parcel, from: 'bowl' | 'tray' | 'grill'): void {
+  private launch(parcel: Parcel, from: 'bowl' | 'tray' | 'grill' | 'cake'): void {
     const flyer = this.flyers.find(({ id }) => id === 0);
     if (!flyer) return;
     const { origin, place } = this;
     if (from === 'grill') Object.assign(origin, grillPlace(place));
+    else if (from === 'cake') Object.assign(origin, { x: cakePlace(place).x, y: cakePlace(place).y - 20 });
     else if (from === 'bowl') Object.assign(origin, { x: place.bowl.x, y: place.bowl.y - place.bowl.ry });
     else {
       const tray = Math.max(0, this.trays.findIndex(({ cup }, i) => cup.visible && !this.kept[i]));
@@ -248,7 +287,7 @@ export class KitchenView implements DayView {
     flyer.id = parcel.id;
     flyer.x = origin.x;
     flyer.y = origin.y;
-    swap(flyer.image, parcel.item === 'dango' ? 'dango-golden' : parcel.item).setRotation(parcel.item === 'dango' ? 1.3 : 0);
+    swap(flyer.image, served(parcel.item)).setRotation(parcel.item === 'dango' ? 1.3 : 0);
     flyer.image.setData('table', parcel.table).setData('age', 0).setVisible(true);
   }
 
@@ -302,7 +341,7 @@ export class KitchenView implements DayView {
   private showHelper(helper: Helper, { upgrades, screen }: DaySnapshot, dt: number): void {
     const { cat, name, side } = helper;
     const { x, y, height } = staffPlace(this.place, side);
-    helper.shown = follow(helper.shown, upgrades[name] > 0 && height > 24 && screen === 'service' ? 1 : 0, 0.12, dt);
+    helper.shown = follow(helper.shown, upgrades[name] > 0 && height > 24 && screen === 'service' ? 1 : 0, motion.helperLag, dt);
     cat.setVisible(helper.shown > 0.02);
     if (!cat.visible) return;
     helper.happy = Math.max(0, helper.happy - dt / crew.happySeconds);

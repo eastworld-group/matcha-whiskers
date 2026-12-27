@@ -120,7 +120,7 @@ describe('a guest from the gate to the coins', () => {
 describe('drinks, grill and kitten', () => {
   it('serves the drink that was ordered, and adding it by hand pays more', () => {
     const paid = (byHand: boolean) => {
-      const hand = new Hand(on(5)).seated().tea();
+      const hand = new Hand(on(6)).seated().tea();
       expect(hand.now.guests[0]!.order[0]!.item).toBe('iced');
       if (byHand) hand.run.pressStation('ice', hand.ms);
       hand.run.send(hand.ms);
@@ -143,6 +143,31 @@ describe('drinks, grill and kitten', () => {
     hand.tea().run.send(hand.ms);
     hand.until(() => hand.count('guestDone') === 1);
     expect(hand.count('guestServed')).toBe(2);
+  });
+
+  it('serves cake by the slice, and brings a new one when it is gone', () => {
+    const hand = new Hand(on(5)).seated();
+    expect(hand.run.tapCake(hand.ms)).toBe(true);
+    expect(hand.now.cake).toMatchObject({ slices: TUNING.cake.slices - 1 });
+    // One guest, one slice.
+    expect(hand.run.tapCake(hand.ms)).toBe(false);
+    hand.tea().run.send(hand.ms);
+    hand.until(() => hand.count('guestDone') === 1);
+    expect(hand.count('guestServed')).toBe(2);
+    const robot = new Robot(on(5), 0.2, 0.2);
+    let fresh = 0;
+    robot.bus.on('cake', () => (fresh += 1));
+    robot.playDay();
+    expect(fresh).toBeGreaterThan(0);
+  });
+
+  it('gives a drink that nobody ordered to somebody, so no tray stays full', () => {
+    const hand = new Hand(on(7)).seated().tea();
+    hand.run.pressStation('ice', hand.ms);
+    hand.run.tapTray(0, hand.ms);
+    expect(hand.now.trays[0]).toMatchObject({ item: 'iced' });
+    expect(hand.run.tapTray(0, hand.ms)).toBe(true);
+    expect(hand.now.trays[0]).toBeNull();
   });
 
   it('pays for a caught kitten, and a missed one takes nothing', () => {
@@ -201,6 +226,19 @@ describe('saving', () => {
     const back = new DayRun(new EventBus<GameEvents>(), DAYS, JSON.parse(JSON.stringify(kept)) as Progress);
     expect(back.progress).toEqual(kept);
     expect(back.snapshot.screen).toBe('dayEnd');
+  });
+
+  it('counts the coins of a day only once it is over', () => {
+    const hand = new Hand().seated().tea();
+    hand.run.send(hand.ms);
+    hand.until(() => hand.count('guestDone') === 1);
+    expect(hand.now.coins).toBeGreaterThan(0);
+    expect(hand.run.progress).toMatchObject({ day: 1, evening: false, coins: 0 });
+  });
+
+  it('starts the road over when a part is missing', () => {
+    const { snapshot } = new DayRun(new EventBus<GameEvents>(), DAYS, { day: 10, evening: false, coins: 7, best: {}, upgrades: { tyres: 1 } });
+    expect(snapshot).toMatchObject({ day: 1, coins: 7 });
   });
 
   it('survives nonsense', () => {

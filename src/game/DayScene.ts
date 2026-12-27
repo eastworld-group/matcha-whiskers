@@ -108,7 +108,6 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       this.letGo();
       this.save();
     });
-    bus.on('guestDone', () => this.save());
     bus.on('upgraded', () => this.save());
 
     const parent = this.game.canvas.parentElement!;
@@ -137,6 +136,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
 
   override update(): void {
     if (this.resized) this.fitScreen();
+    // A page can start out with no size at all.
+    if (!this.place) return;
     const now = performance.now();
     const dt = Math.min(LONGEST_FRAME_MS, now - this.lastFrame);
     this.lastFrame = now;
@@ -193,6 +194,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     if (this.hud.onMute(x, y)) return 'mute';
     const { snapshot, place } = this;
     const { screen, tables, guests } = snapshot;
+    // The evening may still be closing. A second tap must not skip the next story.
+    if (screen === 'story' && this.evening.visible) return null;
     if (screen === 'story') return this.story.onSkip(x, y) ? 'skip' : 'next';
     if (screen === 'dayEnd') return this.evening.buttonAt(x, y);
     if (!place || this.covered) return null;
@@ -223,6 +226,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       case 'tray': return void day.tapTray(Number(what), timeMs);
       case 'paw': return void day.send(timeMs);
       case 'grill': return void day.tapGrill(timeMs);
+      case 'cake': return void day.tapCake(timeMs);
       case 'kitten': return void day.tapKitten(timeMs);
       case 'again': return day.playAgain();
       case 'drive': return void day.openNext();

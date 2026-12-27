@@ -49,6 +49,8 @@ export const ART = {
   'chasen-stand': { x: 0.5, y: 1 },
   'chasen-walk-1': { x: 0.5, y: 1 },
   'chasen-walk-2': { x: 0.5, y: 1 },
+  /** His tail, behind the three pictures above. The anchor is its root. */
+  'chasen-tail-up': { x: 0.889, y: 0.86 },
   // The kitten peeks over an edge: the bottom of the picture is that edge.
   'kitten-sneak': { x: 0.5, y: 1 },
   'kitten-caught': { x: 0.5, y: 1 },
@@ -68,6 +70,12 @@ export const ART = {
   latte: { x: 0.5, y: 1 },
   iced: { x: 0.5, y: 1 },
   float: { x: 0.5, y: 1 },
+  'cake-slice': { x: 0.5, y: 1 },
+  /** The cake stand with 3, 2, 1 and no slices left. */
+  'cake-3': { x: 0.5, y: 1 },
+  'cake-2': { x: 0.5, y: 1 },
+  'cake-1': { x: 0.5, y: 1 },
+  'cake-0': { x: 0.5, y: 1 },
   tray: { x: 0.5, y: 0.5 },
   'paw-button': { x: 0.5, y: 0.5 },
   // Truck parts in the shop.

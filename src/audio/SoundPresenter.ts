@@ -103,6 +103,7 @@ export class SoundPresenter implements Presenter {
         }
         if (stage === 'caught') this.sequence(day.caught, day.caught.gap);
       }),
+      bus.on('cake', () => this.tap(day.parked)),
       bus.on('ice', () => this.sequence(day.ice, day.ice.gap)),
       bus.on('fizz', () => this.air(day.fizz)),
       bus.on('upgraded', () => this.bells(sound.upgrade)),

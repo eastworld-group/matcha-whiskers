@@ -1,6 +1,6 @@
 import type * as Phaser from 'phaser';
 import {
-  BOWL_UNITS, grillPlace, guestPlace, kittenPlace, type Layout, pawPlace, stationPlace, tablePlace, trayPlace,
+  BOWL_UNITS, cakePlace, grillPlace, guestPlace, kittenPlace, type Layout, pawPlace, stationPlace, tablePlace, trayPlace,
 } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { DaySnapshot, GameSnapshot, StationId } from '../shared/types';
@@ -10,7 +10,7 @@ import { INK, PAINT } from './palette';
 import { neededStation } from './StationsView';
 import { DEPTH, type DayView } from './View';
 
-type Lesson = 'seat' | 'clear' | 'sifter' | 'kettle' | 'whisk' | 'milk' | 'pour' | 'ice' | 'soda' | 'paw' | 'grill' | 'dango' | 'kitten' | 'tray';
+type Lesson = 'seat' | 'clear' | 'sifter' | 'kettle' | 'whisk' | 'milk' | 'pour' | 'ice' | 'soda' | 'paw' | 'grill' | 'dango' | 'cake' | 'kitten' | 'tray';
 
 /** One small hand that shows what to do after a quiet moment, and leaves when the player acts. */
 export class HandHint implements DayView {
@@ -90,7 +90,7 @@ export class HandHint implements DayView {
 
   /** What the player could do next, or null when there is nothing to teach. New things come before known ones. */
   private lessonFor(day: DaySnapshot): Lesson | null {
-    const { screen, bowl, guests, tables, trays, grill, kitten, target, upgrades } = day;
+    const { screen, bowl, guests, tables, trays, grill, cake, kitten, target, upgrades } = day;
     if (screen !== 'service') return null;
     if (kitten?.stage === 'sneak' && !this.learned.has('kitten')) return 'kitten';
     const free = tables.findIndex((table) => table.state === 'free');
@@ -100,6 +100,8 @@ export class HandHint implements DayView {
     const sweet = guests.some((guest) => guest.stage === 'waiting' && guest.order.some((part) => part.item === 'dango' && !part.sent));
     if (sweet && grill?.stage === 'empty') return 'grill';
     if (sweet && grill?.stage === 'golden') return 'dango';
+    const asks = guests.some((guest) => guest.stage === 'waiting' && guest.order.some((part) => part.item === 'cake' && !part.sent));
+    if (asks && cake && cake.slices > 0) return 'cake';
     if (bowl.phase === 'served' || (bowl.phase === 'sift' && upgrades.soba) || (bowl.phase === 'pour' && upgrades.sumi)) return null;
     const station = neededStation(day);
     if (station === 'sifter' || station === 'kettle') return this.at(station, day.stations.indexOf(station));
@@ -136,6 +138,8 @@ export class HandHint implements DayView {
       case 'grill':
       case 'dango':
         return void space.setPosition(grillPlace(screen).x, grillPlace(screen).y);
+      case 'cake':
+        return void space.setPosition(cakePlace(screen).x, cakePlace(screen).y - cakePlace(screen).height * 0.5);
       case 'kitten': {
         const { x, y, height } = kittenPlace(screen);
         return void space.setPosition(x, y - height * 0.45);
