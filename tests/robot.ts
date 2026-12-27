@@ -43,7 +43,10 @@ export class Robot {
       this.run.step(this.ms);
       this.act();
     }
-    return (this.ms - start) / 1000;
+    const seconds = (this.ms - start) / 1000;
+    // Some days end with a piece of the story.
+    this.run.skipStory();
+    return seconds;
   }
 
   /** One small thing at a time, like a thumb. */

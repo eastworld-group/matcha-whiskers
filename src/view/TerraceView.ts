@@ -266,8 +266,10 @@ export class TerraceView implements DayView {
       v = tableSpot(guest.table, this.count).v;
       const happy = guest.stage === 'eating';
       const t = guest.progress * TUNING.day.eatSeconds;
-      const sipping = happy && t < motion.sipSeconds * 6 && Math.sin((t / motion.sipSeconds / 2) * Math.PI) > 0.35;
-      cat.show(sipping ? known(`${guest.guest}-sip`, `${guest.guest}-happy`) : happy ? `${guest.guest}-happy` : blink(`${guest.guest}-wait`, clock, phase));
+      const sipping = happy && lift(t) > motion.sipFrom;
+      // The painted sip has a tea bowl in it. Tall glasses only rise from the table.
+      const bowl = guest.order.some((part) => part.item === 'usucha' || part.item === 'latte');
+      cat.show(sipping && bowl ? known(`${guest.guest}-sip`, `${guest.guest}-happy`) : happy ? `${guest.guest}-happy` : blink(`${guest.guest}-wait`, clock, phase));
       const cheer = happy && !sipping ? Math.abs(Math.sin(guest.progress * Math.PI * motion.happyHops)) * motion.happyHop * (1 - guest.progress * 0.6) : 0;
       const cold = guest.stage === 'waiting' && guest.warmth < 0.5;
       const swing = Math.sin((clock / (cold ? motion.tiltSeconds : motion.rockSeconds) + phase) * TAU);
@@ -326,7 +328,7 @@ export class TerraceView implements DayView {
       }
       const { x, y, w, h } = tablePlace(this.place, table, this.count);
       const { v } = tableSpot(table, this.count);
-      if (!image.visible) image.setData('age', 0);
+      if (!image.visible && stage !== 'eating') image.setData('age', 0);
       image.setData('age', (image.getData('age') as number) + dt);
       const land = pop((image.getData('age') as number) * 4);
       swap(image, served(part.item));
@@ -335,8 +337,9 @@ export class TerraceView implements DayView {
       const spread = order.length > 1 ? (drink ? -0.16 : 0.24) : 0;
       // A sip: the cup goes up to the mouth and comes back.
       const t = stage === 'eating' ? progress * TUNING.day.eatSeconds : 0;
-      const sip = drink ? Math.max(0, Math.sin((t / motion.sipSeconds / 2) * Math.PI)) * (t < motion.sipSeconds * 6 ? 1 : 0) : 0;
-      image.setVisible(true).setDepth(floorDepth(v, 1)).setRotation(dango ? 1.25 : -sip * 0.12);
+      const sip = drink ? lift(t) : 0;
+      const inPaws = sip > motion.sipFrom && (part.item === 'usucha' || part.item === 'latte');
+      image.setVisible(!inPaws).setDepth(floorDepth(v, 1)).setRotation(dango ? 1.25 : -sip * 0.12);
       image.setPosition(x + spread * w, y - h * (dango ? 0.78 : 0.55) - sip * h * 0.22);
       image.setScale(fit(image, dango ? w : w * 0.34, dango ? h * 0.78 : h * 0.74) * land);
       if (age < 0) image.setVisible(false);
@@ -416,6 +419,11 @@ function softCat(scene: Phaser.Scene, phase: number): SoftCat {
 }
 
 /** The special drawing if this cat has one. */
+/** How high the cup is, 0 to 1, after `t` seconds of eating: three sips. */
+function lift(t: number): number {
+  return t < motion.sipSeconds * 6 ? Math.max(0, Math.sin((t / motion.sipSeconds / 2) * Math.PI)) : 0;
+}
+
 function known(name: string, otherwise: ArtName): ArtName {
   return name in ART ? (name as ArtName) : otherwise;
 }

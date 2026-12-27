@@ -313,7 +313,9 @@ export const TUNING = {
     tiltSeconds: 2.4,
     happyHops: 5,
     happyHop: 0.08,
-    sipSeconds: 0.45,
+/** From this height on the cup is in both paws. */
+    sipFrom: 0.35,
+        sipSeconds: 0.45,
     slipSpeed: 6,
     /** The slip the paw button is aimed at. */
     aimPulse: 3.2,
