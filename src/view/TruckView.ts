@@ -1,4 +1,5 @@
 import type * as Phaser from 'phaser';
+import type { ArtName } from '../config/art';
 import type { Layout } from '../config/layout';
 import type { DaySnapshot, GameEvents, StopId } from '../shared/types';
 import { picture, swap } from './pictures';
@@ -7,7 +8,7 @@ import { DEPTH, type DayView } from './View';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 
-const BACKDROP: Readonly<Record<StopId, 'bg-hills' | 'bg-tokyo'>> = { hills: 'bg-hills', tokyo: 'bg-tokyo' };
+const BACKDROP: Readonly<Record<StopId, ArtName>> = { hills: 'bg-hills', tokyo: 'bg-tokyo', hokkaido: 'bg-hokkaido', kyoto: 'bg-kyoto', osaka: 'bg-osaka' };
 /** Where the terrace floor starts in the painted backdrops, from the top. */
 const HORIZON = 0.55;
 /** The same line in the view through the window. */

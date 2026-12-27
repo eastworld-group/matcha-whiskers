@@ -1,8 +1,9 @@
 import type * as Phaser from 'phaser';
 import { type Layout, tablePlace } from '../config/layout';
 import { TUNING } from '../config/tuning';
-import type { DaySnapshot } from '../shared/types';
+import type { DaySnapshot, StopId } from '../shared/types';
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
+import { drawFlake, drawMaple, drawPetal } from './falling';
 import { PAINT } from './palette';
 import { DEPTH, type DayView } from './View';
 
@@ -10,6 +11,8 @@ const { air } = TUNING;
 const TAU = Math.PI * 2;
 const MAX_TABLES = 3;
 const WISPS = 2;
+/** What falls at a stop. Cities without an entry have warm little lights instead. */
+const FALLS: Partial<Record<StopId, string>> = { hills: 'petal', hokkaido: 'snow', kyoto: 'maple' };
 type Image = Phaser.GameObjects.Image;
 
 /** The air outside: petals at home, warm little lights in the city, and steam over fresh cups. */
@@ -20,13 +23,13 @@ export class AirView implements DayView {
   private readonly steam: readonly Image[];
   private place!: Layout;
   private clock = 0;
+  private stop: StopId | null = null;
 
   constructor(scene: Phaser.Scene) {
     const art = (this.art = new ArtSheet(scene));
-    art.add('petal', box(9, 7), (pen) => {
-      ellipse(pen, 0, 0, 6.5, 3.8);
-      finish(pen, '#ffc9d2', '#e79aa8', 1.2);
-    });
+    art.add('petal', box(11, 8), drawPetal);
+    art.add('snow', box(9), drawFlake);
+    art.add('maple', box(12), drawMaple);
     art.add('light', box(9), (pen) => {
       pen.globalAlpha = 0.35;
       ellipse(pen, 0, 0, 8, 8);
@@ -54,9 +57,13 @@ export class AirView implements DayView {
 
   update({ stop, guests, tables }: DaySnapshot, dtMs: number): void {
     this.clock += dtMs / 1000;
-    const home = stop === 'hills';
-    this.petals.forEach((image, i) => this.drift(image, i, home));
-    this.lights.forEach((image, i) => this.glow(image, i, !home));
+    const falls = FALLS[stop];
+    if (stop !== this.stop) {
+      this.stop = stop;
+      if (falls) for (const image of this.petals) this.art.use(image, falls);
+    }
+    this.petals.forEach((image, i) => this.drift(image, i, !!falls));
+    this.lights.forEach((image, i) => this.glow(image, i, !falls));
     for (let table = 0; table < MAX_TABLES; table++) {
       const hot = guests.some((guest) => {
         const cup = guest.table === table && (guest.stage === 'waiting' || guest.stage === 'eating') ? guest.order[0] : undefined;

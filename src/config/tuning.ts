@@ -149,6 +149,12 @@ export const TUNING = {
     sumi: { costs: [80], power: [0, 1] },
     yoke: { costs: [95], power: [0, 1] },
     longTruck: { costs: [190], power: [0, 1] },
+    /** Guests stay warm this much longer. */
+    stove: { costs: [170], power: [1, 1.3] },
+    /** Extra coins for every drink. */
+    teaJar: { costs: [190], power: [0, 2] },
+    /** A party lasts this much longer. */
+    drum: { costs: [210], power: [1, 1.4] },
     whisk: { costs: [40, 90, 160], power: [1, 1.25, 1.5, 1.8] },
     /** Extra coins for every drink. */
     bowls: { costs: [40, 90, 160], power: [0, 1, 2, 4] },
@@ -184,17 +190,21 @@ export const TUNING = {
     breath: 0.02,
     drift: 5,
     driftSpeed: 0.35,
+    /** The most a picture may grow past the width of the screen to fill its height. */
+    crop: 1.1,
+    crest: 92,
     /** How far a painting reaches behind the chat box, in box heights. */
     overlap: 0.1,
     /** The cat on the chat box, in screen units on a tall phone. */
     catHeight: 158,
+    chasenSize: 1.2,
     talkSpeed: 17,
     talkNod: 0.12,
     talkKnock: 0.7,
     tilt: 0.025,
     sadNod: 0.3,
     sadEar: 0.22,
-    bellyBreath: 0.4,
+    bellyBreath: 0.02,
     riseStiffness: 190,
     riseDamping: 15,
     /** The truck jumps when the cloth lets go and when the sleepers wake up. */
@@ -493,6 +503,12 @@ export const TUNING = {
     zigzagLoop: 0.9,
   },
   sound: {
+    /** A few soft murmurs when a cat speaks: how many, from and to which pitch in Hz. Everyone else uses `cat`. */
+    voices: {
+      grandma: [3, 470, 390], chasen: [2, 520, 830], tetsu: [3, 270, 220], take: [3, 330, 270], sumi: [2, 560, 500], yuki: [2, 350, 310], tako: [3, 480, 620],
+      cat: [2, 520, 460],
+    },
+    voice: { volume: 0.06, attack: 0.02, decay: 0.09, gap: 0.12, drop: 0.94 },
     /** Overall loudness, 0 to 1. */
     volume: 0.55,
     /** Steady swish, the push on each stroke, and the pouring trickle. */

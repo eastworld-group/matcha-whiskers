@@ -108,7 +108,7 @@ export class DayRun {
       nextDay: false,
       nextPart: null,
       upgrades: {
-        tyres: 0, grill: 0, soba: 0, cake: 0, icebox: 0, soda: 0, sumi: 0, yoke: 0, longTruck: 0, whisk: 0, bowls: 0, shoes: 0, cushions: 0,
+        tyres: 0, grill: 0, soba: 0, cake: 0, icebox: 0, soda: 0, sumi: 0, yoke: 0, longTruck: 0, stove: 0, teaJar: 0, drum: 0, whisk: 0, bowls: 0, shoes: 0, cushions: 0,
       },
     };
     const evening = kept ? this.bringBack(kept) : false;
@@ -490,7 +490,7 @@ export class DayRun {
     const { foamTip, warmTip, handmade } = TUNING.coins;
     const byHand = made === wanted && made !== 'usucha';
     guest.paws = paws;
-    guest.tip = foamTip[paws - 1]! + this.power('bowls') + warmTip[guest.warmth > 0.5 ? 0 : guest.warmth > 0 ? 1 : 2]! + (byHand ? handmade : 0);
+    guest.tip = foamTip[paws - 1]! + this.power('bowls') + this.power('teaJar') + warmTip[guest.warmth > 0.5 ? 0 : guest.warmth > 0 ? 1 : 2]! + (byHand ? handmade : 0);
     if (paws >= 2) this.goodDrinks += 1;
     if (this.chosen === guest.table) this.chosen = -1;
     this.dispatch(guest, isDrink, wanted, paws, from);
@@ -555,7 +555,7 @@ export class DayRun {
     state.lanterns += 1;
     if (state.lanterns < lanterns) return;
     state.lanterns = 0;
-    this.partyTime = seconds;
+    this.partyTime = seconds * this.power('drum');
     state.party = 1;
     this.bus.emit('party', { on: true });
   }
@@ -563,7 +563,7 @@ export class DayRun {
   private toast(dt: number): void {
     if (this.partyTime <= 0) return;
     this.partyTime = Math.max(0, this.partyTime - dt);
-    this.state.party = this.partyTime / TUNING.party.seconds;
+    this.state.party = this.partyTime / (TUNING.party.seconds * this.power('drum'));
     if (this.partyTime === 0) this.bus.emit('party', { on: false });
   }
 
@@ -646,7 +646,7 @@ export class DayRun {
         break;
       case 'waiting':
         // Once the drink is on its way, Chasen's walk costs nothing.
-        if (guest.paws === 0) guest.warmth = Math.max(0, guest.warmth - dt / (warmSeconds * this.power('cushions')));
+        if (guest.paws === 0) guest.warmth = Math.max(0, guest.warmth - dt / (warmSeconds * this.power('cushions') * this.power('stove')));
         break;
       case 'eating':
         guest.progress = Math.min(1, guest.progress + dt / eatSeconds);

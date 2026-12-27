@@ -1,6 +1,6 @@
 import type * as Phaser from 'phaser';
 import type { ArtName } from '../config/art';
-import { CHAPTERS, type DayPlan, type Extra, EXTRAS, FEATS, type Part, PARTS, RIGS } from '../config/content';
+import { CHAPTERS, type DayPlan, type Extra, EXTRAS, FEATS, type Part, PARTS, PLACES, RIGS } from '../config/content';
 import { type Box, type Layout, onButton } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
@@ -226,9 +226,9 @@ export class DayEndView implements DayView {
     this.earned.setText(earned > 0 ? `+${earned} today` : '');
     this.seals[2]!.text.setText(FEATS[goal.feat].text);
     const next = this.days.find((one) => one.day === day + 1);
-    this.driveText.setText(next && next.stop !== plan?.stop ? 'Drive to Tokyo' : 'Next day');
+    this.driveText.setText(next && next.stop !== plan?.stop ? `Drive to ${PLACES[next.stop]}` : 'Next day');
     this.today = day;
-    this.showRoad(Math.max(0, CHAPTERS.findIndex(({ stop }) => stop === plan?.stop)));
+    this.showRoad(Math.max(0, CHAPTERS.findIndex(({ stops }) => !!plan && stops.includes(plan.stop))));
   }
 
   private showTruck({ upgrades }: DaySnapshot, dt: number): void {
@@ -300,14 +300,14 @@ export class DayEndView implements DayView {
 
   private hasChapter(index: number): boolean {
     const chapter = CHAPTERS[index];
-    return !!chapter && this.days.some(({ day, stop }) => stop === chapter.stop && this.canVisit(day));
+    return !!chapter && this.days.some(({ day, stop }) => chapter.stops.includes(stop) && this.canVisit(day));
   }
 
   private showRoad(index: number): void {
     const { road } = this;
     const chapter = CHAPTERS[index]!;
     this.chapter = index;
-    const days = this.days.filter(({ stop }) => stop === chapter.stop);
+    const days = this.days.filter(({ stop }) => chapter.stops.includes(stop));
     this.beads.forEach((bead, i) => {
       const day = days[i]?.day ?? 0;
       bead.day = day;

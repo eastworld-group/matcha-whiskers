@@ -1,7 +1,7 @@
 import { DAY_SOUND as day, PARTY_LOOK as look, coinCount, lanternTarget, stagger } from '../config/partyTuning';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
-import type { GameEvents, GameSnapshot, Presenter } from '../shared/types';
+import type { GameEvents, GameSnapshot, Presenter, Speaker } from '../shared/types';
 import type { MuteSwitch } from './MuteSwitch';
 
 const { sound } = TUNING;
@@ -63,6 +63,7 @@ export class SoundPresenter implements Presenter {
         this.partying = this.pouring = false;
         this.cursor = this.sparkWait = 0;
       }),
+      bus.on('storyLine', ({ who }) => who && this.speak(who)),
       bus.on('seated', () => this.tap(day.seat)),
       bus.on('ordered', () => this.tap(day.order)),
       bus.on('sent', () => {
@@ -244,6 +245,18 @@ export class SoundPresenter implements Presenter {
     for (let i = 0; i < cue.notes.length; i++) {
       const pitch = cue.notes[i]!;
       playNote(voices, pitch, pitch, cue.volume, cue.attack, cue.decay, i * cue.gap);
+    }
+  }
+
+  /** Nobody talks in words. Every cat has its own murmur. */
+  private speak(who: Speaker): void {
+    const voices = this.ready();
+    if (!voices) return;
+    const { voice } = sound;
+    const [count, from, to] = (sound.voices as Partial<Record<Speaker, readonly number[]>>)[who] ?? sound.voices.cat;
+    for (let i = 0; i < count!; i++) {
+      const pitch = voice.drop ** i;
+      playNote(voices, from! * pitch, to! * pitch, voice.volume, voice.attack, voice.decay, i * voice.gap);
     }
   }
 

@@ -226,6 +226,117 @@ export const DAYS: readonly DayPlan[] = [
     goal: { feat: 'golden', count: 3 },
     goodnight: 'Two warm bowls, and a long road ahead.',
   },
+  {
+    day: 13, stop: 'hokkaido', title: 'First snow', tables: 3, needs: 'stove', stations: SODA, lanterns: true, kitten: 1,
+    guests: [
+      { guest: 'yuki', drink: 'latte' },
+      { guest: 'kasa', drink: 'usucha', sweet: 'dango', after: 3 },
+      { guest: 'postie', drink: 'latte', sweet: 'cake', after: 3 },
+      { guest: 'mochi', drink: 'usucha', after: 10 },
+      { guest: 'anko', drink: 'latte', sweet: 'dango', after: 1 },
+      { guest: 'yuki', drink: 'usucha', sweet: 'cake', after: 6 },
+      { guest: 'ohagi', drink: 'float', after: 6 },
+      { guest: 'kabocha', drink: 'latte', sweet: 'dango', after: 2 },
+      { guest: 'goma', drink: 'usucha', after: 5 },
+      { guest: 'kuri', drink: 'usucha', sweet: 'cake', after: 1 },
+      { guest: 'yuzu', drink: 'latte', after: 6 },
+    ],
+    goal: { feat: 'art', count: 4 },
+    goodnight: 'Snow on the roof, snow on the whisk, snow on Chasen.',
+  },
+  {
+    day: 14, stop: 'hokkaido', title: 'The warm window', tables: 3, stations: SODA, lanterns: true, kitten: 1,
+    guests: [
+      { guest: 'postie', drink: 'usucha', sweet: 'cake' },
+      { guest: 'yuki', drink: 'latte', sweet: 'dango', after: 2 },
+      { guest: 'kabocha', drink: 'usucha', after: 3 },
+      { guest: 'anko', drink: 'iced', sweet: 'dango', after: 9 },
+      { guest: 'kasa', drink: 'latte', after: 1 },
+      { guest: 'goma', drink: 'usucha', sweet: 'cake', after: 5 },
+      { guest: 'kuri', drink: 'latte', sweet: 'dango', after: 1 },
+      { guest: 'mochi', drink: 'float', after: 9 },
+      { guest: 'yuki', drink: 'usucha', sweet: 'cake', after: 2 },
+      { guest: 'ohagi', drink: 'latte', sweet: 'cake', after: 4 },
+      { guest: 'yuzu', drink: 'usucha', sweet: 'dango', after: 2 },
+    ],
+    goal: { feat: 'silky', count: 4 },
+    goodnight: 'The next cross on the map smells of autumn.',
+  },
+  {
+    day: 15, stop: 'kyoto', title: 'Red leaves', tables: 3, needs: 'teaJar', stations: SODA, lanterns: true, kitten: 1,
+    guests: [
+      { guest: 'sakura', drink: 'usucha', sweet: 'dango' },
+      { guest: 'mochi', drink: 'usucha', after: 3 },
+      { guest: 'yuzu', drink: 'iced', sweet: 'cake', after: 3 },
+      { guest: 'kasa', drink: 'usucha', sweet: 'dango', after: 9 },
+      { guest: 'sakura', drink: 'latte', sweet: 'cake', after: 4 },
+      { guest: 'anko', drink: 'usucha', sweet: 'dango', after: 2 },
+      { guest: 'postie', drink: 'float', after: 7 },
+      { guest: 'kuri', drink: 'usucha', sweet: 'cake', after: 2 },
+      { guest: 'goma', drink: 'usucha', after: 1 },
+      { guest: 'kabocha', drink: 'latte', sweet: 'dango', after: 6 },
+      { guest: 'ohagi', drink: 'usucha', sweet: 'cake', after: 3 },
+    ],
+    goal: { feat: 'cake', count: 4 },
+    goodnight: 'Somewhere in the bamboo, somebody is carving.',
+  },
+  {
+    day: 16, stop: 'kyoto', title: 'The smallest whisk', tables: 3, stations: SODA, lanterns: true, kitten: 2,
+    guests: [
+      { guest: 'kabocha', drink: 'usucha', sweet: 'cake' },
+      { guest: 'sakura', drink: 'iced', sweet: 'dango', after: 2 },
+      { guest: 'ohagi', drink: 'usucha', sweet: 'cake', after: 2 },
+      { guest: 'kuri', drink: 'latte', after: 9 },
+      { guest: 'goma', drink: 'latte', sweet: 'dango', after: 1 },
+      { guest: 'mochi', drink: 'usucha', sweet: 'cake', after: 5 },
+      { guest: 'yuzu', drink: 'float', after: 3 },
+      { guest: 'postie', drink: 'usucha', sweet: 'dango', after: 6 },
+      { guest: 'sakura', drink: 'usucha', sweet: 'cake', after: 2 },
+      { guest: 'kasa', drink: 'latte', sweet: 'dango', after: 3 },
+      { guest: 'anko', drink: 'iced', after: 5 },
+    ],
+    goal: { feat: 'flow', count: 5 },
+    goodnight: 'One cross is left in Japan. It has a little lantern on it.',
+  },
+  {
+    day: 17, stop: 'osaka', title: 'Festival lights', tables: 3, needs: 'drum', stations: SODA, lanterns: true, kitten: 2,
+    guests: [
+      { guest: 'tako', drink: 'float', sweet: 'dango' },
+      { guest: 'kuri', drink: 'iced', sweet: 'dango', after: 2 },
+      { guest: 'goma', drink: 'float', after: 1 },
+      { guest: 'anko', drink: 'usucha', sweet: 'cake', after: 9 },
+      { guest: 'tako', drink: 'iced', sweet: 'cake', after: 2 },
+      { guest: 'kabocha', drink: 'float', sweet: 'dango', after: 3 },
+      { guest: 'yuzu', drink: 'latte', after: 6 },
+      { guest: 'postie', drink: 'float', sweet: 'dango', after: 1 },
+      { guest: 'mochi', drink: 'usucha', sweet: 'cake', after: 5 },
+      { guest: 'ohagi', drink: 'iced', sweet: 'cake', after: 2 },
+      { guest: 'kasa', drink: 'float', sweet: 'dango', after: 4 },
+      { guest: 'tako', drink: 'usucha', after: 2 },
+    ],
+    goal: { feat: 'golden', count: 4 },
+    goodnight: 'Tomorrow there is a stage. And one free place on it.',
+  },
+  {
+    day: 18, stop: 'osaka', title: 'Four paws, one bowl', tables: 3, stations: SODA, lanterns: true, kitten: 2,
+    guests: [
+      { guest: 'yuki', drink: 'latte', sweet: 'cake' },
+      { guest: 'sakura', drink: 'usucha', sweet: 'dango', after: 2 },
+      { guest: 'tako', drink: 'float', sweet: 'dango', after: 2 },
+      { guest: 'postie', drink: 'iced', after: 9 },
+      { guest: 'kasa', drink: 'usucha', sweet: 'dango', after: 1 },
+      { guest: 'kuri', drink: 'float', sweet: 'cake', after: 4 },
+      { guest: 'goma', drink: 'iced', sweet: 'dango', after: 1 },
+      { guest: 'ohagi', drink: 'latte', sweet: 'cake', after: 6 },
+      { guest: 'anko', drink: 'usucha', sweet: 'dango', after: 2 },
+      { guest: 'mochi', drink: 'latte', sweet: 'cake', after: 5 },
+      { guest: 'kabocha', drink: 'float', after: 2 },
+      { guest: 'yuzu', drink: 'usucha', sweet: 'cake', after: 3 },
+      { guest: 'tako', drink: 'iced', sweet: 'dango', after: 2 },
+    ],
+    goal: { feat: 'pair', count: 4 },
+    goodnight: 'The ferry to Seoul leaves at sunrise.',
+  },
 ];
 
 export interface Part {
@@ -246,6 +357,9 @@ export const PARTS: readonly Part[] = [
   { id: 'sumi', icon: 'sumi-wait', name: 'Hire Sumi', effect: 'She pours. A third table!' },
   { id: 'yoke', icon: 'yoke', name: 'Wooden yoke', effect: 'Chasen carries two' },
   { id: 'longTruck', icon: 'rig-4', name: 'The long truck', effect: 'Dango gets its own window' },
+  { id: 'stove', icon: 'stove', name: 'Little stove', effect: 'Guests stay warm longer' },
+  { id: 'teaJar', icon: 'tea-jar', name: 'Kyoto tea jar', effect: 'Every drink pays 2 more' },
+  { id: 'drum', icon: 'drum', name: 'Festival drum', effect: 'Parties last longer' },
 ];
 
 export interface Extra {
@@ -269,10 +383,13 @@ export const RIGS: readonly { readonly part: PartId | null; readonly picture: Ar
   { part: 'grill', picture: 'rig-3' },
   { part: 'longTruck', picture: 'rig-4' },
 ];
-/** One chapter is one stop of the tour. */
-export const CHAPTERS: readonly { readonly stop: StopId; readonly name: string; readonly short: string; readonly next: string }[] = [
-  { stop: 'hills', name: 'Chapter 1 · Home', short: 'Home', next: 'Tokyo' },
-  { stop: 'tokyo', name: 'Chapter 2 · Tokyo', short: 'Tokyo', next: 'Seoul' },
+/** How the places are called on the drive button. */
+export const PLACES: Readonly<Record<StopId, string>> = { hills: 'Home', tokyo: 'Tokyo', hokkaido: 'Hokkaido', kyoto: 'Kyoto', osaka: 'Osaka' };
+/** The road is shown one chapter at a time, six days each. */
+export const CHAPTERS: readonly { readonly stops: readonly StopId[]; readonly name: string; readonly short: string; readonly next: string }[] = [
+  { stops: ['hills'], name: 'The promise', short: 'Home', next: 'Tokyo' },
+  { stops: ['tokyo'], name: 'Chapter 1 · Tokyo', short: 'Tokyo', next: 'Japan' },
+  { stops: ['hokkaido', 'kyoto', 'osaka'], name: 'Chapter 2 · Around Japan', short: 'Japan', next: 'Seoul' },
 ];
 
 /** What the day's challenge asks for, and its picture. */

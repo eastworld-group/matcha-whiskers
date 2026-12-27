@@ -102,18 +102,18 @@ export interface GameEvents {
 }
 
 export type Screen = 'story' | 'service' | 'dayEnd';
-export type GuestId = 'kasa' | 'mochi' | 'kuri' | 'goma' | 'postie' | 'yuzu' | 'anko' | 'kabocha' | 'ohagi';
+export type GuestId = 'kasa' | 'mochi' | 'kuri' | 'goma' | 'postie' | 'yuzu' | 'anko' | 'kabocha' | 'ohagi' | 'yuki' | 'sakura' | 'tako';
 export type DrinkId = 'usucha' | 'latte' | 'iced' | 'float';
 export type ItemId = DrinkId | 'dango' | 'cake';
 export type StationId = 'sifter' | 'kettle' | 'milk' | 'ice' | 'soda';
 /** Things done well. The day's third seal asks for some of one kind. */
 export type Feat = 'silky' | 'flow' | 'golden' | 'art' | 'ice' | 'fizz' | 'pair' | 'kitten' | 'cake';
 /** Bought in this order. Each one changes the truck or its crew, and the next day. */
-export type PartId = 'tyres' | 'grill' | 'soba' | 'cake' | 'icebox' | 'soda' | 'sumi' | 'yoke' | 'longTruck';
+export type PartId = 'tyres' | 'grill' | 'soba' | 'cake' | 'icebox' | 'soda' | 'sumi' | 'yoke' | 'longTruck' | 'stove' | 'teaJar' | 'drum';
 /** Extras in any order, three levels each. */
 export type ToolId = 'whisk' | 'bowls' | 'shoes' | 'cushions';
 export type UpgradeId = PartId | ToolId;
-export type StopId = 'hills' | 'tokyo';
+export type StopId = 'hills' | 'tokyo' | 'hokkaido' | 'kyoto' | 'osaka';
 
 /**
  * line: at the gate. walking: on the way to the table. waiting: sits and shows the order.
@@ -184,12 +184,13 @@ export type GrillStage = 'empty' | 'raw' | 'golden';
 /** sneak: reaching for the grill. caught: the player tapped in time. run: off with a crumb, nobody loses anything. */
 export type KittenStage = 'sneak' | 'caught' | 'run';
 
-export type Speaker = 'grandma' | 'chasen' | 'tetsu' | 'soba' | 'sumi' | GuestId;
+export type Speaker = 'grandma' | 'chasen' | 'tetsu' | 'take' | 'soba' | 'sumi' | GuestId;
 export type Mood = 'idle' | 'happy' | 'sad';
 /** What the story shows. The first ones play around the truck, the others are painted scenes. */
 export type Shot =
   | 'title' | 'cloth' | 'gust' | 'asleep' | 'awake' | 'home' | 'open'
-  | 'photo' | 'rain' | 'spill' | 'promise' | 'goodbye' | 'tokyo' | 'stall' | 'letter' | 'reunion' | 'bowls';
+  | 'photo' | 'rain' | 'spill' | 'promise' | 'goodbye' | 'tokyo' | 'stall' | 'letter' | 'reunion' | 'bowls'
+  | 'map' | 'snow' | 'lodge' | 'carver' | 'whisk' | 'festival' | 'together' | 'note' | 'ferry';
 
 export interface StoryLine {
   readonly shot: Shot;
