@@ -806,3 +806,25 @@ Edit the first image, our original vertical 1024x1300 game painting. Retain the 
 ```text
 Edit the first image, our original vertical 1024x1300 game painting. Keep the same rainy purple night and truck, same kitten and Grandma Hana and exact sweet happy expressions. Remove long pink sleeve entirely. Lean her whole head and chubby chest much further out and down toward the kitten, with her face directly over the bowl. The hot matcha bowl is held right under her chin against her chest by TWO tiny round white oval mitten paws only, one on either side. Hardly any sleeve visible. Move the kitten closer to truck and bowl. Keep roof whisk, rain drops and puddles. Preserve original faces, palette, mood and background. Every cat has a head wider than its body, a tiny plump torso and short round mitten paws, no human anatomy, arms, fingers, wrists or elbows. Front legs shorter than half head height. Same clean smooth brown outline and solid flat pastel fills. No texture, lettering, border, shading or extra limbs. Opaque full bleed. Other images if any are our own character and paw style references only.
 ```
+
+## Chasen: wide chat apron and short paws
+
+### Chat idle, blink, happy and sad
+
+```text
+Keep each original Chasen chat head pixel for pixel. Use the same body for every mood. Follow grandma-idle, kuri-wait and mochi-wait for the rounded seated shape. On the original transparent 529 × 560 canvas, slope both shoulders out from under the cheeks into one soft loaf, widest near the bottom. Keep the straps short under the chin. Spread the indigo bib to the body outline, with a curved row of white stitches across the top. Place two little round cream paw bumps close together at the bottom centre, fully separated from the sides by indigo. Keep the bottom cut on row 555.
+```
+
+### Moving poses
+
+Pose studies used the original standing, cheering and yawning sprites. Fit the changes locally to the original frames, retaining the feet, tray and face positions.
+
+```text
+Edit our own cat sprite, only the body. Keep exactly the same head, face, legs, feet, tray, line weight, colors and framing. Replace the entire long front leg across the body with just a small round cream mitten paw at the left tray edge. Apron and strap behind it are visible. No arms, no elbows or wrists, no digits, no lettering. Chubby round cat. Even brown outlines, flat pastel fills. Transparent.
+
+Apply the same compact grip in stand-blink, walk-1 through walk-4 and give. Follow each tray's existing left edge. Restore the chest, bib and strap behind the paw. Keep the far paw just below the tray.
+
+Edit our own cat sprite, only the body. Keep exactly the same head, face, legs, feet, tray, line weight, colors and framing. Replace the long waving arm on the left by a very short round mitten paw waving right at cheek height snug beside chest. No arms, no elbows or wrists, no digits, no lettering. Chubby round cat. Even brown outlines, flat pastel fills. Transparent.
+
+Edit our own cat sprite, only the body. Keep exactly the same head, face, legs, feet, tray, line weight, colors and framing. Replace the long hanging arm at the left with a small round cream paw tucked at the side of the apron, no hanging arm. Other paw holding tray also small and round. No arms, no elbows or wrists, no digits, no lettering. Chubby round cat. Even brown outlines, flat pastel fills. Transparent.
+```
