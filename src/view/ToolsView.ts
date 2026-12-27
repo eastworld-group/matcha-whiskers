@@ -12,6 +12,8 @@ const SIFTER_Y = -86;
 /** The kettle turns around its spout tip, so the stream always starts there. */
 const SPOUT = { x: 4, y: -112 };
 const STREAM = 100;
+/** Top of the whisk handle above its tip, and half its width. */
+const HANDLE = { height: 124, half: 11 };
 
 /** The things the player holds: sifter, kettle and whisk. */
 export class ToolsView implements View {
@@ -26,6 +28,8 @@ export class ToolsView implements View {
   private shake = 0;
   private pouring = false;
   private lastX = 0;
+  /** Right edge of the screen, in drawing units from the middle of the bowl. */
+  private edge = BOWL_UNITS;
   private lean: number = TUNING.whisk.lean;
 
   constructor(scene: Phaser.Scene, bus: EventBus<GameEvents>) {
@@ -47,8 +51,9 @@ export class ToolsView implements View {
     ];
   }
 
-  layout({ bowl, density }: Layout): void {
+  layout({ bowl, density, width }: Layout): void {
     const scale = bowl.rx / BOWL_UNITS;
+    this.edge = (width - bowl.x) / scale;
     this.art.paint(scale * density);
     this.tools.setPosition(bowl.x, bowl.y).setScale(scale);
   }
@@ -100,7 +105,9 @@ export class ToolsView implements View {
     const speed = dt > 0 ? (whisk.x - this.lastX) / 2 / dt : 0;
     this.lastX = whisk.x;
     const extra = whisking ? Math.min(leanLimit, Math.max(-leanLimit, speed * leanPerSpeed)) : 0;
-    this.lean = follow(this.lean, lean + extra, leanLag, dt);
+    // Near the right edge the handle stands up, so it stays on screen.
+    const room = Math.asin(Math.min(1, Math.max(0, (this.edge - HANDLE.half - this.whisk.x) / HANDLE.height)));
+    this.lean = Math.min(room, follow(this.lean, Math.min(room, lean + extra), leanLag, dt));
     this.whisk.rotation = this.lean;
   }
 }

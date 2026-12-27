@@ -32,6 +32,8 @@ export class SoundPresenter implements Presenter {
   private foam = 0;
   private speed = 0;
   private sinceRefresh = 0;
+  /** One sound may wait for the audio to start. More would all play at once. */
+  private queued = false;
   /** Alternates so back and forth strokes sound slightly different, like a real whisk. */
   private forth = false;
 
@@ -86,6 +88,7 @@ export class SoundPresenter implements Presenter {
   private readonly wake = (): void => {
     if (this.voices?.context.state === 'running') return;
     if (!this.voices || this.voices.context.state === 'closed') {
+      this.queued = false;
       this.voices = createVoices(this.mute.muted ? 0 : sound.volume);
     }
     void this.voices?.context.resume().catch(ignore);
@@ -103,7 +106,10 @@ export class SoundPresenter implements Presenter {
     const { voices } = this;
     if (!voices || this.mute.muted) return null;
     const { state, currentTime } = voices.context;
-    return state === 'running' || currentTime === 0 ? voices : null;
+    if (state === 'running') return voices;
+    if (currentTime > 0 || this.queued) return null;
+    this.queued = true;
+    return voices;
   }
 
   /** Louder and brighter with speed, softer and creamier with foam. */

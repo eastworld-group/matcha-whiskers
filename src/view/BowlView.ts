@@ -11,6 +11,8 @@ import { DEPTH, type View } from './View';
 const RX = BOWL_UNITS;
 const RY = BOWL_UNITS * BOWL_TILT;
 const RIPPLES = 12;
+/** Farthest from the middle of the tea that ripples start, as a share of its size. */
+const TIP_REACH = 0.92;
 
 type Stops = readonly (readonly [foam: number, value: number])[];
 type BubbleLook = { readonly share: Stops; readonly size: Stops; readonly alpha: Stops };
@@ -57,6 +59,8 @@ export class BowlView implements View {
   private scale = 1;
   private nextRipple = 0;
   private travelled = 0;
+  /** Whisk tip on the tea surface, -1 to 1. Reused every frame. */
+  private readonly tip = { x: 0, y: 0 };
   private lastX = 0;
   private lastY = 0;
   private wasWhisking = false;
@@ -137,6 +141,7 @@ export class BowlView implements View {
     this.sheen.setAlpha(along(LOOK.sheen, foam));
     if (Math.abs(foam - this.tintedAt) > 0.002) this.tintTea(foam);
 
+    this.placeTip(snapshot.whisk, water);
     this.trackWhisk(snapshot, dt);
     this.moveRipples(dt);
   }
@@ -170,8 +175,19 @@ export class BowlView implements View {
     this.surface.setTint(colour);
   }
 
+  /** Where the whisk tip touches the tea. The tea is smaller and lower than the bowl's rim. */
+  private placeTip(whisk: BowlPoint, water: number): void {
+    const size = teaSize(water);
+    const x = whisk.x / size;
+    const y = (whisk.y * RY - teaDepth(water)) / (size * RY);
+    const inside = Math.max(1, Math.hypot(x, y) / TIP_REACH);
+    this.tip.x = x / inside;
+    this.tip.y = y / inside;
+  }
+
   /** Ripples and dragged foam follow the whisk's own movement, so even slow strokes show. */
-  private trackWhisk({ whisk, whisking, foam, strokeSpeed }: GameSnapshot, dt: number): void {
+  private trackWhisk({ whisking, foam, strokeSpeed }: GameSnapshot, dt: number): void {
+    const whisk = this.tip;
     const moving = whisking && this.wasWhisking;
     const dx = moving ? whisk.x - this.lastX : 0;
     const dy = moving ? whisk.y - this.lastY : 0;
@@ -233,7 +249,7 @@ export class BowlView implements View {
     ripple.strength = lerp(TUNING.bowl.rippleFaintest, 1, strength);
     // Near the rim there is less room to spread.
     ripple.reach = lerp(0.45, 1.25, clamp01((1 - Math.hypot(x, y)) * 1.8));
-    ripple.image.setPosition(x * RX * 0.9, y * RY * 0.9).setVisible(true);
+    ripple.image.setPosition(x * RX, y * RY).setVisible(true);
   }
 
   private moveRipples(dt: number): void {

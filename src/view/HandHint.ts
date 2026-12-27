@@ -42,11 +42,13 @@ export class HandHint implements View {
   update(snapshot: GameSnapshot, dtMs: number): void {
     const dt = dtMs / 1000;
     const { firstDelay, laterDelay, fadeSeconds } = TUNING.hint;
+    const acted = this.playerActed(snapshot);
     if (snapshot.phase !== this.phase) {
+      // The action that ended a step belongs to that step, not to the new one.
+      this.learned.add(this.phase);
       this.phase = snapshot.phase;
       this.quiet = 0;
-    }
-    if (this.playerActed(snapshot)) {
+    } else if (acted) {
       this.learned.add(this.phase);
       this.quiet = 0;
     }
