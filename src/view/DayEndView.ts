@@ -15,7 +15,7 @@ const { ui } = TUNING;
 
 /** The panel is laid out once in these units and scaled to fit any screen. */
 const PANEL = { w: 350, h: 640 };
-const TAB = { y: -78, w: 102, h: 38, gap: 108 };
+const TAB = { y: -88, w: 102, h: 38, gap: 108 };
 const CARD = { w: 318, h: 60, top: -8, gap: 66 };
 const TRUCK_CARD = 190;
 const AGAIN: Box = { x: 0, y: 270, w: 210, h: 50 };
@@ -96,7 +96,7 @@ export class DayEndView implements DayView {
     this.truckLine = this.write(14, 0, -14, '').setLineSpacing(3);
     this.tokyo = art.image('stopNext');
     SHOP_TABS.forEach(({ tab, name }, i) => this.addTab(tab, name, i, parts));
-    this.owned = this.write(14, 0, -47, '');
+    this.owned = this.write(14, 0, -54, '');
     this.again = scene.add.container(AGAIN.x, AGAIN.y, [art.image('again'), this.write(18, 0, 0, 'Open again')]);
     parts.push(this.owned, this.again);
     this.panel = scene.add.container(0, 0, parts).setDepth(DEPTH.dayEnd + 1).setVisible(false);
@@ -228,9 +228,8 @@ export class DayEndView implements DayView {
       card.level = level;
       const { costs } = TUNING.upgrades[item.id];
       const next = costs[level];
-      const text = Math.min(level, costs.length - 1);
-      card.name.setText(typeof item.name === 'string' ? item.name : item.name[text]!);
-      card.effect.setText(typeof item.effect === 'string' ? item.effect : item.effect[text]!);
+      card.name.setText(textAt(item.name, level));
+      card.effect.setText(textAt(item.effect, level));
       card.cost.setText(next === undefined ? '' : String(next));
       price.setVisible(next !== undefined);
       card.done.setVisible(next === undefined);
@@ -280,8 +279,8 @@ export class DayEndView implements DayView {
     icon.setPosition(-130, 0).setScale(Math.min(46 / icon.width, 50 / icon.height));
     const price = scene.add.container(118, 0);
     const coin = picture(scene, 'coin');
-    const cost = this.write(17, 10, 0, '');
-    price.add([art.image('price'), coin.setPosition(-17, 0).setScale(scaleFor(coin, 20)), cost]);
+    const cost = this.write(16, 11, 0, '');
+    price.add([art.image('price'), coin.setPosition(-20, 0).setScale(scaleFor(coin, 19)), cost]);
     const done = this.write(14, 118, 0, item.tab === 'cats' ? 'Hired!' : 'Best!').setVisible(false);
     const { length } = TUNING.upgrades[item.id].costs;
     const lift = length > 1 ? 0 : 6;
@@ -302,6 +301,10 @@ export class DayEndView implements DayView {
     this.texts.push(made);
     return made;
   }
+}
+
+function textAt(text: string | readonly string[], level: number): string {
+  return typeof text === 'string' ? text : text[Math.min(level, text.length - 1)]!;
 }
 
 function affordable(item: ShopItem, { coins, upgrades }: DaySnapshot): boolean {

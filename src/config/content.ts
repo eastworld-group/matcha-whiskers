@@ -43,7 +43,7 @@ export interface ShopItem {
   readonly id: UpgradeId;
   readonly tab: ShopTab;
   readonly icon: ArtName;
-  /** One text for all levels, or one for each level. */
+  /** One text for all levels, or one for each level. The last one stays. */
   readonly name: string | readonly string[];
   readonly effect: string | readonly string[];
 }
@@ -59,8 +59,8 @@ export const SHOP: readonly ShopItem[] = [
   { id: 'kettle', tab: 'tools', icon: 'kettle', name: 'Bigger spout', effect: 'Water pours faster' },
   { id: 'bowls', tab: 'tools', icon: 'usucha', name: 'Lovely bowls', effect: 'Every drink pays more' },
   { id: 'cushions', tab: 'tools', icon: 'cushion', name: 'Soft cushions', effect: 'Guests wait longer' },
-  { id: 'soba', tab: 'cats', icon: 'soba-wait', name: 'Hire Soba', effect: 'Sifts the matcha for you' },
-  { id: 'sumi', tab: 'cats', icon: 'sumi-wait', name: 'Hire Sumi', effect: 'Pours just enough water' },
+  { id: 'soba', tab: 'cats', icon: 'soba-wait', name: ['Hire Soba', 'Soba'], effect: 'Sifts the matcha for you' },
+  { id: 'sumi', tab: 'cats', icon: 'sumi-wait', name: ['Hire Sumi', 'Sumi'], effect: 'Pours just enough water' },
   { id: 'chasen', tab: 'cats', icon: 'chasen-happy', name: 'Chasen helps', effect: 'Carries drinks from the tray' },
   {
     id: 'truck',
