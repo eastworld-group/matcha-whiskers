@@ -18,7 +18,8 @@ const { ui } = TUNING;
 const PANEL = { w: 354, h: 652 };
 const SEALS = { y: -228, gap: 108 };
 const TRUCK = { y: 14, w: 232, h: 150 };
-const DAYS_ROW = { y: 43, gap: 36, beads: 6 };
+/** Six days stand at the full gap. A longer chapter moves closer together. */
+const DAYS_ROW = { y: 43, gap: 36, width: 196, beads: 8 };
 /** Turns the road to the chapter before or after. */
 const FLIP = { x: 138, w: 62, h: 44 };
 const PART: Box = { x: 0, y: 108, w: 326, h: 66 };
@@ -55,10 +56,11 @@ export class DayEndView implements DayView {
   private readonly goodnight: Text;
   private readonly truck: Image;
   private readonly crew: readonly { readonly id: 'soba' | 'sumi'; readonly cat: Image }[];
-  private readonly beads: { day: number; readonly x: number; readonly off: Image; readonly on: Image; readonly here: Image; readonly number: Text }[] = [];
+  private readonly beads: { day: number; x: number; readonly off: Image; readonly on: Image; readonly here: Image; readonly number: Text }[] = [];
   private readonly road: { readonly name: Text; readonly back: Text; readonly on: Text };
   /** The chapter whose days are on the road, and the day of this evening. */
   private chapter = 0;
+  private gap = DAYS_ROW.gap;
   private today = 0;
   private readonly part: Card & { readonly icon: Image; readonly name: Text; readonly effect: Text };
   private readonly extras: (Card & { readonly extra: Extra })[] = [];
@@ -157,8 +159,9 @@ export class DayEndView implements DayView {
     if (this.drive.visible && onButton(DRIVE, px, py)) return 'drive';
     if (this.partId && onButton(PART, px, py)) return `buy-${this.partId as UpgradeId}`;
     for (const { place, extra } of this.extras) if (onButton(place, px, py)) return `buy-${extra.id}`;
+    const { gap } = this;
     for (const { x: at, day } of this.beads) {
-      if (day > 0 && this.canVisit(day) && onButton({ x: at, y: DAYS_ROW.y, w: DAYS_ROW.gap, h: 44 }, px, py)) return `visit-${day}`;
+      if (day > 0 && this.canVisit(day) && onButton({ x: at, y: DAYS_ROW.y, w: gap, h: 44 }, px, py)) return `visit-${day}`;
     }
     if (this.hasChapter(this.chapter - 1) && onButton({ ...FLIP, x: -FLIP.x, y: DAYS_ROW.y }, px, py)) return 'flip--1';
     if (this.hasChapter(this.chapter + 1) && onButton({ ...FLIP, y: DAYS_ROW.y }, px, py)) return 'flip-1';
@@ -284,15 +287,14 @@ export class DayEndView implements DayView {
   /** Every day of a chapter is a bead on the road. Played ones can be visited again. */
   private makeRoad(): Phaser.GameObjects.GameObject[] {
     const { art } = this;
-    const { y, gap, beads } = DAYS_ROW;
+    const { y, beads } = DAYS_ROW;
     const parts: Phaser.GameObjects.GameObject[] = [art.image('road').setPosition(0, y)];
     for (let i = 0; i < beads; i++) {
-      const x = (i - (beads - 1) / 2) * gap;
-      const here = art.image('here').setPosition(x, y);
-      const off = art.image('bead').setPosition(x, y);
-      const on = art.image('beadOn').setPosition(x, y);
-      const number = this.write(11, x, y, '');
-      this.beads.push({ day: 0, x, off, on, here, number });
+      const here = art.image('here').setY(y);
+      const off = art.image('bead').setY(y);
+      const on = art.image('beadOn').setY(y);
+      const number = this.write(11, 0, y, '');
+      this.beads.push({ day: 0, x: 0, off, on, here, number });
       parts.push(here, off, on, number);
     }
     return parts;
@@ -308,9 +310,12 @@ export class DayEndView implements DayView {
     const chapter = CHAPTERS[index]!;
     this.chapter = index;
     const days = this.days.filter(({ stop }) => chapter.stops.includes(stop));
+    this.gap = Math.min(DAYS_ROW.gap, DAYS_ROW.width / Math.max(1, days.length - 1));
     this.beads.forEach((bead, i) => {
       const day = days[i]?.day ?? 0;
       bead.day = day;
+      bead.x = (i - (days.length - 1) / 2) * this.gap;
+      for (const part of [bead.here, bead.off, bead.on, bead.number]) part.setX(bead.x);
       bead.off.setVisible(day > 0);
       bead.on.setVisible(day > 0 && this.canVisit(day));
       bead.here.setVisible(day > 0 && day === this.today);

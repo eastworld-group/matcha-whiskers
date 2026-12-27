@@ -28,6 +28,7 @@ const PAINTED: Partial<Record<Shot, ArtName>> = {
   map: 'story-map', snow: 'story-snow', lodge: 'story-lodge', carver: 'story-carver', whisk: 'story-whisk', festival: 'story-festival',
   together: 'story-together', note: 'story-note', ferry: 'story-ferry',
   storm: 'story-storm', warm: 'story-warm', friends: 'story-friends', song: 'story-song', newphoto: 'story-newphoto',
+  fog: 'story-fog', sunrise: 'story-sunrise', teahouse: 'story-teahouse', dance: 'story-dance',
 };
 /** The layers of the shots that are not one painting. */
 const LAYERS: Partial<Record<Shot, readonly ArtName[]>> = {
@@ -51,7 +52,7 @@ export function scenesFor(...days: readonly number[]): Set<ArtName> {
 type Air = 'petal' | 'drop' | 'light' | 'wisp' | 'snow' | 'maple';
 const AIR: Partial<Record<Shot, Air>> = {
   title: 'petal', cloth: 'petal', gust: 'petal', asleep: 'petal', awake: 'petal', home: 'petal', goodbye: 'petal', reunion: 'petal',
-  rain: 'drop', storm: 'drop', warm: 'drop', friends: 'drop', newphoto: 'petal', tokyo: 'light', stall: 'light', letter: 'light', bowls: 'wisp',
+  rain: 'drop', storm: 'drop', warm: 'drop', friends: 'drop', newphoto: 'petal', teahouse: 'petal', dance: 'light', fog: 'wisp', tokyo: 'light', stall: 'light', letter: 'light', bowls: 'wisp',
   snow: 'snow', carver: 'maple', whisk: 'maple', festival: 'light', together: 'light', ferry: 'petal',
 };
 const MOTES = 16;

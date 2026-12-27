@@ -102,18 +102,18 @@ export interface GameEvents {
 }
 
 export type Screen = 'story' | 'service' | 'dayEnd';
-export type GuestId = 'kasa' | 'mochi' | 'kuri' | 'goma' | 'postie' | 'yuzu' | 'anko' | 'kabocha' | 'ohagi' | 'yuki' | 'sakura' | 'tako';
+export type GuestId = 'kasa' | 'mochi' | 'kuri' | 'goma' | 'postie' | 'yuzu' | 'anko' | 'kabocha' | 'ohagi' | 'yuki' | 'kumo' | 'sakura' | 'tako';
 export type DrinkId = 'usucha' | 'latte' | 'iced' | 'float';
 export type ItemId = DrinkId | 'dango' | 'cake';
 export type StationId = 'sifter' | 'kettle' | 'milk' | 'ice' | 'soda';
 /** Things done well. The day's third seal asks for some of one kind. */
 export type Feat = 'silky' | 'flow' | 'golden' | 'art' | 'ice' | 'fizz' | 'pair' | 'kitten' | 'cake';
 /** Bought in this order. Each one changes the truck or its crew, and the next day. */
-export type PartId = 'tyres' | 'grill' | 'soba' | 'cake' | 'icebox' | 'soda' | 'sumi' | 'yoke' | 'longTruck' | 'stove' | 'teaJar' | 'drum';
+export type PartId = 'tyres' | 'grill' | 'soba' | 'cake' | 'icebox' | 'soda' | 'sumi' | 'yoke' | 'longTruck' | 'stove' | 'sugar' | 'teaJar' | 'drum';
 /** Extras in any order, three levels each. */
 export type ToolId = 'whisk' | 'bowls' | 'shoes' | 'cushions';
 export type UpgradeId = PartId | ToolId;
-export type StopId = 'hills' | 'tokyo' | 'hokkaido' | 'kyoto' | 'osaka';
+export type StopId = 'hills' | 'tokyo' | 'hokkaido' | 'fuji' | 'kyoto' | 'osaka';
 
 /**
  * line: at the gate. walking: on the way to the table. waiting: sits and shows the order.
@@ -191,7 +191,8 @@ export type Shot =
   | 'title' | 'cloth' | 'gust' | 'asleep' | 'awake' | 'home' | 'open'
   | 'photo' | 'rain' | 'spill' | 'promise' | 'goodbye' | 'tokyo' | 'stall' | 'letter' | 'reunion' | 'bowls'
   | 'map' | 'snow' | 'lodge' | 'carver' | 'whisk' | 'festival' | 'together' | 'note' | 'ferry'
-  | 'storm' | 'warm' | 'friends' | 'song' | 'newphoto';
+  | 'storm' | 'warm' | 'friends' | 'song' | 'newphoto'
+  | 'fog' | 'sunrise' | 'teahouse' | 'dance';
 
 export interface StoryLine {
   readonly shot: Shot;

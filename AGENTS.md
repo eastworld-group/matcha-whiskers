@@ -4,13 +4,13 @@ CLAUDE.md and AGENTS.md hold the same text. Change both together.
 
 ## What we are building
 A cozy, portrait, touch-first matcha truck game: guests queue, the player whisks by hand, cats help.
-Scope: the opening at home, Chapter 1 in Tokyo and Chapter 2 around Japan, 18 days in all, as described in `docs/world-tour.md`. No ads, energy or paid currency.
+Scope: the opening at home, Chapter 1 in Tokyo and Chapter 2 around Japan, 20 days in all, as described in `docs/world-tour.md`. No ads, energy or paid currency.
 Next is the tea garden, then more stops of the tour. Keep places, drinks, guests and days as data, so a new stop needs no new game code.
 
 ## Game rules
 - Guests have patience, and waiting only lowers the tip. No fail screen, no energy limit, no guest storms out. Foam never goes down.
 - Teach with one small hand hint, never with text.
-- The story is told in short chat boxes, one tap each, always with a Skip button. Every scene is told once.
+- The story is told in short chat boxes, one tap each, always with a Skip button. A scene is told once, and again when its day is opened from the road.
 - Serve works at any time while whisking and always gets a warm reaction with 1 to 3 paw prints.
 - The player can keep whisking after silky foam. Replay takes one tap.
 - Sound starts after the first touch. There is always a mute button.

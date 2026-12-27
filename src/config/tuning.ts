@@ -151,15 +151,17 @@ export const TUNING = {
     longTruck: { costs: [300], power: [0, 1] },
     /** Guests stay warm this much longer. */
     stove: { costs: [320], power: [1, 1.3] },
+    /** Extra coins for every order with something sweet. */
+    sugar: { costs: [370], power: [0, 3] },
     /** Extra coins for every drink. */
-    teaJar: { costs: [310], power: [0, 2] },
+    teaJar: { costs: [450], power: [0, 2] },
     /** A party lasts this much longer. */
-    drum: { costs: [350], power: [1, 1.4] },
-    whisk: { costs: [50, 140, 320], power: [1, 1.25, 1.5, 1.8] },
+    drum: { costs: [600], power: [1, 1.4] },
+    whisk: { costs: [50, 140, 460], power: [1, 1.25, 1.5, 1.8] },
     /** Extra coins for every drink. */
-    bowls: { costs: [50, 140, 320], power: [0, 1, 2, 4] },
-    shoes: { costs: [50, 140, 320], power: [1, 1.25, 1.5, 1.8] },
-    cushions: { costs: [50, 140, 320], power: [1, 1.3, 1.6, 2] },
+    bowls: { costs: [50, 140, 460], power: [0, 1, 2, 4] },
+    shoes: { costs: [50, 140, 460], power: [1, 1.25, 1.5, 1.8] },
+    cushions: { costs: [50, 140, 460], power: [1, 1.3, 1.6, 2] },
   },
   /** How cats who help keep pace. Quick enough to be useful, slow enough to watch. */
   staff: {
@@ -510,7 +512,7 @@ export const TUNING = {
   sound: {
     /** A few soft murmurs when a cat speaks: how many, from and to which pitch in Hz. Everyone else uses `cat`. */
     voices: {
-      grandma: [3, 470, 390], chasen: [2, 520, 830], tetsu: [3, 270, 220], take: [3, 330, 270], sumi: [2, 560, 500], yuki: [2, 350, 310], tako: [3, 480, 620],
+      grandma: [3, 470, 390], chasen: [2, 520, 830], tetsu: [3, 270, 220], take: [3, 330, 270], sumi: [2, 560, 500], yuki: [2, 350, 310], kumo: [2, 310, 250], tako: [3, 480, 620],
       cat: [2, 520, 460],
     },
     voice: { volume: 0.06, attack: 0.02, decay: 0.09, gap: 0.12, drop: 0.94 },

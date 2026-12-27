@@ -12,7 +12,7 @@ const TAU = Math.PI * 2;
 const MAX_TABLES = 3;
 const WISPS = 2;
 /** What falls at a stop. Cities without an entry have warm little lights instead. */
-const FALLS: Partial<Record<StopId, string>> = { hills: 'petal', hokkaido: 'snow', kyoto: 'maple' };
+const FALLS: Partial<Record<StopId, string>> = { hills: 'petal', hokkaido: 'snow', fuji: 'petal', kyoto: 'maple' };
 type Image = Phaser.GameObjects.Image;
 
 /** The air outside: petals at home, warm little lights in the city, and steam over fresh cups. */

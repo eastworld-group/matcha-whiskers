@@ -15,7 +15,7 @@ The story, chapters and growth plan are in `docs/world-tour.md`. This page says 
 - **Postie:** black-and-white tuxedo cat with a canvas satchel. Slow, proud, never late.
 - **Grandma Hana:** small grey-and-white cat, coral headscarf, round glasses, mauve dress, cream apron. Grandpa was cream and brown with a blue headband.
 - **Old Tetsu:** stocky dark-grey-and-white stall keeper in Tokyo, blue headband, brown jacket. **Master Take:** thin old tabby who carves whisks in Kyoto.
-- **Yuki, Sakura, Tako:** guests of Hokkaido, Kyoto and Osaka.
+- **Yuki, Kumo, Sakura, Tako:** guests of Hokkaido, Mt Fuji, Kyoto and Osaka.
 - **Kasa:** grey farmer cat in a little straw rain cape.
 - **Kuri and Goma:** ginger tabby twins. Always order the same thing, always argue about it.
 
@@ -27,5 +27,5 @@ The game should feel like a cozy Japanese mobile game set in a real country tea 
 - **Interface as objects:** orders hang on paper slips, station buttons sit on round lacquer trays, upgrades are wooden plaques on cord, panels are cream paper with a wood edge.
 - **Rating:** 1 to 3 red paw-shaped seal stamps, pressed with a satisfying thump.
 - **Pattern and colour:** quiet wave, hemp-leaf and stitched indigo patterns in small areas. Cream paper, cedar, matcha, indigo, with vermilion only for stamps and lanterns.
-- **Season:** spring at home, lilac evenings in Tokyo, snow in Hokkaido, red maples in Kyoto, festival lights in Osaka.
+- **Season:** spring at home, lilac evenings in Tokyo, snow in Hokkaido, a pink morning at Mt Fuji, red maples in Kyoto, festival lights in Osaka.
 - **Lettering:** none inside generated pictures. Any Japanese text is added later as real type and checked by a reader.
