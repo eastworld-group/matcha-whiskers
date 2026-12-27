@@ -51,6 +51,12 @@ export class PointerInput<Button extends string> {
     this.bowlFinger = null;
   }
 
+  /** Another screen came up. Every finger has to land again. */
+  dropAll(): void {
+    this.bowlFinger = null;
+    this.holdButton(null, null);
+  }
+
   destroy(): void {
     const { element } = this;
     element.removeEventListener('pointerdown', this.onDown);

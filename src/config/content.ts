@@ -1,6 +1,13 @@
 import type { DrinkId, GuestId, StationId, UpgradeId } from '../shared/types';
 import type { ArtName } from './art';
 
+export interface Visitor {
+  readonly guest: GuestId;
+  readonly drink: DrinkId;
+  /** Seconds after the guest before, when a calmer moment is wanted. */
+  readonly after?: number;
+}
+
 /** What happens on each day. A new day or stop is new data here, not new code. */
 export interface DayPlan {
   readonly day: number;
@@ -9,8 +16,10 @@ export interface DayPlan {
   readonly stations: readonly StationId[];
   /** Shown one at a time before the doors open. */
   readonly story: readonly string[];
-  readonly guests: readonly { readonly guest: GuestId; readonly drink: DrinkId }[];
-  /** Coins for the first, second and third paw. The first is within reach of everybody. */
+  readonly guests: readonly Visitor[];
+  /** Who comes back when the day is played again: one more each time. */
+  readonly regulars: readonly Visitor[];
+  /** Coins for the first, second and third paw. They grow with the number of guests. The first is within reach of everybody. */
   readonly goals: readonly [number, number, number];
   /** Shown with the coins at the end. */
   readonly goodnight: string;
@@ -28,10 +37,16 @@ export const DAY_1: DayPlan = {
   ],
   guests: [
     { guest: 'kasa', drink: 'usucha' },
-    { guest: 'mochi', drink: 'usucha' },
+    // Kasa is alone at first, so there is time to learn. Then the counter fills up.
+    { guest: 'mochi', drink: 'usucha', after: 6 },
     { guest: 'kuri', drink: 'usucha' },
     { guest: 'goma', drink: 'usucha' },
     { guest: 'postie', drink: 'usucha' },
+  ],
+  regulars: [
+    { guest: 'kasa', drink: 'usucha' },
+    { guest: 'goma', drink: 'usucha' },
+    { guest: 'mochi', drink: 'usucha' },
   ],
   goals: [50, 100, 140],
   goodnight: 'Postie says the whole hill will know by morning.',
@@ -65,7 +80,7 @@ export const SHOP: readonly ShopItem[] = [
   {
     id: 'truck',
     tab: 'truck',
-    icon: 'coin',
+    icon: 'truck-3',
     name: ['New wheels', 'Engine and kettle', 'Paint and lanterns'],
     effect: ['She can roll again', 'She purrs, and so does the tea', 'Ready for the road'],
   },

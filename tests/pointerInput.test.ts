@@ -19,9 +19,9 @@ beforeEach(() => {
     move: (x) => void calls.push(`move ${x}`),
     up: () => void calls.push('up'),
     cancel: () => void calls.push('cancel'),
-    buttonAt: () => null,
+    buttonAt: (x) => (x >= 1000 ? `b${x}` : null),
     buttonHeld: () => {},
-    buttonTapped: () => {},
+    buttonTapped: (button) => void calls.push(`tap ${button}`),
   });
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -63,4 +63,13 @@ it('lets another finger work the next bowl after the old one was replaced', () =
   fire('pointerdown', 50, 2);
   fire('pointerup', 30);
   expect(calls).toEqual(['down 10', 'down 50']);
+});
+
+it('frees held buttons when another screen comes up', () => {
+  fire('pointerdown', 1000);
+  input.dropAll();
+  fire('pointerdown', 1001, 2);
+  fire('pointerup', 1001, 2);
+  fire('pointerup', 1000);
+  expect(calls).toEqual(['tap b1001']);
 });

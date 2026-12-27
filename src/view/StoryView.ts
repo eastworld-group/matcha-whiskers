@@ -74,9 +74,15 @@ export class StoryView implements DayView {
     this.skip.setPosition(this.skipBox.x, mute.y);
   }
 
-  /** Still fading out over the tea house. */
-  get leaving(): boolean {
-    return !this.open && this.space.visible;
+  /** Lies over the tea house, even if it is just fading out. */
+  get visible(): boolean {
+    return this.space.visible;
+  }
+
+  /** For players who know the story: gone at once, without a fade. */
+  hide(): void {
+    this.open = false;
+    this.space.setVisible(false);
   }
 
   onSkip(x: number, y: number): boolean {
@@ -100,8 +106,8 @@ export class StoryView implements DayView {
     }
     this.lineAge = Math.min(1, this.lineAge + dt * ui.lineSpeed);
     this.words.setAlpha(smooth(this.lineAge));
-    this.next.setAlpha(follow(this.next.alpha, this.lineAge === 1 ? 1 : 0, 0.1, dt));
-    this.next.y = this.nextY + Math.sin(this.clock * 4) * 2;
+    this.next.setAlpha(follow(this.next.alpha, this.lineAge === 1 ? 1 : 0, ui.nextLag, dt));
+    this.next.y = this.nextY + Math.sin(this.clock * ui.nextBob) * ui.nextRise;
   }
 
   destroy(): void {

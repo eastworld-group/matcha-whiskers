@@ -263,3 +263,106 @@ Edit the single ginger tabby in image 1 to create his twin Goma. Image 2 is our 
 ```text
 Edit this one sprite in place. Change ONLY the expression. Goma is suddenly delighted, with bright open dark dot eyes with one small white glint each, and a big joyful open smile with a pink tongue. Remove the grumpy eyebrows completely, relax the puffed cheek into a smooth cream muzzle. Keep the sage-green neckerchief with knot on the right. Keep every other pixel identical, especially the cat's outline, markings, eye spacing, ears, whiskers, body, neckwear, paws, flat bottom edge, pose, scale, margins and canvas. No tilt. Original Japanese tea-house mobile game sprite. Match the supplied game drawings exactly. Clean flat hand-drawn 2D, even medium dark chocolate brown outlines with round ends, light opaque pastel solid colors. No texture, grain, paper, brushwork, shading, gradients or glossy lighting. One single isolated character on real transparent alpha with a clear margin around the entire drawing. No background, shadow, white border, counter, objects, symbols, lettering or watermark.
 ```
+
+## Tea-house staff and Grandmother’s matcha truck
+
+2026-12-28 · Built-in image generation and editing tool `image_gen.imagegen`
+
+The two staff expressions for each cat share the same base, silhouette and crop. Sumi’s second waiting image replaces the first broad bib with a thin indigo neckerchief. Both earlier repair stages were edited directly from the finished truck. Node built-ins were used for color and alpha cleanup, compositing the edits over common body geometry, and exporting the trucks with one shared crop. The roof whisk changes angle in stage 2 and the collapsed tyre spreads beneath the fixed rear hub in stage 1.
+
+## soba-wait.png
+
+Attempt 1 (used)
+
+1. `assets/concepts/light/08-new-cats-a.png`
+2. `assets/game/kuri-wait.png`
+
+`transparent_background=true`
+
+```text
+Draw Soba, the grey tabby in the bottom row second from left in image 1. Change to a front-facing tea-house staff portrait holding nothing. Warm soft grey coat with clear darker charcoal-grey tabby stripes on both sides of his face and shoulders. His white rolled Japanese headband runs across the forehead below the ears, tied off on the viewer's left with two short ends, like image 1. A small visible indigo half-apron strap across the lower chest. Focused friendly dark brown dot eyes wide apart, small determined cat smile. Use image 2 for precise pose, scale, line weight, guest framing and straight bottom edge. One cat only seen from the front at the counter, centered, broad squishy head, pink inner ears, two simple brown whiskers each side, tiny nose, short chest, two rounded mitten paws resting on an invisible edge, straight horizontal cut across the entire bottom under both paws like image 2. No tail, lower body, counter, cup, tools, objects, badges or symbols. Match our original Japanese tea-house game drawings precisely. Clean hand-drawn 2D, even medium chocolate brown outlines, light opaque pastel flat fills and at most one simple flat shadow shape per form. Absolutely no texture, grain, paper, painted brushwork, gradients or realism. Single isolated game sprite on genuine transparent alpha. Keep a clear margin around the complete silhouette. No ground, cast shadow, white border, glow, backdrop, lettering, numbers or watermark.
+```
+
+## soba-happy.png
+
+Attempt 1 (used)
+
+1. soba-wait.png (generated attempt 1 before export)
+
+`transparent_background=true`
+
+```text
+Precision expression edit. Change ONLY the face of this single game sprite. Soba is pleased, with two closed happy upside-down U arcs instead of dot eyes and a joyful open smile with pink tongue. Keep the white headband, dark tabby stripes and indigo apron exactly as shown. Keep every other detail exactly the same including pose, silhouette, ears, whiskers, coat color, clothing, paws, straight bottom, scale, margins and canvas. No changes outside the face. No new elements or symbols. Match our original Japanese tea-house game drawings precisely. Clean hand-drawn 2D, even medium chocolate brown outlines, light opaque pastel flat fills and at most one simple flat shadow shape per form. Absolutely no texture, grain, paper, painted brushwork, gradients or realism. Single isolated game sprite on genuine transparent alpha. Keep a clear margin around the complete silhouette. No ground, cast shadow, white border, glow, backdrop, lettering, numbers or watermark.
+```
+
+## sumi-wait.png
+
+Attempt 1 (superseded)
+
+1. `assets/concepts/light/08-new-cats-a.png`
+2. `assets/game/goma-wait.png`
+
+`transparent_background=true`
+
+```text
+Draw Sumi, the third cat from the left on the top row of image 1, now as a front-facing tea-house staff portrait. Plain solid soft warm charcoal grey coat all over including both paws, bright golden amber dot eyes, calm tiny smile, thin indigo blue neckerchief tied to one side with two short ends like image 1. Keep fur a light enough mid charcoal grey so the dark chocolate outlines, tiny dark nose, mouth and whiskers stand out clearly at 80 pixels tall. Small round amber eyes should be solid dots without pupils. No stripes or patches. Use image 2 for precise pose, scale, line weight, guest framing and straight bottom edge. One cat only seen from the front at the counter, centered, broad squishy head, pink inner ears, two simple brown whiskers each side, tiny nose, short chest, two rounded mitten paws resting on an invisible edge, straight horizontal cut across the entire bottom under both paws like image 2. No tail, lower body, counter, cup, tools, objects, badges or symbols. Match our original Japanese tea-house game drawings precisely. Clean hand-drawn 2D, even medium chocolate brown outlines, light opaque pastel flat fills and at most one simple flat shadow shape per form. Absolutely no texture, grain, paper, painted brushwork, gradients or realism. Single isolated game sprite on genuine transparent alpha. Keep a clear margin around the complete silhouette. No ground, cast shadow, white border, glow, backdrop, lettering, numbers or watermark.
+```
+
+Attempt 2 (used)
+
+1. sumi-wait.png (generated attempt 1 before export)
+2. `assets/concepts/light/08-new-cats-a.png`
+
+`transparent_background=true`
+
+```text
+Precise edit of image 1. Change ONLY the neckerchief. Remove the large blue triangular bib on the chest completely, revealing plain charcoal fur. Replace with a very thin, narrow indigo ribbon neckerchief hugging the chin with a tiny knot and two short ends on the right. Match the thinness and style of the blue neckerchief of the third cat from left on the top row in image 2. Keep the original soft charcoal cat from image 1, same amber dot eyes, smile and pose, paws resting on the straight horizontal edge. No extra objects. Match our original Japanese tea-house game drawings precisely. Clean hand-drawn 2D, even medium chocolate brown outlines, light opaque pastel flat fills and at most one simple flat shadow shape per form. Absolutely no texture, grain, paper, painted brushwork, gradients or realism. Single isolated game sprite on genuine transparent alpha. Keep a clear margin around the complete silhouette. No ground, cast shadow, white border, glow, backdrop, lettering, numbers or watermark.
+```
+
+## sumi-happy.png
+
+Attempt 1 (used)
+
+1. sumi-wait.png (generated attempt 2 before export)
+
+`transparent_background=true`
+
+```text
+Precision expression edit. Change ONLY the face of this single game sprite. Sumi is happy. Replace both amber dots with thick dark chocolate brown closed happy upward arcs like inverted U shapes. Add two soft coral pink oval blush marks just below the eyes. Preserve the little calm cat smile and the thin indigo neckerchief. Excellent contrast on the charcoal fur when small. Keep every other detail exactly the same including pose, silhouette, ears, whiskers, coat color, clothing, paws, straight bottom, scale, margins and canvas. No changes outside the face. No new elements or symbols. Match our original Japanese tea-house game drawings precisely. Clean hand-drawn 2D, even medium chocolate brown outlines, light opaque pastel flat fills and at most one simple flat shadow shape per form. Absolutely no texture, grain, paper, painted brushwork, gradients or realism. Single isolated game sprite on genuine transparent alpha. Keep a clear margin around the complete silhouette. No ground, cast shadow, white border, glow, backdrop, lettering, numbers or watermark.
+```
+
+## truck-3.png
+
+Attempt 1 (used)
+
+1. `assets/concepts/light/05-truck.png`
+
+`transparent_background=true`
+
+```text
+Edit our reference scene into one cutout of the same fully restored matcha truck. Keep the exact truck design, left-facing three-quarter view, big visible serving side, proportions, scale, details and perspective. Remove ALL cats from inside and outside, the drinks, bowl and kettle, and ALL scenery. Reconstruct the hidden back wheel matching the front wheel and leave the unobstructed wooden service counter empty. Empty cab with pale sky-blue glass. Keep the giant golden bamboo whisk mounted horizontally on the roof with tines on the left, its brackets, the roof rack and crate. Clean shiny warm cream and light matcha green body, rounded bumper, two round headlights, two good round wheels with cream hubs, extended blue-grey tiled awning, honey wooden service hatch, small split indigo noren with our white paw print containing one green tea leaf in the pad, and three little coral lanterns. The paw-leaf crest on the curtain is the only emblem. Preserve the simplicity and charming shapes, just a few clean highlights. Landscape format. No people, animals, sky, clouds, hills, floor, shadows beneath vehicle, labels or other logos. Match our original Japanese tea-house game drawings precisely. Clean hand-drawn 2D, even medium chocolate brown outlines, light opaque pastel flat fills and at most one simple flat shadow shape per form. Absolutely no texture, grain, paper, painted brushwork, gradients or realism. Single isolated game sprite on genuine transparent alpha. Keep a clear margin around the complete silhouette. No ground, cast shadow, white border, glow, backdrop, lettering, numbers or watermark.
+```
+
+## truck-2.png
+
+Attempt 1 (used)
+
+1. truck-3.png (generated attempt 1 before export)
+
+`transparent_background=true`
+
+```text
+Edit this exact illustration IN PLACE to show the same truck at an earlier stage of repair. This is for a crossfade, keep every part in EXACTLY its original position and size, same framing, angle, cab, windows, mirror, door handle, headlights, bumpers, roof line, wooden side hatch, service counter, crate, roof rack, wheel hubs and wheelbase. Keep the transparent margins and same landscape canvas. Half repaired. Both tyres are fully round and good, and the body is clean with plain faded pale sage and ivory paint. Remove all lanterns and the entire noren and crest. Fold up the blue awning to a slim rolled strip just above the serving hatch with no extended supports. Add one neat small rectangular wooden repair patch with fasteners on the plain lower body between the two wheels. The giant golden bamboo whisk stays on its roof mounts with tines on the left but slightly crooked, handle raised a little. Keep it charming and minimal. No cats, people, objects on the counter, scenery, lettering, logos, ground or shadow. Match our original Japanese tea-house game drawings precisely. Clean hand-drawn 2D, even medium chocolate brown outlines, light opaque pastel flat fills and at most one simple flat shadow shape per form. Absolutely no texture, grain, paper, painted brushwork, gradients or realism. Single isolated game sprite on genuine transparent alpha. Keep a clear margin around the complete silhouette. No ground, cast shadow, white border, glow, backdrop, lettering, numbers or watermark.
+```
+
+## truck-1.png
+
+Attempt 1 (used)
+
+1. truck-3.png (generated attempt 1 before export)
+
+`transparent_background=true`
+
+```text
+Edit this exact illustration IN PLACE to show the same truck at an earlier stage of repair. This is for a crossfade, keep every part in EXACTLY its original position and size, same framing, angle, cab, windows, mirror, door handle, headlights, bumpers, roof line, wooden side hatch, service counter, crate, roof rack, wheel hubs and wheelbase. Keep the transparent margins and same landscape canvas. Show it as first found behind a shed. Still charming, sweet and pale, long unused. Remove all lanterns and curtain and crest, awning folded away. Paint is very faded pale cream with the faintest dusty sage color and a few tiny flat soft beige dust smudges. Just the REAR tyre on the right is flat, squashed and spread at its base, hub unchanged. Keep front wheel round. One delicate visible cobweb in the upper right corner of the wooden serving hatch. A corner of soft warm ivory cloth hangs in simple folds over the right-hand end of the roof rack and down across a little of the top right of the hatch. The giant bamboo whisk stays fully visible on the left, on its mounts. No grime, distress, cracks, rust or scary details, no shed. No cats, people, objects on the counter, scenery, lettering, logos, ground or shadow. Match our original Japanese tea-house game drawings precisely. Clean hand-drawn 2D, even medium chocolate brown outlines, light opaque pastel flat fills and at most one simple flat shadow shape per form. Absolutely no texture, grain, paper, painted brushwork, gradients or realism. Single isolated game sprite on genuine transparent alpha. Keep a clear margin around the complete silhouette. No ground, cast shadow, white border, glow, backdrop, lettering, numbers or watermark.
+```

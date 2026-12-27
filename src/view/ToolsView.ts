@@ -6,8 +6,10 @@ import type { GameEvents, GameSnapshot, Phase } from '../shared/types';
 import { ArtSheet, finish, line, type Pen } from './ArtSheet';
 import { follow } from './motion';
 import { picture, scaleFor } from './pictures';
-import { PAINT } from './palette';
+import { INK, LEVELS, PAINT } from './palette';
 import { DEPTH, type View } from './View';
+
+const { ui } = TUNING;
 
 const SIFTER_Y = -86;
 /** The kettle turns around its spout tip, so the stream always starts there. */
@@ -30,6 +32,9 @@ export class ToolsView implements View {
   private readonly kettle: Phaser.GameObjects.Image;
   private readonly stream: Phaser.GameObjects.Image;
   private readonly whisk: Phaser.GameObjects.Image;
+  /** The cord around the whisk, one colour for each level bought. */
+  private readonly cords: Phaser.GameObjects.Image[];
+  private level = 0;
   private readonly offs: (() => void)[];
 
   private shake = 0;
@@ -42,6 +47,10 @@ export class ToolsView implements View {
   constructor(scene: Phaser.Scene, bus: EventBus<GameEvents>) {
     const art = (this.art = new ArtSheet(scene));
     art.add('stream', { left: -7, top: 0, right: 7, bottom: STREAM }, drawStream);
+    this.cords = LEVELS.map((colour, i) => {
+      art.add(`cord${i}`, { left: -24, top: -76, right: 24, bottom: -58 }, (pen) => drawCord(pen, colour));
+      return art.image(`cord${i}`).setVisible(false);
+    });
     this.sifter = picture(scene, 'sifter').setPosition(0, SIFTER_Y).setAlpha(0);
     this.stream = art.image('stream').setPosition(SPOUT.x, SPOUT.y).setVisible(false);
     this.kettle = picture(scene, 'kettle').setOrigin(SPOUT_TIP.x, SPOUT_TIP.y).setPosition(SPOUT.x, SPOUT.y).setAlpha(0);
@@ -49,7 +58,7 @@ export class ToolsView implements View {
     this.sifter.setScale(SIFTER_WIDTH / this.sifter.width);
     this.kettle.setScale(KETTLE_WIDTH / this.kettle.width);
     this.whisk.setScale(scaleFor(this.whisk, WHISK_HEIGHT));
-    this.tools = scene.add.container(0, 0, [this.stream, this.kettle, this.sifter, this.whisk]);
+    this.tools = scene.add.container(0, 0, [this.stream, this.kettle, this.sifter, this.whisk, ...this.cords]);
     this.tools.setDepth(DEPTH.tools);
     this.offs = [
       bus.on('sift', () => (this.shake = 1)),
@@ -67,13 +76,22 @@ export class ToolsView implements View {
     this.kettle.x = this.stream.x = Math.min(SPOUT.x, this.edge - KETTLE_WIDTH);
   }
 
+  /** How fine the whisk is, from 0. */
+  setLevel(level: number): void {
+    this.level = level;
+  }
+
   update(snapshot: GameSnapshot, dtMs: number): void {
     const dt = dtMs / 1000;
-    this.shake = Math.max(0, this.shake - dt * 3);
-    this.sifter.x = Math.sin(this.shake * Math.PI * 5) * this.shake * 9;
+    this.shake = Math.max(0, this.shake - dt * ui.siftSpeed);
+    this.sifter.x = Math.sin(this.shake * Math.PI * ui.siftTurns) * this.shake * ui.siftSway;
     this.showDuring(this.sifter, 'sift', snapshot.phase, dt);
     this.moveKettle(snapshot, dt);
     this.moveWhisk(snapshot, dt);
+    this.cords.forEach((cord, i) => {
+      cord.setVisible(this.whisk.visible && i + 1 === this.level);
+      cord.setPosition(this.whisk.x, this.whisk.y).setRotation(this.whisk.rotation).setAlpha(this.whisk.alpha);
+    });
   }
 
   destroy(): void {
@@ -85,13 +103,13 @@ export class ToolsView implements View {
   private showDuring(image: Phaser.GameObjects.Image, wanted: Phase, phase: Phase, dt: number): void {
     // Wait for the sifter's last shake to finish before it leaves.
     const leaving = image === this.sifter && this.shake > 0.3;
-    image.setAlpha(follow(image.alpha, phase === wanted || leaving ? 1 : 0, 0.07, dt));
+    image.setAlpha(follow(image.alpha, phase === wanted || leaving ? 1 : 0, ui.toolFade, dt));
     image.setVisible(image.alpha > 0.01);
   }
 
   private moveKettle({ phase, water }: GameSnapshot, dt: number): void {
     this.showDuring(this.kettle, 'pour', phase, dt);
-    this.kettle.rotation = follow(this.kettle.rotation, this.pouring ? -0.3 : 0.12, 0.07, dt);
+    this.kettle.rotation = follow(this.kettle.rotation, this.pouring ? ui.kettlePour : ui.kettleRest, ui.kettleLag, dt);
     this.stream.setVisible(this.pouring);
     if (!this.pouring) return;
     const length = teaDepth(water) - SPOUT.y;
@@ -109,7 +127,7 @@ export class ToolsView implements View {
       return;
     }
     // At once under the finger, softly when it first arrives by itself.
-    this.whisk.setAlpha(whisking ? 1 : follow(this.whisk.alpha, 1, 0.1, dt));
+    this.whisk.setAlpha(whisking ? 1 : follow(this.whisk.alpha, 1, ui.whiskFade, dt));
     this.whisk.setPosition(whisk.x * BOWL_UNITS, whisk.y * BOWL_UNITS * BOWL_TILT);
     const speed = dt > 0 ? (whisk.x - this.lastX) / 2 / dt : 0;
     this.lastX = whisk.x;
@@ -119,6 +137,12 @@ export class ToolsView implements View {
     this.lean = Math.min(room, follow(this.lean, Math.min(room, lean + extra), leanLag, dt));
     this.whisk.rotation = this.lean;
   }
+}
+
+function drawCord(pen: Pen, colour: string): void {
+  pen.beginPath();
+  pen.roundRect(-21.5, -73.5, 43, 13, 5);
+  finish(pen, colour, INK, 2.4);
 }
 
 function drawStream(pen: Pen): void {

@@ -14,6 +14,8 @@ type Pose = 'chasen-idle' | 'chasen-blink' | 'chasen-happy' | 'chasen-sleep';
 export class ChasenView implements DayView {
   private readonly body: Phaser.GameObjects.Image;
   private readonly tail: Phaser.GameObjects.Image;
+  /** One more for each cushion level. */
+  private readonly cushions: Phaser.GameObjects.Image[] = [];
   private readonly offs: (() => void)[];
   private place!: Standing;
   private pose: Pose = 'chasen-idle';
@@ -30,6 +32,9 @@ export class ChasenView implements DayView {
   private lastY = 0;
 
   constructor(scene: Phaser.Scene, bus: EventBus<GameEvents>) {
+    for (let i = 1; i < TUNING.upgrades.cushions.power.length; i++) {
+      this.cushions.push(picture(scene, 'cushion').setDepth(DEPTH.chasen).setVisible(false));
+    }
     // At equal depth Phaser draws in insertion order, so the tail joins behind the apron.
     this.tail = picture(scene, 'chasen-tail').setDepth(DEPTH.chasen).setVisible(false);
     this.body = picture(scene, this.pose).setDepth(DEPTH.chasen).setVisible(false);
@@ -67,9 +72,11 @@ export class ChasenView implements DayView {
     this.place = cat;
   }
 
-  update({ screen, bowl }: DaySnapshot, dtMs: number): void {
+  update({ screen, bowl, upgrades }: DaySnapshot, dtMs: number): void {
     this.body.setVisible(screen !== 'story');
     this.tail.setVisible(screen !== 'story');
+    const pile = screen === 'story' ? 0 : upgrades.cushions;
+    for (let i = 0; i < this.cushions.length; i++) this.cushions[i]!.setVisible(i < pile);
     if (screen === 'story') return;
 
     const dt = dtMs / 1000;
@@ -90,7 +97,15 @@ export class ChasenView implements DayView {
     }
     this.showPose(asleep);
 
-    const { x, y, height } = this.place;
+    const { x, height } = this.place;
+    const { cushionLift, cushionWidth } = TUNING.ui;
+    const step = height * cushionLift;
+    for (let i = 0; i < pile; i++) {
+      const cushion = this.cushions[i]!;
+      cushion.setScale((height * cushionWidth) / cushion.width);
+      cushion.setPosition(x, this.place.y - i * step - cushion.displayHeight * 0.3);
+    }
+    const y = this.place.y - pile * step;
     const base = y - Math.sin(Math.PI * this.hop) * height * motion.hopHeight;
     const breath = Math.sin(this.clock * TAU / motion.breathSeconds) * motion.breathSize;
     const scale = scaleFor(this.body, height);
@@ -125,5 +140,6 @@ export class ChasenView implements DayView {
     for (const off of this.offs) off();
     this.tail.destroy();
     this.body.destroy();
+    for (const cushion of this.cushions) cushion.destroy();
   }
 }

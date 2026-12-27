@@ -68,9 +68,9 @@ export class HudView implements DayView {
     if (whole !== this.written) this.amount.setText(String((this.written = whole)));
     this.purse.setVisible(screen === 'service');
 
-    this.squeeze = follow(this.squeeze, this.pressed ? 1 : 0, 0.03, dt);
-    this.soundOn.setVisible(!this.mute.muted).setScale(this.art.unit * (1 - 0.08 * this.squeeze));
-    this.soundOff.setVisible(this.mute.muted).setScale(this.art.unit * (1 - 0.08 * this.squeeze));
+    this.squeeze = follow(this.squeeze, this.pressed ? 1 : 0, TUNING.ui.pressLag, dt);
+    this.soundOn.setVisible(!this.mute.muted).setScale(this.art.unit * (1 - TUNING.ui.pressDepth * this.squeeze));
+    this.soundOff.setVisible(this.mute.muted).setScale(this.art.unit * (1 - TUNING.ui.pressDepth * this.squeeze));
   }
 
   destroy(): void {

@@ -80,6 +80,9 @@ export const TUNING = {
     /** Seconds a guest waits happily, then seconds until the tea cup is cold. */
     patienceGrace: 6,
     patienceSeconds: 40,
+    /** Each later guest is this much less patient, but never below the floor. */
+    patienceDrop: 0.06,
+    patienceFloor: 0.6,
   },
   coins: {
     /** Paid for any drink. A day of these must buy one first upgrade. */
@@ -127,6 +130,9 @@ export const TUNING = {
   },
   /** Screens, panels and buttons. Speeds are shares per second, sways in radians. */
   ui: {
+    /** Each cushion level lifts Chasen by this share of his height. */
+    cushionLift: 0.09,
+    cushionWidth: 0.7,
     storyFade: 2.2,
     lineSpeed: 2.9,
     panelIn: 2.2,
@@ -150,6 +156,19 @@ export const TUNING = {
     badgeHop: 0.25,
     markSpeed: 3,
     countLag: 0.12,
+    /** The little arrow in the story. */
+    nextLag: 0.1,
+    nextBob: 4,
+    nextRise: 2,
+    /** How the sifter shakes, and how the tools come and go. */
+    siftSpeed: 3,
+    siftTurns: 5,
+    siftSway: 9,
+    toolFade: 0.07,
+    whiskFade: 0.1,
+    kettlePour: -0.3,
+    kettleRest: 0.12,
+    kettleLag: 0.07,
   },
   /** How guests move. Seconds and shares of the guest's height. */
   guests: {

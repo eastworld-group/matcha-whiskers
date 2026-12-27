@@ -117,6 +117,8 @@ export interface DaySnapshot {
   readonly coins: number;
   /** Coins earned today. */
   readonly earned: number;
+  /** Days finished so far. Word gets around, so more guests come. */
+  readonly visits: number;
   /** Coins that earn the first, second and third paw of the day. */
   readonly goals: readonly [number, number, number];
   /** Paws of the day reached so far. */

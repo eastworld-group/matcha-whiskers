@@ -6,7 +6,7 @@ import { DAY_1, type ShopTab } from '../config/content';
 import { computeLayout, flowPlace, guestTouch, inBox, type Layout, onButton } from '../config/layout';
 import { DayRun } from '../logic/DayRun';
 import { EventBus } from '../shared/events';
-import type { BowlPoint, DaySnapshot, GameEvents, GuestId, Presenter, UpgradeId } from '../shared/types';
+import type { BowlPoint, DaySnapshot, GameEvents, GuestId, Presenter, StationId, UpgradeId } from '../shared/types';
 import { BowlView } from '../view/BowlView';
 import { ChasenView } from '../view/ChasenView';
 import { DayEndView, type EveningButton } from '../view/DayEndView';
@@ -48,13 +48,16 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   private stations!: StationsView;
   private evening!: DayEndView;
   private tray!: TrayView;
+  private goal!: GoalView;
+  private bowl!: BowlView;
+  private tools!: ToolsView;
   private pointers!: PointerInput<ButtonName>;
   private place: Layout | null = null;
   private resized = false;
   private touched = false;
   private lastFrame = 0;
-  /** The finger is on a station button, so moving it is not whisking. */
-  private onStation = false;
+  /** The station button under the finger. Moving there is not whisking. */
+  private station: StationId | null = null;
   /** The screen changed under a whisking finger, so its next position starts a new stroke. */
   private regrip = false;
   /** Reused for every finger position. The day copies what it needs. */
@@ -79,13 +82,14 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     this.stations = new StationsView(this, bus, plan.stations);
     this.evening = new DayEndView(this, bus, plan);
     this.tray = new TrayView(this, bus);
+    this.goal = new GoalView(this, bus);
     this.dayViews = [
       new RoomView(this),
       new GuestsView(this, bus),
       new ChasenView(this, bus),
       this.tray,
       new OrdersView(this),
-      new GoalView(this, bus, plan.goals),
+      this.goal,
       this.stations,
       new StaffView(this, bus, plan.stations.length),
       this.hud,
@@ -93,7 +97,9 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       this.story,
       this.evening,
     ];
-    this.bowlViews = [new BowlView(this, bus), new ToolsView(this, bus), new EffectsView(this, bus)];
+    this.bowl = new BowlView(this, bus);
+    this.tools = new ToolsView(this, bus);
+    this.bowlViews = [this.bowl, this.tools, new EffectsView(this, bus)];
     this.bowlPresenters = [...this.bowlViews, new SoundPresenter(bus, mute), new VibrationPresenter(bus, mute)];
     this.fitScreen();
 
@@ -103,10 +109,12 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     };
     bus.on('replay', dropBowl);
     bus.on('screen', ({ screen }) => {
-      dropBowl();
-      if (screen === 'dayEnd') saveProgress(this.day.progress);
+      this.pointers.dropAll();
+      this.letGo();
+      if (screen === 'dayEnd') this.save();
     });
-    bus.on('upgraded', () => saveProgress(this.day.progress));
+    bus.on('guestServed', () => this.save());
+    bus.on('upgraded', () => this.save());
 
     const parent = this.game.canvas.parentElement!;
     this.pointers = new PointerInput(parent, this);
@@ -123,7 +131,10 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     window.addEventListener('resize', onResize);
     this.lastFrame = performance.now();
     // Whoever has played before knows the story.
-    if (this.snapshot.best > 0) this.day.skipStory();
+    if (this.snapshot.best > 0) {
+      this.story.hide();
+      this.day.skipStory();
+    }
 
     this.events.once(Phaser.Scenes.Events.DESTROY, () => {
       observer.disconnect();
@@ -142,6 +153,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     this.lastFrame = now;
     this.day.step(now);
     const { snapshot } = this;
+    this.bowl.setLevel(snapshot.upgrades.bowls);
+    this.tools.setLevel(snapshot.upgrades.whisk);
     for (const view of this.dayViews) view.update(snapshot, dt);
     for (const presenter of this.bowlPresenters) presenter.update(snapshot.bowl, dt);
   }
@@ -152,9 +165,10 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     if (!this.place || this.snapshot.screen !== 'service' || this.covered) return false;
     const station = this.stations.stationAt(x, y);
     if (station) {
+      // A station that is not needed now only wiggles, and leaves the bowl free for another finger.
+      if (!this.day.pressStation(station, timeMs)) return false;
       this.stations.setHeld(station);
-      this.onStation = true;
-      this.day.pressStation(station, timeMs);
+      this.station = station;
       return true;
     }
     if (!inBox(this.place.touchArea, x, y)) return false;
@@ -164,9 +178,9 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
 
   move(x: number, y: number, timeMs: number): void {
     if (this.resized) return;
-    if (this.onStation) {
+    if (this.station) {
       // Once the water is in, a finger can slide from the kettle straight into the bowl.
-      if (this.snapshot.bowl.phase !== 'whisk' || !inBox(this.place!.touchArea, x, y)) return;
+      if (this.station !== 'kettle' || this.snapshot.bowl.phase !== 'whisk' || !inBox(this.place!.touchArea, x, y)) return;
       this.letGo();
       this.day.press(this.toBowl(x, y), timeMs);
       return;
@@ -188,11 +202,11 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
 
   buttonAt(x: number, y: number): ButtonName | null {
     if (this.hud.onMute(x, y)) return 'mute';
-    const { screen, seats, guests, flow } = this.snapshot;
+    const { screen, seats, guests } = this.snapshot;
     if (screen === 'story') return this.story.onSkip(x, y) ? 'skip' : 'next';
     if (screen === 'dayEnd') return this.evening.buttonAt(x, y);
     if (!this.place || this.covered) return null;
-    if (flow > 1 && onButton(flowPlace(this.place), x, y)) return null;
+    if (this.goal.showsFlow && onButton(flowPlace(this.place), x, y)) return null;
     if (this.tray.onTray(x, y)) return 'tray';
     for (const { seat, guest } of guests) {
       if (onButton(guestTouch(this.place, seat, seats), x, y)) return `guest-${seat}-${guest}`;
@@ -203,6 +217,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   buttonHeld(button: ButtonName | null): void {
     if (button !== null) this.greet();
     this.hud.setPressed(button === 'mute');
+    this.day.reachFor(button?.startsWith('guest-') ?? false);
     this.evening.setPressed(button === 'again' || button?.startsWith('buy-') || button?.startsWith('tab-') ? (button as EveningButton) : null);
   }
 
@@ -217,14 +232,19 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     else this.day.serve(Number(button.split('-')[1]), timeMs);
   }
 
-  /** The screen before is still fading away, so a tap meant for it must not work the bowl. */
+  /** Another screen still lies over the tea house, so a tap meant for it must not work the bowl. */
   private get covered(): boolean {
-    return this.story.leaving || this.evening.leaving;
+    return this.story.visible || this.evening.visible;
+  }
+
+  private save(): void {
+    // Another tab is further along: show that game instead of undoing it.
+    if (!saveProgress(this.day.progress)) location.reload();
   }
 
   private letGo(): void {
     this.regrip = false;
-    this.onStation = false;
+    this.station = null;
     this.stations.setHeld(null);
   }
 

@@ -1,0 +1,55 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { Progress } from '../src/logic/DayRun';
+
+const some = (coins: number): Progress => ({ coins, best: 1, visits: 1, upgrades: {} });
+let kept: Map<string, string>;
+
+/** A page of its own, like a second tab. */
+async function openTab() {
+  vi.resetModules();
+  return import('../src/game/save');
+}
+
+beforeEach(() => {
+  kept = new Map();
+  vi.stubGlobal('location', { search: '' });
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => kept.get(key) ?? null,
+    setItem: (key: string, value: string) => void kept.set(key, value),
+  });
+});
+afterEach(() => vi.unstubAllGlobals());
+
+it('brings back what was saved', async () => {
+  const tab = await openTab();
+  expect(tab.loadProgress()).toBeUndefined();
+  expect(tab.saveProgress(some(5))).toBe(true);
+  expect(tab.saveProgress(some(6))).toBe(true);
+  expect((await openTab()).loadProgress()).toMatchObject(some(6));
+});
+
+it('never lets an older tab undo newer progress', async () => {
+  const [first, second] = [await openTab(), await openTab()];
+  first.loadProgress();
+  second.loadProgress();
+  expect(first.saveProgress(some(50))).toBe(true);
+  expect(second.saveProgress(some(3))).toBe(false);
+  expect((await openTab()).loadProgress()).toMatchObject(some(50));
+});
+
+it('leaves the real save alone when testing a new start', async () => {
+  (await openTab()).saveProgress(some(50));
+  vi.stubGlobal('location', { search: '?new' });
+  const test = await openTab();
+  expect(test.loadProgress()).toBeUndefined();
+  expect(test.saveProgress(some(1))).toBe(true);
+  vi.stubGlobal('location', { search: '' });
+  expect((await openTab()).loadProgress()).toMatchObject(some(50));
+});
+
+it('starts fresh from a broken save', async () => {
+  kept.set('matcha-whiskers-progress-1', '{oops');
+  const tab = await openTab();
+  expect(tab.loadProgress()).toBeUndefined();
+  expect(tab.saveProgress(some(2))).toBe(true);
+});

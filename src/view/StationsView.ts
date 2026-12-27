@@ -6,7 +6,7 @@ import type { DaySnapshot, GameEvents, Phase, StationId } from '../shared/types'
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
 import { follow } from './motion';
 import { picture } from './pictures';
-import { INK, PAINT } from './palette';
+import { INK, LEVELS, PAINT } from './palette';
 import { DEPTH, type DayView } from './View';
 
 const NEEDED: Partial<Record<Phase, StationId>> = { sift: 'sifter', pour: 'kettle' };
@@ -18,6 +18,8 @@ interface Button {
   readonly body: Phaser.GameObjects.Container;
   readonly glow: Phaser.GameObjects.Image;
   readonly icon: Phaser.GameObjects.Image;
+  /** Coloured rims, one for each level bought. */
+  readonly rims: readonly Phaser.GameObjects.Image[];
   pressed: number;
 }
 
@@ -42,11 +44,18 @@ export class StationsView implements DayView {
       ellipse(pen, 0, 0, 55, 55);
       finish(pen, PAINT.gold, null);
     });
+    LEVELS.forEach((colour, i) => {
+      this.art.add(`rim${i}`, box(54), (pen) => {
+        ellipse(pen, 0, 0, RADIUS - 6, RADIUS - 6);
+        finish(pen, null, colour, 6);
+      });
+    });
     this.buttons = stations.map((station) => {
       const glow = this.art.image('glow');
       const icon = picture(scene, station);
-      const body = scene.add.container(0, 0, [glow, this.art.image('disc'), icon]).setDepth(DEPTH.ui);
-      return { station, body, glow, icon, pressed: 0 };
+      const rims = station === 'kettle' ? LEVELS.map((_, i) => this.art.image(`rim${i}`).setVisible(false)) : [];
+      const body = scene.add.container(0, 0, [glow, this.art.image('disc'), ...rims, icon]).setDepth(DEPTH.ui);
+      return { station, body, glow, icon, rims, pressed: 0 };
     });
     this.off = bus.on('notYet', ({ what }) => what === 'station' && (this.wiggle = 1));
   }
@@ -73,13 +82,14 @@ export class StationsView implements DayView {
     this.held = station;
   }
 
-  update({ screen, bowl, served, totalGuests }: DaySnapshot, dtMs: number): void {
+  update({ screen, bowl, served, totalGuests, upgrades }: DaySnapshot, dtMs: number): void {
     const dt = dtMs / 1000;
     this.clock += dt;
     this.wiggle = Math.max(0, this.wiggle - dt * ui.wiggleSpeed);
     const needed = screen === 'service' && served < totalGuests ? NEEDED[bowl.phase] : undefined;
     for (const button of this.buttons) {
       const wanted = button.station === needed;
+      for (let i = 0; i < button.rims.length; i++) button.rims[i]!.setVisible(i + 1 === upgrades.kettle);
       button.pressed = follow(button.pressed, this.held === button.station ? 1 : 0, ui.pressLag, dt);
       button.glow.setAlpha(follow(button.glow.alpha, wanted ? 0.75 + 0.25 * Math.sin(this.clock * ui.glowPulse) : 0, ui.glowLag, dt));
       button.body.setScale(this.scale * (1 - ui.pressDepth * button.pressed));

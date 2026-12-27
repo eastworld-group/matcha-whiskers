@@ -1,4 +1,4 @@
-import type { DayPlan } from '../config/content';
+import type { DayPlan, Visitor } from '../config/content';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 import type { BowlPoint, DaySnapshot, GameEvents, GuestSnapshot, Paws, StationId, UpgradeId } from '../shared/types';
@@ -6,7 +6,7 @@ import { pawsFor } from './foam';
 import { type Boost, Session } from './Session';
 
 type Writable<T> = { -readonly [K in keyof T]: T[K] };
-type Guest = Writable<GuestSnapshot> & { waited: number };
+type Guest = Writable<GuestSnapshot> & { waited: number; patience: number };
 type State = Writable<Omit<DaySnapshot, 'guests' | 'upgrades'>> & {
   guests: Guest[];
   upgrades: Record<UpgradeId, number>;
@@ -16,6 +16,7 @@ type State = Writable<Omit<DaySnapshot, 'guests' | 'upgrades'>> & {
 export interface Progress {
   readonly coins: number;
   readonly best: number;
+  readonly visits: number;
   readonly upgrades: Readonly<Partial<Record<UpgradeId, number>>>;
 }
 
@@ -30,14 +31,19 @@ export class DayRun {
   private clock: number | null = null;
   /** Seconds until the next guest may come in. */
   private wait = 0;
+  /** Everybody who comes today, in order. */
+  private today: readonly Visitor[];
   private arrived = 0;
   private bowlAway = 0;
   private flowTime = 0;
+  /** The player's finger is on a guest. */
+  private reaching = false;
   /** Seconds each helping cat has been ready to act. */
   private readonly ready = { sift: 0, pour: 0, carry: 0 };
 
   constructor(private readonly bus: EventBus<GameEvents>, private readonly plan: DayPlan, kept?: Progress) {
     this.session = new Session(bus, this.boost);
+    this.today = plan.guests;
     this.state = {
       screen: 'story',
       day: plan.day,
@@ -49,6 +55,7 @@ export class DayRun {
       totalGuests: plan.guests.length,
       coins: 0,
       earned: 0,
+      visits: 0,
       goals: plan.goals,
       dayPaws: 0,
       best: 0,
@@ -62,8 +69,9 @@ export class DayRun {
 
   /** A copy of everything worth saving. */
   get progress(): Progress {
-    const { coins, best, earned, upgrades } = this.state;
-    return { coins, best: Math.max(best, earned), upgrades: { ...upgrades } };
+    const { coins, best, earned, visits, upgrades } = this.state;
+    // Coins count at once, a record only when the day is over.
+    return { coins, visits, best: this.state.screen === 'dayEnd' ? Math.max(best, earned) : best, upgrades: { ...upgrades } };
   }
 
   get snapshot(): DaySnapshot {
@@ -121,6 +129,11 @@ export class DayRun {
     this.session.cancel(timeMs);
   }
 
+  /** The player is about to serve somebody, so Chasen waits instead of getting in the way. */
+  reachFor(guest: boolean): void {
+    this.reaching = guest;
+  }
+
   /** Puts the drink on the tray for a later guest, so the next one can be started. */
   setAside(timeMs: number): boolean {
     this.step(timeMs);
@@ -165,6 +178,8 @@ export class DayRun {
     state.earned += guest.coins;
     state.dayPaws = state.goals.filter((goal) => state.earned >= goal).length as 0 | Paws;
     this.bus.emit('guestServed', { seat, guest: guest.guest, paws, coins: guest.coins, flow: state.flow });
+    // Nobody is left to pour for.
+    if (this.allServed && this.phase === 'pour') this.session.restart();
     return true;
   }
 
@@ -237,10 +252,11 @@ export class DayRun {
   }
 
   /** Saved numbers can come from an older version, so each one is checked. */
-  private bringBack({ coins, best, upgrades }: Progress): void {
+  private bringBack({ coins, best, visits, upgrades }: Progress): void {
     const { state } = this;
     state.coins = whole(coins);
     state.best = whole(best);
+    state.visits = whole(visits);
     for (const id of Object.keys(state.upgrades) as UpgradeId[]) {
       state.upgrades[id] = Math.min(TUNING.upgrades[id].costs.length, whole(upgrades?.[id]));
     }
@@ -262,7 +278,7 @@ export class DayRun {
     ready.pour = pouring ? ready.pour + dt : 0;
     if (ready.pour >= pourDelay) session.helpPour();
 
-    const guest = state.tray && state.upgrades.chasen > 0 ? this.longestWaiting() : undefined;
+    const guest = state.tray && state.upgrades.chasen > 0 && !this.reaching ? this.longestWaiting() : undefined;
     ready.carry = guest ? ready.carry + dt : 0;
     if (guest && ready.carry >= carryDelay) this.serve(guest.seat, timeMs);
   }
@@ -276,7 +292,11 @@ export class DayRun {
   }
 
   private open(): void {
-    const { state } = this;
+    const { state, plan } = this;
+    this.today = [...plan.guests, ...plan.regulars.slice(0, state.visits)];
+    const crowd = this.today.length / plan.guests.length;
+    state.totalGuests = this.today.length;
+    state.goals = plan.goals.map((goal) => Math.round((goal * crowd) / 5) * 5) as [number, number, number];
     state.guests.length = 0;
     state.best = Math.max(state.best, state.earned);
     state.served = 0;
@@ -325,7 +345,7 @@ export class DayRun {
       case 'waiting': {
         guest.waited += dt;
         const cooling = Math.max(0, guest.waited - patienceGrace);
-        guest.warmth = Math.max(0, 1 - cooling / (patienceSeconds * this.power('cushions')));
+        guest.warmth = Math.max(0, 1 - cooling / (patienceSeconds * guest.patience * this.power('cushions')));
         break;
       }
       case 'enjoying':
@@ -347,27 +367,30 @@ export class DayRun {
       const { stage, progress, seat, guest } = guests[i]!;
       if (stage !== 'leaving' || progress < 1) continue;
       guests.splice(i, 1);
-      this.wait = this.arrived < this.plan.guests.length ? TUNING.day.guestGap : TUNING.day.endPause;
+      this.wait = this.arrived < this.today.length ? TUNING.day.guestGap : TUNING.day.endPause;
       this.bus.emit('guestLeft', { seat, guest });
     }
   }
 
   /** Lets the next guest in when a seat is free, and closes the day after the last one. */
   private welcome(dt: number): void {
-    const { state, plan } = this;
+    const { state, today } = this;
     this.wait -= dt;
     if (this.wait > 0) return;
-    const next = plan.guests[this.arrived];
+    const next = today[this.arrived];
     if (!next) {
       if (state.guests.length === 0) this.close();
       return;
     }
     const seat = this.freeSeat();
     if (seat === null) return;
+    const { guestGap, patienceDrop, patienceFloor } = TUNING.day;
+    const { guest, drink } = next;
+    const patience = Math.max(patienceFloor, 1 - patienceDrop * this.arrived);
     this.arrived += 1;
-    this.wait = TUNING.day.guestGap;
-    state.guests.push({ ...next, seat, stage: 'arriving', progress: 0, warmth: 1, paws: 0, coins: 0, waited: 0 });
-    this.bus.emit('guestArrived', { seat, guest: next.guest });
+    this.wait = today[this.arrived]?.after ?? guestGap;
+    state.guests.push({ guest, drink, patience, seat, stage: 'arriving', progress: 0, warmth: 1, paws: 0, coins: 0, waited: 0 });
+    this.bus.emit('guestArrived', { seat, guest });
   }
 
   private freeSeat(): number | null {
@@ -379,6 +402,7 @@ export class DayRun {
 
   private close(): void {
     this.state.tray = 0;
+    this.state.visits += 1;
     this.state.dayPaws = Math.max(1, this.state.dayPaws) as Paws;
     // Whatever was being prepared is put away, so nothing keeps pouring behind the evening screen.
     this.session.restart();

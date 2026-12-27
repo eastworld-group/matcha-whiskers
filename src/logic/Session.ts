@@ -130,7 +130,7 @@ export class Session {
     if (dt === 0) return;
     if (this.pouring) {
       const { secondsToFull } = TUNING.pour;
-      const top = this.helped ? TUNING.pour.fillLine : 1;
+      const top = this.helped ? Math.max(TUNING.pour.fillLine, this.state.water) : 1;
       this.state.water = Math.min(top, this.state.water + (growthTime(dt) * this.boost.pour) / secondsToFull);
       if (this.state.water >= top) this.endPour();
     } else if (this.state.phase === 'whisk') {

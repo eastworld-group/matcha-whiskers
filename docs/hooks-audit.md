@@ -33,13 +33,35 @@ Two articles refused to load. That these mechanics cause the "one more go" feeli
 | Earn, upgrade, feel it | A normal day buys one or two of three upgrades, so the choice matters |
 | Beat yourself | "Your best day yet!" on another go |
 
+## The owner's ten hooks, and where each one lives
+
+The list and its links came from the owner. We did not check its articles ourselves.
+
+| # | Hook | In the game now |
+|---|---|---|
+| 1 | Easy to learn | Hand hint, no text. The first guest comes alone |
+| 2 | Rising challenge | The counter fills up during the day, later guests are a little less patient, and each new day brings one more guest |
+| 3 | Constant time pressure | A cooling cup and a flow ring. Gentle: only the tip shrinks |
+| 4 | Combo bonuses | Flow |
+| 5 | Instant feedback | Sounds, words, paw stamps, coins and happy cats |
+| 6 | The urge to be more efficient | The tray, and cats who take over sifting, pouring and carrying |
+| 7 | Clear goals and unlocks | Three paws a day, hired cats, truck repairs |
+| 8 | Just one more | Days of about a minute, and the evening says how many coins were missing |
+| 9 | Visible progress | New glaze, whisk cord, kettle rim, Chasen's pile of cushions, staff in view, the truck, the road map |
+| 10 | Stress you can control | Nobody leaves, nothing is lost, foam never drops |
+
+**Staff and trucks:** no store listing for a game called exactly "Dinner Frenzy" turned up. The closest ones,
+[Food Truck Frenzy](https://play.google.com/store/apps/details?id=com.gvs.foodtruck) and
+[Cooking Madness](https://apps.apple.com/us/app/cooking-madness-kitchen-frenzy/id1323901884), advertise hiring helpers and upgrading.
+[Kolibri Games](https://kolibrigames.com/blog/lets-build-a-restaurant/), a maker of idle games, describes growth as solving one bottleneck after another.
+Our order follows that: sifting, then pouring, then carrying, and never the whisking.
+
 ## What we leave out on purpose
 Failing a level, losing a streak you built, lucky wheels and card packs, energy, timed offers, ads and paid boosts.
 They bring people back through loss or chance, and they are also what reviewers complain about.
 
 ## Next hooks to build
 1. A new thing each day: a drink, a guest or a helper (Days 2 to 5 already plan this).
-2. A picture of tomorrow's guest on the evening screen.
-3. Upgrades that visibly change the room.
+2. Tokyo as the first stop of the repaired truck.
+3. A picture of tomorrow's guest on the evening screen.
 4. Regulars who remember you: a small friendship gift after a few visits.
-5. Saving coins and upgrades between visits.

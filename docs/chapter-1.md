@@ -34,14 +34,20 @@ Guests never storm out, there is no fail screen, and the day always finishes. Th
 This keeps the rush of a restaurant game and the promise that nobody shouts at you.
 
 ## Upgrades (bought with coins earned in play)
-| Upgrade | Levels | What the player feels |
-|---|---|---|
-| Whisk | 3 | Foam builds faster |
-| Kettle | 3 | Pours faster, then by itself |
-| Second bowl | 1 | Prepare two drinks at once |
-| Cushions | 3 | Guests stay patient longer |
-| Tea bowls | 3 | Every drink earns more |
-| Chasen's helping paw | 2 | He carries drinks, then sifts |
+Prices and strengths live in `src/config/tuning.ts`, names and texts in `SHOP` in `src/config/content.ts`.
+
+| Page | Upgrade | Levels | What the player gets | What it looks like |
+|---|---|---|---|---|
+| Tools | Finer whisk | 3 | Foam builds faster | A new cord colour on the whisk |
+| Tools | Bigger spout | 3 | Water pours faster | A coloured rim on the kettle button |
+| Tools | Lovely bowls | 3 | Every drink pays more | A new glaze |
+| Tools | Soft cushions | 3 | Guests wait longer | Chasen sits on a growing pile |
+| Cats | Soba, a grey tabby with a headband | Hired once | Sifts the matcha | Stands beside the sifter |
+| Cats | Sumi, a black cat with a blue scarf | Hired once | Pours to the line | Stands beside the kettle |
+| Cats | Chasen helps | Hired once | Carries the drink on the tray to whoever waited longest | He hops when he does it |
+| Truck | Wheels, engine, paint | 3 repairs | Opens the road to Tokyo (Chapter 2, not built yet) | The truck and the road map change |
+
+Whisking always stays with the player. Coins and upgrades are saved on the phone after each guest and each purchase. Add `?new` to the address for a test game that starts from zero and does not touch the save.
 
 Every upgrade also changes how the tea house looks. No energy, no ads, no paid currency.
 

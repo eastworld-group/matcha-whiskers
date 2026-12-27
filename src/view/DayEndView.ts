@@ -111,9 +111,9 @@ export class DayEndView implements DayView {
     ];
   }
 
-  /** Still fading out over the tea house. */
-  get leaving(): boolean {
-    return !this.open && this.shown > 0;
+  /** Lies over the tea house, even if it is just fading out. */
+  get visible(): boolean {
+    return this.shown > 0;
   }
 
   /** Turns to another page of the shop. */

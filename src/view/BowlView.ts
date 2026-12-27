@@ -5,7 +5,7 @@ import type { EventBus } from '../shared/events';
 import type { BowlPoint, GameEvents, GameSnapshot } from '../shared/types';
 import { ArtSheet, box, ellipse, finish, type Pen } from './ArtSheet';
 import { along, clamp01, lerp, mixColour, pop, seeded, smooth } from './motion';
-import { COLOUR, INK, PAINT } from './palette';
+import { COLOUR, INK, LEVELS, PAINT } from './palette';
 import { DEPTH, type View } from './View';
 
 const RX = BOWL_UNITS;
@@ -51,6 +51,8 @@ interface Ripple {
 export class BowlView implements View {
   private readonly art: ArtSheet;
   private readonly bowl: Phaser.GameObjects.Container;
+  /** One for each level of the bowls, told apart by the glaze. */
+  private readonly bowls: Phaser.GameObjects.Image[];
   private readonly tea: Phaser.GameObjects.Container;
   private readonly surface: Phaser.GameObjects.Image;
   private readonly powder: Phaser.GameObjects.Image;
@@ -82,7 +84,10 @@ export class BowlView implements View {
 
   constructor(scene: Phaser.Scene, bus: EventBus<GameEvents>) {
     const art = (this.art = new ArtSheet(scene));
-    art.add('bowl', { left: -120, top: -92, right: 120, bottom: 110 }, drawBowl);
+    this.bowls = [PAINT.glaze, ...LEVELS].map((glaze, i) => {
+      art.add(`bowl${i}`, { left: -120, top: -92, right: 120, bottom: 110 }, (pen) => drawBowl(pen, glaze));
+      return art.image(`bowl${i}`).setVisible(i === 0);
+    });
     art.add('powder', box(52, 30), drawPowder);
     art.add('surface', box(RX + 2, RY + 2), drawSurface);
     art.add('clumps', box(RX, RY), drawClumps);
@@ -115,7 +120,7 @@ export class BowlView implements View {
       ...this.ripples.map((r) => r.image),
     ]);
     this.tea.setVisible(false);
-    this.bowl = scene.add.container(0, 0, [art.image('bowl'), this.powder, this.tea])
+    this.bowl = scene.add.container(0, 0, [...this.bowls, this.powder, this.tea])
       .setDepth(DEPTH.bowl).setVisible(false);
 
     const bounce = () => (this.bounce = 1);
@@ -129,6 +134,12 @@ export class BowlView implements View {
       bus.on('foamStage', bounce),
       bus.on('replay', () => this.reset()),
     ];
+  }
+
+  /** How lovely the bowls are, from 0. */
+  setLevel(level: number): void {
+    if (this.bowls[level]!.visible) return;
+    this.bowls.forEach((image, i) => image.setVisible(i === level));
   }
 
   layout({ bowl, density }: Layout): void {
@@ -320,7 +331,7 @@ function makeBubbles(art: ArtSheet, name: string, count: number, seed: number): 
 /** Fine enough that the runs of glaze look round. */
 const GLAZE_STEPS = 90;
 
-function drawBowl(pen: Pen): void {
+function drawBowl(pen: Pen, glaze: string): void {
   pen.globalAlpha = 0.17;
   ellipse(pen, 3, 94, 94, 14);
   finish(pen, INK, null);
@@ -355,7 +366,7 @@ function drawBowl(pen: Pen): void {
     pen.lineTo(Math.cos(turn) * 120, -4 + Math.sin(turn) * 78 + run * (0.4 + 0.6 * Math.sin(turn)));
   }
   pen.lineTo(120, -4);
-  finish(pen, PAINT.glaze, null);
+  finish(pen, glaze, null);
   pen.restore();
   side();
   finish(pen, null, INK, 3);

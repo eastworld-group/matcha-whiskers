@@ -24,6 +24,7 @@ From Chapter 2, the crew drives it around the world. One chapter is one stop.
 Each stop has five days, local cats, one new helper and a stamp for the tour map. Show every place with warmth and real everyday details, never as a joke.
 
 ## Truck upgrades
+The first three repairs (wheels, engine, paint) are already sold in the evening shop of Chapter 1. Later ones, on the road:
 Awning, lanterns, bigger kettle, second window, roof garden, paint and noren patterns, and a stamp-covered door that shows where you have been.
 
 ## Build order

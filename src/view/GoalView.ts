@@ -26,6 +26,7 @@ export class GoalView implements DayView {
   private readonly count: Phaser.GameObjects.Text;
   private readonly off: () => void;
   private place: Box = { x: 0, y: 0, w: 1, h: 1 };
+  private goals: DaySnapshot['goals'] = [1, 2, 3];
   private filled = 0;
   private drawn = -1;
   private hop = 0;
@@ -33,7 +34,7 @@ export class GoalView implements DayView {
   private written = 0;
   private ringDrawn = -1;
 
-  constructor(scene: Phaser.Scene, bus: EventBus<GameEvents>, private readonly goals: DaySnapshot['goals']) {
+  constructor(scene: Phaser.Scene, bus: EventBus<GameEvents>) {
     const art = (this.art = new ArtSheet(scene));
     for (const [name, fill, paw] of [['off', PAINT.creamShade, PAINT.glazeShade], ['on', PAINT.seal, PAINT.paper]] as const) {
       art.add(name, box(MARK + 2), (pen) => {
@@ -65,20 +66,33 @@ export class GoalView implements DayView {
     sharpen([this.count], layout.density);
     this.place = goalPlace(layout);
     this.drawn = -1;
+    this.placeMarks();
+    const badge = flowPlace(layout);
+    this.badge.setPosition(badge.x, badge.y);
+  }
+
+  private placeMarks(): void {
     const { x, y, w } = this.place;
     this.marks.forEach(({ off, on }, i) => {
       const at = x - w / 2 + (w * this.goals[i]!) / this.goals[2];
       off.setPosition(at, y);
       on.setPosition(at, y);
     });
-    const badge = flowPlace(layout);
-    this.badge.setPosition(badge.x, badge.y);
   }
 
-  update({ screen, earned, guests, flow, flowLeft }: DaySnapshot, dtMs: number): void {
+  /** The flow badge can be seen, even if it is just fading. */
+  get showsFlow(): boolean {
+    return this.badge.visible;
+  }
+
+  update({ screen, earned, goals, guests, flow, flowLeft }: DaySnapshot, dtMs: number): void {
     const dt = dtMs / 1000;
     const open = screen === 'service';
     this.bar.setVisible(open);
+    if (goals !== this.goals) {
+      this.goals = goals;
+      this.placeMarks();
+    }
     // Fill up when the coins land, not when the bowl is handed over.
     const landed = earned - coinsInTheAir(guests);
     this.filled = landed < this.filled ? landed : follow(this.filled, landed, ui.countLag, dt);

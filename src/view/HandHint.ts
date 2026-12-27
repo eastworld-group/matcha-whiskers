@@ -24,6 +24,9 @@ export class HandHint implements DayView {
   private seats = 1;
   private progress = 0;
   private quiet = 0;
+  /** Where the hand was last put, so it is only worked out again when that changes. */
+  private pointed: Lesson | null = null;
+  private pointedSeat = -1;
   private clock = 0;
   private shown = 0;
 
@@ -41,6 +44,7 @@ export class HandHint implements DayView {
 
   layout(layout: Layout): void {
     this.screen = layout;
+    this.pointed = null;
     this.scale = layout.bowl.rx / BOWL_UNITS;
     this.art.paint(this.scale * layout.density);
     this.space.setScale(this.scale);
@@ -103,6 +107,9 @@ export class HandHint implements DayView {
   }
 
   private point(lesson: Lesson, screen: Layout): void {
+    if (this.pointed === lesson && this.pointedSeat === this.seat) return;
+    this.pointed = lesson;
+    this.pointedSeat = this.seat;
     if (lesson === 'whisk') {
       this.space.setPosition(screen.bowl.x, screen.bowl.y);
     } else if (lesson === 'serve') {
