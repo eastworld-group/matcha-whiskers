@@ -1,0 +1,487 @@
+import type * as Phaser from 'phaser';
+import {
+  grillPlace, guestPlace, kittenPlace, lanternPlace, slipPlace, spotPlace, tablePlace,
+  type Box, type Layout, type Standing,
+} from '../config/layout';
+import { PARTY_LOOK, coinCount, lanternTarget, stagger } from '../config/partyTuning';
+import type { EventBus } from '../shared/events';
+import type { DaySnapshot, Feat, GameEvents } from '../shared/types';
+import { ArtSheet, box, drawPaw, ellipse, finish, line, type Pen } from './ArtSheet';
+import { clamp01, lerp, pop, smooth } from './motion';
+import { COLOUR, INK, PAINT } from './palette';
+import { picture, scaleFor } from './pictures';
+import { label, sharpen } from './text';
+import { DEPTH, type DayView } from './View';
+
+const { lamps, drift, spark, coin, happy, badge, art } = PARTY_LOOK;
+type Image = Phaser.GameObjects.Image;
+const signs = ['silky', 'flow', 'golden', 'art', 'ice', 'fizz', 'pair', 'kitten'] as const;
+
+/** One component of a quadratic arc. Positive offset bends right or down. */
+export function arc(from: number, to: number, offset: number, t: number): number {
+  return lerp(from, to, t) + 4 * t * (1 - t) * offset;
+}
+
+function pool<T>(count: number, make: (i: number) => T) {
+  const items = Array.from({ length: count }, (_, i) => make(i));
+  let next = 0;
+  return {
+    items,
+    take(): T {
+      const item = items[next]!;
+      next = (next + 1) % count;
+      return item;
+    },
+  };
+}
+
+function particle(image: Image) {
+  return { image: image.setVisible(false), start: -Infinity, x: 0, y: 0, bend: 0 };
+}
+type Particle = ReturnType<typeof particle>;
+
+function launch(bit: Particle, at: number, x: number, y: number, bend = 0): void {
+  bit.start = at;
+  bit.x = x;
+  bit.y = y;
+  bit.bend = bend;
+}
+
+export class PartyView implements DayView {
+  private readonly sheet: ArtSheet;
+  private readonly sky: Phaser.GameObjects.Container;
+  private readonly header: Phaser.GameObjects.Container;
+  private readonly wash: Phaser.GameObjects.Rectangle;
+  private readonly thread: Phaser.GameObjects.Rectangle;
+  private readonly lanterns;
+  private readonly petals;
+  private readonly stars;
+  private readonly coins;
+  private readonly seals;
+  private readonly hearts;
+  private readonly labels;
+  private readonly texts: Phaser.GameObjects.Text[] = [];
+  private readonly textures = new Map<Feat, string>();
+  private readonly offs: (() => void)[];
+  private room!: Layout;
+  private tables = 0;
+  private readonly slips: Box[] = [];
+  private readonly occupied: boolean[] = [];
+  private waiter?: DaySnapshot['waiter'];
+  private lastTable = -1;
+  private now = 0;
+  private nextSpark = 0;
+  private cursor = 0;
+  private partying = false;
+  private sweep = Infinity;
+  private warmth = 0;
+
+  constructor(scene: Phaser.Scene, bus: EventBus<GameEvents>) {
+    const sheet = this.sheet = new ArtSheet(scene);
+    paintRewards(sheet);
+    const sky = this.sky = scene.add.container(0, 0).setDepth(DEPTH.effects);
+    const header = this.header = scene.add.container(0, 0).setDepth(DEPTH.ui).setVisible(false);
+    const sprite = (name: string) => {
+      const image = sheet.image(name).setVisible(false);
+      sky.add(image);
+      return image;
+    };
+    this.wash = scene.add.rectangle(0, 0, 1, 1, lamps.warmth).setOrigin(0).setAlpha(0);
+    sky.add(this.wash);
+    this.thread = scene.add.rectangle(0, 0, 1, art.thread, COLOUR.ink);
+    header.add(this.thread);
+    this.lanterns = pool(lamps.count, () => {
+      const glow = sheet.image('glow');
+      const shade = picture(scene, 'lantern');
+      header.add([glow, shade]);
+      return { shade, glow, place: undefined as Standing | undefined, bounce: -Infinity, pending: -Infinity, previous: Infinity };
+    }).items;
+    this.petals = pool(drift.count, i => ({
+      image: sprite(i % drift.lightEvery ? 'petal' : 'light'),
+      u: Math.random(), v: Math.random(), phase: Math.random() * Math.PI * 2,
+      speed: drift.speed + Math.random() * drift.variation, size: drift.small + Math.random() * drift.range,
+    })).items;
+    // Cache every sign's sheet key using the pool itself.
+    this.stars = pool(spark.pool, i => {
+      const tail = Array.from({ length: spark.tail }, () => sprite('dot'));
+      const name = signs[i % signs.length]!;
+      const image = sprite(name);
+      this.textures.set(name, image.texture.key);
+      return { ...particle(image), tail, target: 0 };
+    });
+    this.coins = pool(coin.pool, () => {
+      const image = picture(scene, 'coin');
+      sky.add(image);
+      return { ...particle(image), ring: sprite('ring') };
+    });
+    this.seals = pool(happy.seals, () => particle(sprite('seal')));
+    this.hearts = pool(happy.hearts, () => particle(sprite('heart')));
+    this.labels = pool(badge.pool, () => {
+      const ribbon = particle(sprite('ribbon'));
+      const text = label(scene, badge.font).setVisible(false);
+      this.texts.push(text);
+      sky.add(text);
+      return { ...ribbon, text, flow: false };
+    });
+    this.offs = [
+      bus.on('screen', ({ screen }) => {
+        if (screen === 'service') this.reset();
+      }),
+      bus.on('sent', ({ parcel }) => { this.lastTable = parcel.table; }),
+      bus.on('spark', ({ why, table }) => this.fly(why, table)),
+      bus.on('party', ({ on }) => this.party(on)),
+      bus.on('guestDone', ({ table, paws }) => this.stamp(table, paws)),
+      bus.on('collected', ({ table, coins }) => this.collect(table, coins)),
+      bus.on('flow', ({ count }) => {
+        if (this.lastTable >= 0) this.floatLabel(this.lastTable, count, true);
+      }),
+      bus.on('kitten', ({ stage }) => {
+        if (stage !== 'caught') return;
+        const { x, y, height } = kittenPlace(this.room);
+        this.puff(x, y - height / 2, happy.kitten);
+      }),
+    ];
+  }
+
+  layout(room: Layout): void {
+    this.room = room;
+    this.sheet.paint(room.density);
+    sharpen(this.texts, room.density);
+    this.wash.setPosition(room.view.x, room.view.y).setDisplaySize(room.view.w, room.view.h);
+    for (let i = 0; i < lamps.count; i++) {
+      this.lanterns[i]!.place = lanternPlace(room, i, lamps.count);
+    }
+    const first = this.lanterns[0]!.place!;
+    const last = this.lanterns[lamps.count - 1]!.place!;
+    this.thread.setPosition((first.x + last.x) / 2, first.y).setDisplaySize(last.x - first.x, art.thread);
+    this.cacheSlips(this.tables);
+  }
+
+  private cacheSlips(count: number): void {
+    this.tables = count;
+    this.slips.length = 0;
+    for (let i = 0; i < count; i++) this.slips.push(slipPlace(this.room, i, count, 2));
+  }
+
+  private reset(): void {
+    this.party(false);
+    this.lastTable = -1;
+    this.cursor = this.nextSpark = this.warmth = 0;
+    this.sweep = Infinity;
+    for (const lamp of this.lanterns) lamp.pending = lamp.bounce = -Infinity;
+    for (const group of [this.stars, this.coins, this.hearts, this.seals, this.labels]) {
+      for (const bit of group.items) bit.start = -Infinity;
+    }
+  }
+
+  update(snapshot: DaySnapshot, dtMs: number): void {
+    const dt = dtMs / 1000;
+    this.now += dt;
+    this.waiter = snapshot.waiter;
+    if (snapshot.tables.length !== this.tables) this.cacheSlips(snapshot.tables.length);
+    this.occupied.fill(false);
+    for (const guest of snapshot.guests) {
+      if (guest.stage === 'waiting') this.occupied[guest.table] = true;
+    }
+    if (this.partying !== (snapshot.party > 0)) this.party(snapshot.party > 0);
+    this.cursor = snapshot.lanterns ?? 0;
+    this.header.setVisible(snapshot.lanterns !== null);
+    this.warmth = clamp01(this.warmth + (this.partying ? dt : -dt) / lamps.settle);
+    this.flights();
+    this.animateLanterns();
+    this.driftPaper();
+    this.reactions();
+  }
+
+  destroy(): void {
+    for (const off of this.offs) off();
+    this.sky.destroy();
+    this.header.destroy();
+    this.sheet.destroy();
+  }
+
+  private party(on: boolean): void {
+    this.partying = on;
+    if (!on) return;
+    this.cursor = 0;
+    // Keep the outgoing set lit until its last star arrives. Later sparks
+    // can already be travelling to a different set of destinations.
+    this.sweep = Math.max(this.now, this.lanterns[lamps.count - 1]!.pending);
+    for (const lamp of this.lanterns) {
+      lamp.previous = lamp.pending;
+      lamp.pending = -Infinity;
+    }
+  }
+
+  private fly(why: Feat, table: number): void {
+    const source = table >= 0 ? tablePlace(this.room, table, this.tables)
+      : why === 'pair' && this.waiter ? spotPlace(this.room, this.waiter) : grillPlace(this.room);
+    const star = this.stars.take();
+    const target = lanternTarget(this.cursor, this.partying);
+    const lamp = this.lanterns[target]!;
+    const start = Math.max(this.now, this.nextSpark);
+    launch(star, start, source.x, source.y, lamp.place!.x > source.x ? spark.bend : -spark.bend);
+    star.image.setTexture(this.textures.get(why)!);
+    star.target = target;
+    if (target === this.cursor) lamp.pending = start + spark.seconds;
+    this.cursor = target + 1;
+    this.nextSpark = start + spark.gap;
+  }
+
+  private animateLanterns(): void {
+    for (let i = 0; i < lamps.count; i++) {
+      const lamp = this.lanterns[i]!;
+      const { shade, glow, place } = lamp;
+      const { x, y, height } = place!;
+      const wave = this.sweep + stagger(lamps.count - 1 - i, lamps.gap);
+      if (wave <= this.now) lamp.bounce = Math.max(lamp.bounce, wave);
+      const pulse = Math.sin(Math.PI * clamp01((this.now - lamp.bounce) / lamps.bounceTime));
+      const scale = 1 + lamps.bounce * pulse;
+      const lit = i < this.cursor && this.now >= lamp.pending;
+      const previous = this.partying && this.now >= lamp.previous;
+      const light = lit ? 1 : wave <= this.now ? this.warmth : previous ? 1 : 0;
+      const glowStrength = previous && this.now >= this.sweep && this.now < wave ? lamps.dim : light;
+      const angle = lamps.sway * Math.sin(this.now * lamps.speed + i * lamps.phase);
+      shade.setPosition(x, y).setRotation(angle).setScale(scaleFor(shade, height) * scale)
+        .setAlpha(lerp(lamps.pale, 1, light));
+      glow.setPosition(x - Math.sin(angle) * height / 2, y + height / 2)
+        .setScale(this.sheet.unit * height * lamps.glow / art.halo * scale).setAlpha(glowStrength);
+    }
+  }
+
+  private driftPaper(): void {
+    const { view } = this.room;
+    this.wash.setAlpha(this.warmth * lamps.wash);
+    for (const p of this.petals) {
+      p.image.setVisible(this.warmth > 0);
+      if (!this.warmth) continue;
+      const turn = this.now * drift.turn + p.phase;
+      const v = (p.v + this.now * p.speed) % 1;
+      const u = (1 + p.u + v * drift.wind + Math.sin(turn) * drift.flutter) % 1;
+      const edge = Math.min(u, v, 1 - u, 1 - v);
+      p.image.setPosition(view.x + u * view.w, view.y + v * view.h).setRotation(turn)
+        .setScale(p.size * this.sheet.unit).setAlpha(this.warmth * drift.alpha * smooth(edge / drift.edge));
+    }
+  }
+
+  /** Fade across occupied slips. A clear table can still show a strong stamp. */
+  private opacity(x: number, y: number): number {
+    for (let i = 0; i < this.slips.length; i++) {
+      const slip = this.slips[i]!;
+      if (this.occupied[i] && Math.abs(x - slip.x) < slip.w / 2 + badge.margin &&
+          Math.abs(y - slip.y) < slip.h / 2 + badge.margin) return badge.slipAlpha;
+    }
+    return 1;
+  }
+
+  private flights(): void {
+    const { purse } = this.room;
+    for (const star of this.stars.items) {
+      const age = this.now - star.start;
+      const active = age >= 0 && age < spark.seconds;
+      const lamp = this.lanterns[star.target]!;
+      const end = lamp.place!;
+      const t = age / spark.seconds;
+      star.image.setVisible(active);
+      for (const bead of star.tail) bead.setVisible(active);
+      if (!active) {
+        if (age >= spark.seconds && star.start > -Infinity) {
+          lamp.bounce = Math.max(lamp.bounce, star.start + spark.seconds);
+          star.start = -Infinity;
+        }
+        continue;
+      }
+      for (let i = 0; i <= star.tail.length; i++) {
+        const image = i ? star.tail[i - 1]! : star.image;
+        const progress = clamp01(t - i * spark.lag / spark.seconds);
+        const x = arc(star.x, end.x, star.bend, progress);
+        const y = arc(star.y, end.y + end.height / 2, -spark.lift, progress);
+        const size = 1 - i * spark.shrink;
+        image.setPosition(x, y).setScale(this.sheet.unit * size).setAlpha(this.opacity(x, y) * size);
+      }
+    }
+    for (const bit of this.coins.items) {
+      const age = this.now - bit.start;
+      const t = age / coin.seconds;
+      const ripple = (age - coin.seconds) / coin.ring;
+      bit.image.setVisible(t >= 0 && t < 1);
+      bit.ring.setVisible(ripple >= 0 && ripple < 1);
+      if (bit.image.visible) {
+        const x = arc(bit.x, purse.x, bit.bend, t);
+        const y = arc(bit.y, purse.y, -coin.lift, t);
+        bit.image.setPosition(x, y).setAlpha(this.opacity(x, y)).setScale(scaleFor(bit.image, coin.height));
+      }
+      if (bit.ring.visible) {
+        bit.ring.setPosition(purse.x, purse.y).setScale(this.sheet.unit * (1 + ripple * coin.ringGrow))
+          .setAlpha(1 - ripple);
+      }
+    }
+  }
+
+  private collect(table: number, amount: number): void {
+    const { x, y, h } = tablePlace(this.room, table, this.tables);
+    const count = coinCount(amount);
+    for (let i = 0; i < count; i++) {
+      const bend = (i - (count - 1) / 2) * coin.spread;
+      launch(this.coins.take(), this.now + stagger(i, coin.gap), x, y - badge.tableTop * h, bend);
+    }
+    if (count) this.floatLabel(table, amount, false);
+  }
+
+  private floatLabel(table: number, value: number, flow: boolean): void {
+    const { x, y, w, h } = tablePlace(this.room, table, this.tables);
+    const bit = this.labels.take();
+    const side = x > this.room.bowl.x ? -1 : 1;
+    launch(bit, this.now, x + (flow ? side * badge.side * w : 0), y - badge.tableTop * h);
+    bit.flow = flow;
+    bit.text.setText((flow ? '×' : '+') + value).setStroke(PAINT.paper, flow ? 0 : badge.border);
+  }
+
+  private stamp(table: number, paws: number): void {
+    const { x, y, height } = guestPlace(this.room, table, this.tables);
+    for (let i = 0; i < paws; i++) {
+      const offset = i - (paws - 1) / 2;
+      launch(this.seals.take(), this.now + stagger(i, happy.gap),
+        x + offset * happy.spacing, y - height - happy.above, offset * happy.tilt);
+    }
+    this.puff(x, y - height / 2, happy.guest);
+  }
+
+  private puff(x: number, y: number, count: number): void {
+    for (let i = 0; i < count; i++) {
+      const bend = (i / (count - 1) - 0.5) * happy.spread;
+      launch(this.hearts.take(), this.now + stagger(i, happy.delay), x, y, bend);
+    }
+  }
+
+  private reactions(): void {
+    for (const bit of this.seals.items) {
+      const age = this.now - bit.start;
+      const t = age / happy.life;
+      bit.image.setVisible(t >= 0 && t < 1);
+      if (!bit.image.visible) continue;
+      const drop = 1 - smooth(age / happy.drop);
+      bit.image.setPosition(bit.x, bit.y).setRotation(bit.bend).setScale(this.sheet.unit * (1 + happy.overshoot * drop))
+        .setAlpha(this.opacity(bit.x, bit.y) * (1 - drop) * smooth((1 - t) / badge.fade));
+    }
+    for (const bit of this.hearts.items) {
+      const t = (this.now - bit.start) / happy.float;
+      bit.image.setVisible(t >= 0 && t < 1);
+      if (!bit.image.visible) continue;
+      const x = bit.x + bit.bend * Math.sqrt(t);
+      const y = bit.y - happy.rise * t;
+      bit.image.setPosition(x, y).setScale(this.sheet.unit * pop(t / badge.pop))
+        .setAlpha(this.opacity(x, y) * (1 - t * t));
+    }
+    for (const bit of this.labels.items) {
+      const t = (this.now - bit.start) / (bit.flow ? badge.life : coin.life);
+      bit.text.setVisible(t >= 0 && t < 1);
+      bit.image.setVisible(bit.flow && bit.text.visible);
+      if (!bit.text.visible) continue;
+      const y = bit.y - (bit.flow ? badge.rise : coin.rise) * t;
+      const alpha = this.opacity(bit.x, y) * smooth((1 - t) / badge.fade);
+      const size = pop(t / badge.pop);
+      bit.image.setPosition(bit.x, y).setScale(size * this.sheet.unit).setAlpha(alpha);
+      bit.text.setPosition(bit.x, y).setScale(size).setAlpha(alpha);
+    }
+  }
+}
+
+function disc(p: Pen, x: number, y: number, r: number, fill: string | null, ink: string | null = null): void {
+  ellipse(p, x, y, r, r);
+  finish(p, fill, ink, art.edge);
+}
+
+function paintRewards(sheet: ArtSheet): void {
+  const { edge, halo, dot, petal, seal, print, ribbon, band, ring, heart } = art;
+  sheet.add('glow', box(halo), p => {
+    for (const radius of art.layers) {
+      p.globalAlpha = art.glowAlpha;
+      disc(p, 0, 0, radius * halo, PAINT.gold);
+    }
+  });
+  sheet.add('dot', box(dot), p => disc(p, 0, 0, dot, PAINT.gold));
+  sheet.add('petal', box(petal + edge), p => {
+    ellipse(p, 0, 0, petal / 2, petal);
+    finish(p, PAINT.blush, INK, edge);
+  });
+  sheet.add('light', box(petal + edge), p => {
+    disc(p, 0, 0, petal, PAINT.glaze, INK);
+    disc(p, 0, 0, dot, PAINT.cream);
+  });
+  sheet.add('ring', box(ring + edge), p => disc(p, 0, 0, ring, null, PAINT.goldShade));
+  sheet.add('seal', box(seal + edge), p => {
+    disc(p, 0, 0, seal, PAINT.paper, PAINT.seal);
+    drawPaw(p, print, PAINT.seal);
+  });
+  sheet.add('heart', box(heart + edge), p => drawHeart(p, heart, PAINT.heart));
+  sheet.add('ribbon', box(ribbon + edge, band + edge), p => {
+    p.beginPath();
+    p.moveTo(-ribbon, -band);
+    p.lineTo(ribbon, -band);
+    p.lineTo(ribbon - dot, 0);
+    p.lineTo(ribbon, band);
+    p.lineTo(-ribbon, band);
+    p.lineTo(dot - ribbon, 0);
+    p.closePath();
+    finish(p, PAINT.blush, INK, edge);
+  });
+  for (const name of signs) sheet.add(name, box(spark.size + edge), p => drawStar(p, name));
+}
+
+function drawHeart(p: Pen, r: number, fill: string): void {
+  p.beginPath();
+  p.moveTo(0, r);
+  p.bezierCurveTo(-2 * r, -r / 2, -r / 2, -r, 0, -r / 2);
+  p.bezierCurveTo(r / 2, -r, 2 * r, -r / 2, 0, r);
+  finish(p, fill, INK, art.edge);
+}
+
+function drawStar(p: Pen, name: Feat): void {
+  p.beginPath();
+  for (let i = 0; i < art.points * 2; i++) {
+    const angle = Math.PI * (i / art.points - 0.5);
+    const radius = spark.size * (i % 2 ? spark.radius : 1);
+    p.lineTo(Math.cos(angle) * radius, Math.sin(angle) * radius);
+  }
+  p.closePath();
+  finish(p, PAINT.gold, INK, art.edge);
+  const r = spark.size * spark.sign;
+  const half = r / 2;
+  switch (name) {
+    case 'kitten':
+      drawPaw(p, art.print, INK);
+      break;
+    case 'art':
+      drawHeart(p, r, PAINT.seal);
+      break;
+    case 'ice':
+      p.strokeStyle = INK;
+      p.lineWidth = art.edge;
+      p.fillStyle = PAINT.water;
+      p.fillRect(-half, -half, r, r);
+      p.strokeRect(-half, -half, r, r);
+      break;
+    case 'flow':
+      for (const x of [-half, half]) line(p, [x - half, -half, x, 0, x - half, half], INK, art.edge);
+      break;
+    case 'golden':
+      line(p, [-half, r, half, -r], INK, art.edge);
+      for (const y of [-half, 0, half]) disc(p, -y / 2, y, half / 2, PAINT.glazeShade, INK);
+      break;
+    case 'pair':
+      for (const x of [-half, half]) disc(p, x, 0, half, PAINT.cream, INK);
+      break;
+    case 'fizz':
+      disc(p, -half, 0, half / 2, PAINT.water, INK);
+      disc(p, half, -half, half / 2, PAINT.water, INK);
+      disc(p, half / 2, half, half / 2, PAINT.water, INK);
+      break;
+    case 'silky':
+      p.beginPath();
+      p.arc(0, 0, r, 0, Math.PI);
+      finish(p, PAINT.matcha, INK, art.edge);
+      line(p, [-r, 0, r, 0], INK, art.edge);
+      break;
+  }
+}
