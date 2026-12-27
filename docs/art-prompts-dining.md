@@ -472,3 +472,37 @@ Draw one traditional wooden shoulder carrying pole with TWO small round dark lac
 ```text
 Draw a small rounded mint green insulated ice box with closed cream lid and one big rounded pale blue ice cube sitting on top like image 1. Front view slightly above, single brass clasp, compact chubby silhouette, minimal detail. Image 2 for style only. Icon readable at 46 px. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
 ```
+
+## Matcha cake
+
+Built-in image generation with `transparent_background=true`. The plated slice and full stand used usucha.png, iced.png, dango-golden.png, dishes.png and tray.png in that order. Each edit used the original cake-3 generation. Exports share the empty stand and reuse the full stand’s wedges to preserve alignment.
+
+### cake-slice.png
+
+```text
+Draw ONE thick triangular wedge of matcha layer cake, tip pointing left, on a small simple round cream plate. Slightly above front view. Two pale matcha green sponge layers separated by a wide ivory cream stripe and a smooth darker matcha green top. One small plump red strawberry with green cap on top. No whipped cream, no other garnish or details. Big bold simple silhouette 1.12 times as wide as tall, readable at 36 px. Match the five supplied house style references exactly. Original Japanese tea house game sprite. Clean hand-drawn 2D with even medium bold warm dark brown #502a17 outlines, rounded ends, chubby shapes, light airy pastel solid FLAT color areas, at most one flat shadow shape. No texture, grain, gradients, lighting, 3D, lettering, floor, cast shadow, sticker border or halo. One complete object centered with clear margin on transparent alpha.
+```
+
+### cake-3.png
+
+```text
+Draw a low round honey-blond wooden cake stand with a short wide pedestal foot, slightly above front view. On it sit exactly THREE distinct thick triangular wedges of matcha cake side by side, a small gap separating them, tips towards viewer. One small plump red strawberry with green cap atop EACH wedge, three strawberries total. Each slice shows two pale matcha green sponge layers separated by a wide ivory cream stripe and a smooth darker matcha green top. No whipped cream, no other garnish or details. Overall silhouette 1.17 times as wide as tall. Readable at 80 px. Match the five supplied house style references exactly. Original Japanese tea house game sprite. Clean hand-drawn 2D with even medium bold warm dark brown #502a17 outlines, rounded ends, chubby shapes, light airy pastel solid FLAT color areas, at most one flat shadow shape. No texture, grain, gradients, lighting, 3D, lettering, floor, cast shadow, sticker border or halo. One complete object centered with clear margin on transparent alpha.
+```
+
+### cake-2.png
+
+```text
+Edit this sprite. Remove only the wedge on the right with its strawberry. Leave the two other wedges exactly in place, empty space at right. Keep the whole wooden stand absolutely identical in size, position and shape, including foot and rim. Keep flat opaque pastel fills, even warm brown outlines. No new objects, no lettering, no glow, gradient, shadow or texture. Transparent background.
+```
+
+### cake-1.png
+
+```text
+Edit this sprite. Remove left and right wedges and their strawberries, leave center wedge and its strawberry exactly in place. Keep the whole wooden stand absolutely identical in size, position and shape, including foot and rim. Keep flat opaque pastel fills, even warm brown outlines. No new objects, no lettering, no glow, gradient, shadow or texture. Transparent background.
+```
+
+### cake-0.png
+
+```text
+Edit this sprite. Remove all three wedges and strawberries, leaving just three small pale matcha green sponge crumbs grouped near the center of the empty stand. Keep the whole wooden stand absolutely identical in size, position and shape, including foot and rim. Keep flat opaque pastel fills, even warm brown outlines. No new objects, no lettering, no glow, gradient, shadow or texture. Transparent background.
+```
