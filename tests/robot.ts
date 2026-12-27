@@ -1,0 +1,123 @@
+import { DAYS } from '../src/config/content';
+import { DayRun, type Progress } from '../src/logic/DayRun';
+import { EventBus } from '../src/shared/events';
+import type { DaySnapshot, GameEvents } from '../src/shared/types';
+import { GOOD } from './helpers';
+
+/** Plays whole days through the same calls the screen uses. */
+export class Robot {
+  readonly bus = new EventBus<GameEvents>();
+  readonly run: DayRun;
+  ms = 1000;
+  /** Everything the player had to do. */
+  actions = 0;
+  parties = 0;
+  private whiskFrom: number | null = null;
+  private think = 0;
+
+  constructor(kept?: Progress, private readonly foam = 0.55, private readonly pause = 0.35) {
+    this.run = new DayRun(this.bus, DAYS, kept);
+    this.bus.on('party', ({ on }) => on && (this.parties += 1));
+  }
+
+  get now(): DaySnapshot {
+    return this.run.snapshot;
+  }
+
+  wait(seconds: number): this {
+    const end = this.ms + seconds * 1000;
+    while (this.ms < end - 1e-6) {
+      this.ms = Math.min(end, this.ms + 1000 / 60);
+      this.run.step(this.ms);
+    }
+    return this;
+  }
+
+  /** Plays until the evening. Returns the seconds it took. */
+  playDay(): number {
+    this.run.skipStory();
+    const start = this.ms;
+    while (this.now.screen === 'service') {
+      if (this.ms - start > 400_000) throw new Error(`day ${this.now.day} never ends`);
+      this.ms += 1000 / 60;
+      this.run.step(this.ms);
+      this.act();
+    }
+    return (this.ms - start) / 1000;
+  }
+
+  /** One small thing at a time, like a thumb. */
+  private act(): void {
+    const { run, now, ms } = this;
+    const { bowl } = now;
+    if (this.whiskFrom !== null) {
+      const order = this.wanted();
+      if (bowl.phase === 'whisk' && bowl.foam < this.foam && now.target >= 0) {
+        run.move(GOOD((ms - this.whiskFrom) / 1000), ms);
+        return;
+      }
+      run.release(ms);
+      this.whiskFrom = null;
+      if (order === 'latte' && bowl.phase === 'whisk') run.pressStation('milk', ms);
+      this.rest();
+      return;
+    }
+    if ((this.think -= 1 / 60) > 0) return;
+    const { tables, guests, grill, kitten } = now;
+    if (kitten?.stage === 'sneak') return this.did(run.tapKitten(ms));
+    const dirty = tables.findIndex((table) => table.state === 'dirty');
+    if (dirty >= 0) return this.did(run.tapTable(dirty, ms));
+    const free = tables.findIndex((table) => table.state === 'free');
+    if (free >= 0 && guests.some((guest) => guest.stage === 'line')) return this.did(run.tapTable(free, ms));
+    const sweet = guests.some((guest) => guest.stage === 'waiting' && guest.order.some((part) => part.item === 'dango' && !part.sent));
+    if (sweet && grill && grill.stage !== 'raw') return this.did(run.tapGrill(ms));
+    const asks = guests.some((guest) => guest.stage === 'waiting' && guest.order.some((part) => part.item === 'cake' && !part.sent));
+    if (asks && now.cake?.slices) return this.did(run.tapCake(ms));
+    switch (bowl.phase) {
+      case 'sift':
+        if (!now.upgrades.soba && run.pressStation('sifter', ms)) this.did(true);
+        break;
+      case 'pour':
+        if (now.upgrades.sumi) break;
+        if (bowl.water === 0) {
+          if (run.pressStation('kettle', ms)) this.actions += 1;
+        } else if (bowl.water >= 0.7) {
+          run.release(ms);
+          this.rest();
+        }
+        break;
+      case 'whisk':
+      case 'milk': {
+        if (now.target < 0) break;
+        if (bowl.phase === 'whisk' && bowl.foam < this.foam) {
+          this.whiskFrom = ms;
+          this.actions += 1;
+          run.press(GOOD(0), ms);
+          break;
+        }
+        const drink = this.wanted();
+        if (bowl.phase === 'milk' && bowl.milk < 0.35) {
+          if (!bowl.pouringMilk) run.press({ x: 0, y: 0 }, ms);
+          break;
+        }
+        run.release(ms);
+        if (drink === 'iced' && !bowl.ice) this.did(run.pressStation('ice', ms) || true);
+        else if (drink === 'float' && !bowl.fizz) this.did(run.pressStation('soda', ms) || true);
+        else this.did(run.send(ms));
+      }
+    }
+  }
+
+  private wanted() {
+    return this.now.guests.find((guest) => guest.table === this.now.target)?.order[0]?.item;
+  }
+
+  private did(done: boolean): void {
+    if (done) this.actions += 1;
+    this.rest();
+  }
+
+  private rest(): void {
+    this.think = this.pause;
+  }
+}

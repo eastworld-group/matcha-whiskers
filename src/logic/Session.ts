@@ -30,7 +30,13 @@ export class Session {
     strokeSpeed: 0,
     strokeQuality: 'idle',
     steadiness: 0,
+    milk: 0,
+    pouringMilk: false,
+    ice: 0,
+    fizz: false,
   };
+  /** Where the last dab of milk landed. */
+  private readonly dab = { x: 0, y: 0 };
   private clock: number | null = null;
   /** Time of the last finger reading. Kept apart from frames, so frame timing never changes a stroke. */
   private reading = 0;
@@ -70,10 +76,44 @@ export class Session {
       case 'whisk':
         this.beginWhisking(at, timeMs);
         break;
+      case 'milk':
+        this.pourMilk(at);
+        break;
       case 'served':
         if (timeMs - this.servedAt >= TUNING.serve.replayDelay * 1000) this.replay();
         break;
     }
+  }
+
+  /** Swaps the whisk for the milk jug. Works from the first stroke on. */
+  takeMilk(timeMs: number): boolean {
+    this.step(timeMs);
+    if (this.state.phase !== 'whisk') return false;
+    this.tracker.reset();
+    this.held = false;
+    this.readTracker();
+    this.state.whisking = false;
+    this.state.phase = 'milk';
+    return true;
+  }
+
+  dropIce(timeMs: number): boolean {
+    this.step(timeMs);
+    const { state } = this;
+    if ((state.phase !== 'whisk' && state.phase !== 'milk') || state.ice >= TUNING.ice.most) return false;
+    state.ice += 1;
+    this.bus.emit('ice', { count: state.ice });
+    return true;
+  }
+
+  /** A splash of soda and a scoop of ice cream. */
+  addFizz(timeMs: number): boolean {
+    this.step(timeMs);
+    const { state } = this;
+    if ((state.phase !== 'whisk' && state.phase !== 'milk') || state.fizz) return false;
+    state.fizz = true;
+    this.bus.emit('fizz', undefined);
+    return true;
   }
 
   /** A helping cat does one shake of the sifter. */
@@ -90,6 +130,11 @@ export class Session {
   }
 
   move(at: BowlPoint, timeMs: number): void {
+    if (this.held && this.state.phase === 'milk') {
+      this.step(timeMs);
+      this.pourMilk(at);
+      return;
+    }
     if (!this.held || this.state.phase !== 'whisk') return;
     // A finger still down when the bowl fills up can go straight on to whisking.
     if (!this.tracker.touching) {
@@ -133,6 +178,9 @@ export class Session {
       const top = this.helped ? Math.max(TUNING.pour.fillLine, this.state.water) : 1;
       this.state.water = Math.min(top, this.state.water + (growthTime(dt) * this.boost.pour) / secondsToFull);
       if (this.state.water >= top) this.endPour();
+    } else if (this.state.pouringMilk) {
+      this.state.milk = Math.min(1, this.state.milk + dt / TUNING.milk.secondsToEmpty);
+      if (this.state.milk === 1) this.state.pouringMilk = false;
     } else if (this.state.phase === 'whisk') {
       const quiet = Math.max(0, timeMs - this.reading) / 1000;
       this.state.strokeSpeed = this.tracker.speedAfter(quiet);
@@ -144,9 +192,10 @@ export class Session {
   serve(timeMs: number): boolean {
     this.step(timeMs);
     const { state } = this;
-    if (state.phase !== 'whisk') return false;
+    if (state.phase !== 'whisk' && state.phase !== 'milk') return false;
     this.tracker.reset();
     state.phase = 'served';
+    state.pouringMilk = false;
     state.whisking = false;
     this.readTracker();
     this.servedAt = timeMs;
@@ -183,7 +232,29 @@ export class Session {
     state.whisk.x = 0;
     state.whisk.y = 0;
     state.whisking = false;
+    state.milk = 0;
+    state.pouringMilk = false;
+    state.ice = 0;
+    state.fizz = false;
     this.readTracker();
+  }
+
+  /** Milk lands where the finger is, in dabs that touch each other. */
+  private pourMilk(at: BowlPoint): void {
+    const { state, dab } = this;
+    if (state.milk >= 1) return;
+    const first = !state.pouringMilk;
+    state.pouringMilk = true;
+    this.placeWhisk(at);
+    const { x, y } = state.whisk;
+    const way = Math.hypot(x - dab.x, y - dab.y);
+    const steps = first ? 1 : Math.floor(way / TUNING.milk.dabEvery);
+    const { x: fromX, y: fromY } = dab;
+    for (let i = 1; i <= steps; i++) {
+      dab.x = first ? x : fromX + ((x - fromX) * i) / steps;
+      dab.y = first ? y : fromY + ((y - fromY) * i) / steps;
+      this.bus.emit('milk', { at: { x: dab.x, y: dab.y } });
+    }
   }
 
   private letGo(timeMs: number, onPurpose: boolean): void {
@@ -192,6 +263,7 @@ export class Session {
     if (this.pouring && !this.helped) this.endPour(onPurpose);
     this.tracker.end();
     this.state.whisking = false;
+    this.state.pouringMilk = false;
   }
 
   /** Seconds since the last finger reading. Zero for repeated or late ones. */

@@ -1,0 +1,617 @@
+# Matcha Whiskers dining room art prompts
+
+Built-in `image_gen.imagegen` with `transparent_background=true` throughout. The inputs appear in order. Generated sources refer to the original untrimmed illustrations. Each block records one call verbatim. Exports live in `assets/game/`.
+
+Node built-ins handled palette normalization, alpha cleanup, area resampling and four pixels of transparent padding. Chasen shares the first walk drawing above the legs, with the standing smile taken from the standing edit. The second attempts for walk 2 and the door replace the first attempts.
+
+## chasen-walk-1.png
+
+1. `assets/game/chasen-idle.png`
+2. `assets/game/chasen-tail.png`
+
+```text
+Draw this exact elderly round cream cat as a waiter walking on his two short back legs toward the RIGHT in three-quarter side view. Whole body, near hind foot stepping forward, far hind foot behind, mid stride. Both little front paws holding one small EMPTY horizontal round indigo serving tray at chest height projecting to the right. Plain slim cream cat tail curling up behind to the left like image 2, never a whisk. Preserve exact chubby proportions, white oval brows, tiny brown dot eyes, pink ears, two whiskers on each cheek, little two-lobed green matcha-foam mustache, gentle smile and small indigo apron with white dashed hem from image 1. Very simple smooth flat colors like the original. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+## chasen-walk-2.png
+
+1. Generated source for chasen-walk-1.png
+
+```text
+Precision sprite edit. Swap the hind legs ONLY for the opposite walking step. Near leg now strides BACK towards the left, far leg strides FORWARD toward the right, visible beyond belly. Make the nearer back foot clearly lifted with its toes tilted downward, and forward foot planted flat on the ground. Keep the upper body, apron, tail, tray, face and canvas EXACTLY identical. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+## chasen-walk-2.png, attempt 2
+
+1. Generated source for chasen-stand.png
+
+```text
+Edit ONLY feet below apron. Walking right. The large nearest leg on the LEFT is planted back and down to the LEFT, almost vertical under left side of belly. The smaller distant leg is in the air swinging FORWARD to the RIGHT with toe up, light tan shade, clearly BEHIND the belly outline. Keep everything else exactly identical. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+## chasen-stand.png
+
+1. Generated source for chasen-walk-1.png
+
+```text
+Precision sprite edit. Change only the legs to standing STILL, two short vertical back legs close together with rounded feet both planted level facing right. Add a tiny gentle curved smile just under the green foam. Keep all else EXACTLY identical including tray and upper body and canvas. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+## table.png
+
+1. `assets/game/usucha.png`
+2. `assets/game/cushion.png`
+
+```text
+Draw just a low round Japanese cedar dining table, wide and short, twice as wide as tall, empty clear pale honey wood oval top seen from front and slightly above. Simple smooth thick rounded wooden rim and short chunky rounded legs. Plain flat color. No grain or texture. Use references for rendering only. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+## cushion-flat.png
+
+1. `assets/game/cushion.png`
+
+```text
+Draw the exact same plain indigo Japanese floor cushion from a lower angle. Flatter and wider, almost three times as wide as tall. Front view slightly from above. Preserve the same simple silhouette, one blue shadow shape and colors. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+## dishes.png
+
+1. `assets/game/usucha.png`
+
+```text
+Draw a small tidy stack of used tea dishes, a pale ceramic plate below the same tea bowl as image 1 but empty with a tiny green smear inside, a little indigo tea cup tilted inside it. Compact silhouette slightly wider than tall. No spills outside. Front view slightly from above. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+## door.png
+
+1. `assets/game/noren.png`
+2. `assets/game/usucha.png`
+
+```text
+Draw one open Japanese tea shop doorway, front elevation, taller than wide, complete simple thick honey cedar rectangular frame with open cream lattice sliding door panels at left and right. The large empty open central passage is fully transparent. Hang the exact short indigo noren from image 1 across the top with its white paw and green leaf. No building, scenery, wall or roof. Use image 2 for style. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+## door.png, attempt 2
+
+1. `assets/game/noren.png`
+2. `assets/game/usucha.png`
+
+```text
+Front elevation of a simple tall rectangular Japanese shoji sliding doorway. Flat orthographic. TWO perfectly rectangular cream and cedar lattice panels slid apart sideways in the SAME PLANE, fully transparent open middle third. All edges vertical and horizontal, no diagonals, no swinging doors. One straight bottom threshold rail. Complete simple thick honey cedar frame, height 1.33 times width. Exact short indigo noren in image 1 across top with white paw and green leaf. No building or roof. Image 2 for style. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+## grill.png
+
+1. `assets/game/usucha.png`
+2. `assets/game/kettle.png`
+
+```text
+Draw just one small round Japanese shichirin charcoal grill, warm light terracotta clay, chubby short cylindrical shape with a small vent. Slightly above front view, round wire net on top with simple thick crisscross grid over warm orange coals, flat ember shapes. EMPTY cooking surface. No flames or smoke. Icon readable at 40 pixels. Use references for style only. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+## dango-raw.png
+
+1. `assets/game/usucha.png`
+
+```text
+Draw one perfectly VERTICAL bamboo skewer of THREE big pale ivory round dango dumplings stacked touching in one straight vertical column. A short honey wood stick projects below bottom dumpling. Cute simple thick brown outlines, flat colors, no decoration. Icon readable at 40 pixels. Reference for style only. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+## dango-golden.png
+
+1. Generated source for dango-raw.png
+
+```text
+Precision sprite edit. Change ONLY the pale fill inside the three dango balls to golden amber caramel toasted with glossy sweet soy glaze, with a single simple pale shiny highlight on each. Preserve exact silhouette, outline, stick, margins, size and alignment. Remove any glow outside. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+## dango-dark.png
+
+1. Generated source for dango-raw.png
+
+```text
+Precision sprite edit. Change ONLY the pale fill inside the three dango balls to very dark toasted chocolate brown, still cute, with a single simple pale shiny highlight on each. Preserve exact silhouette, outline, stick, margins, size and alignment. Remove any glow outside. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+## milk.png
+
+1. `assets/game/usucha.png`
+2. `assets/game/kettle.png`
+
+```text
+Draw just a small round cream ceramic milk jug full of white milk, pouring spout on left and loop handle on right. Squat chubby shape, short neck, simple flat light blue band around its belly. Seen slightly from above. Icon readable at 40 pixels. References for rendering only. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+## ice.png
+
+1. `assets/game/usucha.png`
+2. `assets/game/kettle.png`
+
+```text
+Draw just a small round honey wooden bucket full of chunky clear rounded pale blue ice cubes with white highlights. Two simple brown hoops. No handle. Slightly wider than tall, seen slightly from above. Very few details, icon readable at 40 pixels. References for rendering only. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+## ice-cube.png
+
+1. `assets/game/usucha.png`
+
+```text
+Draw just one single chunky clear rounded pale blue ice cube with white shine. Three quarter view slightly above. Simple thick outline, few details, icon readable at 40 pixels. Reference for rendering only. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+## latte.png
+
+1. `assets/game/usucha.png`
+
+```text
+Precision edit. Replace just the pale swirl in the green matcha with a simple white milk foam cat face with pointed ears, two green dot eyes and tiny smiling cat mouth. Keep exact bowl, color, view, size, alignment and outline. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+## iced.png
+
+1. `assets/game/usucha.png`
+
+```text
+Draw just one clear glass tumbler of fresh green iced matcha tea with exactly TWO big rounded pale blue ice cubes floating on top. Simple white glints, no straw. Slightly overhead front view. Height 1.4 times width. Few details, icon readable at 40 pixels. Reference for style. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+## kitten-sneak.png
+
+1. `assets/game/kasa-wait.png`
+
+```text
+Draw a new tiny round apricot kitten thief with pink ears sticking through a simple leaf green cloth tied over the head and knotted under the chin like a cute storybook burglar. Cheeky smile and eyes looking sideways to the right. Just the big head and two tiny round apricot paws peeking over an invisible edge. Straight horizontal bottom cut. No edge line, no body. Slightly wider than tall. Use image 1 for style and framing only. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+## kitten-caught.png
+
+1. Generated source for kitten-sneak.png
+
+```text
+Precision sprite edit. Change ONLY eyes to surprised round wide eyes with dark round pupils and mouth to a tiny open surprised O. Preserve nose and everything else identical, including the exact pose, colors, paws, size, canvas and alignment. No symbols or marks. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+## kitten-run.png
+
+1. Generated source for kitten-sneak.png
+2. Generated source for dango-golden.png
+
+```text
+Draw the exact tiny apricot kitten thief from image 1 running towards the RIGHT with one small skewer of three golden glazed dango from image 2 in its mouth. Bite the wooden handle, with dumplings extending diagonally to right. Happy closed upside-down U eyes. Full body, chubby round kitten with huge head, short legs running in a playful leap, plain thin apricot tail behind. Same green cloth tied over head and under chin. Simple flat fills. Landscape silhouette. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+## yuzu-wait.png
+
+1. `assets/concepts/light/08-new-cats-a.png`
+2. `assets/game/kasa-wait.png`
+
+```text
+Draw Yuzu, second from left on the top row of image 1, pale lemon cream cat with faint golden stripes, green leaf on the head, small dark dot eyes. Hopeful small smile. Use image 2 for EXACT front-facing guest framing and rendering only. Draw just a single cat from the chest up facing us, with a huge broad squishy head, tiny nose, two fine brown whiskers per side, short chest and two round separate mitten-like front paws resting on an invisible counter. Chest ends in a straight horizontal cut at the bottom level with the bottoms of the paws. No counter or line extending beyond the cat. No tail, hind legs or lower body. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+## yuzu-happy.png
+
+1. Generated source for yuzu-wait.png
+
+```text
+Precision game sprite edit. Edit the single cat in image 1 IN PLACE. Change only the expression to joyous, closed happy upside-down U arcs instead of dots, bigger open happy smile with pink tongue, a small flat soft pink blush oval below each eye. Keep everything else EXACTLY identical to image 1, including the exact pose, head angle, whiskers, ear tips, colors, line weight, body, paws, size, canvas, margins and alignment. Same flat clean fills, no texture, no grain. One cat only. Preserve real transparent background. No shadow or text.
+```
+
+## anko-wait.png
+
+1. `assets/concepts/light/08-new-cats-a.png`
+2. `assets/game/kasa-wait.png`
+
+```text
+Draw Anko, bottom left on image 1, red bean brown cat with golden dot eyes wearing that red knitted cap with pompom. No food. Hopeful small smile. Use image 2 for EXACT front-facing guest framing and rendering only. Draw just a single cat from the chest up facing us, with a huge broad squishy head, tiny nose, two fine brown whiskers per side, short chest and two round separate mitten-like front paws resting on an invisible counter. Chest ends in a straight horizontal cut at the bottom level with the bottoms of the paws. No counter or line extending beyond the cat. No tail, hind legs or lower body. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+## anko-happy.png
+
+1. Generated source for anko-wait.png
+
+```text
+Precision game sprite edit. Edit the single cat in image 1 IN PLACE. Change only the expression to joyous, closed happy upside-down U arcs instead of dots, bigger open happy smile with pink tongue, a small flat soft pink blush oval below each eye. Keep everything else EXACTLY identical to image 1, including the exact pose, head angle, whiskers, ear tips, colors, line weight, body, paws, size, canvas, margins and alignment. Same flat clean fills, no texture, no grain. One cat only. Preserve real transparent background. No shadow or text.
+```
+
+## kabocha-wait.png
+
+1. `assets/concepts/light/08-new-cats-a.png`
+2. `assets/game/kasa-wait.png`
+
+```text
+Draw Kabocha, third from left on the bottom row of image 1. Tortoiseshell with charcoal ears, orange face, charcoal chin and paws and pumpkin yellow shawl tied with bow. Small dark dot eyes. Hopeful small smile. Use image 2 for EXACT front-facing guest framing and rendering only. Draw just a single cat from the chest up facing us, with a huge broad squishy head, tiny nose, two fine brown whiskers per side, short chest and two round separate mitten-like front paws resting on an invisible counter. Chest ends in a straight horizontal cut at the bottom level with the bottoms of the paws. No counter or line extending beyond the cat. No tail, hind legs or lower body. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+## kabocha-happy.png
+
+1. Generated source for kabocha-wait.png
+
+```text
+Precision game sprite edit. Edit the single cat in image 1 IN PLACE. Change only the expression to joyous, closed happy upside-down U arcs instead of dots, bigger open happy smile with pink tongue, a small flat soft pink blush oval below each eye. Keep everything else EXACTLY identical to image 1, including the exact pose, head angle, whiskers, ear tips, colors, line weight, body, paws, size, canvas, margins and alignment. Same flat clean fills, no texture, no grain. One cat only. Preserve real transparent background. No shadow or text.
+```
+
+## ohagi-wait.png
+
+1. `assets/concepts/light/08-new-cats-a.png`
+2. `assets/game/kasa-wait.png`
+
+```text
+Draw Ohagi, bottom right of image 1. Warm white cat with black cow patches, one black ear, red collar with round gold bell, white paws. Small dark dot eyes. No cup. Hopeful small smile. Use image 2 for EXACT front-facing guest framing and rendering only. Draw just a single cat from the chest up facing us, with a huge broad squishy head, tiny nose, two fine brown whiskers per side, short chest and two round separate mitten-like front paws resting on an invisible counter. Chest ends in a straight horizontal cut at the bottom level with the bottoms of the paws. No counter or line extending beyond the cat. No tail, hind legs or lower body. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+## ohagi-happy.png
+
+1. Generated source for ohagi-wait.png
+
+```text
+Precision game sprite edit. Edit the single cat in image 1 IN PLACE. Change only the expression to joyous, closed happy upside-down U arcs instead of dots, bigger open happy smile with pink tongue, a small flat soft pink blush oval below each eye. Keep everything else EXACTLY identical to image 1, including the exact pose, head angle, whiskers, ear tips, colors, line weight, body, paws, size, canvas, margins and alignment. Same flat clean fills, no texture, no grain. One cat only. Preserve real transparent background. No shadow or text.
+```
+
+## Export and alignment notes
+
+The raw skewer supplies the outline, alpha and stick for all three states. Toast and highlights come from the edited fills. The latte retains the approved usucha bowl around the edited foam. The caught kitten and happy guests use only the edited facial regions over their respective bases. Guest crops end across the paws at the counter line.
+
+The three waiter frames share a 490 × 520 canvas and the last visible row is 515. Alpha comparisons matched exactly across the three dango states, both peeking kitten expressions and each guest pair.
+
+## Matcha truck and terraces
+
+Built-in `image_gen.imagegen`. Each prompt below is verbatim, with references listed in input order. Generated inputs are original untrimmed results. Attempt 2 was selected for Tokyo to clarify the paving and for the story to restore the rust and dust.
+
+Node built-ins normalized the palettes, removed stray alpha and resampled the drawings. Both landscapes use the central distant ridge crest at y = 315 and the start of the terrace at y = 633 on a 1000 × 1150 canvas. The first four rigs use approximately 122 px wheel diameters. The trailer variants scale down to fit. The last visible wheel row is 607 on all six 900 × 620 canvases. Other transparent exports have four clear pixels around the artwork. The opaque story was resampled from 932 × 1688 to 1024 × 1855.
+
+### bg-hills.png
+
+1. `../study/assets/concepts/truck/01-gameplay.png`
+
+`transparent_background=false`
+
+```text
+Full bleed opaque 1000 x 1150 almost square portrait gameplay background ONLY, looking straight ahead across a completely empty outdoor terrace from the open serving window. NO truck, window frame, vehicle, curtains, tickets, counter, people, cats, tables, furniture, food, signs, UI, borders or foreground props anywhere. Pale quiet low contrast scenery with simplified shapes and softly colored thin outlines. Bottom 45 percent uninterrupted empty terrace from edge to edge, starting at a perfectly horizontal straight line 55 percent down the picture. Distant horizon about one third down. Safe for cropping 12 percent off top or sides. Draw just the scenery behind the animals in our reference. Clear pale powder blue sky and two small white clouds. Soft distant blue hills and rolling fresh green striped tea fields, low hedge. At left edge small open cedar entry gate with blue tiled cap, opening onto deck, center of gate 17 percent from left. At far right edge a corner of the tea house with blue tiled roof. Bottom 45 percent is plain light peach honey wooden decking with only a few long thin horizontal plank seams, no wood grain, no perspective lines, no plants in bottom corners. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks.
+```
+
+### bg-tokyo.png, attempt 1
+
+1. Generated source for bg-hills.png, attempt 1
+
+`transparent_background=false`
+
+```text
+Full bleed opaque 1000 x 1150 almost square portrait gameplay background ONLY, looking straight ahead across a completely empty outdoor terrace from the open serving window. NO truck, window frame, vehicle, curtains, tickets, counter, people, cats, tables, furniture, food, signs, UI, borders or foreground props anywhere. Pale quiet low contrast scenery with simplified shapes and softly colored thin outlines. Bottom 45 percent uninterrupted empty terrace from edge to edge, starting at a perfectly horizontal straight line 55 percent down the picture. Distant horizon about one third down. Safe for cropping 12 percent off top or sides. Edit our reference to a quiet Tokyo side street at early dusk in soft light lavender and peach. Match EXACT geometry, horizon and terrace line. Sky above a small distant commuter train passing on a low railway bridge across the middle, low traditional shop fronts at sides, a few round coral paper lanterns hanging from eaves, no neon or lettering. Keep the small open entrance gate at the left, same size and place. Replace decking with pale peach paving, very few low contrast seams. No foliage in foreground. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks.
+```
+
+### bg-tokyo.png, attempt 2
+
+1. Generated source for bg-tokyo.png, attempt 1
+
+`transparent_background=false`
+
+```text
+Precise edit. Full bleed opaque picture. Keep everything in this exact Tokyo scene at its exact place. Change only the bottom 45 percent foreground floor to broad very pale warm peach rectangular stone paving slabs, with a few subtle thin straight horizontal and staggered vertical seams. Clear empty paved terrace filling lower 45 percent. No objects. Keep exact level straight back edge of terrace, sky solid light lavender. Absolutely flat solid areas of pastel color. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks.
+```
+
+### hatch.png
+
+1. `../study/assets/concepts/truck/01-gameplay.png`
+2. `assets/game/noren.png`
+
+`transparent_background=true`
+
+```text
+Isolate only the raised mint serving hatch at the top of image 1, WIDE horizontal shape about 3.4 times wider than tall. Straight-on view, very long rounded pale mint frame and sage inner panel, two short cream support struts angling down and out at the extreme left and right exactly as shown. In front, centered across the middle 62 percent of the width, the short indigo three panel noren with white paw and green leaf hanging on a golden rod from image 2. Transparent air below. NO lanterns, mirror, frame uprights, scenery, cats, order slips, counter or UI. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+### rig-1.png
+
+1. `../study/assets/concepts/truck/02-truck-path.png`
+2. `assets/game/truck-3.png`
+
+`transparent_background=true`
+
+```text
+Isolate the exact TOP LEFT rusty little van in image 1. Short cream and pale mint body facing LEFT, two small flat tyres, round headlights, closed cedar slatted shutter, little orange brown flat rust patches, oversized horizontal bamboo whisk on roof pointing left. Match the original compact almost square silhouette. No awning, no lanterns, no driver. Image 2 is for flat color style only. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+### rig-2.png
+
+1. `../study/assets/concepts/truck/02-truck-path.png`
+2. `assets/game/truck-3.png`
+
+`transparent_background=true`
+
+```text
+Isolate ONLY the TOP RIGHT cream and mint truck with one open wooden counter window, scalloped indigo and cream striped awning, paw and leaf noren, three coral lanterns and small box on roof rack from image 1. Exactly reproduce this one of our own six designs, all parts complete. Use image 2 just for flat colors and line style. Side view facing LEFT, big horizontal golden bamboo whisk mounted on top pointing left. Simple chubby rounded body, pale blue windows, round lights, circular wheels all tangent to one horizontal baseline. No driver. No extra vehicles. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+### rig-3.png
+
+1. `../study/assets/concepts/truck/02-truck-path.png`
+2. `assets/game/truck-3.png`
+
+`transparent_background=true`
+
+```text
+Isolate ONLY the MIDDLE LEFT cream and mint truck with blue tiled brow, coral brick chimney, three lanterns, one serving counter and small side grill with dango sticking out from rear on right from image 1. Exactly reproduce this one of our own six designs, all parts complete. Use image 2 just for flat colors and line style. Side view facing LEFT, big horizontal golden bamboo whisk mounted on top pointing left. Simple chubby rounded body, pale blue windows, round lights, circular wheels all tangent to one horizontal baseline. No driver. No extra vehicles. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+### rig-4.png
+
+1. `../study/assets/concepts/truck/02-truck-path.png`
+2. `assets/game/truck-3.png`
+
+`transparent_background=true`
+
+```text
+Isolate ONLY the MIDDLE RIGHT long cream and deep indigo truck with thin gold trim, two open serving windows each with cream curtains and indigo paw and leaf noren, golden rail and little box on roof, no trailer from image 1. Exactly reproduce this one of our own six designs, all parts complete. Use image 2 just for flat colors and line style. Side view facing LEFT, big horizontal golden bamboo whisk mounted on top pointing left. Simple chubby rounded body, pale blue windows, round lights, circular wheels all tangent to one horizontal baseline. No driver. No extra vehicles. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+### rig-5.png
+
+1. `../study/assets/concepts/truck/02-truck-path.png`
+2. `assets/game/truck-3.png`
+
+`transparent_background=true`
+
+```text
+Isolate ONLY the BOTTOM LEFT long indigo and cream truck with gold trim, two open curtained serving windows each with indigo paw and leaf noren AND attached little pink single wheel dessert trailer with pink striped awning, strawberry on top and matcha cake and dango in display on the right from image 1. Exactly reproduce this one of our own six designs, all parts complete. Use image 2 just for flat colors and line style. Side view facing LEFT, big horizontal golden bamboo whisk mounted on top pointing left. Simple chubby rounded body, pale blue windows, round lights, circular wheels all tangent to one horizontal baseline. No driver. No extra vehicles. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+### rig-6.png
+
+1. `../study/assets/concepts/truck/02-truck-path.png`
+2. `assets/game/truck-3.png`
+
+`transparent_background=true`
+
+```text
+Isolate ONLY the BOTTOM RIGHT cream and mint double-decker with two open curtained serving windows with paw and leaf noren, tiled blue brow, three wheels, open roof garden deck with bonsai tree, lanterns and table AND attached little pink single wheel dessert trailer on the right with strawberry on top and cake and dango in display from image 1. Exactly reproduce this one of our own six designs, all parts complete. Use image 2 just for flat colors and line style. Side view facing LEFT, big horizontal golden bamboo whisk mounted on top pointing left. Simple chubby rounded body, pale blue windows, round lights, circular wheels all tangent to one horizontal baseline. No driver. No extra vehicles. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+### story-truck.png, attempt 1
+
+1. `assets/game/story-wake.png`
+2. Generated source for rig-1.png, attempt 1
+3. `assets/game/chasen-sleep.png`
+4. Generated source for bg-hills.png, attempt 1
+
+`transparent_background=false`
+
+```text
+Opaque full bleed tall portrait story illustration 1024 by 1855. Image 1 for composition and flat palette only. Outdoor early morning in the soft green tea hills beside the cedar Japanese tea house of image 4, pale peach sky and small rising sun. The star in the middle of the composition is Grandmother’s dusty little rusty matcha van from image 2, its back half draped under a loose pale lavender sheet. Leave roof-mounted giant bamboo whisk partly visible. Front three quarter view with broad front windshield occupying a large area, van facing slightly left towards us. Behind windshield clearly show old Chasen from image 3, the round cream cat with white oval brows and two lobed green foam mustache, eyes closed fast asleep on dashboard, head resting on two paws. Nobody else. Quiet tender scene. Keep whole vehicle, wheels and cat fully above the bottom quarter. Leave bottom 28 percent completely calm blank pale peach ground for a future panel. No panel, no furniture, UI or text. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks.
+```
+
+### story-truck.png, attempt 2
+
+1. Generated source for story-truck.png, attempt 1
+2. Generated source for rig-1.png, attempt 1
+
+`transparent_background=false`
+
+```text
+Precision edit of image 1, full bleed opaque portrait illustration. Keep its exact scene, composition, sleepy cat, truck, lavender sheet, giant whisk and clear bottom quarter unchanged. Add ONLY three small irregular flat warm reddish brown rust patches on the green and cream van body, like those on image 2, plus a little flat pale beige dust on the bumper so the van feels old and forgotten. Keep it cute and simple. No flecks or speckles. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks.
+```
+
+### tray.png
+
+1. `../study/assets/concepts/truck/01-gameplay.png`
+
+`transparent_background=true`
+
+```text
+Draw just ONE of the two empty dark lacquer serving trays on the counter below Chasen in this reference. Wide low rounded rectangular trapezoid, thin golden rim, smooth dark reddish chocolate interior, seen from slightly above and in front. Width 2.25 times height. Empty. No cup, table, counter, or other objects. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+### paw-button.png
+
+1. `../study/assets/concepts/truck/01-gameplay.png`
+2. `assets/game/noren.png`
+
+`transparent_background=true`
+
+```text
+Draw just the round green paw button to the RIGHT of the whisking bowl near bottom of image 1. Plump thick circular matcha green cushion button on a thin cream base viewed slightly from above. White paw print and green leaf centered on top exactly like image 2. One simple flat green shaded side. No glow or UI frame. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+### float.png
+
+1. `assets/game/iced.png`
+
+`transparent_background=true`
+
+```text
+Draw a tall clear glass of green matcha soda with several distinct round pale bubbles and ONE big round scoop of vanilla ice cream floating on top. Same style and view as this glass, but taller and slimmer. No straw, no ice cubes, no topping. Simple clear bold silhouette readable at 40 pixels. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+### soda.png
+
+1. `assets/game/iced.png`
+
+`transparent_background=true`
+
+```text
+Draw a single small vintage soda siphon bottle. Rounded mint green enamel bottle, golden brass collar, classic brass soda syphon head with short curved nozzle pointing LEFT and single lever on right. Cute squat form slightly taller than wide. Minimal detail, readable at 40 pixels. Reference for style only. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+### tyres.png
+
+1. `assets/game/truck-3.png`
+
+`transparent_background=true`
+
+```text
+Draw just ONE fresh round tyre from this truck. Perfect circle, front-on view of wheel side, warm dark charcoal rubber outer ring, cream hub with small golden center, clearly new and round. No truck. Big simple icon readable at 46 px. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+### chimney.png
+
+1. Generated source for rig-3.png, attempt 1
+
+`transparent_background=true`
+
+```text
+Draw ONLY the short wide coral brick chimney with its terracotta cap from the truck roof. Front view, wide rounded base, few simple brick seams. No truck or smoke. Big simple icon readable at 46 px. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+### yoke.png
+
+1. `../study/assets/concepts/truck/01-gameplay.png`
+
+`transparent_background=true`
+
+```text
+Draw one traditional wooden shoulder carrying pole with TWO small round dark lacquer trays with golden rims like the reference trays suspended from its ends by pairs of short cords. Symmetrical, one gently curved thick golden wooden pole arching over both hanging trays. Empty trays. Compact front view, large simple shapes, icon readable at 46 pixels. No person or cat. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+### icebox.png
+
+1. `assets/game/ice-cube.png`
+2. `assets/game/truck-3.png`
+
+`transparent_background=true`
+
+```text
+Draw a small rounded mint green insulated ice box with closed cream lid and one big rounded pale blue ice cube sitting on top like image 1. Front view slightly above, single brass clasp, compact chubby silhouette, minimal detail. Image 2 for style only. Icon readable at 46 px. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+
+## Matcha cake
+
+Built-in image generation with `transparent_background=true`. The plated slice and full stand used usucha.png, iced.png, dango-golden.png, dishes.png and tray.png in that order. Each edit used the original cake-3 generation. Exports share the empty stand and reuse the full stand’s wedges to preserve alignment.
+
+### cake-slice.png
+
+```text
+Draw ONE thick triangular wedge of matcha layer cake, tip pointing left, on a small simple round cream plate. Slightly above front view. Two pale matcha green sponge layers separated by a wide ivory cream stripe and a smooth darker matcha green top. One small plump red strawberry with green cap on top. No whipped cream, no other garnish or details. Big bold simple silhouette 1.12 times as wide as tall, readable at 36 px. Match the five supplied house style references exactly. Original Japanese tea house game sprite. Clean hand-drawn 2D with even medium bold warm dark brown #502a17 outlines, rounded ends, chubby shapes, light airy pastel solid FLAT color areas, at most one flat shadow shape. No texture, grain, gradients, lighting, 3D, lettering, floor, cast shadow, sticker border or halo. One complete object centered with clear margin on transparent alpha.
+```
+
+### cake-3.png
+
+```text
+Draw a low round honey-blond wooden cake stand with a short wide pedestal foot, slightly above front view. On it sit exactly THREE distinct thick triangular wedges of matcha cake side by side, a small gap separating them, tips towards viewer. One small plump red strawberry with green cap atop EACH wedge, three strawberries total. Each slice shows two pale matcha green sponge layers separated by a wide ivory cream stripe and a smooth darker matcha green top. No whipped cream, no other garnish or details. Overall silhouette 1.17 times as wide as tall. Readable at 80 px. Match the five supplied house style references exactly. Original Japanese tea house game sprite. Clean hand-drawn 2D with even medium bold warm dark brown #502a17 outlines, rounded ends, chubby shapes, light airy pastel solid FLAT color areas, at most one flat shadow shape. No texture, grain, gradients, lighting, 3D, lettering, floor, cast shadow, sticker border or halo. One complete object centered with clear margin on transparent alpha.
+```
+
+### cake-2.png
+
+```text
+Edit this sprite. Remove only the wedge on the right with its strawberry. Leave the two other wedges exactly in place, empty space at right. Keep the whole wooden stand absolutely identical in size, position and shape, including foot and rim. Keep flat opaque pastel fills, even warm brown outlines. No new objects, no lettering, no glow, gradient, shadow or texture. Transparent background.
+```
+
+### cake-1.png
+
+```text
+Edit this sprite. Remove left and right wedges and their strawberries, leave center wedge and its strawberry exactly in place. Keep the whole wooden stand absolutely identical in size, position and shape, including foot and rim. Keep flat opaque pastel fills, even warm brown outlines. No new objects, no lettering, no glow, gradient, shadow or texture. Transparent background.
+```
+
+### cake-0.png
+
+```text
+Edit this sprite. Remove all three wedges and strawberries, leaving just three small pale matcha green sponge crumbs grouped near the center of the empty stand. Keep the whole wooden stand absolutely identical in size, position and shape, including foot and rim. Keep flat opaque pastel fills, even warm brown outlines. No new objects, no lettering, no glow, gradient, shadow or texture. Transparent background.
+
+## Walking terrace guests
+
+Used `image_gen.imagegen` with `transparent_background: true`. Each pair of references is listed in input order. For export, used Node to clean alpha, map flat fills to the waiting portrait palette, and resample the trimmed art with 6×6 samples per pixel. Kept Postie’s whisker color separate from the satchel gold. Centered each torso on a transparent 440×520 canvas with visible rows 14 through 513 inclusive.
+
+### kasa-walk.png, attempt 1
+
+`assets/game/kasa-wait.png`, `assets/game/chasen-stand.png`
+
+```text
+Draw only the exact guest cat from image 1, now full body. Kasa, warm grey cat with the same two-tier golden straw cape tied at neck with a yellow bow, grey paws, dot eyes and a small smile. Match head, expression, markings, colors and accessories of image 1 precisely. Use image 2 ONLY for the round build, proportions, tail shape and right-facing three-quarter angle. Walking upright on two short hind legs toward the RIGHT in a relaxed mid-step, one hind paw lifted forward and the other planted. Both little front paws raised loosely near chest and EMPTY. Slim normal cat tail curving up behind at left close to body. Very chubby, huge broad head occupying half the height, short round torso. Two whiskers per cheek. No tray, apron, mustache, extra clothes, objects in paws or other characters. Compact portrait composition. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+### kasa-walk.png, attempt 2 (selected)
+
+`assets/game/kasa-wait.png`, `assets/game/chasen-stand.png`
+
+```text
+Draw only the exact guest cat from image 1, now full body. Kasa, warm grey cat with the same two-tier golden straw cape tied at neck with a yellow bow, grey paws, dot eyes and a small smile. Match head, expression, markings, colors and accessories of image 1 precisely. Use image 2 ONLY for the round build, proportions, tail shape and right-facing three-quarter angle. Walking upright on two short hind legs toward the RIGHT in a relaxed mid-step, one hind paw lifted forward and the other planted. Both little front paws raised loosely near chest and EMPTY. Slim normal cat tail curving up behind at left close to body. Very chubby, huge broad head occupying half the height, short round torso. Two whiskers per cheek. No tray, apron, mustache, extra clothes, objects in paws or other characters. Compact portrait composition. Exactly TWO stacked rows of golden fabric on the short cape, no third layer. End cape at the waist. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+### mochi-walk.png, attempt 1 (selected)
+
+`assets/game/mochi-wait.png`, `assets/game/chasen-stand.png`
+
+```text
+Draw only the exact guest cat from image 1, now full body. Mochi, completely plain opaque warm white cat with pink inner ears, drowsy closed downward-curving eyes and tiny contented smile. No clothing or accessories. Match head, expression, markings, colors and accessories of image 1 precisely. Use image 2 ONLY for the round build, proportions, tail shape and right-facing three-quarter angle. Walking upright on two short hind legs toward the RIGHT in a relaxed mid-step, one hind paw lifted forward and the other planted. Both little front paws raised loosely near chest and EMPTY. Slim normal cat tail curving up behind at left close to body. Very chubby, huge broad head occupying half the height, short round torso. Two whiskers per cheek. No tray, apron, mustache, extra clothes, objects in paws or other characters. Compact portrait composition. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+### kuri-walk.png, attempt 1 (selected)
+
+`assets/game/kuri-wait.png`, `assets/game/chasen-stand.png`
+
+```text
+Draw only the exact guest cat from image 1, now full body. Kuri, orange striped tabby with three darker forehead stripes, cream blaze, muzzle, tummy and paws, brown bow tie, small dot eyes and a small smile. Match head, expression, markings, colors and accessories of image 1 precisely. Use image 2 ONLY for the round build, proportions, tail shape and right-facing three-quarter angle. Walking upright on two short hind legs toward the RIGHT in a relaxed mid-step, one hind paw lifted forward and the other planted. Both little front paws raised loosely near chest and EMPTY. Slim normal cat tail curving up behind at left close to body. Very chubby, huge broad head occupying half the height, short round torso. Two whiskers per cheek. No tray, apron, mustache, extra clothes, objects in paws or other characters. Compact portrait composition. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+### goma-walk.png, attempt 1 (selected)
+
+`assets/game/goma-wait.png`, `assets/game/chasen-stand.png`
+
+```text
+Draw only the exact guest cat from image 1, now full body. Goma, orange striped tabby with three darker forehead stripes, cream blaze, puffy cheek, tummy and paws, sage green triangular neckerchief tied at the right of the picture. Preserve the stern slanting eyebrows, dark dot eyes and little frown. Match head, expression, markings, colors and accessories of image 1 precisely. Use image 2 ONLY for the round build, proportions, tail shape and right-facing three-quarter angle. Walking upright on two short hind legs toward the RIGHT in a relaxed mid-step, one hind paw lifted forward and the other planted. Both little front paws raised loosely near chest and EMPTY. Slim normal cat tail curving up behind at left close to body. Very chubby, huge broad head occupying half the height, short round torso. Two whiskers per cheek. No tray, apron, mustache, extra clothes, objects in paws or other characters. Compact portrait composition. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+### postie-walk.png, attempt 1 (selected)
+
+`assets/game/postie-wait.png`, `assets/game/chasen-stand.png`
+
+```text
+Draw only the exact guest cat from image 1, now full body. Postie, warm charcoal tuxedo cat with white blaze, muzzle, chest and paws, closed short line eyes, proud little smile, chin raised. Keep the golden tan crossbody strap and show the matching small golden tan mail satchel at the left hip, plain flap. No lettering or symbols. Match head, expression, markings, colors and accessories of image 1 precisely. Use image 2 ONLY for the round build, proportions, tail shape and right-facing three-quarter angle. Walking upright on two short hind legs toward the RIGHT in a relaxed mid-step, one hind paw lifted forward and the other planted. Both little front paws raised loosely near chest and EMPTY. Slim normal cat tail curving up behind at left close to body. Very chubby, huge broad head occupying half the height, short round torso. Two whiskers per cheek. No tray, apron, mustache, extra clothes, objects in paws or other characters. Compact portrait composition. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+### yuzu-walk.png, attempt 1
+
+`assets/game/yuzu-wait.png`, `assets/game/chasen-stand.png`
+
+```text
+Draw only the exact guest cat from image 1, now full body. Yuzu, pale lemon cream cat with faint golden stripes and a single green leaf perched on the head. Dot eyes and small smile. No other accessories. Match head, expression, markings, colors and accessories of image 1 precisely. Use image 2 ONLY for the round build, proportions, tail shape and right-facing three-quarter angle. Walking upright on two short hind legs toward the RIGHT in a relaxed mid-step, one hind paw lifted forward and the other planted. Both little front paws raised loosely near chest and EMPTY. Slim normal cat tail curving up behind at left close to body. Very chubby, huge broad head occupying half the height, short round torso. Two whiskers per cheek. No tray, apron, mustache, extra clothes, objects in paws or other characters. Compact portrait composition. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+### yuzu-walk.png, attempt 2 (selected)
+
+`assets/game/yuzu-wait.png`, `assets/game/chasen-stand.png`
+
+```text
+Draw only the exact guest cat from image 1, now full body. Yuzu, pale lemon cream cat with faint golden stripes and a single green leaf perched on the head. Dot eyes and small smile. No other accessories. Match head, expression, markings, colors and accessories of image 1 precisely. Use image 2 ONLY for the round build, proportions, tail shape and right-facing three-quarter angle. Walking upright on two short hind legs toward the RIGHT in a relaxed mid-step, one hind paw lifted forward and the other planted. Both little front paws raised loosely near chest and EMPTY. Slim normal cat tail curving up behind at left close to body. Very chubby, huge broad head occupying half the height, short round torso. Two whiskers per cheek. No tray, apron, mustache, extra clothes, objects in paws or other characters. Compact portrait composition. Preserve the pair of little pale yellow toe stripes on each raised front paw as seen in image 1. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+### anko-walk.png, attempt 1 (selected)
+
+`assets/game/anko-wait.png`, `assets/game/chasen-stand.png`
+
+```text
+Draw only the exact guest cat from image 1, now full body. Anko, red bean brown cat with golden yellow dot eyes and a small smile. Keep the coral red ribbed knitted cap with pompom, ears peeking out. No other accessories. Match head, expression, markings, colors and accessories of image 1 precisely. Use image 2 ONLY for the round build, proportions, tail shape and right-facing three-quarter angle. Walking upright on two short hind legs toward the RIGHT in a relaxed mid-step, one hind paw lifted forward and the other planted. Both little front paws raised loosely near chest and EMPTY. Slim normal cat tail curving up behind at left close to body. Very chubby, huge broad head occupying half the height, short round torso. Two whiskers per cheek. No tray, apron, mustache, extra clothes, objects in paws or other characters. Compact portrait composition. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+### kabocha-walk.png, attempt 1
+
+`assets/game/kabocha-wait.png`, `assets/game/chasen-stand.png`
+
+```text
+Draw only the exact guest cat from image 1, now full body. Kabocha, tortoiseshell cat with charcoal ears and chin, orange face, charcoal paws and pumpkin yellow two tier shawl tied with a bow at neck. Dot eyes and small smile. Match head, expression, markings, colors and accessories of image 1 precisely. Use image 2 ONLY for the round build, proportions, tail shape and right-facing three-quarter angle. Walking upright on two short hind legs toward the RIGHT in a relaxed mid-step, one hind paw lifted forward and the other planted. Both little front paws raised loosely near chest and EMPTY. Slim normal cat tail curving up behind at left close to body. Very chubby, huge broad head occupying half the height, short round torso. Two whiskers per cheek. No tray, apron, mustache, extra clothes, objects in paws or other characters. Compact portrait composition. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+### kabocha-walk.png, attempt 2 (selected)
+
+`assets/game/kabocha-wait.png`, `assets/game/chasen-stand.png`
+
+```text
+Draw only the exact guest cat from image 1, now full body. Kabocha, tortoiseshell cat with charcoal ears and chin, orange face, charcoal paws and pumpkin yellow two tier shawl tied with a bow at neck. Dot eyes and small smile. Match head, expression, markings, colors and accessories of image 1 precisely. Use image 2 ONLY for the round build, proportions, tail shape and right-facing three-quarter angle. Walking upright on two short hind legs toward the RIGHT in a relaxed mid-step, one hind paw lifted forward and the other planted. Both little front paws raised loosely near chest and EMPTY. Slim normal cat tail curving up behind at left close to body. Very chubby, huge broad head occupying half the height, short round torso. Two whiskers per cheek. No tray, apron, mustache, extra clothes, objects in paws or other characters. Compact portrait composition. Exactly TWO stacked rows of golden fabric on the short shawl, no third layer. End shawl at the waist. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+### ohagi-walk.png, attempt 1
+
+`assets/game/ohagi-wait.png`, `assets/game/chasen-stand.png`
+
+```text
+Draw only the exact guest cat from image 1, now full body. Ohagi, white cat with black cow patches over viewer-left ear and forehead, viewer-right cheek and both shoulders, white paws, red collar with round gold bell. Dot eyes and small smile. Match head, expression, markings, colors and accessories of image 1 precisely. Use image 2 ONLY for the round build, proportions, tail shape and right-facing three-quarter angle. Walking upright on two short hind legs toward the RIGHT in a relaxed mid-step, one hind paw lifted forward and the other planted. Both little front paws raised loosely near chest and EMPTY. Slim normal cat tail curving up behind at left close to body. Very chubby, huge broad head occupying half the height, short round torso. Two whiskers per cheek. No tray, apron, mustache, extra clothes, objects in paws or other characters. Compact portrait composition. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+```
+
+### ohagi-walk.png, attempt 2 (selected)
+
+`assets/game/ohagi-wait.png`, `assets/game/chasen-stand.png`
+
+```text
+Draw only the exact guest cat from image 1, now full body. Ohagi, white cat with black cow patches over viewer-left ear and forehead, viewer-right cheek and both shoulders, white paws, red collar with round gold bell. Dot eyes and small smile. Match head, expression, markings, colors and accessories of image 1 precisely. Use image 2 ONLY for the round build, proportions, tail shape and right-facing three-quarter angle. Walking upright on two short hind legs toward the RIGHT in a relaxed mid-step, one hind paw lifted forward and the other planted. Both little front paws raised loosely near chest and EMPTY. Slim normal cat tail curving up behind at left close to body. Very chubby, huge broad head occupying half the height, short round torso. Two whiskers per cheek. No tray, apron, mustache, extra clothes, objects in paws or other characters. Compact portrait composition. Make the three-quarter view clear, nose well to the right, head and body both facing diagonally to the right. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
+
+```

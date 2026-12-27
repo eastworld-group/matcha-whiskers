@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Progress } from '../src/logic/DayRun';
 
-const some = (coins: number): Progress => ({ coins, best: 1, visits: 1, upgrades: {} });
+const some = (coins: number): Progress => ({ day: 2, evening: false, coins, best: { 1: 3 }, upgrades: {} });
 let kept: Map<string, string>;
 
 /** A page of its own, like a second tab. */
@@ -48,8 +48,21 @@ it('leaves the real save alone when testing a new start', async () => {
 });
 
 it('starts fresh from a broken save', async () => {
-  kept.set('matcha-whiskers-progress-1', '{oops');
+  kept.set('matcha-whiskers-progress-2', '{oops');
   const tab = await openTab();
   expect(tab.loadProgress()).toBeUndefined();
   expect(tab.saveProgress(some(2))).toBe(true);
+});
+
+it('moves the days of a save from before the cake', async () => {
+  const old = { day: 6, evening: true, coins: 9, best: { 4: 2, 5: 3, 6: 1 }, upgrades: { tyres: 1, soda: 1 } };
+  kept.set('matcha-whiskers-progress-2', JSON.stringify(old));
+  const moved = { day: 7, coins: 9, best: { 4: 2, 6: 3, 7: 1 }, upgrades: { tyres: 1, soda: 1, cake: 1 } };
+  const tab = await openTab();
+  const progress = tab.loadProgress()!;
+  expect(progress).toMatchObject(moved);
+  expect(progress.best[5]).toBeUndefined();
+  // Only once.
+  tab.saveProgress(progress);
+  expect((await openTab()).loadProgress()).toMatchObject(moved);
 });

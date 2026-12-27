@@ -6,6 +6,7 @@ import type { BowlPoint, GameEvents, GameSnapshot } from '../shared/types';
 import { ArtSheet, box, ellipse, finish, type Pen } from './ArtSheet';
 import { along, clamp01, lerp, mixColour, pop, seeded, smooth } from './motion';
 import { COLOUR, INK, LEVELS, PAINT } from './palette';
+import { fit, picture } from './pictures';
 import { DEPTH, type View } from './View';
 
 const RX = BOWL_UNITS;
@@ -28,6 +29,9 @@ const teaColours = Uint32Array.from({ length: Math.ceil(1 / LOOK.tintStep) + 1 }
   if (foam < fine) return mixColour(COLOUR.teaBubbly, COLOUR.teaFine, (foam - bubbly) / (fine - bubbly));
   return mixColour(COLOUR.teaFine, COLOUR.teaSilky, clamp01((foam - fine) / (silky - fine)));
 });
+
+/** Where ice cubes float, in drawing units. */
+const CUBES = [{ x: -38, y: 4, turn: -0.2 }, { x: 2, y: -22, turn: 0.35 }, { x: 34, y: 16, turn: 0.1 }];
 
 interface Bubble {
   readonly image: Phaser.GameObjects.Image;
@@ -63,6 +67,13 @@ export class BowlView implements View {
   private readonly big: Bubble[];
   private readonly small: Bubble[];
   private readonly ripples: Ripple[] = [];
+  /** Milk drawn by the player, dab by dab. The oldest dab is used again when all are out. */
+  private readonly dabs: Phaser.GameObjects.Image[];
+  private readonly cubes: Phaser.GameObjects.Image[];
+  private readonly scoop: Phaser.GameObjects.Image;
+  private nextDab = 0;
+  private topAge = 0;
+  private clock = 0;
   private readonly offs: (() => void)[];
 
   private scale = 1;
@@ -97,6 +108,11 @@ export class BowlView implements View {
     art.add('fine', box(RX, RY), drawFineFoam);
     art.add('cream', box(RX, RY), drawCream);
     art.add('sheen', box(RX, RY), drawSheen);
+    art.add('dab', box(12, 9), (pen) => {
+      ellipse(pen, 0, 0, 11, 8);
+      finish(pen, '#fffdf6', null);
+    });
+    art.add('scoop', box(40, 36), drawScoop);
 
     this.powder = art.image('powder').setPosition(0, teaDepth(0)).setVisible(false);
     this.surface = art.image('surface');
@@ -109,6 +125,9 @@ export class BowlView implements View {
     }
     this.big = makeBubbles(art, 'big', LOOK.bigBubbles.count, 11);
     this.small = makeBubbles(art, 'small', LOOK.smallBubbles.count, 23);
+    this.dabs = Array.from({ length: motion.dabs }, () => art.image('dab').setVisible(false));
+    this.cubes = CUBES.map(({ turn }) => picture(scene, 'ice-cube').setRotation(turn).setVisible(false));
+    this.scoop = art.image('scoop').setPosition(22, -8).setVisible(false);
     this.tea = scene.add.container(0, 0, [
       this.surface,
       this.clumps,
@@ -117,6 +136,9 @@ export class BowlView implements View {
       ...this.small.map((b) => b.image),
       this.cream,
       this.sheen,
+      ...this.dabs,
+      ...this.cubes,
+      this.scoop,
       ...this.ripples.map((r) => r.image),
     ]);
     this.tea.setVisible(false);
@@ -132,6 +154,9 @@ export class BowlView implements View {
         bounce();
       }),
       bus.on('foamStage', bounce),
+      bus.on('ice', bounce),
+      bus.on('fizz', bounce),
+      bus.on('milk', ({ at }) => this.dab(at)),
       bus.on('replay', () => this.reset()),
     ];
   }
@@ -152,6 +177,7 @@ export class BowlView implements View {
   update(snapshot: GameSnapshot, dtMs: number): void {
     const dt = dtMs / 1000;
     const { powder, water, foam } = snapshot;
+    this.clock += dt;
 
     this.moveBowl(dt);
     if (!this.bowl.visible) return;
@@ -177,6 +203,7 @@ export class BowlView implements View {
     this.placeTip(snapshot.whisk, water);
     this.trackWhisk(snapshot, dt);
     this.moveRipples(dt);
+    this.showToppings(snapshot, dt);
   }
 
   destroy(): void {
@@ -207,6 +234,7 @@ export class BowlView implements View {
     this.travel = this.bounce = 0;
     this.tea.setVisible(false);
     this.powder.setVisible(false);
+    for (const image of [...this.dabs, ...this.cubes, this.scoop]) image.setVisible(false);
     for (const ripple of this.ripples) {
       ripple.age = 1;
       ripple.image.setVisible(false);
@@ -215,6 +243,29 @@ export class BowlView implements View {
     this.travelled = 0;
     this.wasWhisking = false;
     this.tintedAt = -1;
+  }
+
+  private dab(at: BowlPoint): void {
+    const image = this.dabs[this.nextDab]!;
+    this.nextDab = (this.nextDab + 1) % this.dabs.length;
+    const size = teaSize(TUNING.pour.fillLine);
+    const out = Math.max(1, Math.hypot(at.x, at.y) / (size * 0.9));
+    image.setPosition((at.x / out / size) * RX, (at.y / out / size) * RY).setScale(this.art.unit * motion.dabSize).setVisible(true);
+  }
+
+  private showToppings({ ice, fizz }: GameSnapshot, dt: number): void {
+    this.topAge = ice > 0 || fizz ? this.topAge + dt : 0;
+    this.cubes.forEach((cube, i) => {
+      const { x, y } = CUBES[i]!;
+      if (i < ice && !cube.visible) cube.setVisible(true).setData('from', this.topAge);
+      if (i >= ice) return void cube.setVisible(false);
+      const t = Math.min(1, (this.topAge - (cube.getData('from') as number)) * 3.5);
+      const float = Math.sin(this.clock * 2.2 + i * 2) * 1.6;
+      cube.setPosition(x, y + float - (1 - t) * 90).setScale(fit(cube, 40, 38) * (t < 1 ? 1.15 : 1));
+    });
+    if (fizz && !this.scoop.visible) this.scoop.setVisible(true).setData('from', this.topAge);
+    if (!fizz) this.scoop.setVisible(false);
+    else this.scoop.setScale(this.art.unit * pop((this.topAge - (this.scoop.getData('from') as number)) * 3)).setY(-8 + Math.sin(this.clock * 2) * 1.5);
   }
 
   /** Where the whisk tip touches the tea. The tea is smaller and lower than the bowl's rim. */
@@ -326,6 +377,18 @@ function makeBubbles(art: ArtSheet, name: string, count: number, seed: number): 
     });
   }
   return bubbles.sort((a, b) => a.homeY - b.homeY);
+}
+
+/** A round scoop of vanilla ice cream. */
+function drawScoop(pen: Pen): void {
+  ellipse(pen, 0, 10, 36, 19);
+  finish(pen, '#fff3d2', INK, 2.6);
+  ellipse(pen, 0, -4, 28, 26);
+  finish(pen, '#fff8e2', INK, 2.6);
+  ellipse(pen, 0, 12, 33, 14);
+  finish(pen, '#fff8e2', null);
+  ellipse(pen, -9, -14, 7, 5, -0.4);
+  finish(pen, '#ffffff', null);
 }
 
 /** Fine enough that the runs of glaze look round. */

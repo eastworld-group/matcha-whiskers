@@ -22,6 +22,8 @@ const KETTLE_WIDTH = 128;
 const WHISK_HEIGHT = 134;
 const STREAM = 100;
 /** Top of the whisk handle above its tip, and half its width. */
+/** Where the milk leaves the jug, as shares of its picture, and how high it is held. */
+const LIP = { x: 0.06, y: 0.16, up: 34, width: 88 };
 const HANDLE = { height: 124, half: 11 };
 
 /** The things the player holds: sifter, kettle and whisk. */
@@ -32,6 +34,8 @@ export class ToolsView implements View {
   private readonly kettle: Phaser.GameObjects.Image;
   private readonly stream: Phaser.GameObjects.Image;
   private readonly whisk: Phaser.GameObjects.Image;
+  private readonly jug: Phaser.GameObjects.Image;
+  private readonly milk: Phaser.GameObjects.Image;
   /** The cord around the whisk, one colour for each level bought. */
   private readonly cords: Phaser.GameObjects.Image[];
   private level = 0;
@@ -47,6 +51,10 @@ export class ToolsView implements View {
   constructor(scene: Phaser.Scene, bus: EventBus<GameEvents>) {
     const art = (this.art = new ArtSheet(scene));
     art.add('stream', { left: -7, top: 0, right: 7, bottom: STREAM }, drawStream);
+    art.add('milk', { left: -5, top: 0, right: 5, bottom: LIP.up }, (pen) => {
+      line(pen, [0, 2, 0, LIP.up - 3], INK, 8);
+      line(pen, [0, 2, 0, LIP.up - 3], '#fffdf6', 5);
+    });
     this.cords = LEVELS.map((colour, i) => {
       art.add(`cord${i}`, { left: -24, top: -76, right: 24, bottom: -58 }, (pen) => drawCord(pen, colour));
       return art.image(`cord${i}`).setVisible(false);
@@ -55,10 +63,13 @@ export class ToolsView implements View {
     this.stream = art.image('stream').setPosition(SPOUT.x, SPOUT.y).setVisible(false);
     this.kettle = picture(scene, 'kettle').setOrigin(SPOUT_TIP.x, SPOUT_TIP.y).setPosition(SPOUT.x, SPOUT.y).setAlpha(0);
     this.whisk = picture(scene, 'whisk').setAlpha(0);
+    this.milk = art.image('milk').setVisible(false);
+    this.jug = picture(scene, 'milk').setOrigin(LIP.x, LIP.y).setAlpha(0);
+    this.jug.setScale(LIP.width / this.jug.width);
     this.sifter.setScale(SIFTER_WIDTH / this.sifter.width);
     this.kettle.setScale(KETTLE_WIDTH / this.kettle.width);
     this.whisk.setScale(scaleFor(this.whisk, WHISK_HEIGHT));
-    this.tools = scene.add.container(0, 0, [this.stream, this.kettle, this.sifter, this.whisk, ...this.cords]);
+    this.tools = scene.add.container(0, 0, [this.stream, this.kettle, this.sifter, this.whisk, ...this.cords, this.milk, this.jug]);
     this.tools.setDepth(DEPTH.tools);
     this.offs = [
       bus.on('sift', () => (this.shake = 1)),
@@ -88,6 +99,7 @@ export class ToolsView implements View {
     this.showDuring(this.sifter, 'sift', snapshot.phase, dt);
     this.moveKettle(snapshot, dt);
     this.moveWhisk(snapshot, dt);
+    this.moveJug(snapshot, dt);
     this.cords.forEach((cord, i) => {
       cord.setVisible(this.whisk.visible && i + 1 === this.level);
       cord.setPosition(this.whisk.x, this.whisk.y).setRotation(this.whisk.rotation).setAlpha(this.whisk.alpha);
@@ -115,6 +127,18 @@ export class ToolsView implements View {
     const length = teaDepth(water) - SPOUT.y;
     const wobble = 1 + 0.12 * Math.sin(water * 150);
     this.stream.setScale(this.art.unit * wobble, (this.art.unit * length) / STREAM);
+  }
+
+  /** The jug follows the finger and tips while it pours. */
+  private moveJug({ phase, whisk, pouringMilk }: GameSnapshot, dt: number): void {
+    this.showDuring(this.jug, 'milk', phase, dt);
+    this.milk.setVisible(pouringMilk);
+    if (phase !== 'milk') return;
+    const x = whisk.x * BOWL_UNITS;
+    const y = whisk.y * BOWL_UNITS * BOWL_TILT + teaDepth(TUNING.pour.fillLine);
+    this.jug.setPosition(Math.min(x, this.edge - LIP.width * 0.7), y - LIP.up);
+    this.jug.rotation = follow(this.jug.rotation, pouringMilk ? ui.jugPour : ui.jugRest, ui.kettleLag, dt);
+    this.milk.setPosition(this.jug.x, y - LIP.up);
   }
 
   /** The whisk itself never lags behind the finger. Only its lean does. */

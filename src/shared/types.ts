@@ -4,7 +4,8 @@
  * Only the lead changes this file.
  */
 
-export type Phase = 'sift' | 'pour' | 'whisk' | 'served';
+/** milk: the jug is in the hand and the player draws on the tea with it. */
+export type Phase = 'sift' | 'pour' | 'whisk' | 'milk' | 'served';
 
 /** 0 flat, 1 big bubbles, 2 fine foam, 3 silky foam. */
 export type FoamStage = 0 | 1 | 2 | 3;
@@ -36,6 +37,13 @@ export interface GameSnapshot {
   readonly strokeQuality: StrokeQuality;
   /** How even the recent strokes are, 0 to 1. */
   readonly steadiness: number;
+  /** Milk poured on the tea, 0 to 1. The jug follows `whisk` while `pouringMilk`. */
+  readonly milk: number;
+  readonly pouringMilk: boolean;
+  /** Ice cubes in the bowl. */
+  readonly ice: number;
+  /** Soda and a scoop of ice cream are in. */
+  readonly fizz: boolean;
 }
 
 export interface GameEvents {
@@ -52,85 +60,178 @@ export interface GameEvents {
   /** The bowl is empty and clean again. */
   replay: undefined;
 
+  /** One dab of milk landed on the tea, in bowl space. */
+  milk: { readonly at: BowlPoint };
+  /** A cube fell into the bowl. */
+  ice: { readonly count: number };
+  fizz: undefined;
+
   /** The game moved to another screen. */
   screen: { readonly screen: Screen };
   storyLine: { readonly line: number };
-  guestArrived: { readonly seat: number; readonly guest: GuestId };
-  /** Sent right after `served`, with what this guest gave. */
-  guestServed: {
-    readonly seat: number;
-    readonly guest: GuestId;
-    readonly paws: Paws;
-    readonly coins: number;
-    /** Guests served in a row without a long pause, this one included. */
-    readonly flow: number;
-  };
-  /** A finished drink was put on the tray for later. */
-  setAside: { readonly paws: Paws };
-  guestLeft: { readonly seat: number; readonly guest: GuestId };
+  guestArrived: { readonly id: number; readonly guest: GuestId };
+  /** A guest left the line and pads to a table. */
+  seated: { readonly id: number; readonly table: number };
+  /** The guest sits and shows the order. */
+  ordered: { readonly id: number; readonly table: number };
+  /** A drink was put on a tray for later. */
+  parked: { readonly tray: number; readonly item: ItemId };
+  /** Something finished is on its way to a guest. `last` when it completes the order. */
+  sent: { readonly parcel: Parcel; readonly from: 'bowl' | 'tray' | 'grill' | 'cake'; readonly last: boolean };
+  /** Chasen took parcels in his paws. */
+  pickedUp: { readonly count: number };
+  /** Something reached the guest. */
+  guestServed: { readonly id: number; readonly table: number; readonly item: ItemId; readonly paws: Paws };
+  /** The guest is happy and leaves coins and dishes on the table. */
+  guestDone: { readonly id: number; readonly table: number; readonly paws: Paws; readonly coins: number };
+  /** Table cleared, coins taken. */
+  collected: { readonly table: number; readonly coins: number };
+  /** An extra good thing happened: it lights a lantern. */
+  spark: { readonly why: Feat; readonly table: number };
+  /** Orders finished quickly after one another, 2 or more. */
+  flow: { readonly count: number };
+  grill: { readonly stage: GrillStage };
+  /** A fresh cake is on the stand. */
+  cake: { readonly slices: number };
+  kitten: { readonly stage: KittenStage };
+  party: { readonly on: boolean };
   /** The player tried something that has to wait. Show a friendly wiggle, never a scolding. */
-  notYet: { readonly what: 'station' | 'guest' | 'tray' | 'upgrade' };
+  notYet: { readonly what: 'station' | 'paw' | 'tray' | 'grill' | 'cake' | 'table' | 'upgrade'; readonly index?: number };
   upgraded: { readonly upgrade: UpgradeId; readonly level: number };
 }
 
 export type Screen = 'story' | 'service' | 'dayEnd';
-export type GuestId = 'kasa' | 'mochi' | 'kuri' | 'goma' | 'postie';
-export type DrinkId = 'usucha';
-export type StationId = 'sifter' | 'kettle';
-export type ToolId = 'whisk' | 'kettle' | 'bowls' | 'cushions';
-/** Cats who take over a chore. Whisking always stays with the player. */
-export type StaffId = 'soba' | 'sumi' | 'chasen';
-/** Everything coins can buy. The truck is repaired in steps. */
-export type UpgradeId = ToolId | StaffId | 'truck';
+export type GuestId = 'kasa' | 'mochi' | 'kuri' | 'goma' | 'postie' | 'yuzu' | 'anko' | 'kabocha' | 'ohagi';
+export type DrinkId = 'usucha' | 'latte' | 'iced' | 'float';
+export type ItemId = DrinkId | 'dango' | 'cake';
+export type StationId = 'sifter' | 'kettle' | 'milk' | 'ice' | 'soda';
+/** Things done well. The day's third seal asks for some of one kind. */
+export type Feat = 'silky' | 'flow' | 'golden' | 'art' | 'ice' | 'fizz' | 'pair' | 'kitten' | 'cake';
+/** Bought in this order. Each one changes the truck or its crew, and the next day. */
+export type PartId = 'tyres' | 'grill' | 'soba' | 'cake' | 'icebox' | 'soda' | 'sumi' | 'yoke' | 'longTruck';
+/** Extras in any order, three levels each. */
+export type ToolId = 'whisk' | 'bowls' | 'shoes' | 'cushions';
+export type UpgradeId = PartId | ToolId;
+export type StopId = 'hills' | 'tokyo';
 
-/** arriving: popping up. waiting: wants a drink. enjoying: drinking and happy. leaving: ducking away. */
-export type GuestStage = 'arriving' | 'waiting' | 'enjoying' | 'leaving';
+/**
+ * line: at the gate. walking: on the way to the table. waiting: sits and shows the order.
+ * eating: has everything and is happy. leaving: pads away, the table stays to be cleared.
+ */
+export type GuestStage = 'line' | 'walking' | 'waiting' | 'eating' | 'leaving';
+
+/** A place on the terrace, as shares of the view through the window: (0,0) top left, (1,1) the sill at the right. */
+export interface Spot {
+  readonly u: number;
+  readonly v: number;
+}
+
+export interface OrderPart {
+  readonly item: ItemId;
+  /** On its way or served. */
+  readonly sent: boolean;
+  readonly served: boolean;
+}
 
 export interface GuestSnapshot {
-  /** 0 is the leftmost seat. */
-  readonly seat: number;
+  /** Different for every visit. */
+  readonly id: number;
   readonly guest: GuestId;
-  readonly drink: DrinkId;
   readonly stage: GuestStage;
-  /** How far through the stage, 0 to 1. Stays 0 while waiting. */
+  /** How far through a timed stage (walking, eating, leaving), 0 to 1. */
   readonly progress: number;
-  /** Patience left, 1 to 0. At 0 the guest still waits, just with a smaller tip. */
+  /** Place in the line, 0 is the front. -1 when seated. */
+  readonly place: number;
+  /** Table number, or -1 while in line. */
+  readonly table: number;
+  /** Steam left above the order, 1 to 0. At 0 the guest still waits, just with a smaller tip. */
   readonly warmth: number;
-  /** What the guest gave. 0 until served. */
+  readonly order: readonly OrderPart[];
+  /** Paws for the drink. 0 until it is sent. */
   readonly paws: 0 | Paws;
+}
+
+export interface TableSnapshot {
+  readonly state: 'free' | 'taken' | 'dirty';
+  /** Coins lying on a dirty table. They already belong to the player. */
   readonly coins: number;
 }
+
+export interface Parcel {
+  /** Different for every parcel, so a view can follow it. */
+  readonly id: number;
+  readonly item: ItemId;
+  readonly paws: Paws;
+  readonly table: number;
+}
+
+export interface TrayItem {
+  readonly id: number;
+  readonly item: DrinkId;
+  readonly paws: Paws;
+}
+
+export interface WaiterSnapshot extends Spot {
+  /** 1 looks right, -1 looks left. */
+  readonly facing: 1 | -1;
+  readonly walking: boolean;
+  readonly carrying: readonly Parcel[];
+}
+
+export type GrillStage = 'empty' | 'raw' | 'golden';
+
+/** sneak: reaching for the grill. caught: the player tapped in time. run: off with a crumb, nobody loses anything. */
+export type KittenStage = 'sneak' | 'caught' | 'run';
 
 /** Everything about the day around the bowl. */
 export interface DaySnapshot {
   readonly screen: Screen;
+  /** From 1. */
   readonly day: number;
+  readonly stop: StopId;
   /** Line of the story on show, from 0. */
   readonly storyLine: number;
   readonly bowl: GameSnapshot;
-  readonly seats: number;
-  /** Guests in the room, at most one per seat. */
+  readonly stations: readonly StationId[];
+  readonly tables: readonly TableSnapshot[];
+  /** Everybody on the terrace. */
   readonly guests: readonly GuestSnapshot[];
+  readonly waiter: WaiterSnapshot;
+  /** Parcels on the sill, waiting for Chasen, in order. */
+  readonly rail: readonly Parcel[];
+  /** Drinks kept for later. Null is a free tray. */
+  readonly trays: readonly (TrayItem | null)[];
+  /** Null until the truck has a grill. `progress` runs to golden, `fresh` from 1 to 0 while a quick send earns a spark. */
+  readonly grill: { readonly stage: GrillStage; readonly progress: number; readonly fresh: number } | null;
+  /** Null until the truck has a cake stand. `progress` runs from 0 to 1 while an empty stand waits for the next cake. */
+  readonly cake: { readonly slices: number; readonly progress: number } | null;
+  readonly kitten: { readonly stage: KittenStage; readonly progress: number } | null;
+  /** The table the paw button would serve now, or -1. */
+  readonly target: number;
   readonly served: number;
   readonly totalGuests: number;
-  /** Coins the player owns. */
+  /** Coins the player owns, coins on the tables included. */
   readonly coins: number;
   /** Coins earned today. */
   readonly earned: number;
-  /** Days finished so far. Word gets around, so more guests come. */
-  readonly visits: number;
-  /** Coins that earn the first, second and third paw of the day. */
-  readonly goals: readonly [number, number, number];
-  /** Paws of the day reached so far. */
-  readonly dayPaws: 0 | Paws;
-  /** Most coins earned on this day before today, 0 when there is no earlier try. */
-  readonly best: number;
-  /** The drink waiting on the tray, as the paws it will earn. 0 when the tray is empty. */
-  readonly tray: 0 | Paws;
-  /** Guests served in a row, 0 when there is no flow. */
+  /** The day's little challenge, for the third seal. */
+  readonly goal: { readonly feat: Feat; readonly count: number; readonly have: number };
+  /** Seals of the day so far: everybody fed, half the drinks fine or silky, the challenge. */
+  readonly seals: 0 | Paws;
+  /** Most seals earned on this day before, 0 when there is no earlier try. */
+  readonly best: 0 | Paws;
+  /** Orders finished quickly after one another. */
   readonly flow: number;
-  /** Time left to serve the next guest and keep the flow, 1 to 0. */
+  /** Time left to keep the flow, 1 to 0. */
   readonly flowLeft: number;
+  /** Lanterns lit, 0 to 5. The fifth starts the party. Null before lanterns are part of the day. */
+  readonly lanterns: number | null;
+  /** Time left of the party, 1 to 0. */
+  readonly party: number;
+  /** Is there a next day to open? */
+  readonly nextDay: boolean;
+  /** The part to buy next, or null when all are fitted. */
+  readonly nextPart: PartId | null;
   readonly upgrades: Readonly<Record<UpgradeId, number>>;
 }
 

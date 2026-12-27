@@ -9,11 +9,11 @@ export const TUNING = {
   },
   sift: {
     /** Taps needed to fill the bowl with powder. */
-    taps: 3,
+    taps: 1,
   },
   pour: {
     /** Seconds of holding to go from empty to full. */
-    secondsToFull: 2,
+    secondsToFull: 1.4,
     fillLine: 0.7,
     /** Distance from the line that still counts as near. */
     nearRange: 0.1,
@@ -46,15 +46,25 @@ export const TUNING = {
   },
   foam: {
     /** Foam rate: foam per second for steady, quick strokes. */
-    rateGood: 0.17,
-    rateSlow: 0.057,
-    rateWild: 0.077,
+    rateGood: 0.24,
+    rateSlow: 0.08,
+    rateWild: 0.11,
     /** Speed above the splash limit over which the rate eases down to rateWild. */
     wildEase: 1.5,
     /** Share of the rate kept when strokes are very uneven. */
     unevenShare: 0.6,
     /** Foam needed to enter stages 1, 2 and 3. */
     stages: [0.15, 0.5, 0.88],
+  },
+  milk: {
+    /** Seconds of pouring until the jug is empty. */
+    secondsToEmpty: 2.4,
+    /** Distance between two dabs of milk, in bowl space. Small enough to look like one line. */
+    dabEvery: 0.05,
+  },
+  ice: {
+    /** Cubes that fit in the bowl. */
+    most: 3,
   },
   splash: {
     /** Shortest gap between splashes, in seconds. */
@@ -66,62 +76,90 @@ export const TUNING = {
     /** Seconds after serving before a tap replays, so a stray tap does not skip the thank-you. */
     replayDelay: 0.9,
     /** Seconds the served bowl takes to leave before a clean one is ready. */
-    clearSeconds: 0.7,
+    clearSeconds: 0.35,
   },
   day: {
-    /** Seconds before the first guest, and between one guest leaving a seat and the next arriving. */
-    firstGuest: 0.6,
-    guestGap: 0.5,
-    arriveSeconds: 0.6,
-    enjoySeconds: 2.4,
-    leaveSeconds: 0.5,
+    /** Seconds before the first guest, and between two guests when the plan does not say. */
+    firstGuest: 0.5,
+    arrivalGap: 8,
+    /** An empty terrace never waits longer than this for the next guest. */
+    emptyGap: 0.8,
+    /** Guests who fit in the line. More wait out of sight. */
+    line: 3,
+    /** Seconds a guest pads across the whole width of the terrace. */
+    walkSeconds: 1.2,
+    eatSeconds: 2.6,
+    leaveSeconds: 0.6,
     /** Seconds after the last guest before the day is counted. */
-    endPause: 0.6,
-    /** Seconds a guest waits happily, then seconds until the tea cup is cold. */
-    patienceGrace: 6,
-    patienceSeconds: 40,
-    /** Each later guest is this much less patient, but never below the floor. */
-    patienceDrop: 0.06,
-    patienceFloor: 0.6,
+    endPause: 0.9,
+    /** Seconds until no steam is left above an order. */
+    warmSeconds: 26,
   },
   coins: {
-    /** Paid for any drink. A day of these must buy one first upgrade. */
-    base: 10,
+    /** For any order, and for dango or cake on top. */
+    order: 12,
+    sweet: 4,
     /** Extra for 1, 2 and 3 paws. */
-    foamTip: [0, 5, 12],
-    /** Extra for a guest who hardly waited. Shrinks to 0 with warmth. */
-    warmTip: 6,
+    foamTip: [0, 2, 4],
+    /** Extra for a warm drink: more than half the steam, some steam, none. */
+    warmTip: [2, 1, 0],
+    /** For milk, ice or soda added by hand. */
+    handmade: 2,
+    kitten: 3,
+    /** Orders finished during the party pay this many times as much. */
+    party: 2,
   },
+  /** Milk that must be on the tea to count as a picture. */
+  art: { least: 0.3 },
   flow: {
-    /** Seconds after serving in which the next guest keeps the flow going. */
-    seconds: 11,
-    /** Extra coins for silky foam to the second guest in a row, the third, and so on. */
-    tips: [0, 2, 4, 6, 8],
-    /** Share of that tip for 1, 2 and 3 paws, so hurrying never beats whisking. */
-    pawShare: [0, 0.5, 1],
-    /** Coin sounds climb by this many semitones with each guest in a row. */
-    semitones: 2,
+    /** Seconds after finishing an order in which the next one keeps the flow going. */
+    seconds: 8,
   },
+  grill: {
+    seconds: 4,
+    /** Seconds after turning golden in which sending it earns a spark. */
+    freshSeconds: 4,
+  },
+  cake: {
+    /** Slices of one cake, and seconds until the next cake is ready. */
+    slices: 3,
+    bakeSeconds: 5,
+  },
+  waiter: {
+    /** Seconds to cross the whole terrace. */
+    crossSeconds: 1.5,
+    /** Seconds to take something, and to put it down. */
+    takeSeconds: 0.12,
+    giveSeconds: 0.22,
+    /** Seconds he waits for a second cup when he can carry two. */
+    pairSeconds: 0.55,
+    /** Seconds the second window of the long truck needs to hand out dango. */
+    windowSeconds: 0.5,
+  },
+  party: { lanterns: 5, seconds: 9, foam: 1.6, walk: 1.6 },
+  kitten: { sneakSeconds: 3.4, caughtSeconds: 0.9, runSeconds: 1.1, gapSeconds: 9 },
   /** Cost of each level, and how strong the effect is at level 0, 1, 2 and 3. */
   upgrades: {
-    whisk: { costs: [50, 100, 160], power: [1, 1.3, 1.6, 2] },
-    kettle: { costs: [50, 100, 160], power: [1, 1.5, 2, 2.6] },
+    tyres: { costs: [45], power: [0, 1] },
+    grill: { costs: [60], power: [0, 1] },
+    soba: { costs: [65], power: [0, 1] },
+    cake: { costs: [70], power: [0, 1] },
+    icebox: { costs: [80], power: [0, 1] },
+    soda: { costs: [90], power: [0, 1] },
+    sumi: { costs: [80], power: [0, 1] },
+    yoke: { costs: [95], power: [0, 1] },
+    longTruck: { costs: [190], power: [0, 1] },
+    whisk: { costs: [40, 90, 160], power: [1, 1.25, 1.5, 1.8] },
     /** Extra coins for every drink. */
-    bowls: { costs: [60, 120, 200], power: [0, 3, 6, 10] },
-    cushions: { costs: [50, 100, 160], power: [1, 1.4, 1.8, 2.4] },
-    soba: { costs: [90], power: [0, 1] },
-    sumi: { costs: [140], power: [0, 1] },
-    chasen: { costs: [200], power: [0, 1] },
-    truck: { costs: [150, 250, 400], power: [0, 0, 0, 0] },
+    bowls: { costs: [40, 90, 160], power: [0, 1, 2, 4] },
+    shoes: { costs: [40, 90, 160], power: [1, 1.25, 1.5, 1.8] },
+    cushions: { costs: [40, 90, 160], power: [1, 1.3, 1.6, 2] },
   },
   /** How cats who help keep pace. Quick enough to be useful, slow enough to watch. */
   staff: {
-    /** Seconds before Soba starts on a clean bowl, and between two of his shakes. */
-    siftDelay: 0.45,
-    siftGap: 0.28,
-    pourDelay: 0.35,
-    /** Seconds a drink stands on the tray before Chasen takes it to a guest. */
-    carryDelay: 0.9,
+    /** Seconds before Soba sifts a clean bowl. */
+    siftDelay: 0.35,
+    pourDelay: 0.3,
     happySeconds: 0.9,
     hop: 0.09,
     hopSeconds: 0.3,
@@ -130,14 +168,13 @@ export const TUNING = {
   },
   /** Screens, panels and buttons. Speeds are shares per second, sways in radians. */
   ui: {
-    /** Each cushion level lifts Chasen by this share of his height. */
-    cushionLift: 0.09,
-    cushionWidth: 0.7,
     storyFade: 2.2,
     lineSpeed: 2.9,
     panelIn: 2.2,
     panelOut: 5,
     panelRise: 40,
+    /** How fast the truck drives off the page. */
+    driveOff: 9000,
     sealGap: 0.9,
     sealSpeed: 3.2,
     wiggleSpeed: 2.5,
@@ -150,11 +187,6 @@ export const TUNING = {
     pressLag: 0.04,
     glowLag: 0.1,
     glowPulse: 4,
-    slipIn: 3.5,
-    slipOut: 6,
-    badgeSpeed: 4,
-    badgeHop: 0.25,
-    markSpeed: 3,
     countLag: 0.12,
     /** The little arrow in the story. */
     nextLag: 0.1,
@@ -169,57 +201,110 @@ export const TUNING = {
     kettlePour: -0.3,
     kettleRest: 0.12,
     kettleLag: 0.07,
+    jugPour: -0.75,
+    jugRest: -0.1,
   },
-  /** How guests move. Seconds and shares of the guest's height. */
-  guests: {
-    breathSeconds: 3.2,
-    breathSize: 0.012,
-    breathStagger: 0.73,
-    sleepBreathSeconds: 5.2,
-    bubbleSeconds: 2.6,
-    bubbleX: 0.36,
-    bubbleY: 0.5,
-    bubbleRise: 0.43,
-    bubbleDrift: 0.09,
-    bubbleSize: 0.1,
-    tiltGap: 5.4,
-    tiltSeconds: 1.35,
-    tilt: 0.048,
-    /** Blend between a smooth rise and a full pop. */
-    arrivalPop: 0.84,
-    /** Bounces while enjoying a drink. */
-    happyHop: 0.05,
-    happyHopSeconds: 0.42,
-    hops: 2,
-    drinkHeight: 0.32,
-    drinkY: 0.23,
-    drinkSeconds: 0.32,
-    drinkFade: 0.22,
-    catClearance: 0.58,
-    heartSize: 0.16,
-    heartX: 0.34,
-    heartY: 0.72,
-    heartRise: 0.45,
-    heartDrift: 0.14,
-    heartSeconds: 0.56,
-    heartGap: 0.12,
-    sealSize: 0.23,
-    sealX: 0.62,
-    sealY: 0.52,
-    sealStep: 0.24,
-    sealAngle: 0.16,
-    sealSeconds: 0.14,
-    sealDrop: 0.55,
-    sealSquash: 0.12,
-    coinSize: 0.18,
-    coinY: 0.25,
-    coinArc: 0.51,
-    coinShrink: 0.38,
-    /** Wiggle when tapped too early, in radians. */
-    wiggle: 0.06,
-    wiggleSeconds: 0.48,
-    wiggleCycles: 2,
+  /** Cats close their eyes for a moment every few seconds. */
+  blink: { every: 3.7, closed: 0.14 },
+  /** What the air does: the curtain, petals and steam. Sways in radians, times in seconds. */
+  air: {
+    curtain: 0.035,
+    curtainSeconds: 3.4,
+    curtainStretch: 0.03,
+    /** A gust when a guest walks in or leaves, and seconds until it calms down. */
+    gust: 0.07,
+    gustSeconds: 1.4,
+    petals: 7,
+    petalSeconds: 9,
+    petalSway: 0.05,
+    steamSeconds: 1.7,
   },
+  /** How the terrace moves. Seconds, and shares of a cat's height. */
+  terrace: {
+    breathSeconds: 2.6,
+    breath: 0.022,
+    /** Seated guests rock gently, in radians, and bounce for a moment every few seconds. */
+    rock: 0.022,
+    rockSeconds: 4.1,
+    bounce: 0.035,
+    bounceEvery: 5.3,
+    bounceSeconds: 0.5,
+    /** Hops per walk, and how high. */
+    hops: 5,
+    hop: 0.09,
+    lean: 0.05,
+    /** Share of the walk spent jumping onto the cushion. */
+    jump: 0.22,
+    jumpHeight: 0.4,
+    lineLag: 0.16,
+    /** Guests who wait long tilt their heads. */
+    tilt: 0.05,
+    tiltSeconds: 2.4,
+    happyHops: 5,
+    happyHop: 0.08,
+    sipSeconds: 0.45,
+    slipSpeed: 6,
+    /** The slip the paw button is aimed at. */
+    aimPulse: 3.2,
+    aimSize: 0.035,
+    partSpeed: 5,
+    /** Guests hop with joy while their order is on its way. */
+    eager: 0.05,
+    eagerSpeed: 9,
+    /** A table gives a little when something is put on it. */
+    bump: 0.09,
+    bumpSpeed: 4,
+    cushionPulse: 3.4,
+    dirtyHop: 0.06,
+    dirtySeconds: 1.1,
+    wiggle: 0.1,
+    wiggleSpeed: 2.4,
+    wiggleTurns: 4,
+  },
+  /** How Chasen looks while he works. */
+  chasen: {
+    stepSeconds: 0.13,
+    bob: 0.045,
+    lean: 0.07,
+    leanLag: 0.07,
+    breathSeconds: 2.8,
+    breath: 0.02,
+    /** While he rests he rocks a little and looks around at the tables. */
+    rock: 0.025,
+    rockSeconds: 3.6,
+    lookSeconds: 3.1,
+    /** Cups on his tray trail a little behind. */
+    cupLag: 0.06,
+    turnLag: 0.05,
+    nodSeconds: 0.3,
+    nod: 0.05,
+    /** His tail: slow while he rests, quick on the way. Radians and seconds. */
+    tail: 0.13,
+    tailSeconds: 1.9,
+    tailBusy: 0.2,
+    tailBusySeconds: 0.55,
+    dance: 0.06,
+    danceSpeed: 6,
+    /** Little puffs of dust under his feet. */
+    dustSeconds: 0.4,
+  },
+  /** Trays, grill, paw button and kitten. */
+  kitchen: {
+    flyLag: 0.075,
+    popSpeed: 5,
+    readyPulse: 4,
+    readySize: 0.04,
+    /** Skewer hops when it turns golden. */
+    goldenHop: 0.3,
+    sizzle: 0.9,
+    sizzleSpeed: 40,
+    helperLag: 0.12,
+    steamSeconds: 1.5,
+    kittenRise: 5,
+    kittenRun: 0.5,
+  },
+  /** Seconds the day's name stays up when the shutter opens. */
+  banner: { seconds: 3, speed: 3 },
   bowl: {
     /** Travel in tea radii. Lift uses serve.clearSeconds, settle starts on replay. */
     lift: 1.32,
@@ -231,6 +316,9 @@ export const TUNING = {
     settleScale: 0.84,
     powderScale: 0.45,
     powderGone: 0.5,
+    /** Dabs of milk that can lie on the tea, and their size. */
+    dabs: 220,
+    dabSize: 1,
     rippleCount: 12,
     rippleTipReach: 0.92,
     rippleReach: [0.45, 1.25],
@@ -287,31 +375,6 @@ export const TUNING = {
     /** Seconds for the lean to follow. Only the lean lags, never the position. */
     leanLag: 0.06,
   },
-  chasen: {
-    /** Tail placement as shares of body height, swings in radians. */
-    tailX: -0.24,
-    tailY: -0.12,
-    tailHeight: 0.42,
-    tailSeconds: 4.6,
-    tailSway: 0.1,
-    tailSwing: 0.18,
-    follow: 0.09,
-    /** Shortest and longest gap between blinks, and blink length, in seconds. */
-    blinkGap: [1.8, 4.6],
-    blinkLength: 0.15,
-    surprisedSeconds: 0.12,
-    /** Seconds of happy face after silky foam, serving or a good pour. */
-    happySilky: 2.6,
-    happyServe: 1.4,
-    happySmall: 0.8,
-    /** Share of body height and seconds for one happy hop. */
-    hopHeight: 0.07,
-    hopSeconds: 0.36,
-    breathSeconds: 3.4,
-    breathSize: 0.014,
-    sleepAfter: 12,
-    sleepTempo: 0.58,
-  },
   effects: {
     /** Chance that a stroke shows a word, and shortest gap between words in seconds. */
     wordChance: 0.22,
@@ -335,24 +398,7 @@ export const TUNING = {
     pourSparkles: 4,
     silkySparkles: 10,
     sparkle: { rx: 92, ry: 60, jitter: 0.4, life: 0.7, gap: 0.05, speed: -24, size: [0.8, 1.3] },
-    servedHearts: 3,
-    /** Shared cues in seconds since guestServed. Indices start at zero. */
-    pawStart: 0.98,
     pawGap: 0.22,
-    coinDelay: 0.18,
-    coinGap: 0.085,
-    coinSeconds: 0.48,
-    maxCoins: 4,
-    coinsPerPicture: 6,
-    pawAt(index: number): number {
-      return this.pawStart + index * this.pawGap;
-    },
-    coinAt(paws: number, index: number): number {
-      return this.pawAt(paws - 1) + this.coinDelay + index * this.coinGap;
-    },
-    coinCount(coins: number): number {
-      return Math.min(this.maxCoins, Math.ceil(coins / this.coinsPerPicture));
-    },
   },
   hint: {
     /** Seconds of doing nothing before the hand appears, first time and later. */

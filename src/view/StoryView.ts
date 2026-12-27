@@ -1,4 +1,5 @@
 import type * as Phaser from 'phaser';
+import type { DayPlan } from '../config/content';
 import { type Box, type Layout, onButton } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { DaySnapshot } from '../shared/types';
@@ -26,9 +27,9 @@ export class StoryView implements DayView {
   private line = -1;
   private lineAge = 0;
   private clock = 0;
-  private open = true;
+  private open = false;
 
-  constructor(scene: Phaser.Scene, private readonly lines: readonly string[]) {
+  constructor(scene: Phaser.Scene, private readonly days: readonly DayPlan[]) {
     this.art = new ArtSheet(scene);
     this.art.add('next', box(12), (pen) => {
       pen.beginPath();
@@ -39,14 +40,15 @@ export class StoryView implements DayView {
       finish(pen, INK, INK, 3);
     });
     this.back = scene.add.graphics();
-    this.image = picture(scene, 'story-wake');
+    this.image = picture(scene, 'story-truck');
     this.panel = scene.add.graphics();
     this.words = label(scene, 19).setLineSpacing(7);
     this.skip = label(scene, 15).setText('Skip');
     this.next = this.art.image('next');
     this.space = scene.add
       .container(0, 0, [this.back, this.image, this.panel, this.words, this.skip, this.next])
-      .setDepth(DEPTH.story);
+      .setDepth(DEPTH.story)
+      .setVisible(false);
   }
 
   layout({ width, height, stage, safe, density, mute }: Layout): void {
@@ -74,24 +76,23 @@ export class StoryView implements DayView {
     this.skip.setPosition(this.skipBox.x, mute.y);
   }
 
-  /** Lies over the tea house, even if it is just fading out. */
+  /** Lies over the truck, even if it is just fading out. */
   get visible(): boolean {
     return this.space.visible;
-  }
-
-  /** For players who know the story: gone at once, without a fade. */
-  hide(): void {
-    this.open = false;
-    this.space.setVisible(false);
   }
 
   onSkip(x: number, y: number): boolean {
     return this.open && onButton(this.skipBox, x, y);
   }
 
-  update({ screen, storyLine }: DaySnapshot, dtMs: number): void {
+  update({ screen, storyLine, day }: DaySnapshot, dtMs: number): void {
     const dt = dtMs / 1000;
+    const opens = screen === 'story' && !this.open;
     this.open = screen === 'story';
+    if (opens) {
+      this.space.setVisible(true).setAlpha(1);
+      this.line = -1;
+    }
     if (!this.open) {
       if (!this.space.visible) return;
       this.space.setAlpha(this.space.alpha - dt * ui.storyFade);
@@ -102,7 +103,7 @@ export class StoryView implements DayView {
     if (storyLine !== this.line) {
       this.line = storyLine;
       this.lineAge = 0;
-      this.words.setText(this.lines[storyLine] ?? '');
+      this.words.setText(this.days.find((plan) => plan.day === day)?.story[storyLine] ?? '');
     }
     this.lineAge = Math.min(1, this.lineAge + dt * ui.lineSpeed);
     this.words.setAlpha(smooth(this.lineAge));

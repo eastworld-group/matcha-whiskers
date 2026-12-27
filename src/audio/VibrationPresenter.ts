@@ -1,3 +1,4 @@
+import { DAY_SOUND } from '../config/partyTuning';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 import type { GameEvents, GameSnapshot, Presenter } from '../shared/types';
@@ -10,6 +11,7 @@ export class VibrationPresenter implements Presenter {
 
   constructor(bus: EventBus<GameEvents>, private readonly mute: MuteSwitch) {
     const { stroke, splash, happy } = TUNING.vibration;
+    const { pulse } = DAY_SOUND;
     this.offs = [
       bus.on('sift', () => this.pulse(stroke)),
       bus.on('stroke', () => this.pulse(stroke)),
@@ -17,6 +19,10 @@ export class VibrationPresenter implements Presenter {
       bus.on('pourEnd', ({ nearLine }) => nearLine && this.pulse(splash)),
       bus.on('foamStage', () => this.pulse(happy)),
       bus.on('served', () => this.pulse(happy)),
+      bus.on('sent', () => this.pulse(pulse.sent)),
+      bus.on('spark', () => this.pulse(pulse.spark)),
+      bus.on('party', ({ on }) => on && this.pulse(pulse.party)),
+      bus.on('grill', ({ stage }) => stage === 'golden' && this.pulse(pulse.golden)),
     ];
   }
 
