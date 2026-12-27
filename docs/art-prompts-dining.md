@@ -689,3 +689,31 @@ Start with our 440 × 520 <guest>-walk.png. Swing the near hind leg forward and 
 ```text
 Start with our front-facing <guest>-wait.png at its native size. Raise both paws to cradle a small round cream tea bowl at the mouth. Show our usucha.png from the side with a soft honey glaze, a narrow glimpse of green matcha and a small foot ring. Hide the mouth under the rim. Close the eyes happily, keeping already closed eyes, and add a tiny soft blush. Preserve paw markings and continue the existing fur, stripes, coat hems or bag strap where the resting paws used to be. Keep the original silhouette, head position, ears, clothes, colours and transparent background. Even brown outlines and flat pastel fills. No shadow, lettering, texture, gradient, glow, halo or border.
 ```
+
+## Guests of the Japan tour
+
+These are the drawing prompts for three original layered illustrations. Each set shares its character drawing across all six PNGs. Use our Kasa and Postie sets for framing and poses, and our usucha bowl for the sip.
+
+### Yuki · Hokkaido
+
+```text
+Draw a big, calm, long-haired white cat with a soft silver cap divided by a white blaze, fluffy cheek tufts, a broad chest, a plump silver-tipped tail and small dark eyes. Wrap a pale blue knitted scarf around the neck with a short row of simple blue stitches and one end hanging on the viewer's right.
+```
+
+### Sakura · Kyoto
+
+```text
+Draw a slim cream cat with pink-beige ears and paws. Tuck a small five-petal pink cherry blossom with a buttery yellow centre behind the ear on the viewer's left. Wrap a light lilac shawl across the shoulders with one simple darker lilac stripe along the edge.
+```
+
+### Tako · Osaka
+
+```text
+Draw a cheerful round orange cat with a white muzzle, tummy, paws and tail tip. Add a rolled red-and-white headband with diagonal twists and a short blue festival coat with dark blue lapels and a single white band on each sleeve. Leave the coat free of lettering or symbols.
+```
+
+### Six poses for each guest
+
+```text
+Use even dark brown outlines, light flat pastel fills, simple rounded shapes and a transparent canvas. No lettering, texture, grain, gradients, glow, sticker border or shadow. Keep the seated head 449 pixels across excluding whiskers. Use a 529 × 560 canvas with the seated bottom on row 555. Wait faces forward with both paws resting low. Wait-blink replaces only the eyes with little closed curves. Happy opens the smiling mouth, lifts the closed eyes into arcs and adds two small blush marks. Sip raises both paws around a round cream tea bowl with a wavy honey glaze and a narrow green surface, covering the mouth. Walk and step use the same 440 × 520 right-facing three-quarter drawing with raised forepaws, tail behind on the left and the planted foot on row 513. Alternate the hind legs while keeping the upper drawing fixed.
+```
