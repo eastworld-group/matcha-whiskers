@@ -3,7 +3,7 @@
 Status: the opening, Chapter 1 and Chapter 2 are built. Everything under "Next" is a plan.
 
 ## The story so far
-Grandma Hana and Grandpa painted a little truck to bring their matcha to the whole world. They never got past the hill, and Grandpa is gone now. Chasen was a wet kitten she once warmed with a bowl of tea. Her paws shake too much to whisk, so he picks up the whisk, and she asks the player for help.
+Grandma Hana and Grandpa painted a little truck to bring their matcha to every corner of Japan. They never got past the hill, and Grandpa is gone now. Chasen was a wet kitten she once warmed with a bowl of tea. Her paws shake too much to whisk, so he picks up the whisk, and she asks the player for help.
 
 | Part | Days | Places | What the story finds |
 |---|---|---|---|
@@ -26,7 +26,7 @@ What each note says is also what the game is about, so the story and the play te
 3. **A crew.** Soba sifts, Sumi pours, Chasen carries two. The player keeps the best part: whisking.
 4. **A tour.** New places bring their own sky, weather, guests and a new part.
 5. **A home worth coming back to.** The tea garden (next).
-6. **The world.** Seoul, Bangkok, Paris, New York.
+6. **All of Japan.** Four chapters and about 40 days, ending where the tour began.
 
 ## Next: the tea garden
 The tea house at home becomes a garden the player decorates with coins. This gives coins a purpose after the truck is finished.
@@ -41,13 +41,14 @@ Today all guests behave alike. Each should have one habit, one favourite order a
 ## Then: for players who want more
 Optional golden goals on days that were already played: no help from the crew, a full house, only silky foam. They give a stamp for the truck's door, not power.
 
-## Later stops
-| Stop | New drink | Twist |
-|---|---|---|
-| Seoul, a riverside park in spring | Strawberry matcha latte | Layered drinks: pour in order |
-| Bangkok, a floating market | Coconut matcha | Guests arrive by boat from both sides |
-| Paris, a rainy street of cafes | Matcha with whipped cream | Umbrellas hide the order until a guest sits |
-| New York, a snowy square | Hot matcha cocoa | Big mixed orders |
+## The whole tour: Japan in four chapters
+The tour stays in Japan. Four chapters after the opening are enough: every season once, and a real ending instead of an endless road.
+
+| Chapter | Days | Places | Season | New drink and twist | What the story does |
+|---|---|---|---|---|---|
+| Opening and 1 to 2 | 1 to 20 | Home, Tokyo, Hokkaido, Mt Fuji, Kyoto, Osaka | Spring to festival night | Built | Built |
+| 3 · The warm south | 21 to 30 | Hiroshima, a hot spring in Kyushu, Okinawa | Summer | Citrus matcha, brown sugar matcha. Guests arrive by boat | Hana carries out her own dream now, not only Grandpa's: she always wanted to see the sea |
+| 4 · Home again | 31 to 40 | Uji at harvest time, then the old tea house | The next spring | New tea, picked by hand | The tea house opens again. All friends come, and Hana paints one new truck, for Chasen |
 
 Show every place with warmth and real everyday details, never as a joke.
 

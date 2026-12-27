@@ -371,7 +371,7 @@ export const DAYS: readonly DayPlan[] = [
       { guest: 'tako', drink: 'iced', sweet: 'dango', after: 2 },
     ],
     goal: { feat: 'pair', count: 5 },
-    goodnight: 'The ferry to Seoul leaves at sunrise.',
+    goodnight: 'The ferry to Okinawa leaves at sunrise.',
   },
 ];
 
@@ -429,7 +429,7 @@ export const PLACES: Readonly<Record<StopId, string>> = { hills: 'Home', tokyo: 
 export const CHAPTERS: readonly { readonly stops: readonly StopId[]; readonly name: string; readonly short: string; readonly next: string }[] = [
   { stops: ['hills'], name: 'The promise', short: 'Home', next: 'Tokyo' },
   { stops: ['tokyo'], name: 'Chapter 1 · Tokyo', short: 'Tokyo', next: 'Japan' },
-  { stops: ['hokkaido', 'fuji', 'kyoto', 'osaka'], name: 'Chapter 2 · Around Japan', short: 'Japan', next: 'Seoul' },
+  { stops: ['hokkaido', 'fuji', 'kyoto', 'osaka'], name: 'Chapter 2 · Around Japan', short: 'Japan', next: 'Okinawa' },
 ];
 
 /** What the day's challenge asks for, and its picture. */

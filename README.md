@@ -2,7 +2,7 @@
 
 A cozy matcha truck, a crew of cats, and one promise.
 
-Grandma Hana always wanted to bring her matcha to the whole world. Now her paws shake, so her old cat Chasen picks up the whisk, and you help him. Whisk by hand, serve your guests, and grow a rusty little truck from a quiet tea house all the way around Japan.
+Grandma Hana always wanted to bring her matcha to every corner of Japan. Now her paws shake, so her old cat Chasen picks up the whisk, and you help him. Whisk by hand, serve your guests, and grow a rusty little truck from a quiet tea house all the way around Japan.
 
 **Play it:** https://eastworld-group.github.io/matcha-whiskers/ (best on a phone, held upright)
 
