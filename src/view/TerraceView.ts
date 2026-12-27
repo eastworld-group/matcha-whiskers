@@ -7,7 +7,9 @@ import type { DaySnapshot, GameEvents, GuestId, GuestSnapshot, OrderPart, TableS
 import { ArtSheet, box, drawPaw, ellipse, finish, line } from './ArtSheet';
 import { follow, lerp, pop, smooth } from './motion';
 import { INK, PAINT } from './palette';
-import { blink, fit, picture, scaleFor, served, swap } from './pictures';
+import { ART, type ArtName } from '../config/art';
+import { blink, fit, picture, served, swap } from './pictures';
+import { SoftCat } from './SoftCat';
 import { DEPTH, floorDepth, type DayView } from './View';
 
 const { terrace: motion } = TUNING;
@@ -43,7 +45,9 @@ interface Slip {
 interface Actor {
   /** The guest on show, or 0. */
   id: number;
-  readonly cat: Image;
+  readonly cat: SoftCat;
+  /** Where the face looks, -1 to 1. */
+  look: number;
   readonly shadow: Image;
   readonly items: readonly [Image, Image];
   readonly slip: Slip;
@@ -52,6 +56,7 @@ interface Actor {
   fromX: number;
   fromY: number;
   age: number;
+  table: number;
 }
 
 /** Everything outside the window except Chasen: tables, guests on their way in and out, and their order slips. */
@@ -78,16 +83,17 @@ export class TerraceView implements DayView {
       bump: 0,
       wiggle: 0,
     }));
-    this.actors = Array.from({ length: MAX_GUESTS }, () => ({
+    this.actors = Array.from({ length: MAX_GUESTS }, (_, i) => ({
       id: 0,
       shadow: art.image('shadow').setVisible(false),
-      cat: picture(scene, 'kasa-wait').setVisible(false),
+      cat: softCat(scene, i / MAX_GUESTS),
+      look: 0,
       items: [picture(scene, 'usucha').setVisible(false), picture(scene, 'dango-golden').setVisible(false)] as const,
       slip: this.makeSlip(),
-      x: 0, y: 0, fromX: 0, fromY: 0, age: 0,
+      x: 0, y: 0, fromX: 0, fromY: 0, age: 0, table: -1,
     }));
     this.offs = [
-      bus.on('guestServed', ({ table }) => this.tables[table] && (this.tables[table].bump = 1)),
+      bus.on('guestServed', ({ table }) => this.served(table)),
       bus.on('notYet', ({ what, index }) => {
         const table = what === 'table' && index !== undefined ? this.tables[index] : undefined;
         if (table) table.wiggle = 1;
@@ -121,7 +127,8 @@ export class TerraceView implements DayView {
       for (const image of [cushion, glow, table, shadow, dishes, coins]) image.destroy();
     }
     for (const { cat, shadow, items, slip } of this.actors) {
-      for (const image of [cat, shadow, ...items]) image.destroy();
+      cat.destroy();
+      for (const image of [shadow, ...items]) image.destroy();
       slip.body.destroy();
     }
     this.art.destroy();
@@ -180,6 +187,8 @@ export class TerraceView implements DayView {
     actor.x = actor.fromX = gate.x;
     actor.y = actor.fromY = gate.y;
     actor.age = 0;
+    actor.look = 0;
+    actor.cat.rest();
     actor.slip.shown = 0;
     actor.slip.checks[0] = actor.slip.checks[1] = 0;
     this.writeSlip(actor.slip, guest.order);
@@ -188,18 +197,23 @@ export class TerraceView implements DayView {
 
   private dismiss(actor: Actor): void {
     actor.id = 0;
-    for (const image of [actor.cat, actor.shadow, ...actor.items]) image.setVisible(false);
+    for (const image of [actor.cat.mesh, actor.shadow, ...actor.items]) image.setVisible(false);
     actor.slip.body.setVisible(false);
   }
 
   private showGuest(actor: Actor, guest: GuestSnapshot, day: DaySnapshot, dt: number): void {
     actor.age += dt;
+    actor.table = guest.stage === 'waiting' ? guest.table : -1;
     const { place, clock } = this;
     const { cat, shadow } = actor;
+    const { mesh, pose } = cat;
     const phase = guest.id * 0.73;
     const breath = 1 + Math.sin((clock / motion.breathSeconds + phase) * TAU) * motion.breath;
-    cat.setVisible(true).setAlpha(1).setRotation(0);
-    let squash = breath;
+    mesh.setVisible(true).setAlpha(1).setRotation(0);
+    pose.sway = pose.tilt = pose.nod = pose.ear = 0;
+    pose.breath = breath - 1;
+    let look = 0;
+    let squash = 1;
     let { v } = lineSpot(Math.max(0, guest.place));
     if (guest.stage === 'walking') v = lerp(v, tableSpot(guest.table, this.count).v - 0.03, smooth(guest.progress / (1 - motion.jump)));
     if (guest.stage === 'leaving') v = tableSpot(guest.table, this.count).v - 0.05;
@@ -214,8 +228,10 @@ export class TerraceView implements DayView {
       actor.fromY = actor.y;
       const pace = Math.min(1, Math.abs(actor.x - before) / Math.max(dt, 0.001) / 40);
       const hop = Math.abs(Math.sin(actor.age * 11)) * motion.hop * pace;
-      this.stand(cat, guest.guest, false);
-      cat.setPosition(actor.x, actor.y - hop * tall).setFlipX(false);
+      this.stand(cat, guest.guest, false, pace > 0.2 ? actor.age * 7 : 0);
+      mesh.setPosition(actor.x, actor.y - hop * tall);
+      pose.tilt = Math.sin((clock / motion.rockSeconds + phase) * TAU) * motion.headRock;
+      look = Math.sin((clock / motion.tiltSeconds + phase) * TAU * 0.5) * motion.look;
       this.size(cat, tall, squash);
       shadow.setPosition(actor.x, actor.y);
     } else if (guest.stage === 'walking') {
@@ -227,9 +243,10 @@ export class TerraceView implements DayView {
       actor.y = lerp(actor.fromY, seat.y + tall * 0.2, walk);
       const hop = jump > 0 ? Math.sin(jump * Math.PI) * motion.jumpHeight : Math.abs(Math.sin(walk * Math.PI * motion.hops)) * motion.hop;
       const sits = jump > 0.55;
-      this.stand(cat, guest.guest, sits);
-      cat.setPosition(actor.x, lerp(actor.y, seat.y, smooth(jump)) - hop * tall).setFlipX(false);
-      cat.setRotation(jump > 0 ? 0 : Math.sin(walk * Math.PI * motion.hops * 2) * motion.lean);
+      this.stand(cat, guest.guest, sits, jump > 0 ? 0 : walk * motion.hops);
+      mesh.setPosition(actor.x, lerp(actor.y, seat.y, smooth(jump)) - hop * tall);
+      pose.sway = jump > 0 ? 0 : motion.stepLean + Math.sin(walk * Math.PI * motion.hops * 2) * motion.lean * 0.5;
+      pose.ear = -hop * 2;
       squash = 1 + (jump > 0.85 ? -0.12 * Math.sin(((jump - 0.85) / 0.15) * Math.PI) : hop * 0.3);
       this.size(cat, sits ? seat.height : tall, squash);
       shadow.setPosition(actor.x, actor.y);
@@ -239,43 +256,62 @@ export class TerraceView implements DayView {
       const t = guest.progress;
       actor.x = lerp(seat.x, lerp(seat.x, gate.x, 0.62), t);
       actor.y = lerp(seat.y + tall * 0.2, gate.y, t);
-      this.stand(cat, guest.guest, false);
-      cat.setPosition(actor.x, actor.y - Math.abs(Math.sin(t * Math.PI * 4)) * motion.hop * tall).setFlipX(true).setAlpha(1 - smooth((t - 0.6) / 0.4));
-      this.size(cat, tall, 1);
+      this.stand(cat, guest.guest, false, t * 4);
+      mesh.setPosition(actor.x, actor.y - Math.abs(Math.sin(t * Math.PI * 4)) * motion.hop * tall).setAlpha(1 - smooth((t - 0.6) / 0.4));
+      pose.sway = motion.stepLean;
+      this.size(cat, tall, 1, -1);
       shadow.setPosition(actor.x, actor.y);
     } else {
       const seat = guestPlace(place, guest.table, this.count);
       v = tableSpot(guest.table, this.count).v;
       const happy = guest.stage === 'eating';
-      swap(cat, happy ? `${guest.guest}-happy` : blink(`${guest.guest}-wait`, clock, phase));
       const t = guest.progress * TUNING.day.eatSeconds;
-      const cheer = happy ? Math.abs(Math.sin((t / TUNING.day.eatSeconds) * Math.PI * motion.happyHops)) * motion.happyHop * (1 - guest.progress * 0.6) : 0;
-      const cold = guest.stage === 'waiting' && guest.warmth < 0.5 ? Math.sin((clock / motion.tiltSeconds) * TAU + phase) * motion.tilt : Math.sin((clock / motion.rockSeconds + phase) * TAU) * motion.rock;
+      const sipping = happy && t < motion.sipSeconds * 6 && Math.sin((t / motion.sipSeconds / 2) * Math.PI) > 0.35;
+      cat.show(sipping ? known(`${guest.guest}-sip`, `${guest.guest}-happy`) : happy ? `${guest.guest}-happy` : blink(`${guest.guest}-wait`, clock, phase));
+      const cheer = happy && !sipping ? Math.abs(Math.sin(guest.progress * Math.PI * motion.happyHops)) * motion.happyHop * (1 - guest.progress * 0.6) : 0;
+      const cold = guest.stage === 'waiting' && guest.warmth < 0.5;
+      const swing = Math.sin((clock / (cold ? motion.tiltSeconds : motion.rockSeconds) + phase) * TAU);
       // Now and then a little bounce, as if to look for the tea.
       const beat = ((clock + phase * motion.bounceEvery) % motion.bounceEvery) / motion.bounceSeconds;
       const coming = !happy && guest.order.some((part) => part.sent && !part.served);
       const hop = coming ? Math.abs(Math.sin(clock * motion.eagerSpeed)) * motion.eager : !happy && beat < 1 ? Math.abs(Math.sin(beat * TAU)) * motion.bounce : 0;
-      cat.setPosition(seat.x, seat.y - hop * seat.height).setFlipX(false).setRotation(cold);
-      this.size(cat, seat.height, breath + cheer + hop);
+      pose.sway = swing * motion.rock;
+      pose.tilt = swing * motion.headRock * (cold ? 1.6 : 1) + (happy && !sipping ? Math.sin(clock * motion.eagerSpeed) * motion.headRock : 0);
+      pose.nod = sipping ? motion.sipNod : cold ? motion.droop : 0;
+      pose.ear = cold ? motion.droop * 0.3 : 0;
+      // All eyes on the waiter.
+      if (!happy) look = Math.max(-1, Math.min(1, (spotPlace(place, day.waiter).x - seat.x) / (place.stage.w * 0.3))) * motion.look;
+      mesh.setPosition(seat.x, seat.y - hop * seat.height);
+      this.size(cat, seat.height, 1 + cheer + hop);
       actor.x = seat.x;
       actor.y = seat.y;
     }
     const seated = guest.stage === 'waiting' || guest.stage === 'eating';
+    actor.look = follow(actor.look, look, motion.lookLag, dt);
+    pose.look = actor.look;
+    cat.settle(dt);
     const depth = floorDepth(v, seated ? -1 : 0.5);
-    cat.setDepth(depth);
-    shadow.setVisible(!seated && cat.alpha === 1).setDepth(depth - 0.001).setScale((tall / 118) * this.art.unit);
+    mesh.setDepth(depth);
+    shadow.setVisible(!seated && mesh.alpha === 1).setDepth(depth - 0.001).setScale((tall / 118) * this.art.unit);
     this.showItems(actor, guest, dt);
     this.showSlip(actor, guest, day, dt);
   }
 
-  /** On its feet or sitting. */
-  private stand(cat: Image, guest: GuestId, sits: boolean): void {
-    swap(cat, `${guest}-${sits ? 'wait' : 'walk'}`);
+  /** The table gives a little, and its guest is startled in a nice way. */
+  private served(table: number): void {
+    const one = this.tables[table];
+    if (one) one.bump = 1;
+    for (const actor of this.actors) if (actor.id && actor.table === table) actor.cat.knock(motion.startle);
   }
 
-  private size(cat: Image, height: number, squash: number): void {
-    const scale = scaleFor(cat, height);
-    cat.setScale(scale * (2 - squash), scale * squash);
+  /** Sitting, or on its feet with one foot after the other. */
+  private stand(cat: SoftCat, guest: GuestId, sits: boolean, steps: number): void {
+    cat.show(sits ? `${guest}-wait` : Math.floor(steps * 2) % 2 ? known(`${guest}-step`, `${guest}-walk`) : `${guest}-walk`);
+  }
+
+  private size(cat: SoftCat, height: number, squash: number, side = 1): void {
+    const scale = height / cat.height;
+    cat.mesh.setScale(scale * (2 - squash) * side, scale * squash);
   }
 
   /** What has been brought already stands on the table. */
@@ -347,7 +383,7 @@ export class TerraceView implements DayView {
     const small = guest.stage === 'line' || guest.stage === 'walking';
     const items = guest.order.length;
     if (small) {
-      const tall = actor.cat.displayHeight;
+      const { tall } = actor.cat;
       const { stage } = this.place;
       const size = guestHeight(this.place, this.count) * 0.5;
       slip.body.setPosition(Math.max(stage.x + size * (items > 1 ? 0.84 : 0.52), actor.x), actor.y - tall * 1.02 - size / 2).setScale((size / 100) * pop(slip.shown));
@@ -371,6 +407,17 @@ export class TerraceView implements DayView {
     slip.bar.setVisible(!small && guest.warmth > 0.02).setPosition(-width / 2, 38).setScale(unit * (width / 100) * guest.warmth, unit);
     slip.bar.setTint(guest.warmth > 0.5 ? 0x8cc06a : guest.warmth > 0.2 ? 0xf6c453 : 0xf29a8b);
   }
+}
+
+function softCat(scene: Phaser.Scene, phase: number): SoftCat {
+  const cat = new SoftCat(scene, 'kasa-wait', phase);
+  cat.mesh.setVisible(false);
+  return cat;
+}
+
+/** The special drawing if this cat has one. */
+function known(name: string, otherwise: ArtName): ArtName {
+  return name in ART ? (name as ArtName) : otherwise;
 }
 
 function drawParts(art: ArtSheet): void {

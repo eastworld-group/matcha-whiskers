@@ -59,7 +59,16 @@ export const ART = {
   'chasen-stand': { x: 0.5, y: 1 },
   'chasen-walk-1': { x: 0.5, y: 1 },
   'chasen-walk-2': { x: 0.5, y: 1 },
-  /** His tail, behind the three pictures above. The anchor is its root. */
+  /** Turning round, the steps in between, and what he does when it is quiet. */
+  'chasen-turn': { x: 0.5, y: 1 },
+  'chasen-front': { x: 0.5, y: 1 },
+  'chasen-walk-3': { x: 0.5, y: 1 },
+  'chasen-walk-4': { x: 0.5, y: 1 },
+  'chasen-give': { x: 0.5, y: 1 },
+  'chasen-cheer': { x: 0.5, y: 1 },
+  'chasen-wash': { x: 0.5, y: 1 },
+  'chasen-yawn': { x: 0.5, y: 1 },
+  /** His tail, behind all the pictures above. The anchor is its root. */
   'chasen-tail-up': { x: 0.889, y: 0.86 },
   // The kitten peeks over an edge: the bottom of the picture is that edge.
   'kitten-sneak': { x: 0.5, y: 1 },

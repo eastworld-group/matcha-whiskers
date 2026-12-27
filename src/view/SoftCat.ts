@@ -1,0 +1,118 @@
+import type * as Phaser from 'phaser';
+import { ART, type ArtName } from '../config/art';
+import { TUNING } from '../config/tuning';
+import { bend, grid, type Pose, type Shape } from './soft';
+
+const { soft } = TUNING;
+
+/** Settles like something soft on a spring: it lags behind, swings past and comes to rest. */
+export class Spring {
+  value = 0;
+  private speed = 0;
+
+  constructor(private readonly stiffness: number, private readonly damping: number) {}
+
+  to(target: number, dt: number): number {
+    // Small steps keep it calm after a slow frame.
+    for (let left = Math.min(dt, 0.1); left > 0; left -= 1 / 120) {
+      const step = Math.min(left, 1 / 120);
+      this.speed += ((target - this.value) * this.stiffness - this.speed * this.damping) * step;
+      this.value += this.speed * step;
+    }
+    return this.value;
+  }
+
+  push(speed: number): void {
+    this.speed += speed;
+  }
+}
+
+/**
+ * One painted cat on a grid that can bend. The feet stay where they are, while head, belly and ears move by themselves.
+ * The views set a pose each frame, and the springs add the follow-through.
+ */
+export class SoftCat {
+  readonly mesh: Phaser.GameObjects.Mesh2D;
+  /** What the cat does right now. Set by the views, never kept by them. */
+  readonly pose: Pose = { sway: 0, tilt: 0, look: 0, nod: 0, breath: 0, ear: 0 };
+  private readonly shape: Shape = { width: 1, height: 1, anchorX: 0.5, anchorY: 1, neck: 0.45 };
+  private readonly head = new Spring(soft.stiffness, soft.damping);
+  private readonly ears = new Spring(soft.stiffness * 1.8, soft.damping * 0.8);
+  private readonly bent: Pose = { sway: 0, tilt: 0, look: 0, nod: 0, breath: 0, ear: 0 };
+  private name: ArtName;
+  private lastX = Number.NaN;
+  private clock = 0;
+
+  constructor(scene: Phaser.Scene, name: ArtName, private readonly phase = 0) {
+    const { vertices, indices } = grid();
+    this.name = name;
+    this.mesh = scene.add.mesh2d(0, 0, name, vertices, indices);
+    // The triangles never change, so they are paired into quads once.
+    this.mesh.buildOrderedIndices(1, true);
+    this.measure(name);
+  }
+
+  /** Shows another drawing. The movement goes on, so frames melt into each other. */
+  show(name: ArtName): this {
+    if (name === this.name) return this;
+    this.name = name;
+    this.mesh.setTexture(name);
+    this.measure(name);
+    return this;
+  }
+
+  get height(): number {
+    return this.shape.height;
+  }
+
+  get width(): number {
+    return this.shape.width;
+  }
+
+  get tall(): number {
+    return this.shape.height * Math.abs(this.mesh.scaleY);
+  }
+
+  /** Bends the grid. Call once per frame, after the position and size are set. */
+  settle(dt: number): void {
+    const { mesh, pose, bent } = this;
+    this.clock += dt;
+    const size = Math.max(1, this.tall);
+    // How fast the cat moves sideways, in cat heights per second. A jump to a new place is not a movement.
+    const pace = Number.isNaN(this.lastX) || dt <= 0 ? 0 : (mesh.x - this.lastX) / size / dt;
+    this.lastX = mesh.x;
+    const drag = Math.abs(pace) > soft.jump ? 0 : pace * Math.sign(mesh.scaleX || 1);
+    const twitch = (this.clock + this.phase * soft.twitchEvery) % soft.twitchEvery;
+    const flick = twitch < soft.twitchSeconds ? Math.sin((twitch / soft.twitchSeconds) * Math.PI * 2) * soft.twitch : 0;
+    bent.tilt = this.head.to(pose.tilt - drag * soft.drag, dt);
+    bent.ear = this.ears.to(pose.ear + flick - drag * soft.drag * 0.6, dt);
+    bent.sway = pose.sway;
+    bent.look = pose.look;
+    bent.nod = pose.nod;
+    bent.breath = pose.breath;
+    bend(mesh.vertices, this.shape, bent);
+  }
+
+  /** A little knock, for landing or being surprised. */
+  knock(strength: number): void {
+    this.head.push(strength);
+    this.ears.push(strength * 1.5);
+  }
+
+  /** Forgets the last place, so a cat that appears somewhere else does not swing. */
+  rest(): void {
+    this.lastX = Number.NaN;
+  }
+
+  destroy(): void {
+    this.mesh.destroy();
+  }
+
+  private measure(name: ArtName): void {
+    const { width, height } = this.mesh.texture.getSourceImage() as { width: number; height: number };
+    const { x, y } = ART[name];
+    const neck = name.startsWith('chasen') ? soft.neck.chasen : name.includes('-walk') || name.includes('-step') ? soft.neck.standing : soft.neck.seated;
+    Object.assign(this.shape, { width, height, anchorX: x, anchorY: y, neck });
+  }
+}
+

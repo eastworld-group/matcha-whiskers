@@ -160,6 +160,10 @@ export const TUNING = {
     /** Seconds before Soba sifts a clean bowl. */
     siftDelay: 0.35,
     pourDelay: 0.3,
+    swingSeconds: 3.4,
+    tilt: 0.07,
+    look: 0.6,
+    nod: 0.7,
     happySeconds: 0.9,
     hop: 0.09,
     hopSeconds: 0.3,
@@ -220,6 +224,20 @@ export const TUNING = {
     steamSeconds: 1.7,
   },
   /** How the terrace moves. Seconds, and shares of a cat's height. */
+  /** How soft every cat is. Heads and ears swing on springs behind the body. */
+  soft: {
+    stiffness: 150,
+    damping: 13,
+    /** Head tilt per cat height moved in a second. Faster than `jump` counts as appearing somewhere else. */
+    drag: 0.05,
+    jump: 12,
+    /** One ear twitch every few seconds. */
+    twitch: 0.35,
+    twitchEvery: 4.7,
+    twitchSeconds: 0.3,
+    /** Where heads start, as a share of the picture height. */
+    neck: { chasen: 0.46, standing: 0.46, seated: 0.36 },
+  },
   terrace: {
     breathSeconds: 2.6,
     breath: 0.022,
@@ -229,6 +247,14 @@ export const TUNING = {
     bounce: 0.035,
     bounceEvery: 5.3,
     bounceSeconds: 0.5,
+    /** Heads turn after Chasen, and droop when the tea takes long. */
+    look: 0.9,
+    lookLag: 0.25,
+    droop: 0.5,
+    headRock: 0.055,
+    stepLean: 0.05,
+    sipNod: 0.8,
+    startle: 1.6,
     /** Hops per walk, and how high. */
     hops: 5,
     hop: 0.09,
@@ -263,7 +289,8 @@ export const TUNING = {
   },
   /** How Chasen looks while he works. */
   chasen: {
-    stepSeconds: 0.13,
+    /** One of the four drawn steps. */
+    stepSeconds: 0.085,
     bob: 0.045,
     lean: 0.07,
     leanLag: 0.07,
@@ -275,7 +302,15 @@ export const TUNING = {
     lookSeconds: 3.1,
     /** Cups on his tray trail a little behind. */
     cupLag: 0.06,
-    turnLag: 0.05,
+    /** Seconds to turn from one side to the other, through the drawn frames in between. */
+    turnSeconds: 0.26,
+    /** When it is quiet he washes, yawns or looks about: how often, and how long. */
+    actEvery: 5.5,
+    actSeconds: 2,
+    actBeat: 7,
+    giveSeconds: 0.32,
+    look: 0.55,
+    headTilt: 0.07,
     nodSeconds: 0.3,
     nod: 0.05,
     /** His tail: slow while he rests, quick on the way. Radians and seconds. */
