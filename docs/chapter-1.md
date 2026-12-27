@@ -11,8 +11,8 @@ Her recipe book is there, but its pages are missing. The neighbours each kept on
 | Day | Story beat | New in play | Guests |
 |---|---|---|---|
 | 1. The dusty door | Chasen wakes, looks at you, and pushes the old bowl across the counter | Usucha, one guest at a time | 3 |
-| 2. Word gets around | The postal tortoise tells the whole hill you are open | Two guests at once, tips for good foam | 5 |
-| 3. The first page | A shy fox returns the latte page | Matcha latte: add milk | 6 |
+| 2. Word gets around | Postie the mail cat tells the whole hill you are open | Two guests at once, tips for good foam | 5 |
+| 3. The first page | Momiji, a shy calico, returns the latte page | Matcha latte: add milk | 6 |
 | 4. A hot afternoon | The heat brings a crowd, and Chasen starts helping | Iced latte: add ice. Chasen carries drinks | 8 |
 | 5. Lantern night | Everyone you served comes back together | Three guests at once, mixed orders | 10 |
 
@@ -25,7 +25,7 @@ Story is told in short picture scenes with one or two lines each. One tap moves 
 2. Tap the stations in order: sift, water, then milk or ice if the guest wants it.
 3. **Whisk by hand.** A short zigzag of 3 to 5 seconds. Better foam earns a better tip.
 4. Tap the guest to serve. They react, pay and leave a paw print.
-5. Serving guests one after another builds a **flow** that adds small tips.
+5. Drinks can be prepared ahead on two serving mats, so a quick player keeps several orders moving. Serving guests one after another builds a **flow** that adds small tips.
 6. The day ends with coins, paw prints and one upgrade choice.
 
 ## Pressure, the cozy way
@@ -45,12 +45,14 @@ This keeps the rush of a restaurant game and the promise that nobody shouts at y
 
 Every upgrade also changes how the tea house looks. No energy, no ads, no paid currency.
 
-## Characters
-- **Chasen:** elderly cream house cat with a natural cat build, small dark eyes, a little smudge of matcha foam on his upper lip like a mustache, a small indigo apron, and a plain slim tail.
-- **Postal tortoise:** slow, proud, never late. Carries a canvas satchel.
-- **Shy fox:** hides behind a big scarf.
-- **Heron:** tall tea farmer in a straw rain cape.
-- **Twin rabbits:** always order the same thing, always argue about it.
+## Characters: everyone is a cat
+**House look:** small, round and soft. Head about as big as the body, stubby legs, tiny dark dot eyes set wide and low, a very small nose and mouth, a few long fine whiskers that reach past the cheeks, plain slim tails. Thin, slightly sketchy dark-brown ink with soft painted shading. Personality comes from coat, pose and one small prop, not from big faces.
+
+- **Chasen:** elderly cream cat, soft white brows, a small smudge of matcha foam on his upper lip, a small indigo apron, plain slim cream tail.
+- **Postie:** black-and-white tuxedo cat with a canvas satchel. Slow, proud, never late.
+- **Momiji:** shy calico in a scarf that is too big. Brings back the latte page.
+- **Kasa:** grey farmer cat in a little straw rain cape.
+- **Kuri and Goma:** ginger tabby twins. Always order the same thing, always argue about it.
 
 ## Screen (portrait)
 - Top: open tea-house front with terraced hills behind, and up to three guests at the counter.
