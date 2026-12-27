@@ -423,6 +423,8 @@ export const RIGS: readonly { readonly part: PartId | null; readonly picture: Ar
   { part: 'teaJar', picture: 'rig-6' },
   { part: 'drum', picture: 'rig-7' },
 ];
+/** Days when the place hides in fog: all day, or until the story after that day has opened the sky. */
+export const FOG: Readonly<Partial<Record<number, 'stays' | 'lifts'>>> = { 15: 'stays', 16: 'lifts' };
 /** How the places are called on the drive button. */
 export const PLACES: Readonly<Record<StopId, string>> = { hills: 'Home', tokyo: 'Tokyo', hokkaido: 'Hokkaido', fuji: 'Mt Fuji', kyoto: 'Kyoto', osaka: 'Osaka' };
 /** The road is shown one chapter at a time. */

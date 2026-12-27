@@ -208,6 +208,7 @@ export const ART = {
   'tako-step': { x: 0.5, y: 0.985 },
   'bg-hokkaido': { x: 0.5, y: 0 },
   'bg-fuji': { x: 0.5, y: 0 },
+  'bg-fuji-fog': { x: 0.5, y: 0 },
   'bg-kyoto': { x: 0.5, y: 0 },
   'bg-osaka': { x: 0.5, y: 0 },
   stove: { x: 0.5, y: 0.5 },

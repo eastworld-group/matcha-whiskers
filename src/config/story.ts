@@ -175,7 +175,8 @@ export const ENDINGS: Readonly<Record<number, readonly StoryLine[]>> = {
     say('lodge', 'yuki', 'A warm cup is a small thing. But the small things are what we remember.', 'happy'),
   ],
   16: [
-    tell('sunrise', 'One last bowl in the cold, dark morning. And then the clouds let go.'),
+    tell('fog', 'One last bowl, early in the cold morning. Nobody says a word.'),
+    tell('fog', 'And then, very softly, the clouds let go.'),
     say('sunrise', 'chasen', 'Mrrp…'),
     say('sunrise', 'grandma', 'There she is. And she was there the whole time.', 'sad'),
     say('sunrise', 'kumo', 'What we love does not go away. Sometimes there are only clouds in front of it.'),
