@@ -103,3 +103,41 @@ Opaque with `bg-fuji.png` and `story-fog.png`.
 Edit image 1, our empty Matcha Whiskers game backdrop, to make a foggy morning variant. Use image 2 ONLY for fog palette. Preserve exact portrait 1000x1150 layout, camera, every plank and curb, lake ripples, tea fields, bushes and little hut at right, in their precise original positions. Slightly pale the greens and hut. COMPLETELY erase Mount Fuji, snowcap, foothills and all pink. No peak, triangle, slopes, reflection or trace of mountain. Replace entire sky with solid quiet white-blue. Two or three very broad soft scalloped banks of flat white and pale blue fog overlap across the whole width above the lake, dipping low at center. Lake merges into mist with a pale flat strip of water. Clean simple pastel 2D, pure flat solid fills, no gradients, grain, texture, glow, outlines on fog, lettering, people, cats or props.
 
 The final image uses flat fills along the generated fog contours and the original foreground with a pale blue tint. The curb and floor are copied unchanged from row 602 onward.
+
+## Strawberry matcha and the curtain view
+
+Built-in image generation, one pass per picture. All references are from `assets/game/`.
+
+### strawberry.png
+
+References in order — `float.png`, `iced.png`, `cake-slice.png`.
+
+Original Matcha Whiskers game art. Match supplied references exactly. Clean hand-drawn flat 2D, simple soft pastel solid fills, no texture, grain, gradients, shadow on ground, lettering, signs, logos or frame. Single isolated transparent PNG cutout. Smooth even dark brown #502a17 outline. Edit the FIRST image to a new strawberry matcha drink, tall 230:380 portrait. Keep glass shape, proportions, rim and base and line weight of first reference. Replace entire contents with THREE distinct bold flat layers with gently curved edges. Bottom third bright soft strawberry PINK, middle third WHITE milk, top third green matcha with green oval surface. No ice cream, bubbles, ice or straw. On upper right rim perch ONE large halved red strawberry with tiny green leafy cap, cut side facing us with pale pink heart center. Keep full glass and fruit inside frame with narrow transparent margin. Readable tiny at 40px.
+
+### berry.png
+
+References in order — `ice.png`, `soda.png`, `cake-slice.png`.
+
+Original Matcha Whiskers game art. Match supplied references exactly. Clean hand-drawn flat 2D, simple soft pastel solid fills, no texture, grain, gradients, shadow on ground, lettering, signs, logos or frame. Single isolated transparent PNG cutout. Smooth even dark brown #502a17 outline. Square kitchen button art. Small squat honey wooden punnet with rounded sides like first reference, filled with SIX big plump rounded red strawberries with tiny simple green leafy tops like berry on third reference, little white glints. A few pale seed dots only. Heaped high with fruit, berries dominate. Clearly readable at 60px. No ice, no stray berries. Fill canvas, thin transparent margin all around.
+
+### berry-one.png
+
+References in order — `ice-cube.png`, `cake-slice.png`.
+
+Original Matcha Whiskers game art. Match supplied references exactly. Clean hand-drawn flat 2D, simple soft pastel solid fills, no texture, grain, gradients, shadow on ground, lettering, signs, logos or frame. Single isolated transparent PNG cutout. Smooth even dark brown #502a17 outline. Square 160x160 topping sprite. ONE single sliced strawberry half, cut face up, viewed directly from above, tilted slightly, like a rounded heart with rich coral red edge, pale pink interior, cream core and small green leaf crown. Match outline thickness and simple style of first reference, berry colors from second reference. Fill canvas with tiny transparent margin. Will float on tea in game. Show only the strawberry, no liquid, no bowl, no other object.
+
+### bg-fuji.png
+
+References in order — `bg-fuji.png`.
+
+Original Matcha Whiskers game art. Match supplied references exactly. Clean hand-drawn flat 2D, simple soft pastel solid fills, no texture, grain, gradients, shadow on ground, lettering, signs, logos or frame. Edit the provided empty game backdrop. Portrait 1000x1150. Preserve everything below y602 including sill. Lower the entire distant landscape. The top 32 percent must be sky and two small clouds ONLY. Wide, flatter snow capped Mt Fuji centered with its summit at row 372 (32.35 percent from top), its foot at 520, then narrow strip of lake with same white ripples until floor curb at 602. Preserve small hut and tea fields on sides. Keep mountain center third unobstructed. No characters, no curtain.
+
+### bg-fuji-fog.png
+
+References in order — `bg-fuji-fog.png`.
+
+Original Matcha Whiskers game art. Match supplied references exactly. Clean hand-drawn flat 2D, simple soft pastel solid fills, no texture, grain, gradients, shadow on ground, lettering, signs, logos or frame. Edit empty 1000x1150 game backdrop. Lower banks of flat pale blue and white fog and distant shore by 70 pixels to meet water at row 520. Preserve pale tea fields and small hut at edges, narrow lake with ripples below, unchanged curb at row 602 and entire floor. Absolutely no mountain, no pink, no characters.
+
+The glass uses the float’s highlight and four-pixel ground margin. The three transparent sprites were cleaned and resized after generation.
+
+The two generated backdrop studies shifted landmarks independently. For the final pair, the original PNGs were remapped together. The summit moves from row 274 to 372, the far shore from 447 to 520 and the center widens horizontally. The fog uses the same mapping across the foreground. Rows 602 through 1149 are unchanged.
