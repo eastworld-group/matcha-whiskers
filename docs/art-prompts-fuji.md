@@ -95,3 +95,11 @@ Osaka evening festival like reference 1, same lanterns and canal. Exactly FIVE c
 ## Finishing
 
 Kumo's cloud is on the viewer's left. The front poses share the wait silhouette and a white muzzle. The two strides share the upper 389 rows. The Fuji background uses the Hokkaido sill and floor from zero-based row 602 through the bottom. The fog scene uses the sunrise framing. The dance scene leaves extra floor for dialogue. Final PNGs were resized, cleaned of stray alpha pixels where applicable and colour-reduced for mobile.
+
+## bg-fuji-fog.png
+
+Opaque with `bg-fuji.png` and `story-fog.png`.
+
+Edit image 1, our empty Matcha Whiskers game backdrop, to make a foggy morning variant. Use image 2 ONLY for fog palette. Preserve exact portrait 1000x1150 layout, camera, every plank and curb, lake ripples, tea fields, bushes and little hut at right, in their precise original positions. Slightly pale the greens and hut. COMPLETELY erase Mount Fuji, snowcap, foothills and all pink. No peak, triangle, slopes, reflection or trace of mountain. Replace entire sky with solid quiet white-blue. Two or three very broad soft scalloped banks of flat white and pale blue fog overlap across the whole width above the lake, dipping low at center. Lake merges into mist with a pale flat strip of water. Clean simple pastel 2D, pure flat solid fills, no gradients, grain, texture, glow, outlines on fog, lettering, people, cats or props.
+
+The final image uses flat fills along the generated fog contours and the original foreground with a pale blue tint. The curb and floor are copied unchanged from row 602 onward.
