@@ -344,3 +344,90 @@ Inputs in order were `grandma-idle.png`, `chasen-idle.png`, `intro-truck.png`, `
 Inputs in order were `story-ferry.png`.
 
 > Preserve everything in this image except fix the odd short white bar across the foreground cats that ends in Grandma's waist. Replace it with a continuous white horizontal ship railing UNDER their front paws extending from the left edge of the image across both cats to meet the railing at right, with upright white supports on the deck. Keep four paws resting atop rail, their clothing, slim tail, ferry, truck, pink sky and three friends waving on pier unchanged. Opaque full bleed portrait 1024 by 1300 game story scene. One warm, tender moment, subjects centered, keep the bottom 15 percent plain quiet foreground for dialogue. All characters are cats with simple mitten paws. Match our reference art exactly. Clean hand-drawn 2D, smooth even chocolate brown outlines, simple rounded forms, light airy pastel flat fills, one soft shadow shape, little clutter. No texture, gradient, grain, paper effect, lettering, logos, glyphs, watermark, signage or speech bubbles.
+
+# Rain on the road to Osaka
+
+An input with the output filename means the original scene for a revision or the first draft for a second attempt. Two temporary portrait sheets used only game assets, in reading order.
+
+- `yuki-wait-compare.png` combined yuki-wait, tetsu-idle, sakura-wait, take-idle, grandma-idle and chasen-chat-idle.
+- `grandma-idle-compare.png` combined grandma-idle, chasen-chat-idle, soba-happy, sumi-happy and tetsu-idle.
+
+The finished storm scene combines the tilted truck from the second draft with faint details from the first photograph, leaving Grandpa’s face washed out. The six revisions use local masks over the original scenes.
+
+## story-storm.png, attempt 1
+
+Inputs in order were `rig-6.png`, `grandma-sad.png`, `story-photo.png`, `story-rain.png`.
+
+> A lonely roadside in a blue-violet mountain storm, sparse diagonal rain and simple layered mountain silhouettes. The long two-window blue and cream truck from image one is stranded broadside facing left, tilting slightly nose down, front wheel visibly half sunk in a brown muddy puddle. Keep its gold trim, dark blue awnings, roof whisk, little chimney, maple branch. Under its extended awning, in front of the side of the truck, a small elderly Hana sits on the step hunched, looking down sadly through her round glasses at the rain-damaged wooden photo frame she cradles in two paws. Wet streaks, washed out portrait. Use second picture for Hana and third for photo, last for colors. Just Hana. Quiet and tender, truck and cat centered, bottom 15 percent empty wet road. Full bleed opaque 1024 by 1300 portrait. Match these original game illustrations exactly. Clean hand-drawn 2D, even chocolate brown outlines, chubby simple shapes, light airy pastel flat fills, one soft shadow shape, little clutter. Every character is a cat, simple rounded mitten paws. No texture, grain, lettering, watermark, signs, symbols or text boxes.
+
+## story-storm.png, attempt 2
+
+Inputs in order were `story-storm.png`.
+
+> Keep the scene exactly, correct only these two details: tilt the entire truck slightly nose down to left by about five degrees as the left wheel sinks deeper into mud. And the wet photograph cradled in sad Hana's paws is facing toward her, Grandpa's face in it has been washed away to an indistinct pale blue smudge by the rain. Keep same small sad Hana looking down, same framing, colors and bottom road. Full bleed opaque 1024 by 1300 portrait. Match these original game illustrations exactly. Clean hand-drawn 2D, even chocolate brown outlines, chubby simple shapes, light airy pastel flat fills, one soft shadow shape, little clutter. Every character is a cat, simple rounded mitten paws. No texture, grain, lettering, watermark, signs, symbols or text boxes.
+
+## story-warm.png, attempt 1
+
+Inputs in order were `story-rain.png`, `grandma-idle.png`, `chasen-chat-idle.png`, `rig-6.png`.
+
+> An exact emotional echo of the FIRST scene many years later, with the cats trading roles. Keep camera, rainy violet night, sparse diagonal rain, silhouettes and placement. In the kitten's spot at LOWER LEFT sits elderly Grandma Hana, bundled tightly in a pale lilac blanket over her coral headscarf, grey ears and round glasses, cold and tearful, looking UP. In the adult cat's spot at UPPER RIGHT grown cream Chasen with white oval brows and small green matcha foam mustache and indigo apron leans far down out of the warm golden window. He offers Hana ONE steaming white bowl of green tea held in BOTH paws. Heads tilted toward each other. No kitten. Truck now looks like last image, deep blue lower panel with gold trim, cream top, dark blue awning, brass roof whisk, no rust. Close crop showing only front half, truck extends off right side. Keep lowest 15 percent quiet rain-wet ground. Full bleed opaque 1024 by 1300 portrait. Match these original game illustrations exactly. Clean hand-drawn 2D, even chocolate brown outlines, chubby simple shapes, light airy pastel flat fills, one soft shadow shape, little clutter. Every character is a cat, simple rounded mitten paws. No texture, grain, lettering, watermark, signs, symbols or text boxes.
+
+## story-warm.png, attempt 2
+
+Inputs in order were `story-warm.png`, `story-rain.png`.
+
+> Keep the FIRST scene with the blue truck and blanket exactly. Change ONLY the grip on the steaming bowl and the emotion. Make both of grown Chasen's cream front paws clearly visible holding the bowl, one on each side, as in second image. Shivering Hana below in blanket with round glasses looks UP with just a single small tear and a faint trembling smile. No kitten. Keep blue truck, positions, green foam mustache, rain and composition of FIRST image. Full bleed opaque 1024 by 1300 portrait. Match these original game illustrations exactly. Clean hand-drawn 2D, even chocolate brown outlines, chubby simple shapes, light airy pastel flat fills, one soft shadow shape, little clutter. Every character is a cat, simple rounded mitten paws. No texture, grain, lettering, watermark, signs, symbols or text boxes.
+
+## story-friends.png
+
+Inputs in order were `rig-6.png`, `yuki-wait-compare.png`, `story-rain.png`.
+
+> A rescue on a blue-violet rainy mountain road. Exactly SIX cats, one of each provided character on reference sheet two, no others. LEFT half shows back portion of truck facing left, cropped off left edge, cream and blue with gold trim. TWO amazed faces in truck serving window: Grandma Hana with glasses and coral headscarf and cream Chasen with white brows, green foam moustache, indigo apron. On road RIGHT of truck, exactly FOUR smiling rescuers coming toward it. At rear bumper white cat Yuki with smooth silver cap and pale blue scarf and charcoal Tetsu with white beard blue headband brown jacket lean left pushing truck. Behind them Sakura, pale cream with cherry flower at ear and lavender wrap, and Take, light brown tabby with green cap, grey goatee and moss jacket, approach holding warm paper lanterns. A line of warm gold paper lanterns recedes up winding road behind them. Preserve each reference design, distinct heads. Third reference only for rainy mood. Simple dark hills, sparse rain strokes. Keep subjects central and bottom 15 percent quiet wet road. Full bleed opaque 1024 by 1300 portrait. Match these original game illustrations exactly. Clean hand-drawn 2D, even chocolate brown outlines, chubby simple shapes, light airy pastel flat fills, one soft shadow shape, little clutter. Every character is a cat, simple rounded mitten paws. No texture, grain, lettering, watermark, signs, symbols or text boxes.
+
+## story-song.png
+
+Inputs in order were `story-photo.png`, `grandma-idle.png`, `tako-wait.png`.
+
+> A close overhead view of ONE old slightly faded, white-bordered paper photograph lying at a gentle angle on honey-colored wooden stage floorboards. Hana's single white paw in a mauve sleeve enters from left and touches lower left print corner. Within photograph ONLY the young Grandpa from first reference: round cream cat with chestnut brown patches over ears and around eyes, blue tied headband, cream jacket with blue sash. Singing on a little raised wooden festival stage, both arms thrown wide in joy, eyes squeezed happily shut, mouth wide open singing into a microphone on stand, one foot lifted playfully. A row of warm red lanterns overhead, dark lilac behind. No whisk, truck, music notes or other cats in photo. Third image for festival style only. Whole photo visible, centered, bottom 15 percent quiet floorboards. Full bleed opaque 1024 by 1300 portrait. Match these original game illustrations exactly. Clean hand-drawn 2D, even chocolate brown outlines, chubby simple shapes, light airy pastel flat fills, one soft shadow shape, little clutter. Every character is a cat, simple rounded mitten paws. No texture, grain, lettering, watermark, signs, symbols or text boxes.
+
+## story-newphoto.png
+
+Inputs in order were `story-song.png`, `rig-7.png`, `grandma-idle-compare.png`, `story-photo.png`.
+
+> Close-up inside a truck cab looking over the warm brown dashboard at sunrise. Two light honey wooden framed photos standing propped up side by side on the dash. Sea, low sun and pink sky through the windshield. A little steaming bowl of matcha on dash in front, centered just below photos. Quiet plain dashboard in lowest 15 percent. LEFT smaller upright frame contains the singing Grandpa from first picture, same blue headband, silly happy wide arm pose, microphone, lanterns. RIGHT wider landscape frame contains a new group photo with EXACTLY the five cats in third reference sheet all smiling in front of the long blue festival truck (image two) with golden roof whisk and festive little lanterns. Include each once: Hana (glasses, coral headscarf), Chasen (cream, green foam mustache and indigo apron), Soba (grey tabby and white headband), charcoal black Sumi (blue neck ribbon), dark grey and white Tetsu (big white brows and beard, blue headband, brown jacket). Make faces large and readable. Fourth reference only for dash and frame style. No cats outside photos. Full bleed opaque 1024 by 1300 portrait. Match these original game illustrations exactly. Clean hand-drawn 2D, even chocolate brown outlines, chubby simple shapes, light airy pastel flat fills, one soft shadow shape, little clutter. Every character is a cat, simple rounded mitten paws. No texture, grain, lettering, watermark, signs, symbols or text boxes.
+
+## story-goodbye.png
+
+Inputs in order were `story-goodbye.png`, `rig-3.png`.
+
+> Surgical edit of first image ONLY on truck. Keep exact framing, the two cats, wave, handkerchief, the open driver side window, roof whisk and every background pixel unchanged. Clean off all orange rust patches on cream and mint paint. Add the blue tiled awning and little red paper lanterns over the yellow shutter on the extreme right only from second truck. This awning extends off right edge, show part. Do not cover Chasen. No zooming out. Full bleed opaque 1024 by 1300 portrait. Match these original game illustrations exactly. Clean hand-drawn 2D, even chocolate brown outlines, chubby simple shapes, light airy pastel flat fills, one soft shadow shape, little clutter. Every character is a cat, simple rounded mitten paws. No texture, grain, lettering, watermark, signs, symbols or text boxes.
+
+## story-tokyo.png
+
+Inputs in order were `story-tokyo.png`, `rig-3.png`.
+
+> Surgical edit first picture ONLY the truck. Preserve same view and dimensions, Chasen driving, windshield, lights and roof whisk. Remove every orange rust patch, freshly painted cream and mint green. Replace yellow side shutter at right with a neat open service window including a blue tiled awning, dark blue noren and little red lanterns as in second reference. Add little brick chimney on roof behind whisk. All street and sky unchanged. Full bleed opaque 1024 by 1300 portrait. Match these original game illustrations exactly. Clean hand-drawn 2D, even chocolate brown outlines, chubby simple shapes, light airy pastel flat fills, one soft shadow shape, little clutter. Every character is a cat, simple rounded mitten paws. No texture, grain, lettering, watermark, signs, symbols or text boxes.
+
+## story-map.png
+
+Inputs in order were `story-map.png`, `rig-4.png`.
+
+> Precise color replacement in first image only. Repaint the upper mint green cab stripe and lower green front panel deep indigo blue sampled from second truck. Keep cream portions, dark brown linework, lights, map, three red crosses, seated cats and their exact poses and background completely unchanged. No other edits. Full bleed opaque 1024 by 1300 portrait. Match these original game illustrations exactly. Clean hand-drawn 2D, even chocolate brown outlines, chubby simple shapes, light airy pastel flat fills, one soft shadow shape, little clutter. Every character is a cat, simple rounded mitten paws. No texture, grain, lettering, watermark, signs, symbols or text boxes.
+
+## story-snow.png
+
+Inputs in order were `story-snow.png`, `rig-5.png`.
+
+> Replace ONLY the distant parked green truck in first image with the longer blue and cream vehicle from second image, two service windows with scalloped awnings, chimney puff and golden whisk. Same three quarter left facing view in same upper right location, same bottom edge. No rust. Keep both foreground cats, their expressions, snowflake, sky, hills, trees and snow precisely unchanged. Full bleed opaque 1024 by 1300 portrait. Match these original game illustrations exactly. Clean hand-drawn 2D, even chocolate brown outlines, chubby simple shapes, light airy pastel flat fills, one soft shadow shape, little clutter. Every character is a cat, simple rounded mitten paws. No texture, grain, lettering, watermark, signs, symbols or text boxes.
+
+## story-ferry.png
+
+Inputs in order were `story-ferry.png`, `rig-7.png`.
+
+> Replace ONLY the parked truck behind the cats on left of first image with the long blue cream festival truck of second reference, slightly foreshortened to fit, gold piping, string of red and gold lanterns, two windows, chimney, drum and maple leaves, whisk on roof. No rust. Same parking spot, same orientation. Preserve ferry, cats with paws on railing, distant friends and pier, water and sky exactly unchanged. Full bleed opaque 1024 by 1300 portrait. Match these original game illustrations exactly. Clean hand-drawn 2D, even chocolate brown outlines, chubby simple shapes, light airy pastel flat fills, one soft shadow shape, little clutter. Every character is a cat, simple rounded mitten paws. No texture, grain, lettering, watermark, signs, symbols or text boxes.
+
+## story-lodge.png
+
+Inputs in order were `story-lodge.png`, `yuki-happy.png`.
+
+> Edit ONLY Yuki the white cat on LEFT in first image. Replace its shaggy fur with the exact smooth round white and silver guest from second image. Silver grey cap covering both ears, white central peak, silver sides, small soft cheek points only, white rounded smooth tail, NO shaggy tufts. Match happy closed eyes and small open smile with pink cheeks. Same pale blue knitted scarf with V stitches. Same seated handing-over pose, one paw holds left end of the envelope. Keep exact position, size, the note, Hana on right, snow window, stove and every other detail unchanged. Full bleed opaque 1024 by 1300 portrait. Match these original game illustrations exactly. Clean hand-drawn 2D, even chocolate brown outlines, chubby simple shapes, light airy pastel flat fills, one soft shadow shape, little clutter. Every character is a cat, simple rounded mitten paws. No texture, grain, lettering, watermark, signs, symbols or text boxes.
