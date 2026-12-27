@@ -50,6 +50,19 @@ The tour stays in Japan. Four chapters after the opening are enough: every seaso
 | 3 · The warm south | 21 to 30 | Hiroshima, a hot spring in Kyushu, Okinawa | Summer | Citrus matcha, brown sugar matcha. Guests arrive by boat | Hana carries out her own dream now, not only Grandpa's: she always wanted to see the sea |
 | 4 · Home again | 31 to 40 | Uji at harvest time, then the old tea house | The next spring | New tea, picked by hand | The tea house opens again. All friends come, and Hana paints one new truck, for Chasen |
 
+## The menu grows with the road
+One new drink at a time, always with its own small move for the thumb. The strongest taste names the drink: soda, then strawberry, ice, milk.
+
+| Drink | From | Where | The move |
+|---|---|---|---|
+| Hot matcha | Day 1 | Home | Whisk |
+| Matcha latte | Day 4 | Home | Pour milk by hand |
+| Iced matcha | Day 6 | Home | Drop ice |
+| Matcha soda | Day 7 | Tokyo | Press the soda |
+| Strawberry matcha | Day 15 | Mt Fuji | Drop strawberries |
+| Citrus matcha | Chapter 3 | Hiroshima, known for its lemons | Planned: squeeze |
+| Brown sugar matcha | Chapter 3 | Okinawa | Planned: draw syrup down the glass |
+
 Show every place with warmth and real everyday details, never as a joke.
 
 ## How a stop is made

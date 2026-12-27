@@ -1,6 +1,7 @@
 import type * as Phaser from 'phaser';
 import type { ArtName } from '../config/art';
 import { FOG } from '../config/content';
+import { ENDINGS } from '../config/story';
 import type { Layout } from '../config/layout';
 import type { DaySnapshot, GameEvents, StopId } from '../shared/types';
 import { picture, swap } from './pictures';
@@ -64,7 +65,7 @@ export class TruckView implements DayView {
     }
   }
 
-  update({ stop, day, best, ending }: DaySnapshot, dtMs: number): void {
+  update({ stop, day, screen, storyLine, ending }: DaySnapshot, dtMs: number): void {
     const { curtain, curtainSeconds, curtainStretch, gust, gustSeconds } = TUNING.air;
     this.clock += dtMs / 1000;
     this.gust = Math.max(0, this.gust - dtMs / 1000 / gustSeconds);
@@ -74,7 +75,8 @@ export class TruckView implements DayView {
       piece.setRotation(wave * curtain + flap).setScale(this.size, this.size * (1 + Math.sin((this.clock / curtainSeconds) * 9 + i) * curtainStretch - Math.abs(flap)));
     });
     const fog = FOG[day];
-    const hidden = fog === 'stays' || (fog === 'lifts' && best === 0 && !ending);
+    const clear = screen === 'dayEnd' || (ending && storyLine >= sunriseOf(day));
+    const hidden = fog === 'stays' || (fog === 'lifts' && !clear);
     const wish = (hidden && FOGGY[stop]) || BACKDROP[stop];
     if (wish === this.shown) return;
     swap(this.backdrop, (this.shown = wish));
@@ -97,4 +99,9 @@ export class TruckView implements DayView {
     const scale = Math.max(view.w / width, (view.h * FLOOR) / (height * HORIZON), (view.h * (1 - FLOOR)) / (height * (1 - HORIZON)));
     this.backdrop.setScale(scale).setPosition(view.x + view.w / 2, view.y + view.h * FLOOR - height * HORIZON * scale);
   }
+}
+
+/** The line of the evening story with which the clouds let go. */
+function sunriseOf(day: number): number {
+  return ENDINGS[day]?.findIndex(({ shot }) => shot === 'sunrise') ?? 0;
 }

@@ -19,8 +19,10 @@ const PANEL = { w: 354, h: 652 };
 const SEALS = { y: -228, gap: 108 };
 const TRUCK = { y: 14, w: 232, h: 150 };
 /** Six days stand at the full gap. A longer chapter moves closer together. */
-const DAYS_ROW = { y: 43, gap: 36, width: 196, beads: 8 };
+const DAYS_ROW = { y: 43, gap: 36, width: 182, beads: 8 };
 /** Turns the road to the chapter before or after. */
+/** Where the names of the other chapters start, from the middle of the panel. */
+const EDGE = 167;
 const FLIP = { x: 138, w: 62, h: 44 };
 const PART: Box = { x: 0, y: 108, w: 326, h: 66 };
 const EXTRA = { w: 159, h: 56, x: 83.5, top: 173, gap: 60 };
@@ -114,7 +116,7 @@ export class DayEndView implements DayView {
     });
     this.truck = picture(scene, 'rig-1').setPosition(0, TRUCK.y);
     parts.push(art.image('ground').setPosition(0, TRUCK.y - 2), ...this.crew.map(({ cat }) => cat), this.truck);
-    this.road = { name: this.write(11, 0, DAYS_ROW.y + 21, ''), back: this.write(12, -FLIP.x, DAYS_ROW.y, ''), on: this.write(12, FLIP.x, DAYS_ROW.y, '') };
+    this.road = { name: this.write(11, 0, DAYS_ROW.y + 21, ''), back: this.write(12, -EDGE, DAYS_ROW.y, '', 'left'), on: this.write(12, EDGE, DAYS_ROW.y, '').setOrigin(1, 0.5) };
     parts.push(...this.makeRoad(), this.road.name, this.road.back, this.road.on);
 
     this.part = this.makePart();

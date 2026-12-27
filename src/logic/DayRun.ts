@@ -241,7 +241,7 @@ export class DayRun {
   /** Finger down on a station. The wrong one only wiggles. Returns true when the finger should stay on it. */
   pressStation(station: StationId, timeMs: number): boolean {
     this.step(timeMs);
-    if (!this.canWork) return false;
+    if (!this.canWork || !this.state.stations.includes(station)) return false;
     const { session } = this;
     const { phase } = this.state.bowl;
     if ((station === 'sifter' && phase === 'sift') || (station === 'kettle' && phase === 'pour')) {

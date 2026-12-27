@@ -326,7 +326,7 @@ export const TUNING = {
     lean: 0.05,
     /** Share of the walk spent jumping onto the cushion. */
     jump: 0.22,
-    jumpHeight: 0.4,
+    jumpHeight: 0.2,
     lineLag: 0.16,
     /** Guests who wait long tilt their heads. */
     tilt: 0.05,

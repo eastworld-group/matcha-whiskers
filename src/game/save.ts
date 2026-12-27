@@ -38,13 +38,20 @@ function withOldWhisk(kept: Progress): Progress {
 function withFuji(kept: Progress): Progress {
   const { day, best, told, upgrades } = kept;
   if (!upgrades || !('stove' in upgrades) || 'berry' in upgrades) return kept;
+  // A test version already had the mountain, with sugar in the place of the strawberries.
+  if ('sugar' in upgrades) {
+    const { sugar, ...others } = upgrades as Record<string, number>;
+    return { ...kept, upgrades: { ...others, berry: sugar } };
+  }
+  // Somebody who has been to Kyoto may be visiting an older day right now.
+  const farthest = Math.max(day, told ?? 0, ...Object.keys(best ?? {}).map(Number));
   const moved = (old: number): number => (old >= 15 ? old + 2 : old);
   return {
     ...kept,
     day: moved(day),
     best: Object.fromEntries(Object.entries(best ?? {}).map(([old, seals]) => [moved(Number(old)), seals])),
     ...(told !== undefined && { told: moved(told) }),
-    upgrades: day >= 15 ? { ...upgrades, berry: 1 } : upgrades,
+    upgrades: farthest >= 15 || upgrades.teaJar ? { ...upgrades, berry: 1 } : upgrades,
   };
 }
 

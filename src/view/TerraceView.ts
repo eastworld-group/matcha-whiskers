@@ -7,7 +7,7 @@ import type { DaySnapshot, GameEvents, GuestId, GuestSnapshot, OrderPart, TableS
 import { ArtSheet, box, drawPaw, ellipse, finish, line } from './ArtSheet';
 import { follow, lerp, pop, smooth } from './motion';
 import { INK, PAINT } from './palette';
-import { ART, type ArtName, evenHead } from '../config/art';
+import { ART, type ArtName, evenHead, STANDS } from '../config/art';
 import { blink, fit, picture, served, swap } from './pictures';
 import { SoftCat } from './SoftCat';
 import { DEPTH, floorDepth, type DayView } from './View';
@@ -249,7 +249,8 @@ export class TerraceView implements DayView {
       pose.sway = jump > 0 ? 0 : motion.stepLean + Math.sin(walk * Math.PI * motion.hops * 2) * motion.lean * 0.5;
       pose.ear = -hop * 2;
       squash = 1 + (jump > 0.85 ? -0.12 * Math.sin(((jump - 0.85) / 0.15) * Math.PI) : hop * 0.3);
-      this.size(cat, sits ? seat.height : tall, squash);
+      // The head keeps its size when the cat sits down.
+      this.size(cat, sits ? seat.height : lerp(tall, seat.height * STANDS, smooth(jump / 0.55)), squash);
       shadow.setPosition(actor.x, actor.y);
     } else if (guest.stage === 'leaving') {
       const seat = guestPlace(place, guest.table, this.count);
@@ -260,7 +261,7 @@ export class TerraceView implements DayView {
       this.stand(cat, guest.guest, false, t * 4);
       mesh.setPosition(actor.x, actor.y - Math.abs(Math.sin(t * Math.PI * 4)) * motion.hop * tall).setAlpha(1 - smooth((t - 0.6) / 0.4));
       pose.sway = motion.stepLean;
-      this.size(cat, tall, 1, -1);
+      this.size(cat, lerp(seat.height * STANDS, tall, smooth(t * 3)), 1, -1);
       shadow.setPosition(actor.x, actor.y);
     } else {
       const seat = guestPlace(place, guest.table, this.count);

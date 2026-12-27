@@ -131,6 +131,44 @@ describe('drinks, grill and kitten', () => {
     expect(paid(true) - paid(false)).toBe(TUNING.coins.handmade);
   });
 
+  it('makes strawberry matcha by hand, from the bowl or from a tray', () => {
+    const start = (day = 15) => {
+      const hand = new Hand(on(day));
+      return hand.until(() => {
+        const { tables, guests } = hand.now;
+        const free = tables.findIndex(({ state }) => state === 'free');
+        if (free >= 0 && guests.some(({ stage }) => stage === 'line')) hand.run.tapTable(free, hand.ms);
+        return guests.some(({ stage, order }) => stage === 'waiting' && order[0]?.item === 'strawberry');
+      });
+    };
+    const paid = (kept: boolean, extra?: 'ice' | 'soda' | 'milk') => {
+      const hand = start().tea();
+      const guest = hand.now.guests.find(({ stage, order }) => stage === 'waiting' && order[0]?.item === 'strawberry')!;
+      if (hand.now.target !== guest.table) hand.run.tapTable(guest.table, hand.ms);
+      expect(hand.run.pressStation('berry', hand.ms)).toBe(false);
+      expect(hand.now.bowl.berries).toBe(1);
+      if (extra) hand.run.pressStation(extra, hand.ms);
+      if (kept) {
+        hand.run.tapTray(0, hand.ms);
+        expect(hand.now.trays[0]).toMatchObject({ item: extra === 'soda' ? 'float' : 'strawberry' });
+        hand.run.tapTray(0, hand.ms);
+      } else hand.run.send(hand.ms);
+      return hand.log.some(({ name, payload }) => name === 'spark' && (payload as GameEvents['spark']).why === 'berry');
+    };
+    expect(paid(false)).toBe(true);
+    expect(paid(true)).toBe(true);
+    expect(paid(false, 'ice')).toBe(true);
+    // Soda is the stronger taste.
+    expect(paid(false, 'soda')).toBe(false);
+  });
+
+  it('has no use for a station that is not in the kitchen today', () => {
+    const hand = new Hand(on(6)).seated().tea();
+    expect(hand.now.stations).not.toContain('berry');
+    hand.run.pressStation('berry', hand.ms);
+    expect(hand.now.bowl.berries).toBe(0);
+  });
+
   it('toasts dango that never burns and waits for whoever ordered it', () => {
     const hand = new Hand(on(3)).seated();
     expect(hand.run.tapGrill(hand.ms)).toBe(true);

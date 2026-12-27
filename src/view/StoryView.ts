@@ -106,6 +106,8 @@ export class StoryView implements DayView {
   private shot: Shot | null = null;
   private who: Speaker | null = null;
   private at = -1;
+  /** The whole sentence was asked for, and shows with the next frame. */
+  private finishing = false;
   private told = 0;
   private lineAge = 0;
   private shotAge = 0;
@@ -212,8 +214,8 @@ export class StoryView implements DayView {
 
   /** A first tap on a sentence that is still being written finishes it. */
   finishLine(now: number): boolean {
-    // A line the player has not even seen yet must not be skipped by a second fast tap.
-    if (now !== this.at) return true;
+    // What the player has not even seen yet must not be skipped by a second fast tap.
+    if (now !== this.at || this.finishing) return true;
     if (!this.line || this.shot === 'title' || this.told >= this.line.text.length) return false;
     if (this.waits) return true;
     const wait = waitOf(this.line);
@@ -224,6 +226,7 @@ export class StoryView implements DayView {
       return true;
     }
     this.told = this.line.text.length;
+    this.finishing = true;
     this.lineAge = Math.max(this.lineAge, wait + 1 / story.chatSpeed);
     return true;
   }
@@ -537,6 +540,7 @@ export class StoryView implements DayView {
     }
     if (words.getData('shown') !== shown) words.setData('shown', shown).setText(shown < line.text.length ? (words.getData('text') as string).slice(0, shown) : words.getData('text') as string);
     const done = shown >= line.text.length;
+    this.finishing = false;
     this.next.setAlpha(follow(this.next.alpha, done && !line.answer ? 1 : 0, story.nextLag, dt));
     this.next.y = chatBox.h / 2 - 18 + Math.sin(clock * story.nextBob) * story.nextRise;
     if (line.answer) this.reply.setAlpha(follow(this.reply.alpha, done ? 1 : 0, story.nextLag, dt)).setScale(1 + Math.sin(clock * story.nextBob) * story.replyPulse);

@@ -253,6 +253,9 @@ export const HEADS: Readonly<Partial<Record<string, readonly [number, number]>>>
 /** The head everybody is brought to, for the same two poses. */
 const EVEN = [447, 335] as const;
 
+/** How tall a cat stands whose head is as big as when it sits with height 1. The pictures are 560 and 520 high. */
+export const STANDS = EVEN[0] / 560 / (EVEN[1] / 520);
+
 /** How much bigger or smaller a guest has to be drawn so that all heads are alike. */
 export function evenHead(guest: string, standing = false): number {
   const pose = standing ? 1 : 0;

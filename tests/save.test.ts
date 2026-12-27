@@ -81,3 +81,17 @@ it('makes room for Mt Fuji in a save from before it', async () => {
   expect(progress).toMatchObject({ day: 18, coins: 5, best: { 14: 2, 17: 3, 18: 1 }, told: 18, upgrades: { berry: 1, teaJar: 1 } });
   expect(progress.best).not.toHaveProperty('15');
 });
+
+it('keeps Kyoto open for somebody who was visiting an older day', async () => {
+  const upgrades = { cake: 1, stove: 1, teaJar: 1, drum: 1 };
+  kept.set('matcha-whiskers-progress-2', JSON.stringify({ day: 9, evening: true, coins: 5, best: { 9: 3, 18: 2 }, upgrades }));
+  expect((await openTab()).loadProgress()).toMatchObject({ day: 9, best: { 9: 3, 20: 2 }, upgrades: { berry: 1 } });
+});
+
+it('turns the sugar of a test version into strawberries and moves no day', async () => {
+  const upgrades = { cake: 1, stove: 1, sugar: 1, teaJar: 1, drum: 1 };
+  kept.set('matcha-whiskers-progress-2', JSON.stringify({ day: 20, evening: true, coins: 5, best: { 19: 2 }, upgrades }));
+  const progress = (await openTab()).loadProgress()!;
+  expect(progress).toMatchObject({ day: 20, best: { 19: 2 }, upgrades: { berry: 1 } });
+  expect(progress.upgrades).not.toHaveProperty('sugar');
+});
