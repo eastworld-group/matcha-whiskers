@@ -14,8 +14,8 @@ export type DayView = View<DaySnapshot>;
 export const DEPTH = {
   scenery: 0,
   terrace: 10,
-  /** Slips above the guests, and the hatch of the truck. */
-  slips: 21,
+  /** Order slips hang in front of the hatch, so its struts never cover an order. */
+  slips: 23,
   hatch: 22,
   sill: 24,
   trays: 25,

@@ -1,0 +1,418 @@
+import type * as Phaser from 'phaser';
+import type { ArtName } from '../config/art';
+import { GATE, lineSpot, tableSpot } from '../config/floor';
+import { guestPlace, type Layout, slipPlace, spotPlace, tablePlace, walkerHeight } from '../config/layout';
+import { TUNING } from '../config/tuning';
+import type { EventBus } from '../shared/events';
+import type { DaySnapshot, GameEvents, GuestId, GuestSnapshot, OrderPart, TableSnapshot } from '../shared/types';
+import { ArtSheet, box, drawPaw, ellipse, finish, line } from './ArtSheet';
+import { follow, lerp, pop, smooth } from './motion';
+import { INK, PAINT } from './palette';
+import { fit, picture, scaleFor, swap } from './pictures';
+import { DEPTH, floorDepth, type DayView } from './View';
+
+const { terrace: motion } = TUNING;
+const TAU = Math.PI * 2;
+const MAX_TABLES = 3;
+/** Guests at the tables, in line, and still on their way out. */
+const MAX_GUESTS = 9;
+type Image = Phaser.GameObjects.Image;
+
+interface Table {
+  readonly cushion: Image;
+  readonly glow: Image;
+  readonly table: Image;
+  readonly shadow: Image;
+  readonly dishes: Image;
+  readonly coins: Image;
+  dirtyAge: number;
+  wiggle: number;
+}
+
+interface Slip {
+  readonly body: Phaser.GameObjects.Container;
+  readonly cards: readonly [Image, Image];
+  readonly aims: readonly [Image, Image];
+  readonly parts: readonly { readonly icon: Image; readonly check: Image }[];
+  readonly bar: Image;
+  readonly barBack: Image;
+  shown: number;
+  readonly checks: [number, number];
+}
+
+interface Actor {
+  /** The guest on show, or 0. */
+  id: number;
+  readonly cat: Image;
+  readonly shadow: Image;
+  readonly items: readonly [Image, Image];
+  readonly slip: Slip;
+  x: number;
+  y: number;
+  fromX: number;
+  fromY: number;
+  age: number;
+}
+
+/** Everything outside the window except Chasen: tables, guests on their way in and out, and their order slips. */
+export class TerraceView implements DayView {
+  private readonly art: ArtSheet;
+  private readonly tables: Table[];
+  private readonly actors: Actor[];
+  private readonly offs: (() => void)[];
+  private place!: Layout;
+  private count = 0;
+  private clock = 0;
+
+  constructor(private readonly scene: Phaser.Scene, bus: EventBus<GameEvents>) {
+    const art = (this.art = new ArtSheet(scene));
+    drawParts(art);
+    this.tables = Array.from({ length: MAX_TABLES }, () => ({
+      shadow: art.image('shadow'),
+      glow: art.image('glow'),
+      cushion: picture(scene, 'cushion-flat'),
+      table: picture(scene, 'table'),
+      dishes: picture(scene, 'dishes'),
+      coins: art.image('coins'),
+      dirtyAge: 0,
+      wiggle: 0,
+    }));
+    this.actors = Array.from({ length: MAX_GUESTS }, () => ({
+      id: 0,
+      shadow: art.image('shadow').setVisible(false),
+      cat: picture(scene, 'kasa-wait').setVisible(false),
+      items: [picture(scene, 'usucha').setVisible(false), picture(scene, 'dango-golden').setVisible(false)] as const,
+      slip: this.makeSlip(),
+      x: 0, y: 0, fromX: 0, fromY: 0, age: 0,
+    }));
+    this.offs = [
+      bus.on('notYet', ({ what, index }) => {
+        const table = what === 'table' && index !== undefined ? this.tables[index] : undefined;
+        if (table) table.wiggle = 1;
+      }),
+      bus.on('screen', () => this.actors.forEach((actor) => this.dismiss(actor))),
+    ];
+  }
+
+  layout(layout: Layout): void {
+    this.place = layout;
+    this.art.paint(layout.density);
+    this.count = 0;
+  }
+
+  update(day: DaySnapshot, dtMs: number): void {
+    const dt = dtMs / 1000;
+    this.clock += dt;
+    if (this.count !== day.tables.length) this.setTables(day.tables.length);
+    const someoneWaits = day.guests.some((guest) => guest.stage === 'line');
+    day.tables.forEach((table, i) => this.showTable(this.tables[i]!, table, someoneWaits, dt));
+    for (const actor of this.actors) if (actor.id && !day.guests.some(({ id }) => id === actor.id)) this.dismiss(actor);
+    for (const guest of day.guests) {
+      const actor = this.actors.find(({ id }) => id === guest.id) ?? this.welcome(guest);
+      if (actor) this.showGuest(actor, guest, day, dt);
+    }
+  }
+
+  destroy(): void {
+    for (const off of this.offs) off();
+    for (const { cushion, glow, table, shadow, dishes, coins } of this.tables) {
+      for (const image of [cushion, glow, table, shadow, dishes, coins]) image.destroy();
+    }
+    for (const { cat, shadow, items, slip } of this.actors) {
+      for (const image of [cat, shadow, ...items]) image.destroy();
+      slip.body.destroy();
+    }
+    this.art.destroy();
+  }
+
+  private setTables(count: number): void {
+    this.count = count;
+    this.tables.forEach((one, i) => {
+      const { cushion, glow, table, shadow, dishes, coins } = one;
+      for (const image of [cushion, table, shadow]) image.setVisible(i < count);
+      for (const image of [glow, dishes, coins]) image.setVisible(false);
+      if (i >= count) return;
+      const { x, y, w, h } = tablePlace(this.place, i, count);
+      const { v } = tableSpot(i, count);
+      const { unit } = this.art;
+      shadow.setPosition(x, y - 2).setScale((w / 100) * 1.12 * unit, (w / 100) * unit).setDepth(floorDepth(v, -4));
+      cushion.setPosition(x, y - h * 1.02).setScale((w * 0.8) / cushion.width).setDepth(floorDepth(v, -3));
+      glow.setPosition(x, y - h * 1.0).setScale((w / 100) * unit).setDepth(floorDepth(v, -3.5));
+      table.setPosition(x, y).setScale(w / table.width).setDepth(floorDepth(v, 0));
+      dishes.setPosition(x - w * 0.14, y - h * 0.62).setScale((w * 0.32) / dishes.width).setDepth(floorDepth(v, 1));
+      coins.setPosition(x + w * 0.2, y - h * 0.66).setScale((w / 100) * unit).setDepth(floorDepth(v, 1.1));
+    });
+  }
+
+  private showTable(one: Table, { state }: TableSnapshot, someoneWaits: boolean, dt: number): void {
+    const { cushion, glow, dishes, coins, table } = one;
+    const { unit } = this.art;
+    const size = (table.displayWidth || 1) / 100;
+    // A free cushion glows while somebody is in line: tap here.
+    const inviting = state === 'free' && someoneWaits;
+    const beat = 0.5 + 0.5 * Math.sin(this.clock * motion.cushionPulse * 2);
+    glow.setVisible(inviting).setAlpha(0.45 + 0.4 * beat).setScale(size * unit * (1 + 0.05 * beat));
+    one.wiggle = Math.max(0, one.wiggle - dt * motion.wiggleSpeed);
+    const sway = Math.sin(one.wiggle * Math.PI * motion.wiggleTurns) * one.wiggle * motion.wiggle;
+    cushion.setRotation(sway).setVisible(true);
+    table.setRotation(sway * 0.3);
+    const dirty = state === 'dirty';
+    one.dirtyAge = dirty ? one.dirtyAge + dt : 0;
+    dishes.setVisible(dirty);
+    coins.setVisible(dirty);
+    if (!dirty) return;
+    const land = pop(one.dirtyAge * 4);
+    const hop = Math.max(0, Math.sin((one.dirtyAge / motion.dirtySeconds) * TAU)) * motion.dirtyHop;
+    dishes.setScale(((size * 32) / dishes.width) * land);
+    coins.setScale(size * unit * land * (1 + hop));
+  }
+
+  private welcome(guest: GuestSnapshot): Actor | undefined {
+    const actor = this.actors.find(({ id }) => id === 0);
+    if (!actor) return undefined;
+    const gate = spotPlace(this.place, GATE);
+    actor.id = guest.id;
+    actor.x = actor.fromX = gate.x;
+    actor.y = actor.fromY = gate.y;
+    actor.age = 0;
+    actor.slip.shown = 0;
+    actor.slip.checks[0] = actor.slip.checks[1] = 0;
+    this.writeSlip(actor.slip, guest.order);
+    return actor;
+  }
+
+  private dismiss(actor: Actor): void {
+    actor.id = 0;
+    for (const image of [actor.cat, actor.shadow, ...actor.items]) image.setVisible(false);
+    actor.slip.body.setVisible(false);
+  }
+
+  private showGuest(actor: Actor, guest: GuestSnapshot, day: DaySnapshot, dt: number): void {
+    actor.age += dt;
+    const { place, clock } = this;
+    const { cat, shadow } = actor;
+    const tall = walkerHeight(place);
+    const phase = guest.id * 0.73;
+    const breath = 1 + Math.sin((clock / motion.breathSeconds + phase) * TAU) * motion.breath;
+    cat.setVisible(true).setAlpha(1).setRotation(0);
+    let squash = breath;
+    let { v } = lineSpot(Math.max(0, guest.place));
+
+    if (guest.stage === 'line') {
+      const goal = spotPlace(place, lineSpot(guest.place));
+      const before = actor.x;
+      actor.x = follow(actor.x, goal.x, motion.lineLag, dt);
+      actor.y = follow(actor.y, goal.y, motion.lineLag, dt);
+      actor.fromX = actor.x;
+      actor.fromY = actor.y;
+      const pace = Math.min(1, Math.abs(actor.x - before) / Math.max(dt, 0.001) / 40);
+      const hop = Math.abs(Math.sin(actor.age * 11)) * motion.hop * pace;
+      this.stand(cat, guest.guest, false);
+      cat.setPosition(actor.x, actor.y - hop * tall).setFlipX(false);
+      this.size(cat, tall, squash);
+      shadow.setPosition(actor.x, actor.y);
+    } else if (guest.stage === 'walking') {
+      const seat = guestPlace(place, guest.table, this.count);
+      const t = guest.progress;
+      const walk = smooth(t / (1 - motion.jump));
+      const jump = Math.max(0, (t - 1 + motion.jump) / motion.jump);
+      actor.x = lerp(actor.fromX, seat.x, walk);
+      actor.y = lerp(actor.fromY, seat.y + tall * 0.2, walk);
+      v = lerp(v, tableSpot(guest.table, this.count).v - 0.03, walk);
+      const hop = jump > 0 ? Math.sin(jump * Math.PI) * motion.jumpHeight : Math.abs(Math.sin(walk * Math.PI * motion.hops)) * motion.hop;
+      const sits = jump > 0.55;
+      this.stand(cat, guest.guest, sits);
+      cat.setPosition(actor.x, lerp(actor.y, seat.y, smooth(jump)) - hop * tall).setFlipX(false);
+      cat.setRotation(jump > 0 ? 0 : Math.sin(walk * Math.PI * motion.hops * 2) * motion.lean);
+      squash = 1 + (jump > 0.85 ? -0.12 * Math.sin(((jump - 0.85) / 0.15) * Math.PI) : hop * 0.3);
+      this.size(cat, sits ? seat.height : tall, squash);
+      shadow.setPosition(actor.x, actor.y);
+    } else if (guest.stage === 'leaving') {
+      const seat = guestPlace(place, guest.table, this.count);
+      const gate = spotPlace(place, GATE);
+      const t = guest.progress;
+      actor.x = lerp(seat.x, lerp(seat.x, gate.x, 0.62), t);
+      actor.y = lerp(seat.y + tall * 0.2, gate.y, t);
+      v = tableSpot(guest.table, this.count).v - 0.05;
+      this.stand(cat, guest.guest, false);
+      cat.setPosition(actor.x, actor.y - Math.abs(Math.sin(t * Math.PI * 4)) * motion.hop * tall).setFlipX(true).setAlpha(1 - smooth((t - 0.6) / 0.4));
+      this.size(cat, tall, 1);
+      shadow.setPosition(actor.x, actor.y);
+    } else {
+      const seat = guestPlace(place, guest.table, this.count);
+      v = tableSpot(guest.table, this.count).v;
+      const happy = guest.stage === 'eating';
+      swap(cat, `${guest.guest}-${happy ? 'happy' : 'wait'}`);
+      const t = guest.progress * TUNING.day.eatSeconds;
+      const cheer = happy ? Math.abs(Math.sin((t / TUNING.day.eatSeconds) * Math.PI * motion.happyHops)) * motion.happyHop * (1 - guest.progress * 0.6) : 0;
+      const cold = guest.stage === 'waiting' && guest.warmth < 0.5 ? Math.sin((clock / motion.tiltSeconds) * TAU + phase) * motion.tilt : 0;
+      cat.setPosition(seat.x, seat.y - cheer * seat.height).setFlipX(false).setRotation(cold);
+      this.size(cat, seat.height, breath + cheer * 0.5);
+      actor.x = seat.x;
+      actor.y = seat.y;
+    }
+    const seated = guest.stage === 'waiting' || guest.stage === 'eating';
+    const depth = floorDepth(v, seated ? -1 : 0.5);
+    cat.setDepth(depth);
+    shadow.setVisible(!seated && cat.alpha === 1).setDepth(depth - 0.001).setScale((tall / 118) * this.art.unit);
+    this.showItems(actor, guest, dt);
+    this.showSlip(actor, guest, day, dt);
+  }
+
+  /** On its feet or sitting. */
+  private stand(cat: Image, guest: GuestId, sits: boolean): void {
+    const walk = `${guest}-walk`;
+    swap(cat, (!sits && this.scene.textures.exists(walk) ? walk : `${guest}-wait`) as ArtName);
+  }
+
+  private size(cat: Image, height: number, squash: number): void {
+    const scale = scaleFor(cat, height);
+    cat.setScale(scale * (2 - squash), scale * squash);
+  }
+
+  /** What has been brought already stands on the table. */
+  private showItems({ items, age }: Actor, { stage, order, table, progress }: GuestSnapshot, dt: number): void {
+    const seated = stage === 'waiting' || stage === 'eating';
+    items.forEach((image, i) => {
+      const part = order[i];
+      const shows = seated && part?.served === true;
+      if (!shows) {
+        image.setVisible(false);
+        return;
+      }
+      const { x, y, w, h } = tablePlace(this.place, table, this.count);
+      const { v } = tableSpot(table, this.count);
+      if (!image.visible) image.setData('age', 0);
+      image.setData('age', (image.getData('age') as number) + dt);
+      const land = pop((image.getData('age') as number) * 4);
+      swap(image, part.item === 'dango' ? 'dango-golden' : part.item);
+      const drink = part.item !== 'dango';
+      const spread = order.length > 1 ? (drink ? -0.16 : 0.24) : 0;
+      // A sip: the cup goes up to the mouth and comes back.
+      const t = stage === 'eating' ? progress * TUNING.day.eatSeconds : 0;
+      const sip = drink ? Math.max(0, Math.sin((t / motion.sipSeconds / 2) * Math.PI)) * (t < motion.sipSeconds * 6 ? 1 : 0) : 0;
+      image.setVisible(true).setDepth(floorDepth(v, 1)).setRotation(drink ? -sip * 0.12 : 1.25);
+      image.setPosition(x + spread * w, y - h * (drink ? 0.55 : 0.78) - sip * h * 0.22);
+      image.setScale(fit(image, drink ? w * 0.34 : w, drink ? h * 0.74 : h * 0.78) * land);
+      if (age < 0) image.setVisible(false);
+    });
+  }
+
+  private makeSlip(): Slip {
+    const { art, scene } = this;
+    const aims = [art.image('aim1'), art.image('aim2')] as const;
+    const cards = [art.image('slip1'), art.image('slip2')] as const;
+    const parts = [0, 1].map(() => ({ icon: picture(scene, 'usucha').setOrigin(0.5), check: art.image('check') }));
+    const barBack = art.image('barBack');
+    const bar = art.image('bar').setOrigin(0, 0.5);
+    const body = scene.add.container(0, 0, [...aims, ...cards, ...parts.flatMap(({ icon, check }) => [icon, check]), barBack, bar]);
+    return { body: body.setDepth(DEPTH.slips).setVisible(false), aims, cards, parts, barBack, bar, shown: 0, checks: [0, 0] };
+  }
+
+  /** Slips are drawn 100 units high. */
+  private writeSlip({ cards, parts }: Slip, order: readonly OrderPart[]): void {
+    const two = order.length > 1;
+    cards[0].setVisible(!two);
+    cards[1].setVisible(two);
+    parts.forEach(({ icon, check }, i) => {
+      const part = order[i];
+      icon.setVisible(!!part);
+      check.setVisible(false);
+      if (!part) return;
+      const x = two ? (i === 0 ? -36 : 38) : 0;
+      swap(icon, part.item === 'dango' ? 'dango-golden' : part.item).setOrigin(0.5).setPosition(x, -9);
+      icon.setRotation(part.item === 'dango' ? 0.5 : 0).setScale(fit(icon, 66, 66));
+      check.setPosition(x + 20, 12);
+    });
+  }
+
+  private showSlip(actor: Actor, guest: GuestSnapshot, day: DaySnapshot, dt: number): void {
+    const { slip } = actor;
+    const { unit } = this.art;
+    const front = guest.stage === 'line' && guest.place === 0;
+    const wanted = guest.stage === 'waiting' || (front && day.guests.every((one) => one.stage !== 'walking'));
+    slip.shown = follow(slip.shown, wanted ? 1 : 0, 1 / motion.slipSpeed / 2, dt);
+    const shows = slip.shown > 0.03;
+    slip.body.setVisible(shows);
+    if (!shows) return;
+    const small = guest.stage === 'line' || guest.stage === 'walking';
+    const items = guest.order.length;
+    if (small) {
+      const tall = walkerHeight(this.place);
+      const { stage } = this.place;
+      const size = tall * 0.36;
+      slip.body.setPosition(Math.max(stage.x + size * (items > 1 ? 0.84 : 0.52), actor.x), actor.y - tall * 1.02 - size / 2).setScale((size / 100) * pop(slip.shown));
+    } else {
+      const spot = slipPlace(this.place, guest.table, this.count, items);
+      const aimed = day.target === guest.table;
+      const beat = aimed ? 1 + Math.sin(this.clock * motion.aimPulse * 2) * motion.aimSize : 1;
+      slip.body.setPosition(spot.x, spot.y).setScale((spot.h / 100) * pop(slip.shown) * beat);
+    }
+    const aimed = !small && day.target === guest.table;
+    slip.aims[0].setVisible(aimed && items === 1);
+    slip.aims[1].setVisible(aimed && items > 1);
+    guest.order.forEach((part, i) => {
+      const { icon, check } = slip.parts[i]!;
+      slip.checks[i] = Math.min(1, slip.checks[i]! + (part.sent ? dt * motion.partSpeed : 0));
+      icon.setAlpha(part.sent ? 0.35 : 1);
+      check.setVisible(part.sent).setScale(unit * pop(slip.checks[i]!));
+    });
+    const width = items > 1 ? 128 : 68;
+    slip.barBack.setVisible(!small).setScale(unit * (width / 100), unit).setPosition(0, 38);
+    slip.bar.setVisible(!small && guest.warmth > 0.02).setPosition(-width / 2, 38).setScale(unit * (width / 100) * guest.warmth, unit);
+    slip.bar.setTint(guest.warmth > 0.5 ? 0x8cc06a : guest.warmth > 0.2 ? 0xf6c453 : 0xf29a8b);
+  }
+}
+
+function drawParts(art: ArtSheet): void {
+  art.add('shadow', box(52, 12), (pen) => {
+    pen.globalAlpha = 0.16;
+    ellipse(pen, 0, 0, 50, 9);
+    finish(pen, INK, null);
+    pen.globalAlpha = 1;
+  });
+  art.add('glow', box(56, 27), (pen) => {
+    ellipse(pen, 0, 0, 53, 24);
+    finish(pen, PAINT.gold, null);
+  });
+  art.add('coins', box(16, 14), (pen) => {
+    for (const [x, y] of [[-6, 5], [6, 6], [0, -2]] as const) {
+      ellipse(pen, x, y, 7.4, 6.4);
+      finish(pen, PAINT.gold, INK, 1.7);
+      ellipse(pen, x, y, 3.2, 2.7);
+      finish(pen, PAINT.goldShade, null);
+    }
+  });
+  const card = (name: string, width: number, grow: number, fill: string, ink: string | null, weight: number) =>
+    art.add(name, box(width / 2 + 8, 64), (pen) => {
+      pen.beginPath();
+      pen.roundRect(-width / 2 - grow, -50 - grow, width + 2 * grow, 100 + 2 * grow, 17 + grow);
+      finish(pen, fill, ink, weight);
+      if (grow > 0) return;
+      pen.beginPath();
+      pen.moveTo(-8, 49);
+      pen.lineTo(0, 60);
+      pen.lineTo(8, 49);
+      finish(pen, fill, ink, weight);
+      line(pen, [-7, 48, 7, 48], fill, 5);
+    });
+  card('aim1', 98, 6, PAINT.matcha, null, 0);
+  card('aim2', 162, 6, PAINT.matcha, null, 0);
+  card('slip1', 98, 0, '#fffdf6', INK, 4);
+  card('slip2', 162, 0, '#fffdf6', INK, 4);
+  art.add('barBack', box(50, 5), (pen) => {
+    pen.beginPath();
+    pen.roundRect(-50, -4.5, 100, 9, 4.5);
+    finish(pen, PAINT.creamShade, null);
+  });
+  art.add('bar', box(50, 5), (pen) => {
+    pen.beginPath();
+    pen.roundRect(-50, -4.5, 100, 9, 4.5);
+    finish(pen, '#ffffff', null);
+  });
+  art.add('check', box(18), (pen) => {
+    ellipse(pen, 0, 0, 15, 15);
+    finish(pen, PAINT.matcha, INK, 3);
+    drawPaw(pen, 0.85, '#fffdf6');
+  });
+}

@@ -2,28 +2,26 @@ import * as Phaser from 'phaser';
 import { MuteSwitch } from '../audio/MuteSwitch';
 import { SoundPresenter } from '../audio/SoundPresenter';
 import { VibrationPresenter } from '../audio/VibrationPresenter';
-import { DAY_1, type ShopTab } from '../config/content';
-import { computeLayout, flowPlace, guestTouch, inBox, type Layout, onButton } from '../config/layout';
+import { DAYS } from '../config/content';
+import { computeLayout, inBox, type Layout, lineTouch, onButton, tableTouch } from '../config/layout';
 import { DayRun } from '../logic/DayRun';
 import { EventBus } from '../shared/events';
-import type { BowlPoint, DaySnapshot, GameEvents, GuestId, Presenter, StationId, UpgradeId } from '../shared/types';
+import type { BowlPoint, DaySnapshot, GameEvents, Presenter, StationId, UpgradeId } from '../shared/types';
 import { BowlView } from '../view/BowlView';
-import { ChasenView } from '../view/ChasenView';
 import { DayEndView, type EveningButton } from '../view/DayEndView';
 import { EffectsView } from '../view/EffectsView';
-import { GuestsView } from '../view/GuestsView';
-import { GoalView } from '../view/GoalView';
 import { HandHint } from '../view/HandHint';
 import { HudView } from '../view/HudView';
-import { OrdersView } from '../view/OrdersView';
+import { type KitchenButton, KitchenView } from '../view/KitchenView';
+import { PartyView } from '../view/PartyView';
 import { loadPictures } from '../view/pictures';
-import { RoomView } from '../view/RoomView';
-import { StaffView } from '../view/StaffView';
 import { StationsView } from '../view/StationsView';
 import { StoryView } from '../view/StoryView';
+import { TerraceView } from '../view/TerraceView';
 import { ToolsView } from '../view/ToolsView';
-import { TrayView } from '../view/TrayView';
+import { TruckView } from '../view/TruckView';
 import type { DayView, View } from '../view/View';
+import { WaiterView } from '../view/WaiterView';
 import { PointerInput, type PointerHandler } from './PointerInput';
 import { readSafeArea } from './safeArea';
 import { loadProgress, saveProgress } from './save';
@@ -31,13 +29,12 @@ import { loadProgress, saveProgress } from './save';
 /** Longest frame the pictures play through, so nothing jumps after a pause. */
 const LONGEST_FRAME_MS = 100;
 
-type ButtonName = 'mute' | 'next' | 'skip' | 'tray' | `guest-${number}-${GuestId}` | EveningButton;
+type ButtonName = 'mute' | 'next' | 'skip' | `table-${number}` | KitchenButton | EveningButton;
 
 /** Connects fingers to the day, and the day to everything that shows or plays it. */
 export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName> {
   private readonly bus = new EventBus<GameEvents>();
-  private readonly plan = DAY_1;
-  private readonly day = new DayRun(this.bus, this.plan, loadProgress());
+  private readonly day = new DayRun(this.bus, DAYS, loadProgress());
   private readonly mute = new MuteSwitch();
   /** Views of the whole day, and views and sounds that only follow the bowl. */
   private dayViews: DayView[] = [];
@@ -47,8 +44,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   private story!: StoryView;
   private stations!: StationsView;
   private evening!: DayEndView;
-  private tray!: TrayView;
-  private goal!: GoalView;
+  private kitchen!: KitchenView;
   private bowl!: BowlView;
   private tools!: ToolsView;
   private pointers!: PointerInput<ButtonName>;
@@ -76,24 +72,21 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   }
 
   create(): void {
-    const { bus, mute, plan } = this;
-    this.hud = new HudView(this, mute);
-    this.story = new StoryView(this, plan.story);
-    this.stations = new StationsView(this, bus, plan.stations);
-    this.evening = new DayEndView(this, bus, plan);
-    this.tray = new TrayView(this, bus);
-    this.goal = new GoalView(this, bus);
+    const { bus, mute, day } = this;
+    this.hud = new HudView(this, mute, DAYS);
+    this.story = new StoryView(this, DAYS);
+    this.stations = new StationsView(this, bus);
+    this.kitchen = new KitchenView(this, bus);
+    this.evening = new DayEndView(this, bus, DAYS, (upgrade) => day.canBuy(upgrade), (one) => day.bestOf(one));
     this.dayViews = [
-      new RoomView(this),
-      new GuestsView(this, bus),
-      new ChasenView(this, bus),
-      this.tray,
-      new OrdersView(this),
-      this.goal,
+      new TruckView(this),
+      new TerraceView(this, bus),
+      new WaiterView(this, bus),
+      this.kitchen,
+      new PartyView(this, bus),
       this.stations,
-      new StaffView(this, bus, plan.stations.length),
       this.hud,
-      new HandHint(this, plan.stations),
+      new HandHint(this),
       this.story,
       this.evening,
     ];
@@ -108,12 +101,12 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       this.letGo();
     };
     bus.on('replay', dropBowl);
-    bus.on('screen', ({ screen }) => {
+    bus.on('screen', () => {
       this.pointers.dropAll();
       this.letGo();
-      if (screen === 'dayEnd') this.save();
+      this.save();
     });
-    bus.on('guestServed', () => this.save());
+    bus.on('guestDone', () => this.save());
     bus.on('upgraded', () => this.save());
 
     const parent = this.game.canvas.parentElement!;
@@ -130,12 +123,6 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     observer.observe(parent);
     window.addEventListener('resize', onResize);
     this.lastFrame = performance.now();
-    // Whoever has played before knows the story.
-    if (this.snapshot.best > 0) {
-      this.story.hide();
-      this.day.skipStory();
-    }
-
     this.events.once(Phaser.Scenes.Events.DESTROY, () => {
       observer.disconnect();
       window.removeEventListener('resize', onResize);
@@ -202,37 +189,47 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
 
   buttonAt(x: number, y: number): ButtonName | null {
     if (this.hud.onMute(x, y)) return 'mute';
-    const { screen, seats, guests } = this.snapshot;
+    const { snapshot, place } = this;
+    const { screen, tables, guests } = snapshot;
     if (screen === 'story') return this.story.onSkip(x, y) ? 'skip' : 'next';
     if (screen === 'dayEnd') return this.evening.buttonAt(x, y);
-    if (!this.place || this.covered) return null;
-    if (this.goal.showsFlow && onButton(flowPlace(this.place), x, y)) return null;
-    if (this.tray.onTray(x, y)) return 'tray';
-    for (const { seat, guest } of guests) {
-      if (onButton(guestTouch(this.place, seat, seats), x, y)) return `guest-${seat}-${guest}`;
-    }
-    return null;
+    if (!place || this.covered) return null;
+    const kitchen = this.kitchen.buttonAt(x, y, snapshot);
+    if (kitchen) return kitchen;
+    for (let i = 0; i < tables.length; i++) if (onButton(tableTouch(place, i, tables.length), x, y)) return `table-${i}`;
+    // Tapping the line sends the first cat to the first free table.
+    const free = tables.findIndex((table) => table.state === 'free');
+    const waits = guests.some((guest) => guest.stage === 'line');
+    return free >= 0 && waits && onButton(lineTouch(place), x, y) ? `table-${free}` : null;
   }
 
   buttonHeld(button: ButtonName | null): void {
     if (button !== null) this.greet();
     this.hud.setPressed(button === 'mute');
-    this.day.reachFor(button?.startsWith('guest-') ?? false);
-    this.evening.setPressed(button === 'again' || button?.startsWith('buy-') || button?.startsWith('tab-') ? (button as EveningButton) : null);
+    this.kitchen.setHeld(button);
+    this.evening.setHeld(button);
   }
 
   buttonTapped(button: ButtonName, timeMs: number): void {
-    if (button === 'mute') this.mute.toggle();
-    else if (button === 'next') this.day.tellMore();
-    else if (button === 'skip') this.day.skipStory();
-    else if (button === 'tray') this.day.setAside(timeMs);
-    else if (button === 'again') this.day.playAgain();
-    else if (button.startsWith('buy-')) this.day.buy(button.slice(4) as UpgradeId);
-    else if (button.startsWith('tab-')) this.evening.show(button.slice(4) as ShopTab);
-    else this.day.serve(Number(button.split('-')[1]), timeMs);
+    const { day } = this;
+    const [kind, what] = button.split('-') as [string, string | undefined];
+    switch (kind) {
+      case 'mute': return this.mute.toggle();
+      case 'next': return day.tellMore();
+      case 'skip': return day.skipStory();
+      case 'table': return void day.tapTable(Number(what), timeMs);
+      case 'tray': return void day.tapTray(Number(what), timeMs);
+      case 'paw': return void day.send(timeMs);
+      case 'grill': return void day.tapGrill(timeMs);
+      case 'kitten': return void day.tapKitten(timeMs);
+      case 'again': return day.playAgain();
+      case 'drive': return void day.openNext();
+      case 'visit': return void day.visit(Number(what));
+      case 'buy': return void day.buy(what as UpgradeId);
+    }
   }
 
-  /** Another screen still lies over the tea house, so a tap meant for it must not work the bowl. */
+  /** Another screen still lies over the truck, so a tap meant for it must not work the bowl. */
   private get covered(): boolean {
     return this.story.visible || this.evening.visible;
   }

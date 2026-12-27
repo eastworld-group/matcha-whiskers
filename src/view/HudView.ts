@@ -1,25 +1,39 @@
 import type * as Phaser from 'phaser';
 import type { MuteSwitch } from '../audio/MuteSwitch';
-import { type Layout, onButton } from '../config/layout';
+import { type DayPlan, FEATS } from '../config/content';
+import { goalPlace, type Layout, onButton } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { DaySnapshot } from '../shared/types';
 import { ArtSheet, box, ellipse, finish, type Pen } from './ArtSheet';
-import { follow } from './motion';
-import { coinsInTheAir } from './payout';
-import { picture, scaleFor } from './pictures';
+import { follow, pop, smooth } from './motion';
+import { fit, picture, scaleFor, swap } from './pictures';
 import { INK, PAINT } from './palette';
 import { label, sharpen } from './text';
 import { DEPTH, type DayView } from './View';
 
 /** Room for the number of coins beside the coin. */
-const AMOUNT_WIDTH = 50;
+const AMOUNT_WIDTH = 42;
 
-/** The purse and the sound button. */
+/** The purse, the day's challenge, the sound button, and the day's name when the shutter opens. */
 export class HudView implements DayView {
   private readonly art: ArtSheet;
   private readonly purse: Phaser.GameObjects.Container;
   private readonly coin: Phaser.GameObjects.Image;
   private readonly amount: Phaser.GameObjects.Text;
+  private readonly goal: Phaser.GameObjects.Container;
+  private readonly goalIcon: Phaser.GameObjects.Image;
+  private readonly goalCount: Phaser.GameObjects.Text;
+  private readonly goalDone: Phaser.GameObjects.Image;
+  private readonly banner: Phaser.GameObjects.Container;
+  private readonly title: Phaser.GameObjects.Text;
+  private readonly task: Phaser.GameObjects.Text;
+  private readonly taskIcon: Phaser.GameObjects.Image;
+  private bannerAge = Infinity;
+  private bannerSize = 1;
+  private goalHop = 0;
+  private goalWritten = '';
+  private day = 0;
+  private running = false;
   private readonly soundOn: Phaser.GameObjects.Image;
   private readonly soundOff: Phaser.GameObjects.Image;
   private screen: Layout | null = null;
@@ -28,18 +42,41 @@ export class HudView implements DayView {
   private pressed = false;
   private squeeze = 0;
 
-  constructor(scene: Phaser.Scene, private readonly mute: MuteSwitch) {
+  constructor(scene: Phaser.Scene, private readonly mute: MuteSwitch, private readonly days: readonly DayPlan[]) {
     const art = (this.art = new ArtSheet(scene));
-    art.add('pill', box(52, 22), (pen) => {
+    art.add('pill', box(46, 21), (pen) => {
       pen.beginPath();
-      pen.roundRect(-49, -19, 98, 38, 19);
+      pen.roundRect(-43, -18, 86, 36, 18);
       finish(pen, PAINT.cream, INK, 2.6);
     });
     art.add('on', box(24), (pen) => drawSpeaker(pen, true));
     art.add('off', box(24), (pen) => drawSpeaker(pen, false));
-    this.coin = picture(scene, 'coin').setPosition(-30, 0);
+    this.coin = picture(scene, 'coin').setPosition(-26, 0);
     this.amount = label(scene, 20).setPosition(13, 0);
     this.purse = scene.add.container(0, 0, [art.image('pill'), this.coin, this.amount]).setDepth(DEPTH.ui);
+    art.add('chip', box(46, 18), (pen) => {
+      pen.beginPath();
+      pen.roundRect(-43, -15, 86, 30, 15);
+      finish(pen, PAINT.cream, INK, 2.4);
+    });
+    art.add('chipDone', box(46, 18), (pen) => {
+      pen.beginPath();
+      pen.roundRect(-43, -15, 86, 30, 15);
+      finish(pen, PAINT.foam, INK, 2.4);
+    });
+    art.add('banner', box(150, 48), (pen) => {
+      pen.beginPath();
+      pen.roundRect(-147, -45, 294, 90, 22);
+      finish(pen, PAINT.paper, INK, 3);
+    });
+    this.goalIcon = picture(scene, 'whisk').setOrigin(0.5).setPosition(-22, 0);
+    this.goalCount = label(scene, 15).setPosition(14, 0);
+    this.goalDone = art.image('chipDone').setVisible(false);
+    this.goal = scene.add.container(0, 0, [art.image('chip'), this.goalDone, this.goalIcon, this.goalCount]).setDepth(DEPTH.ui);
+    this.title = label(scene, 20).setPosition(0, -18);
+    this.task = label(scene, 14).setPosition(16, 14);
+    this.taskIcon = picture(scene, 'whisk').setOrigin(0.5).setPosition(-118, 12);
+    this.banner = scene.add.container(0, 0, [art.image('banner'), this.title, this.task, this.taskIcon]).setDepth(DEPTH.ui + 1).setVisible(false);
     this.soundOn = art.image('on').setDepth(DEPTH.mute);
     this.soundOff = art.image('off').setDepth(DEPTH.mute);
   }
@@ -47,7 +84,11 @@ export class HudView implements DayView {
   layout(layout: Layout): void {
     this.screen = layout;
     this.art.paint(layout.density);
-    sharpen([this.amount], layout.density);
+    sharpen([this.amount, this.goalCount, this.title, this.task], layout.density);
+    const chip = goalPlace(layout);
+    this.goal.setPosition(chip.x, chip.y);
+    this.bannerSize = Math.min(1.15, (layout.stage.w - 40) / 300);
+    this.banner.setPosition(layout.stage.x + layout.stage.w / 2, layout.view.y + layout.view.h - 54);
     this.purse.setPosition(layout.purse.x, layout.purse.y);
     this.coin.setScale(scaleFor(this.coin, 28));
     this.soundOn.setPosition(layout.mute.x, layout.mute.y);
@@ -62,10 +103,11 @@ export class HudView implements DayView {
     this.pressed = pressed;
   }
 
-  update({ coins, screen, guests }: DaySnapshot, dtMs: number): void {
+  update(snapshot: DaySnapshot, dtMs: number): void {
+    const { coins, screen, tables } = snapshot;
     const dt = dtMs / 1000;
-    // Coins are counted when they land, not when the bowl is handed over.
-    const landed = coins - coinsInTheAir(guests);
+    // Coins are counted when they are picked up from the table.
+    const landed = coins - tables.reduce((sum, table) => sum + table.coins, 0);
     this.shownCoins = follow(this.shownCoins, landed, TUNING.ui.countLag, dt);
     const whole = Math.round(this.shownCoins);
     if (whole !== this.written) {
@@ -74,13 +116,55 @@ export class HudView implements DayView {
       this.amount.setScale(Math.min(1, AMOUNT_WIDTH / this.amount.width));
     }
     this.purse.setVisible(screen === 'service');
+    this.showGoal(snapshot, dt);
+    this.showBanner(snapshot, dt);
 
     this.squeeze = follow(this.squeeze, this.pressed ? 1 : 0, TUNING.ui.pressLag, dt);
     this.soundOn.setVisible(!this.mute.muted).setScale(this.art.unit * (1 - TUNING.ui.pressDepth * this.squeeze));
     this.soundOff.setVisible(this.mute.muted).setScale(this.art.unit * (1 - TUNING.ui.pressDepth * this.squeeze));
   }
 
+  private showGoal({ goal, screen }: DaySnapshot, dt: number): void {
+    this.goal.setVisible(screen === 'service');
+    const done = goal.have >= goal.count;
+    const text = `${Math.min(goal.have, goal.count)}/${goal.count}`;
+    const written = goal.feat + text;
+    if (written !== this.goalWritten) {
+      this.goalWritten = written;
+      this.goalHop = 1;
+      this.goalCount.setText(text);
+      this.goalDone.setVisible(done);
+      this.goalIcon.setScale(fit(swap(this.goalIcon, FEATS[goal.feat].icon).setOrigin(0.5), 26, 24));
+    }
+    this.goalHop = Math.max(0, this.goalHop - dt * TUNING.ui.hopSpeed);
+    this.goal.setScale(1 + 0.16 * Math.sin(this.goalHop * Math.PI));
+  }
+
+  /** The day's name and challenge, for a moment. It never blocks a tap. */
+  private showBanner({ screen, day, goal }: DaySnapshot, dt: number): void {
+    const running = screen === 'service';
+    if (running && (!this.running || day !== this.day)) {
+      this.day = day;
+      this.bannerAge = 0;
+      const plan = this.days.find((one) => one.day === day);
+      this.title.setText(`Day ${day} · ${plan?.title ?? ''}`);
+      this.task.setText(`${FEATS[goal.feat].text}${goal.count > 1 ? ` ×${goal.count}` : ''}`);
+      this.task.setScale(1).setScale(Math.min(1, 220 / this.task.width));
+      this.taskIcon.setScale(fit(swap(this.taskIcon, FEATS[goal.feat].icon).setOrigin(0.5), 34, 34));
+    }
+    this.running = running;
+    this.bannerAge += dt;
+    const { seconds, speed } = TUNING.banner;
+    const shows = running && this.bannerAge < seconds;
+    this.banner.setVisible(shows);
+    if (!shows) return;
+    const out = smooth((seconds - this.bannerAge) * speed);
+    this.banner.setAlpha(out).setScale(this.bannerSize * pop(this.bannerAge * speed));
+  }
+
   destroy(): void {
+    this.goal.destroy();
+    this.banner.destroy();
     this.purse.destroy();
     this.soundOn.destroy();
     this.soundOff.destroy();

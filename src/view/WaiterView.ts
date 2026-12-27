@@ -1,0 +1,91 @@
+import type * as Phaser from 'phaser';
+import { type Layout, spotPlace, walkerHeight } from '../config/layout';
+import { TUNING } from '../config/tuning';
+import type { EventBus } from '../shared/events';
+import type { DaySnapshot, GameEvents } from '../shared/types';
+import { ArtSheet, box, ellipse, finish } from './ArtSheet';
+import { follow } from './motion';
+import { INK } from './palette';
+import { fit, picture, scaleFor, swap } from './pictures';
+import { floorDepth, type DayView } from './View';
+
+const { chasen: motion } = TUNING;
+/** The tray in his paws, as shares of the picture from its bottom middle. */
+const TRAY = { x: 0.29, y: 0.425 };
+
+/** Chasen the waiter: he steps, bobs and leans, and the cups on his tray trail a little behind. */
+export class WaiterView implements DayView {
+  private readonly art: ArtSheet;
+  private readonly cat: Phaser.GameObjects.Image;
+  private readonly shadow: Phaser.GameObjects.Image;
+  private readonly cups: readonly Phaser.GameObjects.Image[];
+  private readonly offs: (() => void)[];
+  private place!: Layout;
+  private clock = 0;
+  private lean = 0;
+  private turn = 1;
+  private trail = 0;
+  private nod = 0;
+
+  constructor(scene: Phaser.Scene, bus: EventBus<GameEvents>) {
+    this.art = new ArtSheet(scene).add('shadow', box(52, 12), (pen) => {
+      pen.globalAlpha = 0.16;
+      ellipse(pen, 0, 0, 44, 9);
+      finish(pen, INK, null);
+      pen.globalAlpha = 1;
+    });
+    this.shadow = this.art.image('shadow');
+    this.cat = picture(scene, 'chasen-stand');
+    this.cups = [picture(scene, 'usucha'), picture(scene, 'usucha')];
+    this.offs = [bus.on('pickedUp', () => (this.nod = 1)), bus.on('guestServed', () => (this.nod = 1))];
+  }
+
+  layout(layout: Layout): void {
+    this.place = layout;
+    this.art.paint(layout.density);
+  }
+
+  update({ waiter, party }: DaySnapshot, dtMs: number): void {
+    const dt = dtMs / 1000;
+    this.clock += dt;
+    const tall = walkerHeight(this.place);
+    const { x, y } = spotPlace(this.place, waiter);
+    const { walking, facing, carrying } = waiter;
+    const step = this.clock / motion.stepSeconds;
+    swap(this.cat, !walking ? 'chasen-stand' : Math.floor(step) % 2 ? 'chasen-walk-1' : 'chasen-walk-2');
+    this.lean = follow(this.lean, walking ? motion.lean * facing : 0, motion.leanLag, dt);
+    this.turn = follow(this.turn, facing, motion.turnLag, dt);
+    this.nod = Math.max(0, this.nod - dt / motion.nodSeconds);
+    const breath = Math.sin((this.clock / motion.breathSeconds) * Math.PI * 2) * motion.breath;
+    const nod = Math.sin(this.nod * Math.PI) * motion.nod;
+    const dance = party > 0 && !walking ? Math.abs(Math.sin(this.clock * 6)) * 0.06 : 0;
+    const bob = walking ? Math.abs(Math.sin(step * Math.PI)) * motion.bob : dance;
+    const scale = scaleFor(this.cat, tall);
+    // Turning is a quick squeeze through the middle instead of a hard flip.
+    const wide = Math.sign(this.turn || 1) * Math.max(0.25, Math.abs(this.turn));
+    const depth = floorDepth(waiter.v, 2);
+    this.cat.setPosition(x, y - bob * tall).setRotation(this.lean).setDepth(depth);
+    this.cat.setScale(scale * wide * (1 + nod), scale * (1 + breath - nod));
+    this.shadow.setPosition(x, y).setScale((tall / 110) * this.art.unit).setDepth(depth - 0.001);
+
+    this.trail = follow(this.trail, bob, motion.cupLag, dt);
+    this.cups.forEach((cup, i) => {
+      const parcel = carrying[i];
+      cup.setVisible(!!parcel);
+      if (!parcel) return;
+      const dango = parcel.item === 'dango';
+      swap(cup, dango ? 'dango-golden' : parcel.item);
+      const width = tall * (this.cat.width / this.cat.height);
+      const side = carrying.length > 1 ? (i === 0 ? -0.09 : 0.1) : 0;
+      cup.setPosition(x + (TRAY.x + side) * width * wide, y - (TRAY.y + this.trail) * tall - (dango ? tall * 0.05 : 0));
+      cup.setRotation(dango ? 1.3 : -this.lean).setDepth(depth + 0.001 * (i + 1));
+      cup.setScale(fit(cup, tall * (dango ? 1 : 0.27), tall * (dango ? 0.34 : 0.25)));
+    });
+  }
+
+  destroy(): void {
+    for (const off of this.offs) off();
+    for (const image of [this.cat, this.shadow, ...this.cups]) image.destroy();
+    this.art.destroy();
+  }
+}
