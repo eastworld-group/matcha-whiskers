@@ -124,27 +124,18 @@ export class ChasenView implements View {
   }
 }
 
-/** A tail that ends like a bamboo whisk: a tied stem and splayed tines. */
+/** A plain, slim cat tail with a soft curl at the tip. */
 function drawTail(pen: Pen): void {
-  const stem = () => {
+  const tail = () => {
     pen.beginPath();
     pen.moveTo(0, 0);
-    pen.bezierCurveTo(-26, 4, -34, -14, -34, -44);
+    pen.bezierCurveTo(-26, 6, -42, -10, -38, -36);
+    pen.bezierCurveTo(-35, -54, -30, -68, -40, -78);
   };
-  stem();
-  finish(pen, null, INK, 19);
-  stem();
-  finish(pen, null, PAINT.cream, 14.5);
-  for (let i = -4; i <= 4; i++) {
-    const lean = i / 4;
-    pen.beginPath();
-    pen.moveTo(-34 + lean * 5, -44);
-    pen.bezierCurveTo(-34 + lean * 15, -60, -34 + lean * 23, -72, -34 + lean * 17, -88 + Math.abs(lean) * 9);
-    finish(pen, null, INK, 5);
-    finish(pen, null, i % 2 ? PAINT.bamboo : PAINT.cream, 2.6);
-  }
-  line(pen, [-42, -45, -26, -45], INK, 8);
-  line(pen, [-42, -45, -26, -45], PAINT.indigoLight, 4.5);
+  tail();
+  finish(pen, null, INK, 18);
+  tail();
+  finish(pen, null, PAINT.cream, 12.5);
 }
 
 function drawBody(pen: Pen): void {
