@@ -62,6 +62,8 @@ export const TUNING = {
     /** Distance between two dabs of milk, in bowl space. Small enough to look like one line. */
     dabEvery: 0.05,
   },
+  /** Strawberry halves that fit into a bowl. */
+  berries: { most: 3 },
   ice: {
     /** Cubes that fit in the bowl. */
     most: 3,
@@ -103,7 +105,7 @@ export const TUNING = {
     foamTip: [0, 2, 4],
     /** Extra for a warm drink: more than half the steam, some steam, none. */
     warmTip: [2, 1, 0],
-    /** For milk, ice or soda added by hand. */
+    /** For milk, ice, soda or strawberries added by hand. */
     handmade: 2,
     kitten: 3,
     /** Orders finished during the party pay this many times as much. */
@@ -151,8 +153,7 @@ export const TUNING = {
     longTruck: { costs: [300], power: [0, 1] },
     /** Guests stay warm this much longer. */
     stove: { costs: [320], power: [1, 1.3] },
-    /** Extra coins for every order with something sweet. */
-    sugar: { costs: [370], power: [0, 3] },
+    berry: { costs: [370], power: [0, 1] },
     /** Extra coins for every drink. */
     teaJar: { costs: [450], power: [0, 2] },
     /** A party lasts this much longer. */

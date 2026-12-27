@@ -78,6 +78,6 @@ it('makes room for Mt Fuji in a save from before it', async () => {
   const upgrades = { cake: 1, longTruck: 1, stove: 1, teaJar: 1, drum: 0 };
   kept.set('matcha-whiskers-progress-2', JSON.stringify({ day: 16, evening: true, coins: 5, best: { 14: 2, 15: 3, 16: 1 }, told: 16, upgrades }));
   const progress = (await openTab()).loadProgress()!;
-  expect(progress).toMatchObject({ day: 18, coins: 5, best: { 14: 2, 17: 3, 18: 1 }, told: 18, upgrades: { sugar: 1, teaJar: 1 } });
+  expect(progress).toMatchObject({ day: 18, coins: 5, best: { 14: 2, 17: 3, 18: 1 }, told: 18, upgrades: { berry: 1, teaJar: 1 } });
   expect(progress.best).not.toHaveProperty('15');
 });

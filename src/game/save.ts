@@ -37,14 +37,14 @@ function withOldWhisk(kept: Progress): Progress {
 /** Before Mt Fuji was on the road, Kyoto came two days earlier. Whoever was there already has its part. */
 function withFuji(kept: Progress): Progress {
   const { day, best, told, upgrades } = kept;
-  if (!upgrades || !('stove' in upgrades) || 'sugar' in upgrades) return kept;
+  if (!upgrades || !('stove' in upgrades) || 'berry' in upgrades) return kept;
   const moved = (old: number): number => (old >= 15 ? old + 2 : old);
   return {
     ...kept,
     day: moved(day),
     best: Object.fromEntries(Object.entries(best ?? {}).map(([old, seals]) => [moved(Number(old)), seals])),
     ...(told !== undefined && { told: moved(told) }),
-    upgrades: day >= 15 ? { ...upgrades, sugar: 1 } : upgrades,
+    upgrades: day >= 15 ? { ...upgrades, berry: 1 } : upgrades,
   };
 }
 

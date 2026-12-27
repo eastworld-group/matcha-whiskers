@@ -44,6 +44,8 @@ export interface GameSnapshot {
   readonly ice: number;
   /** Soda and a scoop of ice cream are in. */
   readonly fizz: boolean;
+  /** Strawberry halves in the bowl. */
+  readonly berries: number;
 }
 
 export interface GameEvents {
@@ -65,6 +67,8 @@ export interface GameEvents {
   /** A cube fell into the bowl. */
   ice: { readonly count: number };
   fizz: undefined;
+  /** A strawberry fell into the bowl. */
+  berry: { readonly count: number };
 
   /** The game moved to another screen. */
   screen: { readonly screen: Screen };
@@ -103,13 +107,13 @@ export interface GameEvents {
 
 export type Screen = 'story' | 'service' | 'dayEnd';
 export type GuestId = 'kasa' | 'mochi' | 'kuri' | 'goma' | 'postie' | 'yuzu' | 'anko' | 'kabocha' | 'ohagi' | 'yuki' | 'kumo' | 'sakura' | 'tako';
-export type DrinkId = 'usucha' | 'latte' | 'iced' | 'float';
+export type DrinkId = 'usucha' | 'latte' | 'iced' | 'float' | 'strawberry';
 export type ItemId = DrinkId | 'dango' | 'cake';
-export type StationId = 'sifter' | 'kettle' | 'milk' | 'ice' | 'soda';
+export type StationId = 'sifter' | 'kettle' | 'milk' | 'ice' | 'soda' | 'berry';
 /** Things done well. The day's third seal asks for some of one kind. */
-export type Feat = 'silky' | 'flow' | 'golden' | 'art' | 'ice' | 'fizz' | 'pair' | 'kitten' | 'cake';
+export type Feat = 'silky' | 'flow' | 'golden' | 'art' | 'ice' | 'fizz' | 'berry' | 'pair' | 'kitten' | 'cake';
 /** Bought in this order. Each one changes the truck or its crew, and the next day. */
-export type PartId = 'tyres' | 'grill' | 'soba' | 'cake' | 'icebox' | 'soda' | 'sumi' | 'yoke' | 'longTruck' | 'stove' | 'sugar' | 'teaJar' | 'drum';
+export type PartId = 'tyres' | 'grill' | 'soba' | 'cake' | 'icebox' | 'soda' | 'sumi' | 'yoke' | 'longTruck' | 'stove' | 'berry' | 'teaJar' | 'drum';
 /** Extras in any order, three levels each. */
 export type ToolId = 'whisk' | 'bowls' | 'shoes' | 'cushions';
 export type UpgradeId = PartId | ToolId;

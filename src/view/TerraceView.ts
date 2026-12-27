@@ -7,7 +7,7 @@ import type { DaySnapshot, GameEvents, GuestId, GuestSnapshot, OrderPart, TableS
 import { ArtSheet, box, drawPaw, ellipse, finish, line } from './ArtSheet';
 import { follow, lerp, pop, smooth } from './motion';
 import { INK, PAINT } from './palette';
-import { ART, type ArtName } from '../config/art';
+import { ART, type ArtName, evenHead } from '../config/art';
 import { blink, fit, picture, served, swap } from './pictures';
 import { SoftCat } from './SoftCat';
 import { DEPTH, floorDepth, type DayView } from './View';
@@ -312,8 +312,9 @@ export class TerraceView implements DayView {
     cat.show(sits ? `${guest}-wait` : Math.floor(steps * 2) % 2 ? known(`${guest}-step`, `${guest}-walk`) : `${guest}-walk`);
   }
 
+  /** Sized by the head: no guest is bigger than the others because of how much body was painted. */
   private size(cat: SoftCat, height: number, squash: number, side = 1): void {
-    const scale = height / cat.height;
+    const scale = (height / cat.height) * cat.even;
     cat.mesh.setScale(scale * (2 - squash) * side, scale * squash);
   }
 
@@ -394,7 +395,9 @@ export class TerraceView implements DayView {
       const spot = slipPlace(this.place, guest.table, this.count, items);
       const aimed = day.target === guest.table;
       const beat = aimed ? 1 + Math.sin(this.clock * motion.aimPulse * 2) * motion.aimSize : 1;
-      slip.body.setPosition(spot.x, spot.y).setScale((spot.h / 100) * pop(slip.shown) * beat);
+      // It hangs right above the ears, also of a small cat.
+      const lower = guestPlace(this.place, guest.table, this.count).height * (1 - evenHead(guest.guest));
+      slip.body.setPosition(spot.x, spot.y + lower).setScale((spot.h / 100) * pop(slip.shown) * beat);
     }
     const aimed = !small && day.target === guest.table;
     slip.aims[0].setVisible(aimed && items === 1);

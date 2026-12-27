@@ -117,7 +117,7 @@ export class DayRun {
       nextDay: false,
       nextPart: null,
       upgrades: {
-        tyres: 0, grill: 0, soba: 0, cake: 0, icebox: 0, soda: 0, sumi: 0, yoke: 0, longTruck: 0, stove: 0, sugar: 0, teaJar: 0, drum: 0, whisk: 0, bowls: 0, shoes: 0, cushions: 0,
+        tyres: 0, grill: 0, soba: 0, cake: 0, icebox: 0, soda: 0, sumi: 0, yoke: 0, longTruck: 0, stove: 0, berry: 0, teaJar: 0, drum: 0, whisk: 0, bowls: 0, shoes: 0, cushions: 0,
       },
     };
     const evening = kept ? this.bringBack(kept) : false;
@@ -251,7 +251,8 @@ export class DayRun {
     const added =
       (station === 'milk' && session.takeMilk(timeMs)) ||
       (station === 'ice' && session.dropIce(timeMs)) ||
-      (station === 'soda' && session.addFizz(timeMs));
+      (station === 'soda' && session.addFizz(timeMs)) ||
+      (station === 'berry' && session.dropBerry(timeMs));
     if (added) this.aim();
     else this.bus.emit('notYet', { what: 'station', index: this.state.stations.indexOf(station) });
     return false;
@@ -681,7 +682,7 @@ export class DayRun {
 
   private finish(guest: Guest): void {
     const { order, sweet } = TUNING.coins;
-    const coins = (order + (guest.order.length > 1 ? sweet + this.power('sugar') : 0) + guest.tip) * guest.times;
+    const coins = (order + (guest.order.length > 1 ? sweet : 0) + guest.tip) * guest.times;
     const { id, table } = guest;
     guest.stage = 'leaving';
     guest.progress = 0;
@@ -868,11 +869,12 @@ const isAny: Kind = () => true;
 const isPart = (upgrade: UpgradeId): upgrade is PartId => PARTS.some(({ id }) => id === upgrade);
 
 const MIDDLE: BowlPoint = { x: 0, y: 0 };
-const BY_HAND: Partial<Record<DrinkId, Feat>> = { latte: 'art', iced: 'ice', float: 'fizz' };
+const BY_HAND: Partial<Record<DrinkId, Feat>> = { latte: 'art', iced: 'ice', float: 'fizz', strawberry: 'berry' };
 
 /** What the bowl has become. */
-export function kindOf({ milk, ice, fizz }: GameSnapshot): DrinkId {
+export function kindOf({ milk, ice, fizz, berries }: GameSnapshot): DrinkId {
   if (fizz) return 'float';
+  if (berries > 0) return 'strawberry';
   if (ice > 0) return 'iced';
   return milk >= TUNING.art.least ? 'latte' : 'usucha';
 }

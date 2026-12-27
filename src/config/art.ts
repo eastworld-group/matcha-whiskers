@@ -105,9 +105,12 @@ export const ART = {
   ice: { x: 0.5, y: 0.5 },
   'ice-cube': { x: 0.5, y: 0.5 },
   soda: { x: 0.5, y: 0.5 },
+  berry: { x: 0.5, y: 0.5 },
+  'berry-one': { x: 0.5, y: 0.5 },
   latte: { x: 0.5, y: 1 },
   iced: { x: 0.5, y: 1 },
   float: { x: 0.5, y: 1 },
+  strawberry: { x: 0.5, y: 1 },
   'cake-slice': { x: 0.5, y: 1 },
   /** The cake stand with 3, 2, 1 and no slices left. */
   'cake-3': { x: 0.5, y: 1 },
@@ -213,7 +216,6 @@ export const ART = {
   'bg-osaka': { x: 0.5, y: 0 },
   stove: { x: 0.5, y: 0.5 },
   'tea-jar': { x: 0.5, y: 0.5 },
-  'sugar': { x: 0.5, y: 0.5 },
   drum: { x: 0.5, y: 0.5 },
   'take-idle': { x: 0.5, y: 1 },
   'take-idle-blink': { x: 0.5, y: 1 },
@@ -239,3 +241,21 @@ export const ART = {
 } as const;
 
 export type ArtName = keyof typeof ART;
+
+/**
+ * How wide the heads are painted, in pixels without whiskers: sitting, and on their feet.
+ * Everybody is sized by the head, so a cat painted with less body is not a bigger cat. See `evenHead`.
+ */
+export const HEADS: Readonly<Partial<Record<string, readonly [number, number]>>> = {
+  kasa: [447, 336], mochi: [552, 322], kuri: [468, 325], goma: [467, 322], postie: [504, 341], yuzu: [526, 353], anko: [439, 322],
+  kabocha: [473, 351], ohagi: [542, 320], yuki: [441, 336], kumo: [445, 321], sakura: [449, 340], tako: [447, 339],
+};
+/** The head everybody is brought to, for the same two poses. */
+const EVEN = [447, 335] as const;
+
+/** How much bigger or smaller a guest has to be drawn so that all heads are alike. */
+export function evenHead(guest: string, standing = false): number {
+  const pose = standing ? 1 : 0;
+  const head = HEADS[guest]?.[pose];
+  return head ? EVEN[pose] / head : 1;
+}

@@ -105,6 +105,7 @@ export class Robot {
         }
         run.release(ms);
         if (drink === 'iced' && !bowl.ice) this.did(run.pressStation('ice', ms) || true);
+        else if (drink === 'strawberry' && !bowl.berries) this.did(run.pressStation('berry', ms) || true);
         else if (drink === 'float' && !bowl.fizz) this.did(run.pressStation('soda', ms) || true);
         else this.did(run.send(ms));
       }

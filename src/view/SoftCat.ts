@@ -1,5 +1,5 @@
 import type * as Phaser from 'phaser';
-import { ART, type ArtName } from '../config/art';
+import { ART, type ArtName, evenHead } from '../config/art';
 import { TUNING } from '../config/tuning';
 import { bend, grid, type Pose, type Shape } from './soft';
 
@@ -46,6 +46,8 @@ export class SoftCat {
   private readonly ears = new Spring(soft.stiffness * 1.8, soft.damping * 0.8);
   private readonly bent: Pose = { sway: 0, tilt: 0, look: 0, nod: 0, breath: 0, ear: 0 };
   private readonly bends: boolean;
+  /** Multiply the size by this, and its head is as big as everybody's. */
+  even = 1;
   private name: ArtName;
   private lastX = Number.NaN;
   private clock = 0;
@@ -130,7 +132,9 @@ export class SoftCat {
   private measure(name: ArtName): void {
     const { width, height } = this.mesh.texture.getSourceImage() as { width: number; height: number };
     const { x, y } = ART[name];
-    const neck = name.startsWith('chasen') && !name.startsWith('chasen-chat') ? soft.neck.chasen : name.includes('-walk') || name.includes('-step') ? soft.neck.standing : soft.neck.seated;
+    const standing = name.includes('-walk') || name.includes('-step');
+    this.even = evenHead(name.slice(0, name.indexOf('-')), standing);
+    const neck = name.startsWith('chasen') && !name.startsWith('chasen-chat') ? soft.neck.chasen : standing ? soft.neck.standing : soft.neck.seated;
     if (!this.bends) (this.mesh as unknown as Phaser.GameObjects.Image).setOrigin(x, y);
     Object.assign(this.shape, { width, height, anchorX: x, anchorY: y, neck });
   }

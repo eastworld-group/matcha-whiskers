@@ -547,7 +547,7 @@ export class StoryView implements DayView {
     const talks = !done && line.who !== 'chasen';
     cat.show(face(line.who, line.mood ?? 'idle', clock));
     const rise = this.rise.to(1, dt);
-    const size = (story.catHeight * Math.min(1.15, this.place.height / 800)) / cat.height;
+    const size = (story.catHeight * Math.min(1.15, this.place.height / 800) * cat.even) / cat.height;
     cat.mesh.setScale(size, size * (0.6 + 0.4 * rise));
     cat.mesh.setPosition(chatBox.x - chatBox.w / 2 + 24 + (cat.width * size) / 2, chatBox.y - chatBox.h / 2 + 3).setAlpha(Math.min(1, rise * 1.5) * fresh);
     const sad = line.mood === 'sad';

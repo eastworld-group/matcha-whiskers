@@ -106,6 +106,7 @@ export class SoundPresenter implements Presenter {
       }),
       bus.on('cake', () => this.tap(day.parked)),
       bus.on('ice', () => this.sequence(day.ice, day.ice.gap)),
+      bus.on('berry', () => this.tap(day.berry)),
       bus.on('fizz', () => this.air(day.fizz)),
       bus.on('upgraded', () => this.bells(sound.upgrade)),
       bus.on('notYet', () => {

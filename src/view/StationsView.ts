@@ -13,7 +13,7 @@ const { ui } = TUNING;
 const RADIUS = 50;
 const MOST = 4;
 /** What finishes each drink. */
-const FINISH: Partial<Record<DrinkId, StationId>> = { latte: 'milk', iced: 'ice', float: 'soda' };
+const FINISH: Partial<Record<DrinkId, StationId>> = { latte: 'milk', iced: 'ice', float: 'soda', strawberry: 'berry' };
 
 /** Round buttons in thumb reach. The one the drink needs next glows softly. */
 export class StationsView implements DayView {
@@ -58,6 +58,7 @@ export class StationsView implements DayView {
       }),
       bus.on('ice', bump('ice')),
       bus.on('fizz', bump('soda')),
+      bus.on('berry', bump('berry')),
       bus.on('sift', bump('sifter')),
     ];
   }
@@ -125,6 +126,6 @@ export function neededStation({ screen, bowl, guests, target }: DaySnapshot): St
   if (bowl.phase !== 'whisk' || bowl.foamStage < 1) return null;
   const drink = guests.find((guest) => guest.table === target)?.order[0]?.item;
   if (!drink || drink === 'dango' || drink === 'cake') return null;
-  const done = (drink === 'iced' && bowl.ice > 0) || (drink === 'float' && bowl.fizz);
+  const done = (drink === 'iced' && bowl.ice > 0) || (drink === 'float' && bowl.fizz) || (drink === 'strawberry' && bowl.berries > 0);
   return done ? null : (FINISH[drink] ?? null);
 }
