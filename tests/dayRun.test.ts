@@ -525,3 +525,28 @@ it('saves coins during the day, but a record only at its end', () => {
   whole.serveAll(6);
   expect(whole.day.progress.best).toBe(whole.now.earned);
 });
+
+it('keeps a regular outside while the same cat still waits inside', () => {
+  const host = new Host(DAY_1, { coins: 0, best: 1, visits: 1, upgrades: {} });
+  host.day.skipStory();
+  host.until(() => host.now.guests.some((guest) => guest.seat === 1 && guest.stage === 'waiting'));
+  for (let i = 0; i < 4; i++) {
+    host.until(() => host.now.guests.some((guest) => guest.seat === 1 && guest.stage === 'waiting'));
+    host.prepare();
+    host.day.serve(1, host.ms);
+    host.wait(2);
+  }
+  host.wait(10);
+  expect(host.now.guests.map(({ guest }) => guest)).toEqual(['kasa']);
+});
+
+it('leaves the second guest time to arrive, however fast the first is served', () => {
+  const host = new Host();
+  host.day.skipStory();
+  host.prepare().guestReady();
+  host.day.serve(0, host.ms);
+  host.until(() => host.now.guests.length === 0);
+  expect(host.ms / 1000).toBeLessThan(TUNING.day.firstGuest + DAY_1.guests[1]!.after! + 1);
+  host.until(() => host.now.guests.length === 1);
+  expect(host.now.guests[0]!.guest).toBe('mochi');
+});

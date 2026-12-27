@@ -11,6 +11,9 @@ import { INK, PAINT } from './palette';
 import { label, sharpen } from './text';
 import { DEPTH, type DayView } from './View';
 
+/** Room for the number of coins beside the coin. */
+const AMOUNT_WIDTH = 50;
+
 /** The purse and the sound button. */
 export class HudView implements DayView {
   private readonly art: ArtSheet;
@@ -65,7 +68,11 @@ export class HudView implements DayView {
     const landed = coins - coinsInTheAir(guests);
     this.shownCoins = follow(this.shownCoins, landed, TUNING.ui.countLag, dt);
     const whole = Math.round(this.shownCoins);
-    if (whole !== this.written) this.amount.setText(String((this.written = whole)));
+    if (whole !== this.written) {
+      this.amount.setText(String((this.written = whole))).setScale(1);
+      // A big fortune is written smaller, so it stays clear of the coin.
+      this.amount.setScale(Math.min(1, AMOUNT_WIDTH / this.amount.width));
+    }
     this.purse.setVisible(screen === 'service');
 
     this.squeeze = follow(this.squeeze, this.pressed ? 1 : 0, TUNING.ui.pressLag, dt);

@@ -367,7 +367,7 @@ export class DayRun {
       const { stage, progress, seat, guest } = guests[i]!;
       if (stage !== 'leaving' || progress < 1) continue;
       guests.splice(i, 1);
-      this.wait = this.arrived < this.today.length ? TUNING.day.guestGap : TUNING.day.endPause;
+      this.wait = this.arrived < this.today.length ? Math.max(this.wait, TUNING.day.guestGap) : TUNING.day.endPause;
       this.bus.emit('guestLeft', { seat, guest });
     }
   }
@@ -382,6 +382,8 @@ export class DayRun {
       if (state.guests.length === 0) this.close();
       return;
     }
+    // A regular who is still here cannot come in again.
+    if (state.guests.some((one) => one.guest === next.guest)) return;
     const seat = this.freeSeat();
     if (seat === null) return;
     const { guestGap, patienceDrop, patienceFloor } = TUNING.day;
