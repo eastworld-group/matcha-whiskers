@@ -615,3 +615,61 @@ Draw only the exact guest cat from image 1, now full body. Ohagi, white cat with
 Draw only the exact guest cat from image 1, now full body. Ohagi, white cat with black cow patches over viewer-left ear and forehead, viewer-right cheek and both shoulders, white paws, red collar with round gold bell. Dot eyes and small smile. Match head, expression, markings, colors and accessories of image 1 precisely. Use image 2 ONLY for the round build, proportions, tail shape and right-facing three-quarter angle. Walking upright on two short hind legs toward the RIGHT in a relaxed mid-step, one hind paw lifted forward and the other planted. Both little front paws raised loosely near chest and EMPTY. Slim normal cat tail curving up behind at left close to body. Very chubby, huge broad head occupying half the height, short round torso. Two whiskers per cheek. No tray, apron, mustache, extra clothes, objects in paws or other characters. Compact portrait composition. Make the three-quarter view clear, nose well to the right, head and body both facing diagonally to the right. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
 
 ```
+
+## Chasen in motion
+
+All edits used the built-in image generator with transparent backgrounds. Input order was `assets/game/chasen-stand.png`, `chasen-walk-1.png`, `chasen-walk-2.png`, `chasen-idle.png`, `chasen-happy.png` from the same directory. Exports were aligned and palette-matched to the standing sprite. Both passing poses reuse its upper body shifted up three pixels.
+
+### chasen-turn.png, attempt 1
+
+```text
+Edit image 1, our original Chasen standing sprite, into ONE adjacent animation frame. Images 2 and 3 are his walk, 4 and 5 his front face references only. Turn halfway toward camera, nearly frontal with nose just slightly right of center, level tray foreshortened and moved halfway to center in front of apron, held by both paws. Keep identical huge broad round cream head (303 by 266 on 490 by 520 canvas), white oval brows, two whiskers per cheek, small green foam mustache on upper lip, tiny feet standing upright, indigo apron with dashed white hem. Exact same clean flat hand drawn 2D fills cream #ffe5bc, dark brown #502a17 even 9px outlines, apron #444e72, tray #544d7b, foam #b5bf56. NO TAIL whatsoever. Complete isolated full body, small margin, transparent background. No floor shadow, extra props, lettering, texture, gradient, glow, halo or sticker border.
+```
+
+### chasen-turn.png, attempt 2 (selected)
+
+```text
+Edit image 1, our original Chasen standing sprite, into ONE adjacent animation frame. Images 2 and 3 are his walk, 4 and 5 his front face references only. Turn halfway toward camera, nearly frontal with nose just slightly right of center, level tray foreshortened and moved halfway to center in front of apron, held by both paws. Keep identical huge broad round cream head (303 by 266 on 490 by 520 canvas), white oval brows, two whiskers per cheek, small green foam mustache on upper lip, tiny feet standing upright, indigo apron with dashed white hem. Exact same clean flat hand drawn 2D fills cream #ffe5bc, dark brown #502a17 even 9px outlines, apron #444e72, tray #544d7b, foam #b5bf56. NO TAIL whatsoever. Complete isolated full body, small margin, transparent background. No floor shadow, extra props, lettering, texture, gradient, glow, halo or sticker border. Important correction: keep torso angled a little to the right. Tray center must be well to the RIGHT of the apron center (x=310 vs x=235). Near arm reaches across his belly, far paw barely visible under tray. Keep nose at x=268, feet close like image 1.
+```
+
+### chasen-front.png
+
+```text
+Edit image 1, our original Chasen standing sprite, into ONE adjacent animation frame. Images 2 and 3 are his walk, 4 and 5 his front face references only. Perfectly symmetrical straight FRONT view standing, both paws holding dark oval tray level centered in front of apron. Use image 4 face with a tiny curved smile below foam. Keep identical huge broad round cream head (303 by 266 on 490 by 520 canvas), white oval brows, two whiskers per cheek, small green foam mustache on upper lip, tiny feet standing upright, indigo apron with dashed white hem. Exact same clean flat hand drawn 2D fills cream #ffe5bc, dark brown #502a17 even 9px outlines, apron #444e72, tray #544d7b, foam #b5bf56. NO TAIL whatsoever. Complete isolated full body, small margin, transparent background. No floor shadow, extra props, lettering, texture, gradient, glow, halo or sticker border.
+```
+
+### chasen-walk-3.png
+
+```text
+Edit image 1, our original Chasen standing sprite, into ONE adjacent animation frame. Images 2 and 3 are his walk, 4 and 5 his front face references only. Use image 2 walk as base. Change ONLY legs to mid-step passing pose, forward foot now planted straight below belly, back foot lifted and bent with toes just behind supporting ankle, viewer LEFT foot airborne. Preserve head, torso, tray exactly. Keep identical huge broad round cream head (303 by 266 on 490 by 520 canvas), white oval brows, two whiskers per cheek, small green foam mustache on upper lip, tiny feet standing upright, indigo apron with dashed white hem. Exact same clean flat hand drawn 2D fills cream #ffe5bc, dark brown #502a17 even 9px outlines, apron #444e72, tray #544d7b, foam #b5bf56. NO TAIL whatsoever. Complete isolated full body, small margin, transparent background. No floor shadow, extra props, lettering, texture, gradient, glow, halo or sticker border.
+```
+
+### chasen-walk-4.png
+
+```text
+Edit image 1, our original Chasen standing sprite, into ONE adjacent animation frame. Images 2 and 3 are his walk, 4 and 5 his front face references only. Use image 3 walk as base. Change ONLY legs to passing pose, viewer LEFT leg planted straight under belly, viewer RIGHT leg lifted and bent passing close beside it, toes forward just off ground. Preserve head torso tray exactly. Keep identical huge broad round cream head (303 by 266 on 490 by 520 canvas), white oval brows, two whiskers per cheek, small green foam mustache on upper lip, tiny feet standing upright, indigo apron with dashed white hem. Exact same clean flat hand drawn 2D fills cream #ffe5bc, dark brown #502a17 even 9px outlines, apron #444e72, tray #544d7b, foam #b5bf56. NO TAIL whatsoever. Complete isolated full body, small margin, transparent background. No floor shadow, extra props, lettering, texture, gradient, glow, halo or sticker border.
+```
+
+### chasen-give.png
+
+```text
+Edit image 1, our original Chasen standing sprite, into ONE adjacent animation frame. Images 2 and 3 are his walk, 4 and 5 his front face references only. Same right three-quarter standing view, leaning forward a little with gentle closed-eye smile, arms extended offering tray lower at belly height toward right. Keep tray fully visible. Keep identical huge broad round cream head (303 by 266 on 490 by 520 canvas), white oval brows, two whiskers per cheek, small green foam mustache on upper lip, tiny feet standing upright, indigo apron with dashed white hem. Exact same clean flat hand drawn 2D fills cream #ffe5bc, dark brown #502a17 even 9px outlines, apron #444e72, tray #544d7b, foam #b5bf56. NO TAIL whatsoever. Complete isolated full body, small margin, transparent background. No floor shadow, extra props, lettering, texture, gradient, glow, halo or sticker border.
+```
+
+### chasen-cheer.png
+
+```text
+Edit image 1, our original Chasen standing sprite, into ONE adjacent animation frame. Images 2 and 3 are his walk, 4 and 5 his front face references only. Standing front view, joyful eyes closed and open smile exactly like image 5, viewer left paw raised high beside head cheering, other paw holds oval tray vertically against his side. Keep identical huge broad round cream head (303 by 266 on 490 by 520 canvas), white oval brows, two whiskers per cheek, small green foam mustache on upper lip, tiny feet standing upright, indigo apron with dashed white hem. Exact same clean flat hand drawn 2D fills cream #ffe5bc, dark brown #502a17 even 9px outlines, apron #444e72, tray #544d7b, foam #b5bf56. NO TAIL whatsoever. Complete isolated full body, small margin, transparent background. No floor shadow, extra props, lettering, texture, gradient, glow, halo or sticker border.
+```
+
+### chasen-wash.png
+
+```text
+Edit image 1, our original Chasen standing sprite, into ONE adjacent animation frame. Images 2 and 3 are his walk, 4 and 5 his front face references only. Standing same right three-quarter view, eyes peacefully closed, tiny pink tongue licking one raised front paw touching mouth, other arm tucks tray vertically against his side. Keep identical huge broad round cream head (303 by 266 on 490 by 520 canvas), white oval brows, two whiskers per cheek, small green foam mustache on upper lip, tiny feet standing upright, indigo apron with dashed white hem. Exact same clean flat hand drawn 2D fills cream #ffe5bc, dark brown #502a17 even 9px outlines, apron #444e72, tray #544d7b, foam #b5bf56. NO TAIL whatsoever. Complete isolated full body, small margin, transparent background. No floor shadow, extra props, lettering, texture, gradient, glow, halo or sticker border.
+```
+
+### chasen-yawn.png
+
+```text
+Edit image 1, our original Chasen standing sprite, into ONE adjacent animation frame. Images 2 and 3 are his walk, 4 and 5 his front face references only. Standing straight front view, sleepy closed eyes and big tall open yawning mouth with pink tongue inside, one paw dangling tray vertically at his side, other paw relaxed. Keep identical huge broad round cream head (303 by 266 on 490 by 520 canvas), white oval brows, two whiskers per cheek, small green foam mustache on upper lip, tiny feet standing upright, indigo apron with dashed white hem. Exact same clean flat hand drawn 2D fills cream #ffe5bc, dark brown #502a17 even 9px outlines, apron #444e72, tray #544d7b, foam #b5bf56. NO TAIL whatsoever. Complete isolated full body, small margin, transparent background. No floor shadow, extra props, lettering, texture, gradient, glow, halo or sticker border.
+```
