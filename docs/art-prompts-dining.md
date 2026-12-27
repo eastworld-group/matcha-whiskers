@@ -673,3 +673,19 @@ Edit image 1, our original Chasen standing sprite, into ONE adjacent animation f
 ```text
 Edit image 1, our original Chasen standing sprite, into ONE adjacent animation frame. Images 2 and 3 are his walk, 4 and 5 his front face references only. Standing straight front view, sleepy closed eyes and big tall open yawning mouth with pink tongue inside, one paw dangling tray vertically at his side, other paw relaxed. Keep identical huge broad round cream head (303 by 266 on 490 by 520 canvas), white oval brows, two whiskers per cheek, small green foam mustache on upper lip, tiny feet standing upright, indigo apron with dashed white hem. Exact same clean flat hand drawn 2D fills cream #ffe5bc, dark brown #502a17 even 9px outlines, apron #444e72, tray #544d7b, foam #b5bf56. NO TAIL whatsoever. Complete isolated full body, small margin, transparent background. No floor shadow, extra props, lettering, texture, gradient, glow, halo or sticker border.
 ```
+
+## Guests: second step and sip
+
+Applied as local drawing instructions to kasa, mochi, kuri, goma, postie, yuzu, anko, kabocha and ohagi. Each frame uses the original PNG as its base. The edits use hand-drawn vector paths and source colours.
+
+### <guest>-step.png
+
+```text
+Start with our 440 × 520 <guest>-walk.png. Swing the near hind leg forward and plant its paw on the original foot line. Lift the other foot behind it. Keep each cat's sock markings. Preserve the original pixels above the legs, including face, ears, front paws, clothes and tail. Match the original brown outline and flat pastel fills. Keep the transparent canvas. No shadow, lettering, texture, gradient, glow, halo or border.
+```
+
+### <guest>-sip.png
+
+```text
+Start with our front-facing <guest>-wait.png at its native size. Raise both paws to cradle a small round cream tea bowl at the mouth. Show our usucha.png from the side with a soft honey glaze, a narrow glimpse of green matcha and a small foot ring. Hide the mouth under the rim. Close the eyes happily, keeping already closed eyes, and add a tiny soft blush. Preserve paw markings and continue the existing fur, stripes, coat hems or bag strap where the resting paws used to be. Keep the original silhouette, head position, ears, clothes, colours and transparent background. Even brown outlines and flat pastel fills. No shadow, lettering, texture, gradient, glow, halo or border.
+```
