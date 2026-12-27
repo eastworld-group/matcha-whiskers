@@ -5,10 +5,10 @@ import type { EventBus } from '../shared/events';
 import type { BowlPoint, GameEvents, GameSnapshot } from '../shared/types';
 import { ArtSheet, box, ellipse, finish, type Pen } from './ArtSheet';
 import { clamp01, lerp, pop } from './motion';
-import { INK, PAINT } from './palette';
+import { FONT, INK, PAINT } from './palette';
 import { DEPTH, type View } from './View';
 
-const FONT = '"Chalkboard SE", "Comic Sans MS", "Segoe Print", casual, sans-serif';
+const fx = TUNING.effects;
 const WORDS = ['swish', 'fwip', 'plip'] as const;
 type Word = (typeof WORDS)[number];
 
@@ -28,46 +28,37 @@ interface Bit {
   popping: boolean;
 }
 
-/** Puffs, splashes, sound words, sparkles, hearts and paw prints. Everything comes from pools. */
+/** Puffs, splashes, sound words, and sparkles. Everything comes from pools. */
 export class EffectsView implements View {
   private readonly art: ArtSheet;
   private readonly space: Phaser.GameObjects.Container;
   private readonly bits: Bit[] = [];
   private readonly pools = new Map<string, { bits: Bit[]; next: number }>();
-  private readonly paws: Phaser.GameObjects.Image[] = [];
   private readonly offs: (() => void)[];
 
   private wordWait = 0;
-  private pawCount = 0;
-  private pawClock = 0;
 
   constructor(scene: Phaser.Scene, bus: EventBus<GameEvents>) {
     const art = (this.art = new ArtSheet(scene));
     this.space = scene.add.container(0, 0).setDepth(DEPTH.effects);
-    art.add('paw', box(22), drawPawPrint);
     art.add('puff', box(26), drawPuff);
     art.add('drop', box(8, 10), drawDrop);
     art.add('sparkle', box(12), drawSparkle);
-    art.add('heart', box(14), drawHeart);
     for (const word of WORDS) art.add(word, box(46, 20), (pen) => drawWord(pen, word));
-    for (let i = 0; i < 3; i++) this.paws.push(art.image('paw').setVisible(false));
-    this.space.add(this.paws);
-    this.fill('puff', 18);
-    this.fill('drop', 24);
-    this.fill('sparkle', TUNING.effects.silkySparkles);
-    this.fill('heart', TUNING.effects.servedHearts);
+    this.fill('puff', fx.puffsPerSift * TUNING.sift.taps);
+    this.fill('drop', fx.splashDrops * Math.ceil(fx.drop.life[1] / TUNING.splash.cooldown));
+    this.fill('sparkle', Math.max(fx.silkySparkles, fx.pourSparkles));
     for (const word of WORDS) this.fill(word, 2);
 
     this.offs = [
       bus.on('sift', () => this.puff()),
-      bus.on('pourEnd', ({ nearLine }) => nearLine && this.sparkle(4)),
+      bus.on('pourEnd', ({ nearLine }) => nearLine && this.sparkle(fx.pourSparkles)),
       bus.on('stroke', ({ at, speed, quality }) => {
-        if (quality !== 'good' || Math.random() > TUNING.effects.wordChance) return;
-        this.say(speed > TUNING.effects.fwipAbove ? 'fwip' : 'swish', at);
+        if (quality !== 'good' || Math.random() > fx.wordChance) return;
+        this.say(speed > fx.fwipAbove ? 'fwip' : 'swish', at);
       }),
       bus.on('splash', ({ at, strength }) => this.splash(at, strength)),
-      bus.on('foamStage', ({ stage }) => stage === 3 && this.sparkle(TUNING.effects.silkySparkles)),
-      bus.on('served', ({ paws }) => this.thank(paws)),
+      bus.on('foamStage', ({ stage }) => stage === 3 && this.sparkle(fx.silkySparkles)),
       bus.on('replay', () => this.clear()),
     ];
   }
@@ -82,7 +73,6 @@ export class EffectsView implements View {
     const dt = dtMs / 1000;
     this.wordWait = Math.max(0, this.wordWait - dt);
     for (const bit of this.bits) if (bit.age < bit.life) this.moveBit(bit, dt);
-    if (this.pawCount > 0) this.stampPaws(dt);
   }
 
   destroy(): void {
@@ -127,92 +117,66 @@ export class EffectsView implements View {
     bit.speedY += bit.gravity * dt;
     bit.x += bit.speedX * dt;
     bit.y += bit.speedY * dt;
-    const size = bit.popping ? bit.to * pop(t * 4) : lerp(bit.from, bit.to, t);
+    const size = bit.popping ? bit.to * pop(t / fx.popShare) : lerp(bit.from, bit.to, t);
     bit.image
       .setVisible(t < 1)
       .setPosition(bit.x, bit.y)
       .setScale(size * this.art.unit)
-      .setAlpha(t < 0.6 ? 1 : (1 - t) / 0.4);
+      .setAlpha(clamp01((1 - t) / fx.fadeShare));
   }
 
   private puff(): void {
-    for (let i = 0; i < TUNING.effects.puffsPerSift; i++) {
-      const bit = this.launch('puff', spread(56), -40 + spread(26), 0.55 + Math.random() * 0.3);
-      bit.speedX = bit.x * 0.7;
-      bit.speedY = 34 - Math.random() * 46;
-      bit.from = 0.35;
-      bit.to = 0.9 + Math.random() * 0.4;
+    const p = fx.puff;
+    for (let i = 0; i < fx.puffsPerSift; i++) {
+      const bit = this.launch('puff', spread(p.xSpread), p.y + spread(p.ySpread), between(p.life));
+      bit.speedX = bit.x * p.drift;
+      bit.speedY = between(p.speed);
+      bit.from = p.from;
+      bit.to = between(p.to);
     }
   }
 
   private splash(at: BowlPoint, strength: number): void {
-    const count = Math.ceil(TUNING.effects.splashDrops * strength);
+    const d = fx.drop;
+    const count = Math.ceil(fx.splashDrops * strength);
     for (let i = 0; i < count; i++) {
-      const bit = this.launch('drop', at.x * BOWL_UNITS, at.y * BOWL_UNITS * BOWL_TILT, 0.5 + Math.random() * 0.2);
-      bit.speedX = at.x * 70 + spread(170);
-      bit.speedY = -110 - Math.random() * 130;
-      bit.gravity = 620;
-      bit.from = 0.7 + Math.random() * 0.6;
-      bit.to = bit.from * 0.7;
+      const bit = this.launch('drop', at.x * BOWL_UNITS, at.y * BOWL_UNITS * BOWL_TILT, between(d.life));
+      bit.speedX = at.x * d.drift + spread(d.spread);
+      bit.speedY = between(d.speed);
+      bit.gravity = d.gravity;
+      bit.from = between(d.size);
+      bit.to = bit.from * d.shrink;
     }
-    if (Math.random() < 0.5) this.say('plip', at);
+    if (Math.random() < fx.plipChance) this.say('plip', at);
   }
 
   private say(word: Word, at: BowlPoint): void {
     if (this.wordWait > 0) return;
-    this.wordWait = TUNING.effects.wordGap;
-    // Beside the stroke rather than under the finger, and always on the screen.
-    const x = Math.max(-74, Math.min(74, at.x * 95));
-    const bit = this.launch(word, x, at.y * BOWL_UNITS * BOWL_TILT - 46, TUNING.effects.wordSeconds);
-    bit.image.setRotation(spread(0.4));
-    bit.speedY = -26;
+    this.wordWait = fx.wordGap;
+    const x = Math.max(-fx.wordLimit, Math.min(fx.wordLimit, at.x * fx.wordX));
+    const bit = this.launch(word, x, at.y * BOWL_UNITS * BOWL_TILT - fx.wordRise, fx.wordSeconds);
+    bit.image.setRotation(spread(fx.wordTilt));
+    bit.speedY = fx.wordSpeed;
     bit.popping = true;
   }
 
   private sparkle(count: number): void {
+    const s = fx.sparkle;
     for (let i = 0; i < count; i++) {
-      const turn = (i / count) * Math.PI * 2 + spread(0.4);
-      const bit = this.launch('sparkle', Math.cos(turn) * 92, Math.sin(turn) * 60, 0.7, i * 0.05);
-      bit.speedY = -24;
+      const turn = (i / count) * Math.PI * 2 + spread(s.jitter);
+      const bit = this.launch('sparkle', Math.cos(turn) * s.rx, Math.sin(turn) * s.ry, s.life, i * s.gap);
+      bit.speedY = s.speed;
       bit.popping = true;
-      bit.to = 0.8 + Math.random() * 0.5;
-    }
-  }
-
-  private thank(paws: number): void {
-    this.pawCount = paws;
-    this.pawClock = 0;
-    for (let i = 0; i < TUNING.effects.servedHearts; i++) {
-      const bit = this.launch('heart', spread(150), -95 - Math.random() * 25, 1.5, 0.15 + i * 0.16);
-      bit.speedX = spread(16);
-      bit.speedY = -38;
-      bit.popping = true;
-      bit.to = 0.7 + Math.random() * 0.4;
-    }
-  }
-
-  /** Paw prints land on the tea one after another and stay until replay. */
-  private stampPaws(dt: number): void {
-    const { pawGap } = TUNING.effects;
-    if (this.pawClock > (this.pawCount + 2) * pawGap) return;
-    this.pawClock += dt;
-    for (let i = 0; i < this.pawCount; i++) {
-      const t = this.pawClock / pawGap - i - 1;
-      const place = i - (this.pawCount - 1) / 2;
-      this.paws[i]!.setVisible(t > 0)
-        .setPosition(place * 52, Math.abs(place) * -8)
-        .setRotation(place * 0.2)
-        .setScale(this.art.unit * pop(t));
+      bit.to = between(s.size);
     }
   }
 
   private clear(): void {
+    this.wordWait = 0;
     for (const bit of this.bits) {
       bit.age = bit.life = 0;
       bit.image.setVisible(false);
     }
-    for (const paw of this.paws) paw.setVisible(false);
-    this.pawCount = 0;
   }
 }
 
@@ -221,14 +185,22 @@ function spread(width: number): number {
   return (Math.random() - 0.5) * width;
 }
 
+function between(range: readonly [number, number]): number {
+  return lerp(range[0], range[1], Math.random());
+}
+
 function drawPuff(pen: Pen): void {
-  const soft = pen.createRadialGradient(0, 0, 2, 0, 0, 25);
-  soft.addColorStop(0, 'rgba(172, 194, 112, 0.75)');
-  soft.addColorStop(0.55, 'rgba(172, 194, 112, 0.4)');
-  soft.addColorStop(1, 'rgba(172, 194, 112, 0)');
-  ellipse(pen, 0, 0, 25, 25);
-  pen.fillStyle = soft;
-  pen.fill();
+  pen.beginPath();
+  pen.arc(-9, 2, 10, Math.PI * 0.5, Math.PI * 1.5);
+  pen.arc(1, -6, 11, Math.PI, 0);
+  pen.arc(11, 3, 9, -Math.PI * 0.5, Math.PI * 0.5);
+  pen.closePath();
+  pen.globalAlpha = 0.55;
+  finish(pen, PAINT.foam, PAINT.matcha, 1.6);
+  ellipse(pen, -16, 18, 3, 3);
+  finish(pen, PAINT.matcha, null);
+  ellipse(pen, 17, -14, 2, 2);
+  finish(pen, PAINT.matchaDark, null);
 }
 
 function drawDrop(pen: Pen): void {
@@ -248,27 +220,11 @@ function drawSparkle(pen: Pen): void {
   finish(pen, PAINT.gold, INK, 1.6);
 }
 
-function drawHeart(pen: Pen): void {
-  pen.beginPath();
-  pen.moveTo(0, 10);
-  pen.bezierCurveTo(-17, -2, -9, -14, 0, -5);
-  pen.bezierCurveTo(9, -14, 17, -2, 0, 10);
-  finish(pen, PAINT.heart, INK, 2);
-}
-
-function drawPawPrint(pen: Pen): void {
-  const pads = [[0, 6, 10, 8.5], [-12.5, -3, 4.4, 5.6], [-4.6, -11, 4.4, 5.8], [4.6, -11, 4.4, 5.8], [12.5, -3, 4.4, 5.6]] as const;
-  for (const [x, y, rx, ry] of pads) {
-    ellipse(pen, x, y, rx, ry);
-    finish(pen, PAINT.matchaDark, PAINT.foamLight, 2.2);
-  }
-}
-
 function drawWord(pen: Pen, word: Word): void {
   pen.font = `bold 25px ${FONT}`;
   pen.textAlign = 'center';
   pen.textBaseline = 'middle';
-  pen.strokeStyle = PAINT.foamLight;
+  pen.strokeStyle = PAINT.paper;
   pen.lineWidth = 6;
   pen.strokeText(word, 0, 0);
   pen.fillStyle = INK;

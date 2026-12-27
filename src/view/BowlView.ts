@@ -10,9 +10,7 @@ import { DEPTH, type View } from './View';
 
 const RX = BOWL_UNITS;
 const RY = BOWL_UNITS * BOWL_TILT;
-const RIPPLES = 12;
-/** Farthest from the middle of the tea that ripples start, as a share of its size. */
-const TIP_REACH = 0.92;
+const motion = TUNING.bowl;
 
 type Stops = readonly (readonly [foam: number, value: number])[];
 type BubbleLook = { readonly share: Stops; readonly size: Stops; readonly alpha: Stops };
@@ -21,6 +19,15 @@ const LOOK = TUNING.foamLook;
 /** Radius each bubble picture is drawn at. */
 const BIG = 16;
 const SMALL = 6.5;
+
+/** Precompute the tint ramp once so colour blending allocates nothing during strokes. */
+const teaColours = Uint32Array.from({ length: Math.ceil(1 / LOOK.tintStep) + 1 }, (_, i) => {
+  const foam = i * LOOK.tintStep;
+  const [bubbly, fine, silky] = TUNING.foam.stages;
+  if (foam < bubbly) return mixColour(COLOUR.teaFlat, COLOUR.teaBubbly, foam / bubbly);
+  if (foam < fine) return mixColour(COLOUR.teaBubbly, COLOUR.teaFine, (foam - bubbly) / (fine - bubbly));
+  return mixColour(COLOUR.teaFine, COLOUR.teaSilky, clamp01((foam - fine) / (silky - fine)));
+});
 
 interface Bubble {
   readonly image: Phaser.GameObjects.Image;
@@ -57,6 +64,9 @@ export class BowlView implements View {
   private readonly offs: (() => void)[];
 
   private scale = 1;
+  private centre!: Layout['bowl'];
+  private lifting = false;
+  private travel = 1;
   private nextRipple = 0;
   private travelled = 0;
   /** Whisk tip on the tea surface, -1 to 1. Reused every frame. */
@@ -83,17 +93,17 @@ export class BowlView implements View {
     art.add('cream', box(RX, RY), drawCream);
     art.add('sheen', box(RX, RY), drawSheen);
 
-    this.powder = art.image('powder').setPosition(0, 20);
+    this.powder = art.image('powder').setPosition(0, teaDepth(0)).setVisible(false);
     this.surface = art.image('surface');
     this.clumps = art.image('clumps');
     this.fine = art.image('fine');
     this.cream = art.image('cream');
     this.sheen = art.image('sheen');
-    for (let i = 0; i < RIPPLES; i++) {
+    for (let i = 0; i < motion.rippleCount; i++) {
       this.ripples.push({ image: art.image('ripple').setVisible(false), age: 1, reach: 0, strength: 0 });
     }
-    this.big = makeBubbles(art, 'big', 46, 11);
-    this.small = makeBubbles(art, 'small', 170, 23);
+    this.big = makeBubbles(art, 'big', LOOK.bigBubbles.count, 11);
+    this.small = makeBubbles(art, 'small', LOOK.smallBubbles.count, 23);
     this.tea = scene.add.container(0, 0, [
       this.surface,
       this.clumps,
@@ -104,12 +114,18 @@ export class BowlView implements View {
       this.sheen,
       ...this.ripples.map((r) => r.image),
     ]);
-    this.bowl = scene.add.container(0, 0, [art.image('bowl'), this.powder, this.tea]).setDepth(DEPTH.bowl);
+    this.tea.setVisible(false);
+    this.bowl = scene.add.container(0, 0, [art.image('bowl'), this.powder, this.tea])
+      .setDepth(DEPTH.bowl).setVisible(false);
 
     const bounce = () => (this.bounce = 1);
     this.offs = [
       bus.on('sift', bounce),
-      bus.on('served', bounce),
+      bus.on('served', () => {
+        this.lifting = true;
+        this.travel = 0;
+        bounce();
+      }),
       bus.on('foamStage', bounce),
       bus.on('replay', () => this.reset()),
     ];
@@ -118,20 +134,20 @@ export class BowlView implements View {
   layout({ bowl, density }: Layout): void {
     this.scale = bowl.rx / BOWL_UNITS;
     this.art.paint(this.scale * density);
-    this.bowl.setPosition(bowl.x, bowl.y);
+    this.centre = bowl;
+    this.moveBowl(0);
   }
 
   update(snapshot: GameSnapshot, dtMs: number): void {
     const dt = dtMs / 1000;
     const { powder, water, foam } = snapshot;
 
-    this.bounce = Math.max(0, this.bounce - dt / TUNING.bowl.bounceSeconds);
-    const squash = Math.sin(this.bounce * Math.PI * 2) * this.bounce * TUNING.bowl.bounce;
-    this.bowl.setScale(this.scale * (1 + squash), this.scale * (1 - squash));
+    this.moveBowl(dt);
+    if (!this.bowl.visible) return;
 
     const unit = this.art.unit;
-    this.powder.setVisible(powder > 0 && water < 0.5);
-    this.powder.setScale(unit * (0.45 + 0.55 * powder)).setAlpha(1 - water * 2);
+    this.powder.setVisible(powder > 0 && water < motion.powderGone);
+    this.powder.setScale(unit * lerp(motion.powderScale, 1, powder)).setAlpha(1 - water / motion.powderGone);
 
     this.tea.setVisible(water > 0);
     if (water <= 0) return;
@@ -141,7 +157,11 @@ export class BowlView implements View {
     this.fine.setAlpha(along(LOOK.froth, foam));
     this.cream.setAlpha(along(LOOK.cream, foam));
     this.sheen.setAlpha(along(LOOK.sheen, foam));
-    if (Math.abs(foam - this.tintedAt) > 0.002) this.tintTea(foam);
+    const tint = Math.round(foam / LOOK.tintStep);
+    if (tint !== this.tintedAt) {
+      this.surface.setTint(teaColours[tint]!);
+      this.tintedAt = tint;
+    }
 
     this.placeTip(snapshot.whisk, water);
     this.trackWhisk(snapshot, dt);
@@ -154,7 +174,28 @@ export class BowlView implements View {
     this.art.destroy();
   }
 
+  /** Keep the path relative to the current rim, including halfway through a resize. */
+  private moveBowl(dt: number): void {
+    const { x, y, rx } = this.centre;
+    const seconds = this.lifting ? TUNING.serve.clearSeconds : motion.settleSeconds;
+    this.travel = clamp01(this.travel + dt / seconds);
+    const t = this.travel;
+    const eased = this.lifting ? smooth(t) : pop(t);
+    const dx = this.lifting ? -motion.arc * Math.sin(Math.PI * t) : 0;
+    const dy = this.lifting ? -motion.lift * eased : motion.settleFrom * (1 - eased);
+    const scale = this.scale * (this.lifting ? lerp(1, motion.liftScale, eased) : lerp(motion.settleScale, 1, eased));
+    const alpha = this.lifting ? 1 - smooth((t - motion.fadeFrom) / (1 - motion.fadeFrom)) : clamp01(eased);
+    this.bounce = Math.max(0, this.bounce - dt / motion.bounceSeconds);
+    const squash = Math.sin(this.bounce * Math.PI * 2) * this.bounce * motion.bounce;
+    this.bowl.setVisible(alpha > 0).setAlpha(alpha).setPosition(x + rx * dx, y + rx * dy)
+      .setScale(scale * (1 + squash), scale * (1 - squash));
+  }
+
   private reset(): void {
+    this.lifting = false;
+    this.travel = this.bounce = 0;
+    this.tea.setVisible(false);
+    this.powder.setVisible(false);
     for (const ripple of this.ripples) {
       ripple.age = 1;
       ripple.image.setVisible(false);
@@ -165,25 +206,13 @@ export class BowlView implements View {
     this.tintedAt = -1;
   }
 
-  private tintTea(foam: number): void {
-    const [bubbly, fine, silky] = TUNING.foam.stages;
-    this.tintedAt = foam;
-    const colour =
-      foam < bubbly
-        ? mixColour(COLOUR.teaFlat, COLOUR.teaBubbly, foam / bubbly)
-        : foam < fine
-          ? mixColour(COLOUR.teaBubbly, COLOUR.teaFine, (foam - bubbly) / (fine - bubbly))
-          : mixColour(COLOUR.teaFine, COLOUR.teaSilky, clamp01((foam - fine) / (silky - fine)));
-    this.surface.setTint(colour);
-  }
-
   /** Where the whisk tip touches the tea. The tea is smaller and lower than the bowl's rim. */
   private placeTip(whisk: BowlPoint, water: number): void {
     const size = teaSize(water);
     const x = whisk.x / size;
     const y = (whisk.y * RY - teaDepth(water)) / (size * RY);
     const out = Math.hypot(x, y);
-    const inside = Math.max(1, out / TIP_REACH);
+    const inside = Math.max(1, out / motion.rippleTipReach);
     this.tipInTea = out <= 1;
     this.tip.x = x / inside;
     this.tip.y = y / inside;
@@ -227,7 +256,7 @@ export class BowlView implements View {
     const scale = (radius / drawn) * this.art.unit;
     const calm = Math.exp(-dt / settle);
     for (const bubble of bubbles) {
-      const shown = alpha > 0 ? clamp01((share - bubble.turn) / 0.06) : 0;
+      const shown = alpha > 0 ? clamp01((share - bubble.turn) / LOOK.bubblePop) : 0;
       bubble.image.setVisible(shown > 0);
       if (shown === 0) continue;
       let x = bubble.homeX + bubble.offsetX;
@@ -248,11 +277,12 @@ export class BowlView implements View {
 
   private startRipple(x: number, y: number, strength: number): void {
     const ripple = this.ripples[this.nextRipple]!;
-    this.nextRipple = (this.nextRipple + 1) % RIPPLES;
+    this.nextRipple = (this.nextRipple + 1) % motion.rippleCount;
     ripple.age = 0;
     ripple.strength = lerp(TUNING.bowl.rippleFaintest, 1, strength);
     // Near the rim there is less room to spread.
-    ripple.reach = lerp(0.45, 1.25, clamp01((1 - Math.hypot(x, y)) * 1.8));
+    ripple.reach = lerp(motion.rippleReach[0], motion.rippleReach[1],
+      clamp01((1 - Math.hypot(x, y)) * motion.rippleSpread));
     ripple.image.setPosition(x * RX, y * RY).setVisible(true);
   }
 
@@ -260,7 +290,7 @@ export class BowlView implements View {
     for (const ripple of this.ripples) {
       if (ripple.age >= 1) continue;
       ripple.age = Math.min(1, ripple.age + dt / TUNING.bowl.rippleLife);
-      ripple.image.setScale(this.art.unit * ripple.reach * lerp(0.3, 1, smooth(ripple.age)));
+      ripple.image.setScale(this.art.unit * ripple.reach * lerp(motion.rippleStart, 1, smooth(ripple.age)));
       ripple.image.setAlpha((1 - ripple.age) * ripple.strength);
       if (ripple.age >= 1) ripple.image.setVisible(false);
     }
@@ -272,14 +302,14 @@ function makeBubbles(art: ArtSheet, name: string, count: number, seed: number): 
   const random = seeded(seed);
   const bubbles: Bubble[] = [];
   for (let i = 0; i < count; i++) {
-    const out = Math.sqrt((i + 0.5) / count) * 0.96;
+    const out = Math.sqrt((i + 0.5) / count) * LOOK.bubbleSpread;
     const turn = i * 2.399963 + random() * 0.5;
     bubbles.push({
       image: art.image(name).setVisible(false),
       homeX: Math.cos(turn) * out,
       homeY: Math.sin(turn) * out,
-      size: 0.65 + random() * 0.7,
-      turn: random() * 0.94,
+      size: lerp(LOOK.bubbleSizes[0], LOOK.bubbleSizes[1], random()),
+      turn: random() * (1 - LOOK.bubblePop),
       offsetX: 0,
       offsetY: 0,
     });
@@ -288,48 +318,55 @@ function makeBubbles(art: ArtSheet, name: string, count: number, seed: number): 
 }
 
 function drawBowl(pen: Pen): void {
-  ellipse(pen, 4, 97, 92, 11);
-  finish(pen, 'rgba(107, 79, 58, 0.2)', null);
+  pen.globalAlpha = 0.17;
+  ellipse(pen, 3, 94, 94, 14);
+  finish(pen, INK, null);
+  pen.globalAlpha = 1;
+  // Low foot, tucked underneath the bowl.
+  ellipse(pen, 0, 90, 48, 14);
+  finish(pen, PAINT.creamShade, INK, 3);
   const side = () => {
     pen.beginPath();
-    pen.moveTo(-114, -8);
-    pen.bezierCurveTo(-112, 48, -78, 80, -46, 88);
-    pen.lineTo(-43, 98);
-    pen.quadraticCurveTo(0, 106, 43, 98);
-    pen.lineTo(46, 88);
-    pen.bezierCurveTo(78, 80, 112, 48, 114, -8);
+    pen.moveTo(-114, -4);
+    pen.bezierCurveTo(-114, 53, -72, 94, 0, 94);
+    pen.bezierCurveTo(72, 94, 114, 53, 114, -4);
     pen.closePath();
   };
   side();
-  finish(pen, PAINT.clay, null);
+  finish(pen, PAINT.cream, null);
   pen.save();
-  side();
   pen.clip();
-  ellipse(pen, 66, 60, 60, 80, 0.4);
-  finish(pen, PAINT.clayDark, null);
-  // Cream glaze running down from the rim.
+  // One soft shadow on the right, and a scalloped run of honey glaze.
+  pen.beginPath();
+  pen.moveTo(100, 9);
+  pen.quadraticCurveTo(82, 87, -20, 94);
+  pen.lineTo(120, 100);
+  pen.lineTo(120, 0);
+  finish(pen, PAINT.creamShade, null);
   pen.beginPath();
   pen.moveTo(-120, -10);
-  pen.lineTo(-114, 16);
-  pen.bezierCurveTo(-96, 52, -88, 60, -74, 56);
-  pen.bezierCurveTo(-60, 52, -58, 78, -40, 78);
-  pen.bezierCurveTo(-20, 78, -22, 70, 0, 72);
-  pen.bezierCurveTo(24, 74, 26, 88, 42, 80);
-  pen.bezierCurveTo(60, 70, 62, 56, 80, 52);
-  pen.bezierCurveTo(100, 46, 108, 26, 120, -10);
-  finish(pen, PAINT.glaze, PAINT.glazeShade, 2);
+  pen.lineTo(-113, 28);
+  pen.bezierCurveTo(-90, 24, -98, 64, -79, 54);
+  pen.bezierCurveTo(-66, 46, -68, 73, -48, 68);
+  pen.bezierCurveTo(-30, 64, -35, 87, -20, 86);
+  pen.bezierCurveTo(-6, 85, -12, 71, 5, 76);
+  pen.bezierCurveTo(30, 83, 29, 64, 46, 68);
+  pen.bezierCurveTo(68, 73, 65, 49, 78, 56);
+  pen.bezierCurveTo(94, 65, 84, 28, 116, 25);
+  pen.lineTo(120, -10);
+  finish(pen, PAINT.glaze, null);
   pen.restore();
   side();
   finish(pen, null, INK, 3);
-  ellipse(pen, 0, -8, 114, 79);
-  finish(pen, PAINT.glaze, INK, 3);
-  const inside = pen.createLinearGradient(0, -82, 0, 60);
-  inside.addColorStop(0, '#cdb88f');
-  inside.addColorStop(1, '#eadcbc');
-  ellipse(pen, 0, -8, 107, 73);
-  pen.fillStyle = inside;
-  pen.fill();
-  finish(pen, null, INK, 1.8);
+
+  // The near lip stays cream, continuous with the outside.
+  ellipse(pen, 0, -4, 114, 78);
+  finish(pen, PAINT.cream, null);
+  pen.beginPath();
+  pen.ellipse(0, -4, 114, 78, 0, Math.PI, Math.PI * 2);
+  finish(pen, null, INK, 3);
+  ellipse(pen, 0, -4, 106, 72);
+  finish(pen, PAINT.creamShade, null);
   // Fill line on the far wall, where a surface at that level will touch it.
   const level = TUNING.pour.fillLine;
   const size = teaSize(level);
@@ -351,20 +388,14 @@ function drawPowder(pen: Pen): void {
   for (let i = 0; i < 26; i++) {
     const x = (random() - 0.5) * 60;
     ellipse(pen, x, 4 + random() * 14 - (30 - Math.abs(x)) * 0.3, 1.6, 1.2);
-    finish(pen, i % 2 ? PAINT.matchaDark : '#b7ca7c', null);
+    finish(pen, i % 2 ? PAINT.matchaDark : PAINT.foam, null);
   }
 }
 
-/** Drawn in near-white and tinted, so the tea colour can change smoothly. */
+/** Flat white takes the exact palette tint as the tea changes. */
 function drawSurface(pen: Pen): void {
-  const light = pen.createRadialGradient(-20, -18, 10, 0, 0, RX);
-  light.addColorStop(0, '#ffffff');
-  light.addColorStop(0.75, '#f2f2ec');
-  light.addColorStop(1, '#cfccbe');
   ellipse(pen, 0, 0, RX, RY);
-  pen.fillStyle = light;
-  pen.fill();
-  finish(pen, null, '#8d8672', 1.8);
+  finish(pen, '#ffffff', null);
 }
 
 function drawClumps(pen: Pen): void {
@@ -379,51 +410,48 @@ function drawClumps(pen: Pen): void {
 
 function drawRipple(pen: Pen): void {
   ellipse(pen, 0, 0, 31, 20.5);
-  finish(pen, null, 'rgba(255, 253, 236, 0.85)', 3);
+  finish(pen, null, PAINT.foamLight, 3);
   ellipse(pen, 0, 0.8, 27, 17.5);
-  finish(pen, null, 'rgba(107, 122, 62, 0.35)', 1.8);
+  finish(pen, null, PAINT.matcha, 1.8);
 }
 
 function drawBubble(pen: Pen, radius: number, outline: number): void {
   ellipse(pen, 0, 0, radius, radius * 0.88);
-  finish(pen, 'rgba(232, 239, 200, 0.72)', 'rgba(112, 128, 70, 0.75)', outline);
+  pen.globalAlpha = 0.78;
+  finish(pen, PAINT.foam, PAINT.matchaDark, outline);
+  pen.globalAlpha = 1;
   ellipse(pen, -radius * 0.32, -radius * 0.34, radius * 0.24, radius * 0.17, -0.6);
-  finish(pen, 'rgba(255, 255, 246, 0.95)', null);
+  finish(pen, PAINT.foamLight, null);
 }
 
 function drawFineFoam(pen: Pen): void {
   ellipse(pen, 0, 0, RX * 0.95, RY * 0.95);
-  finish(pen, 'rgba(203, 216, 154, 0.55)', null);
+  pen.globalAlpha = 0.38;
+  finish(pen, PAINT.foam, null);
+  pen.globalAlpha = 0.7;
   const random = seeded(31);
   for (let i = 0; i < 900; i++) {
     const out = Math.sqrt(random()) * 0.94;
     const turn = random() * Math.PI * 2;
     const r = 0.7 + random() * 1.5;
     ellipse(pen, Math.cos(turn) * out * RX, Math.sin(turn) * out * RY, r, r * 0.85);
-    finish(pen, i % 3 ? 'rgba(236, 242, 209, 0.9)' : 'rgba(142, 160, 92, 0.45)', null);
+    finish(pen, i % 3 ? PAINT.foamLight : PAINT.matcha, null);
   }
 }
 
 /** Silky foam: one smooth, creamy surface with a soft edge. */
 function drawCream(pen: Pen): void {
-  const foam = pen.createRadialGradient(-18, -14, 8, 0, 0, RX * 0.97);
-  foam.addColorStop(0, 'rgba(236, 241, 209, 1)');
-  foam.addColorStop(0.7, 'rgba(219, 228, 180, 1)');
-  foam.addColorStop(0.94, 'rgba(204, 216, 158, 0.95)');
-  foam.addColorStop(1, 'rgba(204, 216, 158, 0)');
-  pen.save();
-  pen.scale(1, BOWL_TILT);
-  ellipse(pen, 0, 0, RX * 0.97, RX * 0.97);
-  pen.fillStyle = foam;
-  pen.fill();
-  pen.restore();
+  ellipse(pen, 0, 0, RX * 0.94, RY * 0.94);
+  finish(pen, PAINT.foam, null);
 }
 
+/** A single curved ribbon, leaving the centre clear for the whisk. */
 function drawSheen(pen: Pen): void {
   pen.beginPath();
-  pen.ellipse(0, 0, RX * 0.8, RY * 0.78, 0, Math.PI * 1.08, Math.PI * 1.42);
-  finish(pen, null, 'rgba(255, 255, 248, 0.6)', 7);
-  pen.beginPath();
-  pen.ellipse(0, 0, RX * 0.8, RY * 0.78, 0, Math.PI * 1.47, Math.PI * 1.52);
-  finish(pen, null, 'rgba(255, 255, 248, 0.6)', 7);
+  pen.moveTo(45, -27);
+  pen.bezierCurveTo(-44, -70, -114, 19, -8, 30);
+  pen.bezierCurveTo(-66, 13, -41, -44, 45, -27);
+  finish(pen, PAINT.foamLight, null);
+  ellipse(pen, 59, -21, 5, 3, 0.42);
+  finish(pen, PAINT.foamLight, null);
 }

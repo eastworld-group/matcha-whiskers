@@ -99,13 +99,68 @@ export const TUNING = {
   guests: {
     breathSeconds: 3.2,
     breathSize: 0.012,
+    breathStagger: 0.73,
+    sleepBreathSeconds: 5.2,
+    bubbleSeconds: 2.6,
+    bubbleX: 0.36,
+    bubbleY: 0.5,
+    bubbleRise: 0.43,
+    bubbleDrift: 0.09,
+    bubbleSize: 0.1,
+    tiltGap: 5.4,
+    tiltSeconds: 1.35,
+    tilt: 0.048,
+    /** Blend between a smooth rise and a full pop. */
+    arrivalPop: 0.84,
     /** Bounces while enjoying a drink. */
     happyHop: 0.05,
     happyHopSeconds: 0.42,
+    hops: 2,
+    drinkHeight: 0.32,
+    drinkY: 0.23,
+    drinkSeconds: 0.32,
+    drinkFade: 0.22,
+    catClearance: 0.58,
+    heartSize: 0.16,
+    heartX: 0.34,
+    heartY: 0.72,
+    heartRise: 0.45,
+    heartDrift: 0.14,
+    heartSeconds: 0.56,
+    heartGap: 0.12,
+    sealSize: 0.23,
+    sealX: 0.62,
+    sealY: 0.52,
+    sealStep: 0.24,
+    sealAngle: 0.16,
+    sealSeconds: 0.14,
+    sealDrop: 0.55,
+    sealSquash: 0.12,
+    coinSize: 0.18,
+    coinY: 0.25,
+    coinArc: 0.51,
+    coinShrink: 0.38,
     /** Wiggle when tapped too early, in radians. */
     wiggle: 0.06,
+    wiggleSeconds: 0.48,
+    wiggleCycles: 2,
   },
   bowl: {
+    /** Travel in tea radii. Lift uses serve.clearSeconds, settle starts on replay. */
+    lift: 1.32,
+    arc: 0.13,
+    liftScale: 0.38,
+    fadeFrom: 0.5,
+    settleSeconds: 0.34,
+    settleFrom: 0.32,
+    settleScale: 0.84,
+    powderScale: 0.45,
+    powderGone: 0.5,
+    rippleCount: 12,
+    rippleTipReach: 0.92,
+    rippleReach: [0.45, 1.25],
+    rippleSpread: 1.8,
+    rippleStart: 0.3,
     /** Bowl widths of whisk travel between ripples. */
     rippleEvery: 0.16,
     /** Seconds a ripple lasts. */
@@ -127,12 +182,18 @@ export const TUNING = {
    * share: how many bubbles are out. size: average radius (the bowl is 100 from centre to rim).
    */
   foamLook: {
+    tintStep: 0.002,
+    bubblePop: 0.06,
+    bubbleSpread: 0.96,
+    bubbleSizes: [0.65, 1.35],
     bigBubbles: {
-      share: [[0.01, 0], [0.12, 0.6], [0.3, 1]],
-      size: [[0, 9], [0.2, 15], [0.5, 9], [0.75, 4]],
-      alpha: [[0.45, 1], [0.75, 0]],
+      count: 46,
+      share: [[0.06, 0], [0.15, 0.6], [0.3, 1]],
+      size: [[0, 9], [0.2, 13], [0.5, 6], [0.65, 4]],
+      alpha: [[0.36, 1], [0.56, 0]],
     },
     smallBubbles: {
+      count: 170,
       share: [[0.2, 0], [0.5, 0.7], [0.75, 1]],
       size: [[0.2, 6.5], [0.5, 5], [0.88, 2.4], [1, 1.8]],
       alpha: [[0.78, 1], [0.92, 0.4], [1, 0.25]],
@@ -152,21 +213,29 @@ export const TUNING = {
     leanLag: 0.06,
   },
   chasen: {
-    /** Paw and tail swing at full stroke speed (drawing units and radians). */
-    pawSwing: 17,
-    tailSwing: 0.26,
-    /** Seconds for paw and tail to follow a stroke. */
-    follow: 0.05,
+    /** Tail placement as shares of body height, swings in radians. */
+    tailX: -0.24,
+    tailY: -0.12,
+    tailHeight: 0.42,
+    tailSeconds: 4.6,
+    tailSway: 0.1,
+    tailSwing: 0.18,
+    follow: 0.09,
     /** Shortest and longest gap between blinks, and blink length, in seconds. */
     blinkGap: [1.8, 4.6],
     blinkLength: 0.15,
-    /** Seconds of happy face after silky foam, a splash or a good pour. */
+    surprisedSeconds: 0.12,
+    /** Seconds of happy face after silky foam, serving or a good pour. */
     happySilky: 2.6,
+    happyServe: 1.4,
     happySmall: 0.8,
-    /** Height and length of one happy hop. */
-    hopHeight: 11,
+    /** Share of body height and seconds for one happy hop. */
+    hopHeight: 0.07,
     hopSeconds: 0.36,
     breathSeconds: 3.4,
+    breathSize: 0.014,
+    sleepAfter: 12,
+    sleepTempo: 0.58,
   },
   effects: {
     /** Chance that a stroke shows a word, and shortest gap between words in seconds. */
@@ -175,13 +244,40 @@ export const TUNING = {
     wordSeconds: 0.75,
     /** Stroke speed at which "swish" becomes "fwip". */
     fwipAbove: 3.6,
+    wordX: 95,
+    wordLimit: 74,
+    wordRise: 46,
+    wordSpeed: -26,
+    wordTilt: 0.4,
+    popShare: 0.25,
+    fadeShare: 0.4,
     puffsPerSift: 6,
+    puff: { xSpread: 56, y: -40, ySpread: 26, life: [0.55, 0.85], drift: 0.7, speed: [-12, 34], from: 0.35, to: [0.9, 1.3] },
     /** Drops in the biggest splash. */
     splashDrops: 9,
+    drop: { life: [0.5, 0.7], drift: 70, spread: 170, speed: [-240, -110], gravity: 620, size: [0.7, 1.3], shrink: 0.7 },
+    plipChance: 0.5,
+    pourSparkles: 4,
     silkySparkles: 10,
-    servedHearts: 6,
-    /** Seconds between paw prints when serving. */
+    sparkle: { rx: 92, ry: 60, jitter: 0.4, life: 0.7, gap: 0.05, speed: -24, size: [0.8, 1.3] },
+    servedHearts: 3,
+    /** Shared cues in seconds since guestServed. Indices start at zero. */
+    pawStart: 0.98,
     pawGap: 0.22,
+    coinDelay: 0.18,
+    coinGap: 0.085,
+    coinSeconds: 0.48,
+    maxCoins: 4,
+    coinsPerPicture: 6,
+    pawAt(index: number): number {
+      return this.pawStart + index * this.pawGap;
+    },
+    coinAt(paws: number, index: number): number {
+      return this.pawAt(paws - 1) + this.coinDelay + index * this.coinGap;
+    },
+    coinCount(coins: number): number {
+      return Math.min(this.maxCoins, Math.ceil(coins / this.coinsPerPicture));
+    },
   },
   hint: {
     /** Seconds of doing nothing before the hand appears, first time and later. */
@@ -214,6 +310,12 @@ export const TUNING = {
     popsPerSecond: 5,
     popVolume: 0.03,
     chimeVolume: 0.1,
+    /** Pitches in Hz, envelope times in seconds. */
+    door: { notes: [1046.5, 783.99], gap: 0.115, volume: 0.056, attack: 0.009, decay: 0.48 },
+    upgrade: { notes: [392, 523.25, 659.25], gap: 0.085, volume: 0.082, attack: 0.018, decay: 0.62 },
+    paw: { from: 230, to: 92, volume: 0.16, attack: 0.005, decay: 0.105 },
+    coin: { notes: [1318.5, 1568, 1760, 2093], volume: 0.05, attack: 0.004, decay: 0.14 },
+    wood: { from: 510, to: 350, volume: 0.095, attack: 0.004, decay: 0.075 },
   },
   vibration: {
     /** Pulse lengths in milliseconds. */
