@@ -8,7 +8,7 @@ import type { DaySnapshot, Mood, Shot, Speaker, StoryLine } from '../shared/type
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
 import { follow, pop, smooth } from './motion';
 import { COLOUR, INK, PAINT } from './palette';
-import { blink, keepScenes, picture, swap } from './pictures';
+import { blink, hasStray, keepScenes, picture, swap } from './pictures';
 import { SoftCat, Spring } from './SoftCat';
 import { drawFlake, drawMaple, drawPetal } from './falling';
 import { label, sharpen } from './text';
@@ -112,11 +112,17 @@ export class StoryView implements DayView {
   private clock = 0;
   private open = false;
   private tidied = 0;
+  private wanted: ReadonlySet<ArtName> = new Set();
+  /** A painting can arrive after its day is over. Then the next quiet moment tidies up again. */
+  private readonly arrived = () => {
+    if (hasStray(this.scene, this.wanted)) this.tidied = 0;
+  };
 
   constructor(private readonly scene: Phaser.Scene) {
     const art = (this.art = new ArtSheet(scene));
     drawParts(art);
     const { add } = scene;
+    scene.load.on('complete', this.arrived);
     this.back = add.graphics();
     this.before = this.scenic();
     this.painting = this.scenic();
@@ -209,8 +215,16 @@ export class StoryView implements DayView {
     // A line the player has not even seen yet must not be skipped by a second fast tap.
     if (now !== this.at) return true;
     if (!this.line || this.shot === 'title' || this.told >= this.line.text.length) return false;
+    if (this.waits) return true;
+    const wait = waitOf(this.line);
+    if (this.lineAge < wait) {
+      // An impatient tap brings the end of the gust, never a sentence about something that is still covered.
+      this.lineAge = wait;
+      this.shotAge = Math.max(this.shotAge, story.gustSeconds);
+      return true;
+    }
     this.told = this.line.text.length;
-    this.lineAge = Math.max(this.lineAge, waitOf(this.line) + 1 / story.chatSpeed);
+    this.lineAge = Math.max(this.lineAge, wait + 1 / story.chatSpeed);
     return true;
   }
 
@@ -235,13 +249,14 @@ export class StoryView implements DayView {
       const line = (ending ? ENDINGS : STORY)[day]?.[storyLine];
       if (line) this.tell(line);
     }
-    this.lineAge += dt;
+    if (!this.waits) this.lineAge += dt;
     this.shotAge += dt;
     this.playShot(dt);
     this.playChat(dt);
   }
 
   destroy(): void {
+    this.scene.load.off('complete', this.arrived);
     this.cat.destroy();
     this.space.destroy();
     this.art.destroy();
@@ -252,6 +267,12 @@ export class StoryView implements DayView {
     const image = this.scene.add.image(0, 0, NOTHING);
     this.scenics.push({ image, name });
     return image;
+  }
+
+  /** The words wait for a painting on a slow connection, but not for ever. */
+  private get waits(): boolean {
+    const name = this.shot && PAINTED[this.shot];
+    return !!name && !this.scene.textures.exists(name) && this.shotAge < story.loadPatience;
   }
 
   /** Gives every scenic picture its painting as soon as that is loaded. */
@@ -278,7 +299,7 @@ export class StoryView implements DayView {
   private tidy(day: number): void {
     if (this.tidied === day) return;
     this.tidied = day;
-    const scenes = scenesFor(day, day + 1);
+    const scenes = (this.wanted = scenesFor(day, day + 1));
     for (const { image, name } of this.scenics) if (name && !scenes.has(name)) image.setTexture(NOTHING);
     keepScenes(this.scene, scenes);
   }
@@ -392,7 +413,7 @@ export class StoryView implements DayView {
     this.drift(painting);
     this.drift(before);
     if (PAINTED[shot]) painting.setAlpha(shows);
-    if (before.visible && shotAge * story.cutSpeed > 1) before.setVisible(false);
+    if (before.visible && !this.waits && shotAge * story.cutSpeed > 1) before.setVisible(false);
     if (shot === 'title') {
       this.title.setAlpha(shows).setScale(0.92 + 0.08 * shows);
       this.crest.setAlpha(shows).setRotation(Math.sin(clock * story.nextBob * 0.5) * story.tilt * 2);
@@ -511,8 +532,8 @@ export class StoryView implements DayView {
     if (this.lineAge > wait) this.told = Math.min(line.text.length, this.told + dt * story.letters);
     const shown = Math.floor(this.told);
     // Whole words keep their place, because the text wraps once and is only cut short.
-    if (words.getData('line') !== line || words.getData('wide') !== chatBox.w) {
-      words.setData('line', line).setData('wide', chatBox.w).setData('text', this.wrap(line)).setData('shown', -1);
+    if (words.getData('line') !== line || words.getData('wide') !== chatBox.w || words.getData('high') !== chatBox.h) {
+      words.setData('line', line).setData('wide', chatBox.w).setData('high', chatBox.h).setData('text', this.wrap(line)).setData('shown', -1);
     }
     if (words.getData('shown') !== shown) words.setData('shown', shown).setText(shown < line.text.length ? (words.getData('text') as string).slice(0, shown) : words.getData('text') as string);
     const done = shown >= line.text.length;

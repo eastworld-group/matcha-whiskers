@@ -42,6 +42,10 @@ export interface Progress {
   readonly upgrades: Readonly<Partial<Record<UpgradeId, number>>>;
   /** The day whose opening story has been told, so it does not come again when that day starts over. */
   readonly told?: number;
+  /** The story was still on show: before the day, or after it when `evening` is set. It starts again from its first line. */
+  readonly unread?: boolean;
+  /** This day was opened from the road, so it tells its story once more. */
+  readonly retell?: boolean;
 }
 
 /**
@@ -123,7 +127,15 @@ export class DayRun {
       this.state.earned = whole(kept?.tonight?.earned);
       this.state.goal.have = whole(kept?.tonight?.have);
       this.state.seals = Math.max(1, Math.min(3, whole(kept?.tonight?.seals))) as Paws;
-    } else if (this.lines.length === 0 || this.state.best > 0 || this.told === this.plan.day) this.state.screen = 'service';
+      if (kept?.unread && ENDINGS[this.plan.day]) {
+        this.state.screen = 'story';
+        this.state.ending = true;
+      }
+    } else {
+      this.retell = kept?.retell === true && this.state.best > 0;
+      const known = this.state.best > 0 || this.told === this.plan.day;
+      if (this.lines.length === 0 || (known && !(this.retell && kept?.unread))) this.state.screen = 'service';
+    }
     this.lookAhead();
   }
 
@@ -138,6 +150,7 @@ export class DayRun {
     const evening = screen === 'dayEnd' || (screen === 'story' && this.state.ending);
     return {
       day, evening, coins: evening ? coins : coins - earned, ...(evening && { tonight: { earned, seals, have: goal.have } }), best: { ...this.best }, upgrades: { ...upgrades }, told: this.told,
+      ...(screen === 'story' && { unread: true }), ...(this.retell && { retell: true }),
     };
   }
 

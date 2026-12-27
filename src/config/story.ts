@@ -61,7 +61,7 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     tell('goodbye', 'Chasen waves until the hill is very small.'),
     chapter('Chapter 1', 'City of lights'),
     tell('tokyo', 'The truck rolls all night. In the morning, a train hums over the bridge.'),
-    tell('tokyo', 'Nobody knows them here. Time to make some tea.'),
+    tell('tokyo', 'New streets, new lights. And the friends from home took the early train to cheer!'),
   ],
   8: [
     say('tokyo', 'sumi', 'I watched your kettle all night. You pour too fast. May I?'),
@@ -120,6 +120,8 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
   ],
   18: [
     say('carver', 'take', 'That big whisk on your roof is mine! I carved it for a cat who could not stop talking.', 'happy'),
+    say('carver', 'grandma', 'It is old now. It has lost so many hairs. Like me.', 'sad'),
+    say('carver', 'take', 'It wore out by giving, Hana. That is nothing to be sad about.', 'happy'),
     say('carver', 'take', 'And he ordered a second one. A very small one. I asked him, for whom?'),
     say('carver', 'take', '“For whoever comes after me,” he said. It has waited here for years.'),
     tell('whisk', 'Chasen holds out his paws. It fits exactly.'),
@@ -139,6 +141,7 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('warm', 'grandma', 'He is still here, too. I only cannot see him. Well then, I will wave.', 'happy'),
     tell('friends', 'Then there are lights on the road. One, two, a whole row of them.'),
     say('friends', 'yuki', 'Kumo rang the big bell for us! Did you think we would let you stand in the rain?', 'happy'),
+    say('friends', 'tetsu', 'You gave a warm bowl to everyone you met. Tonight it comes back to you.', 'happy'),
     say('friends', 'take', 'Everybody push! Not you, Hana. You keep the tea warm.', 'happy'),
     say('friends', 'grandma', 'Then we drive on. All the way!', 'happy'),
     say('festival', 'tako', 'Welcome to Osaka! Eat, dance, and never go to bed!', 'happy'),
@@ -169,11 +172,13 @@ export const ENDINGS: Readonly<Record<number, readonly StoryLine[]>> = {
   14: [
     tell('note', '“Hana. Make it warm, so nobody has to walk home cold.”'),
     say('lodge', 'grandma', 'So that is why he always held my paws.', 'sad'),
+    say('lodge', 'yuki', 'A warm cup is a small thing. But the small things are what we remember.', 'happy'),
   ],
   16: [
     tell('sunrise', 'One last bowl in the cold, dark morning. And then the clouds let go.'),
     say('sunrise', 'chasen', 'Mrrp…'),
     say('sunrise', 'grandma', 'There she is. And she was there the whole time.', 'sad'),
+    say('sunrise', 'kumo', 'What we love does not go away. Sometimes there are only clouds in front of it.'),
     tell('sunrise', 'Grandma waves at the mountain. Once for herself, and once for him.'),
   ],
   18: [
@@ -197,6 +202,7 @@ export const ENDINGS: Readonly<Record<number, readonly StoryLine[]>> = {
     tell('song', 'On the back, in wobbly red pencil: “Make it for two. The tea was only ever my reason to sit next to you.”'),
     say('song', 'grandma', 'Thirty lemon faces, only to sit next to me. Oh, you silly old cat. Mine, too.', 'sad'),
     tell('newphoto', 'Now two photos stand in the truck. One of him, and one of everybody.'),
+    say('newphoto', 'grandma', 'I thought I came to say goodbye to him. But I only came to say thank you.', 'happy'),
     tell('ferry', 'In the morning, a ferry leaves for the warm south. For Okinawa.'),
     say('ferry', 'chasen', 'Mrrp!', 'happy'),
     { ...say('ferry', 'grandma', 'Every corner of Japan, we said. Are you coming?', 'happy'), answer: 'Of course!' },

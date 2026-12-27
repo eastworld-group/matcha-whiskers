@@ -62,7 +62,7 @@ describe('the story', () => {
     expect(robot.now).toMatchObject({ screen: 'story', storyLine: 0 });
   });
 
-  it('keeps the evening when the game closes during an ending', () => {
+  it('tells an ending again from its first line when the game closed in the middle, and keeps the evening', () => {
     const bus = new EventBus<GameEvents>();
     let saved: Progress | null = null;
     const robot = new Robot(kept(6));
@@ -70,7 +70,25 @@ describe('the story', () => {
     robot.playDay();
     expect(saved).toMatchObject({ evening: true, day: 6 });
     const back = new DayRun(bus, DAYS, saved!);
+    expect(back.snapshot).toMatchObject({ screen: 'story', ending: true, storyLine: 0, coins: saved!.coins });
+    back.skipStory();
     expect(back.snapshot).toMatchObject({ screen: 'dayEnd', coins: saved!.coins });
+    expect(back.progress.unread).toBeUndefined();
+  });
+
+  it('goes on with the story of a visit after a reload, and still has its ending', () => {
+    const robot = new Robot(kept(12, { evening: true, best: { 12: 2 }, told: 12 }));
+    expect(robot.run.visit(12)).toBe(true);
+    robot.run.tellMore();
+    const back = new Robot(robot.run.progress);
+    expect(back.now).toMatchObject({ screen: 'story', day: 12, ending: false });
+    back.run.skipStory();
+    const later = new Robot(back.run.progress);
+    expect(later.now.screen).toBe('service');
+    const endings: number[] = [];
+    later.bus.on('storyLine', ({ line }) => later.now.ending && endings.push(line));
+    later.playDay();
+    expect(endings[0]).toBe(0);
   });
 });
 

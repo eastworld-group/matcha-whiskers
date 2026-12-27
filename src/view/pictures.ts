@@ -26,6 +26,11 @@ export function keepScenes(scene: Phaser.Scene, scenes: ReadonlySet<ArtName>): v
   if (news) scene.load.start();
 }
 
+/** Whether a painting that nobody needs any more has arrived late. */
+export function hasStray(scene: Phaser.Scene, scenes: ReadonlySet<ArtName>): boolean {
+  return (Object.keys(ART) as ArtName[]).some((name) => isScene(name) && !scenes.has(name) && scene.textures.exists(name));
+}
+
 function queue(scene: Phaser.Scene, name: ArtName): boolean {
   const url = FILES[`../../assets/game/${name}.png`];
   if (url) scene.load.image(name, url);

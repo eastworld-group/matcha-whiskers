@@ -73,6 +73,7 @@ export class DayEndView implements DayView {
   private centreY = 0;
   private shown = 0;
   private open = false;
+  private won: readonly boolean[] = [];
   private held: string | null = null;
   private refused = 0;
   private truckHop = 0;
@@ -159,12 +160,12 @@ export class DayEndView implements DayView {
     if (this.drive.visible && onButton(DRIVE, px, py)) return 'drive';
     if (this.partId && onButton(PART, px, py)) return `buy-${this.partId as UpgradeId}`;
     for (const { place, extra } of this.extras) if (onButton(place, px, py)) return `buy-${extra.id}`;
+    if (this.hasChapter(this.chapter - 1) && onButton({ ...FLIP, x: -FLIP.x, y: DAYS_ROW.y }, px, py)) return 'flip--1';
+    if (this.hasChapter(this.chapter + 1) && onButton({ ...FLIP, y: DAYS_ROW.y }, px, py)) return 'flip-1';
     const { gap } = this;
     for (const { x: at, day } of this.beads) {
       if (day > 0 && this.canVisit(day) && onButton({ x: at, y: DAYS_ROW.y, w: gap, h: 44 }, px, py)) return `visit-${day}`;
     }
-    if (this.hasChapter(this.chapter - 1) && onButton({ ...FLIP, x: -FLIP.x, y: DAYS_ROW.y }, px, py)) return 'flip--1';
-    if (this.hasChapter(this.chapter + 1) && onButton({ ...FLIP, y: DAYS_ROW.y }, px, py)) return 'flip-1';
     return null;
   }
 
@@ -182,7 +183,10 @@ export class DayEndView implements DayView {
     const opened = !this.open && day.screen === 'dayEnd';
     if (this.open && day.screen !== 'dayEnd') this.leaving = 0;
     this.open = day.screen === 'dayEnd';
-    if (opened) this.welcome(day);
+    if (opened) {
+      this.won = wonSeals(day);
+      this.welcome(day);
+    }
     this.shown = this.open ? Math.min(1, this.shown + dt * ui.panelIn) : Math.max(0, this.shown - dt * ui.panelOut);
     this.shade.setVisible(this.shown > 0).setAlpha(this.shown);
     this.panel.setVisible(this.shown > 0);
@@ -192,7 +196,7 @@ export class DayEndView implements DayView {
     // While leaving, keep showing the evening that was.
     if (!this.open) return;
 
-    const won = wonSeals(day);
+    const { won } = this;
     this.seals.forEach((seal, i) => {
       seal.age = this.shown < 1 ? -i * ui.sealGap : Math.min(1, seal.age + dt * ui.sealSpeed);
       const t = won[i] ? seal.age : 0;
