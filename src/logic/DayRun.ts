@@ -40,6 +40,8 @@ export interface Progress {
   /** Most seals on each day, by day number. */
   readonly best: Readonly<Record<number, number>>;
   readonly upgrades: Readonly<Partial<Record<UpgradeId, number>>>;
+  /** The day whose opening story has been told, so it does not come again when that day starts over. */
+  readonly told?: number;
 }
 
 /**
@@ -51,6 +53,9 @@ export class DayRun {
   private readonly session: Session;
   private readonly waiter: Waiter;
   private readonly state: State;
+  private told = 0;
+  /** A day opened from the road tells its story once more. */
+  private retell = false;
   private readonly best: Record<number, number> = {};
   private plan: DayPlan;
   private clock: number | null = null;
@@ -118,7 +123,7 @@ export class DayRun {
       this.state.earned = whole(kept?.tonight?.earned);
       this.state.goal.have = whole(kept?.tonight?.have);
       this.state.seals = Math.max(1, Math.min(3, whole(kept?.tonight?.seals))) as Paws;
-    } else if (this.lines.length === 0 || this.state.best > 0) this.state.screen = 'service';
+    } else if (this.lines.length === 0 || this.state.best > 0 || this.told === this.plan.day) this.state.screen = 'service';
     this.lookAhead();
   }
 
@@ -132,7 +137,7 @@ export class DayRun {
     // The story after a day belongs to its evening.
     const evening = screen === 'dayEnd' || (screen === 'story' && this.state.ending);
     return {
-      day, evening, coins: evening ? coins : coins - earned, ...(evening && { tonight: { earned, seals, have: goal.have } }), best: { ...this.best }, upgrades: { ...upgrades },
+      day, evening, coins: evening ? coins : coins - earned, ...(evening && { tonight: { earned, seals, have: goal.have } }), best: { ...this.best }, upgrades: { ...upgrades }, told: this.told,
     };
   }
 
@@ -150,7 +155,9 @@ export class DayRun {
   }
 
   skipStory(): void {
-    if (this.state.screen === 'story') this.show(this.state.ending ? 'dayEnd' : 'service');
+    if (this.state.screen !== 'story') return;
+    if (!this.state.ending) this.told = this.plan.day;
+    this.show(this.state.ending ? 'dayEnd' : 'service');
   }
 
   private speak(): void {
@@ -189,13 +196,14 @@ export class DayRun {
     return this.bestOf(day) > 0 && day < this.blockedFrom();
   }
 
-  /** Opens a day that has been played before. */
+  /** Opens a day that has been played before, from its first picture to its last. */
   visit(day: number): boolean {
     const plan = this.days.find((one) => one.day === day);
     if (this.state.screen !== 'dayEnd' || !plan || !this.canVisit(day)) return false;
     this.plan = plan;
     this.prepare();
-    this.show('service');
+    this.retell = true;
+    this.show(this.lines.length > 0 ? 'story' : 'service');
     return true;
   }
 
@@ -755,7 +763,7 @@ export class DayRun {
     this.lookAhead();
     state.ending = true;
     state.storyLine = 0;
-    this.show(first && this.lines.length > 0 ? 'story' : 'dayEnd');
+    this.show((first || this.retell) && this.lines.length > 0 ? 'story' : 'dayEnd');
   }
 
   /** Sets the truck up for `plan`, ready to open. */
@@ -765,6 +773,7 @@ export class DayRun {
     state.stop = plan.stop;
     state.storyLine = 0;
     state.ending = false;
+    this.retell = false;
     state.stations = plan.stations;
     state.tables = Array.from({ length: plan.tables }, () => ({ state: 'free' as const, coins: 0 }));
     state.guests.length = 0;
@@ -814,8 +823,9 @@ export class DayRun {
   }
 
   /** Saved numbers can come from an older version, so each one is checked. Returns whether the shop was open. */
-  private bringBack({ day, evening, coins, best, upgrades }: Progress): boolean {
+  private bringBack({ day, evening, coins, best, upgrades, told }: Progress): boolean {
     const { state } = this;
+    this.told = whole(told);
     state.coins = whole(coins);
     for (const plan of this.days) {
       const seals = Math.min(3, whole(best?.[plan.day]));

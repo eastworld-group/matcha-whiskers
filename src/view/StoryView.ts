@@ -8,7 +8,7 @@ import type { DaySnapshot, Mood, Shot, Speaker, StoryLine } from '../shared/type
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
 import { follow, pop, smooth } from './motion';
 import { COLOUR, INK, PAINT } from './palette';
-import { blink, picture, swap } from './pictures';
+import { blink, keepScenes, picture, swap } from './pictures';
 import { SoftCat, Spring } from './SoftCat';
 import { drawFlake, drawMaple, drawPetal } from './falling';
 import { label, sharpen } from './text';
@@ -28,6 +28,25 @@ const PAINTED: Partial<Record<Shot, ArtName>> = {
   map: 'story-map', snow: 'story-snow', lodge: 'story-lodge', carver: 'story-carver', whisk: 'story-whisk', festival: 'story-festival',
   together: 'story-together', note: 'story-note', ferry: 'story-ferry',
 };
+/** The layers of the shots that are not one painting. */
+const LAYERS: Partial<Record<Shot, readonly ArtName[]>> = {
+  cloth: ['intro-back', 'intro-truck', 'intro-cloth'], gust: ['intro-cloth-fly'], asleep: ['intro-two-asleep'], awake: ['intro-two-awake'],
+  home: ['intro-back'], open: ['intro-back', 'intro-inside', 'intro-shutter', 'intro-nose'],
+};
+
+/** Every scene that these days show. */
+export function scenesFor(...days: readonly number[]): Set<ArtName> {
+  const scenes = new Set<ArtName>();
+  for (const day of days) {
+    for (const { shot } of [...(STORY[day] ?? []), ...(ENDINGS[day] ?? [])]) {
+      const painted = PAINTED[shot];
+      if (painted) scenes.add(painted);
+      for (const layer of LAYERS[shot] ?? []) scenes.add(layer);
+    }
+  }
+  return scenes;
+}
+
 type Air = 'petal' | 'drop' | 'light' | 'wisp' | 'snow' | 'maple';
 const AIR: Partial<Record<Shot, Air>> = {
   title: 'petal', cloth: 'petal', gust: 'petal', asleep: 'petal', awake: 'petal', home: 'petal', goodbye: 'petal', reunion: 'petal',
@@ -35,6 +54,8 @@ const AIR: Partial<Record<Shot, Air>> = {
   snow: 'snow', carver: 'maple', whisk: 'maple', festival: 'light', together: 'light', ferry: 'petal',
 };
 const MOTES = 16;
+/** Phaser's own clear picture. */
+const NOTHING = '__DEFAULT';
 
 /** Animated scenes with chat boxes. The cat who speaks sits on the box. A tap anywhere goes on. */
 export class StoryView implements DayView {
@@ -42,6 +63,7 @@ export class StoryView implements DayView {
   private readonly space: Phaser.GameObjects.Container;
   private readonly back: Phaser.GameObjects.Graphics;
   /** The painting on show, and the one that is fading away. */
+  private readonly scenics: { readonly image: Image; name: ArtName | null }[] = [];
   private painting: Image;
   private before: Image;
   private readonly stage: Phaser.GameObjects.Container;
@@ -53,6 +75,7 @@ export class StoryView implements DayView {
   private readonly inside: Phaser.GameObjects.Container;
   private readonly shutter: Image;
   private readonly nose: Image;
+  private readonly happy: Image;
   private readonly motes: readonly Image[];
   private readonly bubble: Image;
   private readonly page: Phaser.GameObjects.Graphics;
@@ -86,25 +109,27 @@ export class StoryView implements DayView {
   private shotAge = 0;
   private clock = 0;
   private open = false;
+  private tidied = 0;
 
   constructor(private readonly scene: Phaser.Scene) {
     const art = (this.art = new ArtSheet(scene));
     drawParts(art);
     const { add } = scene;
     this.back = add.graphics();
-    this.before = picture(scene, 'story-photo').setVisible(false);
-    this.painting = picture(scene, 'story-photo').setVisible(false);
-    this.truck = picture(scene, 'intro-truck');
-    this.sleepers = picture(scene, 'intro-two-asleep');
-    this.cloth = picture(scene, 'intro-cloth');
-    this.flying = picture(scene, 'intro-cloth-fly').setVisible(false);
+    this.before = this.scenic();
+    this.painting = this.scenic();
+    this.truck = this.scenic('intro-truck');
+    this.sleepers = this.scenic('intro-two-asleep');
+    this.cloth = this.scenic('intro-cloth');
+    this.flying = this.scenic('intro-cloth-fly');
     this.rig = picture(scene, 'rig-1');
     for (const layer of [this.truck, this.sleepers, this.cloth]) layer.setOrigin(0.5, CANVAS.ground / CANVAS.h).setPosition(0, CANVAS.ground);
-    this.stage = add.container(0, 0, [picture(scene, 'intro-back').setOrigin(0.5, 0), this.truck, this.sleepers, this.rig, this.cloth, this.flying]);
-    this.shutter = picture(scene, 'intro-shutter').setOrigin(0.5, 0);
-    this.nose = picture(scene, 'intro-nose').setOrigin(0.5, 0);
-    const behind = picture(scene, 'intro-back').setOrigin(0.5, 0).setScale(0.9).setPosition(0, 190);
-    this.inside = add.container(0, 0, [behind, this.shutter, picture(scene, 'intro-inside').setOrigin(0.5, 0), this.nose]);
+    this.stage = add.container(0, 0, [this.scenic('intro-back').setOrigin(0.5, 0), this.truck, this.sleepers, this.rig, this.cloth, this.flying]);
+    this.shutter = this.scenic('intro-shutter').setOrigin(0.5, 0);
+    this.nose = this.scenic('intro-nose').setOrigin(0.5, 0);
+    this.happy = picture(scene, 'chasen-cheer');
+    const behind = this.scenic('intro-back').setOrigin(0.5, 0).setScale(0.9).setPosition(0, 190);
+    this.inside = add.container(0, 0, [behind, this.shutter, this.scenic('intro-inside').setOrigin(0.5, 0), this.nose, this.happy]);
     this.motes = Array.from({ length: MOTES }, () => art.image('petal').setVisible(false));
     this.bubble = art.image('snore').setVisible(false);
     this.stage.add(this.bubble);
@@ -150,8 +175,8 @@ export class StoryView implements DayView {
     this.stage.setScale(Math.max(across, Math.min(across * story.crop, height / CANVAS.h))).setPosition(width / 2, 0);
     this.inside.setScale(Math.max(across, height / CANVAS.h)).setPosition(width / 2, 0);
 
-    const w = Math.min(stage.w - 24, 440);
-    const h = Math.max(112, Math.min(132, height * 0.17));
+    const w = Math.min(width - 24, 440);
+    const h = Math.max(w < 330 ? 128 : 112, Math.min(132, height * 0.17));
     this.chatBox = { x: width / 2, y: height - safe.bottom - 14 - h / 2, w, h };
     this.panel.clear();
     bubbleBox(this.panel, -w / 2, -h / 2, w, h, 20);
@@ -165,7 +190,7 @@ export class StoryView implements DayView {
     if (this.line) this.write(this.line);
     this.frame(this.painting);
     this.frame(this.before);
-    if (this.shot) this.groundFor(PAINTED[this.shot] ?? (this.shot === 'title' ? null : 'intro-back'));
+    if (this.shot) this.groundFor(groundOf(this.shot));
   }
 
   /** Lies over the truck, even if it is just fading out. */
@@ -178,9 +203,12 @@ export class StoryView implements DayView {
   }
 
   /** A first tap on a sentence that is still being written finishes it. */
-  finishLine(): boolean {
+  finishLine(now: number): boolean {
+    // A line the player has not even seen yet must not be skipped by a second fast tap.
+    if (now !== this.at) return true;
     if (!this.line || this.shot === 'title' || this.told >= this.line.text.length) return false;
     this.told = this.line.text.length;
+    this.lineAge = Math.max(this.lineAge, waitOf(this.line) + 1 / story.chatSpeed);
     return true;
   }
 
@@ -188,9 +216,12 @@ export class StoryView implements DayView {
     const dt = dtMs / 1000;
     const opens = screen === 'story' && !this.open;
     this.open = screen === 'story';
-    if (opens) this.start(upgrades, ending);
+    if (opens) {
+      this.tidy(day);
+      this.start(upgrades, ending);
+    }
     if (!this.open) {
-      if (!this.space.visible) return;
+      if (!this.space.visible) return this.tidy(day);
       this.space.setAlpha(this.space.alpha - dt * story.fade);
       if (this.space.alpha <= 0) this.space.setVisible(false);
       return;
@@ -214,6 +245,42 @@ export class StoryView implements DayView {
     this.art.destroy();
   }
 
+  /** A picture whose painting may still be on its way. It stays clear until then. */
+  private scenic(name: ArtName | null = null): Image {
+    const image = this.scene.add.image(0, 0, NOTHING);
+    this.scenics.push({ image, name });
+    return image;
+  }
+
+  /** Gives every scenic picture its painting as soon as that is loaded. */
+  private hang(): void {
+    for (const one of this.scenics) {
+      if (!one.name || one.image.texture.key === one.name || !this.scene.textures.exists(one.name)) continue;
+      const { originX, originY } = one.image;
+      one.image.setTexture(one.name).setOrigin(originX, originY);
+      if (one.image === this.painting) {
+        this.frame(one.image);
+        this.groundFor(one.name);
+        this.shotAge = 0;
+      } else if (one.name === 'intro-back') this.groundFor(this.shot ? groundOf(this.shot) : null);
+    }
+  }
+
+  private show(image: Image, name: ArtName | null): void {
+    const one = this.scenics.find((other) => other.image === image)!;
+    one.name = name;
+    if (!name || !this.scene.textures.exists(name)) image.setTexture(NOTHING);
+  }
+
+  /** Between two stories: keeps the scenes of this day and the next, and lets go of the rest. */
+  private tidy(day: number): void {
+    if (this.tidied === day) return;
+    this.tidied = day;
+    const scenes = scenesFor(day, day + 1);
+    for (const { image, name } of this.scenics) if (name && !scenes.has(name)) image.setTexture(NOTHING);
+    keepScenes(this.scene, scenes);
+  }
+
   private start(upgrades: DaySnapshot['upgrades'], ending: boolean): void {
     // After a day the story comes up softly. Before one, the evening above it is what fades.
     this.space.setVisible(true).setAlpha(ending ? 0 : 1);
@@ -233,8 +300,8 @@ export class StoryView implements DayView {
     const who = line.who ?? null;
     if (who !== this.who) {
       this.who = who;
-      this.rise.value = 0;
-      this.cat.rest();
+      this.rise.reset();
+      this.cat.calm();
     } else if (who) this.cat.knock(story.talkKnock);
     this.write(line);
   }
@@ -246,8 +313,8 @@ export class StoryView implements DayView {
     [this.before, this.painting] = [this.painting, this.before];
     this.space.moveBelow(this.before as never, this.painting as never);
     this.painting.setVisible(!!name).setAlpha(0);
-    if (name) this.frame(swap(this.painting, name));
-    this.groundFor(name ?? (shot === 'title' ? null : 'intro-back'));
+    this.show(this.painting, name ?? null);
+    this.groundFor(groundOf(shot));
     const around = !name && shot !== 'title' && shot !== 'open';
     this.stage.setVisible(around);
     this.inside.setVisible(shot === 'open');
@@ -257,7 +324,7 @@ export class StoryView implements DayView {
       this.truck.setVisible(!home);
       this.sleepers.setVisible(shot === 'asleep' || shot === 'awake');
       this.cloth.setVisible(shot === 'cloth' || shot === 'gust');
-      swap(this.sleepers, shot === 'awake' ? 'intro-two-awake' : 'intro-two-asleep').setOrigin(0.5, CANVAS.ground / CANVAS.h);
+      this.show(this.sleepers, shot === 'awake' ? 'intro-two-awake' : 'intro-two-asleep');
       if (shot === 'awake') this.truckHop.push(story.wakeHop);
     }
     this.flying.setVisible(false);
@@ -272,7 +339,7 @@ export class StoryView implements DayView {
   private groundFor(name: ArtName | null): void {
     const { width, height } = this.place;
     let colour: number = COLOUR.dawn;
-    if (name) {
+    if (name && this.scene.textures.exists(name)) {
       const { width: w, height: h } = this.scene.textures.get(name).getSourceImage() as { width: number; height: number };
       colour = this.scene.textures.getPixel(Math.floor(w / 2), h - 6, name)?.color ?? colour;
     }
@@ -315,15 +382,13 @@ export class StoryView implements DayView {
   }
 
   private playShot(dt: number): void {
-    const { shot, clock, shotAge, painting, before, place } = this;
+    const { shot, clock, shotAge, painting, before } = this;
+    this.hang();
     if (!shot) return;
     const shows = smooth(Math.min(1, shotAge * story.cutSpeed));
     // A slow drift keeps a painting alive.
-    for (const image of [painting, before]) {
-      if (!image.visible) continue;
-      const size = image.getData('size') as number;
-      image.setScale(size * (story.zoom + Math.sin(clock * story.driftSpeed) * story.breath)).setPosition(place.width / 2 + Math.sin(clock * story.driftSpeed * 0.7) * story.drift, 0);
-    }
+    this.drift(painting);
+    this.drift(before);
     if (PAINTED[shot]) painting.setAlpha(shows);
     if (before.visible && shotAge * story.cutSpeed > 1) before.setVisible(false);
     if (shot === 'title') {
@@ -334,6 +399,13 @@ export class StoryView implements DayView {
     if (this.stage.visible) this.playTruck(dt);
     if (this.inside.visible) this.playShutter();
     this.playAir(AIR[shot]);
+  }
+
+  private drift(image: Image): void {
+    if (!image.visible) return;
+    const { clock } = this;
+    const size = image.getData('size') as number;
+    image.setScale(size * (story.zoom + Math.sin(clock * story.driftSpeed) * story.breath)).setPosition(this.place.width / 2 + Math.sin(clock * story.driftSpeed * 0.7) * story.drift, 0);
   }
 
   private playTruck(dt: number): void {
@@ -376,13 +448,15 @@ export class StoryView implements DayView {
     const strain = t > 0 && snap === 0 ? Math.sin(this.clock * 26) * 0.008 : 0;
     const edge = 330 + 544 - climb * 260;
     const hop = Math.abs(Math.sin(Math.min(1, snap) * Math.PI)) * 40;
+    this.happy.setVisible(false);
     if (snap < 1) {
-      swap(this.nose, 'intro-nose').setOrigin(0.5, 0).setPosition(0, edge - 16 - hop).setScale(1.06 + strain, 1.06 - strain);
+      this.nose.setVisible(true).setPosition(0, edge - 16 - hop).setScale(1.06 + strain, 1.06 - strain);
       return;
     }
     // Done! He cheers on the counter.
     const cheer = Math.abs(Math.sin(this.clock * story.cheerSpeed));
-    swap(this.nose, 'chasen-cheer').setPosition(0, 1160 - cheer * 34).setScale(1.02 - cheer * 0.03, 0.97 + cheer * 0.06);
+    this.nose.setVisible(false);
+    this.happy.setVisible(true).setPosition(0, 1160 - cheer * 34).setScale(1.02 - cheer * 0.03, 0.97 + cheer * 0.06);
   }
 
   private playAir(air: Air | undefined): void {
@@ -390,7 +464,8 @@ export class StoryView implements DayView {
     const { place: { width }, clock } = this;
     const height = this.stage.visible ? this.place.height : this.paintingRoom;
     const gust = this.shot === 'gust' ? story.gustAir : 1;
-    this.motes.forEach((mote, i) => {
+    for (let i = 0; i < MOTES; i++) {
+      const mote = this.motes[i]!;
       const own = (i * 0.618) % 1;
       if (air === 'drop') {
         const t = (clock * story.rainSpeed + own) % 1;
@@ -407,7 +482,17 @@ export class StoryView implements DayView {
         const t = (clock / story.steamSeconds + own) % 1;
         mote.setPosition((0.3 + (i % 2) * 0.4 + Math.sin(t * TAU + i) * 0.03) * width, (0.5 - t * 0.35) * height).setRotation(0).setAlpha(i < 6 ? Math.sin(t * Math.PI) * 0.6 : 0).setScale(this.art.unit * 1.6);
       }
-    });
+    }
+  }
+
+  /** Breaks a sentence into lines. The type gets a little smaller until they all fit, also above an answer. */
+  private wrap({ text, answer }: StoryLine): string {
+    const room = this.chatBox.h - 24 - (answer ? 30 : 12);
+    for (let size = story.type; ; size--) {
+      this.words.setFontSize(size);
+      const lines = this.words.getWrappedText(text);
+      if (size <= story.smallType || lines.length * (size * 1.2 + 5) <= room) return lines.join('\n');
+    }
   }
 
   private playChat(dt: number): void {
@@ -417,7 +502,7 @@ export class StoryView implements DayView {
       return;
     }
     // On the first picture of a scene the words wait until there is something to see.
-    const wait = line.shot === 'gust' ? story.gustSeconds + 0.5 : line.shot === 'open' ? 0.2 : 0;
+    const wait = waitOf(line);
     const up = smooth(Math.min(1, Math.max(0, this.lineAge - wait) * story.chatSpeed));
     const fresh = this.at === 0 || this.shotAge <= this.lineAge + 0.001 ? up : 1;
     chat.setPosition(chatBox.x, chatBox.y + (1 - fresh) * 30).setAlpha(fresh);
@@ -425,7 +510,7 @@ export class StoryView implements DayView {
     const shown = Math.floor(this.told);
     // Whole words keep their place, because the text wraps once and is only cut short.
     if (words.getData('line') !== line || words.getData('wide') !== chatBox.w) {
-      words.setData('line', line).setData('wide', chatBox.w).setData('text', words.getWrappedText(line.text).join('\n')).setData('shown', -1);
+      words.setData('line', line).setData('wide', chatBox.w).setData('text', this.wrap(line)).setData('shown', -1);
     }
     if (words.getData('shown') !== shown) words.setData('shown', shown).setText(shown < line.text.length ? (words.getData('text') as string).slice(0, shown) : words.getData('text') as string);
     const done = shown >= line.text.length;
@@ -439,7 +524,7 @@ export class StoryView implements DayView {
     const talks = !done && line.who !== 'chasen';
     cat.show(face(line.who, line.mood ?? 'idle', clock));
     const rise = this.rise.to(1, dt);
-    const size = (story.catHeight * (line.who === 'chasen' ? story.chasenSize : 1) * Math.min(1.15, this.place.height / 800)) / cat.height;
+    const size = (story.catHeight * Math.min(1.15, this.place.height / 800)) / cat.height;
     cat.mesh.setScale(size, size * (0.6 + 0.4 * rise));
     cat.mesh.setPosition(chatBox.x - chatBox.w / 2 + 24 + (cat.width * size) / 2, chatBox.y - chatBox.h / 2 + 3).setAlpha(Math.min(1, rise * 1.5) * fresh);
     const sad = line.mood === 'sad';
@@ -455,15 +540,21 @@ export class StoryView implements DayView {
 
 /** The picture for a speaker and a mood. A mood nobody painted falls back to the calm one. */
 function face(who: Speaker, mood: Mood, clock: number): ArtName {
-  const wish = `${who}-${mood}`;
+  const cat = who === 'chasen' ? 'chasen-chat' : who;
+  const wish = `${cat}-${mood}`;
   if (mood !== 'idle' && wish in ART) return wish as ArtName;
-  if (who === 'chasen') return blinkOf('chasen-idle', 'chasen-blink', clock);
-  const calm = (`${who}-idle` in ART ? `${who}-idle` : `${who}-wait`) as ArtName;
+  const calm = (`${cat}-idle` in ART ? `${cat}-idle` : `${cat}-wait`) as ArtName;
   return blink(calm, clock, 0.3);
 }
 
-function blinkOf(open: ArtName, closed: ArtName, clock: number): ArtName {
-  return clock % TUNING.blink.every < TUNING.blink.closed ? closed : open;
+/** Seconds until the words of a line begin. The wind blows first. */
+function waitOf({ shot }: StoryLine): number {
+  return shot === 'gust' ? story.gustSeconds + story.gustPause : 0;
+}
+
+/** The picture whose ground goes on below. */
+function groundOf(shot: Shot): ArtName | null {
+  return PAINTED[shot] ?? (shot === 'title' ? null : 'intro-back');
 }
 
 function bubbleBox(pen: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, radius: number): void {

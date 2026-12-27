@@ -4,6 +4,8 @@ import { TUNING } from '../config/tuning';
 import { bend, grid, type Pose, type Shape } from './soft';
 
 const { soft } = TUNING;
+/** Phaser.CANVAS, without pulling Phaser into this module. */
+const CANVAS = 1;
 
 /** Settles like something soft on a spring: it lags behind, swings past and comes to rest. */
 export class Spring {
@@ -25,6 +27,10 @@ export class Spring {
   push(speed: number): void {
     this.speed += speed;
   }
+
+  reset(): void {
+    this.value = this.speed = 0;
+  }
 }
 
 /**
@@ -39,6 +45,7 @@ export class SoftCat {
   private readonly head = new Spring(soft.stiffness, soft.damping);
   private readonly ears = new Spring(soft.stiffness * 1.8, soft.damping * 0.8);
   private readonly bent: Pose = { sway: 0, tilt: 0, look: 0, nod: 0, breath: 0, ear: 0 };
+  private readonly bends: boolean;
   private name: ArtName;
   private lastX = Number.NaN;
   private clock = 0;
@@ -46,9 +53,13 @@ export class SoftCat {
   constructor(scene: Phaser.Scene, name: ArtName, private readonly phase = 0) {
     const { vertices, indices } = grid();
     this.name = name;
-    this.mesh = scene.add.mesh2d(0, 0, name, vertices, indices);
-    // The triangles never change, so they are paired into quads once.
-    this.mesh.buildOrderedIndices(1, true);
+    // Phaser draws meshes only with WebGL. Without it the cat is a plain picture that cannot bend.
+    this.bends = scene.sys.renderer.type !== CANVAS;
+    if (this.bends) {
+      this.mesh = scene.add.mesh2d(0, 0, name, vertices, indices);
+      // The triangles never change, so they are paired into quads once.
+      this.mesh.buildOrderedIndices(1, true);
+    } else this.mesh = scene.add.image(0, 0, name) as unknown as Phaser.GameObjects.Mesh2D;
     this.measure(name);
   }
 
@@ -90,7 +101,8 @@ export class SoftCat {
     bent.look = pose.look;
     bent.nod = pose.nod;
     bent.breath = pose.breath;
-    bend(mesh.vertices, this.shape, bent);
+    if (this.bends) bend(mesh.vertices, this.shape, bent);
+    else mesh.setRotation(bent.sway);
   }
 
   /** A little knock, for landing or being surprised. */
@@ -104,6 +116,13 @@ export class SoftCat {
     this.lastX = Number.NaN;
   }
 
+  /** Another cat takes over this mesh: nothing of the last one may still swing. */
+  calm(): void {
+    this.rest();
+    this.head.reset();
+    this.ears.reset();
+  }
+
   destroy(): void {
     this.mesh.destroy();
   }
@@ -111,7 +130,8 @@ export class SoftCat {
   private measure(name: ArtName): void {
     const { width, height } = this.mesh.texture.getSourceImage() as { width: number; height: number };
     const { x, y } = ART[name];
-    const neck = name.startsWith('chasen') ? soft.neck.chasen : name.includes('-walk') || name.includes('-step') ? soft.neck.standing : soft.neck.seated;
+    const neck = name.startsWith('chasen') && !name.startsWith('chasen-chat') ? soft.neck.chasen : name.includes('-walk') || name.includes('-step') ? soft.neck.standing : soft.neck.seated;
+    if (!this.bends) (this.mesh as unknown as Phaser.GameObjects.Image).setOrigin(x, y);
     Object.assign(this.shape, { width, height, anchorX: x, anchorY: y, neck });
   }
 }

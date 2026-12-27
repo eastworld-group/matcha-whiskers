@@ -10,7 +10,7 @@ export function loadProgress(): Progress | undefined {
   if (testing()) return undefined;
   const kept = read();
   saves = countOf(kept);
-  return kept && withCakeDay(kept as Progress);
+  return kept && withOldWhisk(withCakeDay(kept as Progress));
 }
 
 /** Saves from before the cake stand know one day less. Their later days move up, and whoever was past day 4 gets the stand. */
@@ -24,6 +24,14 @@ function withCakeDay(kept: Progress): Progress {
     best: Object.fromEntries(Object.entries(best ?? {}).map(([old, seals]) => [moved(Number(old)), seals])),
     upgrades: day >= 5 ? { ...upgrades, cake: 1 } : upgrades,
   };
+}
+
+/** When the road ended on day 10, that was another day than the one Old Tetsu has now. Coins stay, and the new day opens. */
+function withOldWhisk(kept: Progress): Progress {
+  const { day, evening, best, upgrades } = kept;
+  if (!upgrades || 'stove' in upgrades) return kept;
+  const { 10: _, ...rest } = best ?? {};
+  return { ...kept, best: rest, evening: evening && day !== 10 };
 }
 
 /** Returns false when another tab has saved newer progress. That one is kept, and this page is out of date. */

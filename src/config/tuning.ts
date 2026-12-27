@@ -197,7 +197,9 @@ export const TUNING = {
     overlap: 0.1,
     /** The cat on the chat box, in screen units on a tall phone. */
     catHeight: 158,
-    chasenSize: 1.2,
+    /** Size of the words, and the smallest they may get on a tiny screen. */
+    type: 18,
+    smallType: 13,
     talkSpeed: 17,
     talkNod: 0.12,
     talkKnock: 0.7,
@@ -215,6 +217,8 @@ export const TUNING = {
     clothSpeed: 1.7,
     clothPuff: 0.012,
     gustSeconds: 1.7,
+    /** After the cloth is gone, before the words come. */
+    gustPause: 0.5,
     gustAir: 3.2,
     flySeconds: 1.5,
     sleepSpeed: 1.9,

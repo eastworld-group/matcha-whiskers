@@ -188,7 +188,8 @@ export class TerraceView implements DayView {
     actor.y = actor.fromY = gate.y;
     actor.age = 0;
     actor.look = 0;
-    actor.cat.rest();
+    for (const image of actor.items) image.setData('age', 0);
+    actor.cat.calm();
     actor.slip.shown = 0;
     actor.slip.checks[0] = actor.slip.checks[1] = 0;
     this.writeSlip(actor.slip, guest.order);
@@ -323,12 +324,11 @@ export class TerraceView implements DayView {
       const part = order[i];
       const shows = seated && part?.served === true;
       if (!shows) {
-        image.setVisible(false);
+        image.setVisible(false).setData('age', 0);
         return;
       }
       const { x, y, w, h } = tablePlace(this.place, table, this.count);
       const { v } = tableSpot(table, this.count);
-      if (!image.visible && stage !== 'eating') image.setData('age', 0);
       image.setData('age', (image.getData('age') as number) + dt);
       const land = pop((image.getData('age') as number) * 4);
       swap(image, served(part.item));

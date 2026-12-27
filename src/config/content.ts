@@ -266,7 +266,7 @@ export const DAYS: readonly DayPlan[] = [
     day: 15, stop: 'kyoto', title: 'Red leaves', tables: 3, needs: 'teaJar', stations: SODA, lanterns: true, kitten: 1,
     guests: [
       { guest: 'sakura', drink: 'usucha', sweet: 'dango' },
-      { guest: 'mochi', drink: 'usucha', after: 3 },
+      { guest: 'mochi', drink: 'usucha', sweet: 'cake', after: 3 },
       { guest: 'yuzu', drink: 'iced', sweet: 'cake', after: 3 },
       { guest: 'kasa', drink: 'usucha', sweet: 'dango', after: 9 },
       { guest: 'sakura', drink: 'latte', sweet: 'cake', after: 4 },
@@ -277,7 +277,7 @@ export const DAYS: readonly DayPlan[] = [
       { guest: 'kabocha', drink: 'latte', sweet: 'dango', after: 6 },
       { guest: 'ohagi', drink: 'usucha', sweet: 'cake', after: 3 },
     ],
-    goal: { feat: 'cake', count: 5 },
+    goal: { feat: 'cake', count: 4 },
     goodnight: 'Somewhere in the bamboo, somebody is carving.',
   },
   {
@@ -307,14 +307,14 @@ export const DAYS: readonly DayPlan[] = [
       { guest: 'anko', drink: 'usucha', sweet: 'cake', after: 9 },
       { guest: 'tako', drink: 'iced', sweet: 'cake', after: 2 },
       { guest: 'kabocha', drink: 'float', sweet: 'dango', after: 3 },
-      { guest: 'yuzu', drink: 'latte', after: 6 },
+      { guest: 'yuzu', drink: 'latte', sweet: 'dango', after: 6 },
       { guest: 'postie', drink: 'float', sweet: 'dango', after: 1 },
       { guest: 'mochi', drink: 'usucha', sweet: 'cake', after: 5 },
       { guest: 'ohagi', drink: 'iced', sweet: 'cake', after: 2 },
       { guest: 'kasa', drink: 'float', sweet: 'dango', after: 4 },
       { guest: 'tako', drink: 'usucha', after: 2 },
     ],
-    goal: { feat: 'golden', count: 6 },
+    goal: { feat: 'golden', count: 5 },
     goodnight: 'Tomorrow there is a stage. And one free place on it.',
   },
   {
@@ -382,6 +382,9 @@ export const RIGS: readonly { readonly part: PartId | null; readonly picture: Ar
   { part: 'tyres', picture: 'rig-2' },
   { part: 'grill', picture: 'rig-3' },
   { part: 'longTruck', picture: 'rig-4' },
+  { part: 'stove', picture: 'rig-5' },
+  { part: 'teaJar', picture: 'rig-6' },
+  { part: 'drum', picture: 'rig-7' },
 ];
 /** How the places are called on the drive button. */
 export const PLACES: Readonly<Record<StopId, string>> = { hills: 'Home', tokyo: 'Tokyo', hokkaido: 'Hokkaido', kyoto: 'Kyoto', osaka: 'Osaka' };

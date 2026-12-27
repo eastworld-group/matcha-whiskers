@@ -126,6 +126,9 @@ export const ART = {
   'rig-2': { x: 0.5, y: 1 },
   'rig-3': { x: 0.5, y: 1 },
   'rig-4': { x: 0.5, y: 1 },
+  'rig-5': { x: 0.5, y: 1 },
+  'rig-6': { x: 0.5, y: 1 },
+  'rig-7': { x: 0.5, y: 1 },
   /** What the truck looks out on, and the open hatch around it. */
   'bg-hills': { x: 0.5, y: 0 },
   'bg-tokyo': { x: 0.5, y: 0 },
@@ -167,6 +170,10 @@ export const ART = {
   'story-reunion': { x: 0.5, y: 0.5 },
   'story-bowls': { x: 0.5, y: 0.5 },
   // Cats who only speak in the story, framed like the guests.
+  'chasen-chat-idle': { x: 0.5, y: 1 },
+  'chasen-chat-idle-blink': { x: 0.5, y: 1 },
+  'chasen-chat-happy': { x: 0.5, y: 1 },
+  'chasen-chat-sad': { x: 0.5, y: 1 },
   'grandma-idle': { x: 0.5, y: 1 },
   'grandma-idle-blink': { x: 0.5, y: 1 },
   'grandma-happy': { x: 0.5, y: 1 },

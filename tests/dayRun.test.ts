@@ -214,7 +214,7 @@ describe('the evening shop and the road', () => {
     const { run, now } = new Robot(on(3, { evening: true, best: { 1: 2, 2: 1, 3: 1 } }));
     expect(run.visit(4)).toBe(false);
     expect(run.visit(1)).toBe(true);
-    expect(now).toMatchObject({ day: 1, screen: 'service', best: 2 });
+    expect(now).toMatchObject({ day: 1, screen: 'story', best: 2 });
   });
 });
 

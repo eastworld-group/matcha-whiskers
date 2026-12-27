@@ -16,7 +16,7 @@ import { type KitchenButton, KitchenView } from '../view/KitchenView';
 import { PartyView } from '../view/PartyView';
 import { loadPictures } from '../view/pictures';
 import { StationsView } from '../view/StationsView';
-import { StoryView } from '../view/StoryView';
+import { scenesFor, StoryView } from '../view/StoryView';
 import { TerraceView } from '../view/TerraceView';
 import { ToolsView } from '../view/ToolsView';
 import { AirView } from '../view/AirView';
@@ -69,7 +69,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   }
 
   preload(): void {
-    loadPictures(this);
+    loadPictures(this, scenesFor(this.snapshot.day));
   }
 
   create(): void {
@@ -220,7 +220,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     const [kind, what] = button.split('-') as [string, string | undefined];
     switch (kind) {
       case 'mute': return this.mute.toggle();
-      case 'next': return this.story.finishLine() ? undefined : day.tellMore();
+      case 'next': return this.story.finishLine(this.snapshot.storyLine) ? undefined : day.tellMore();
       case 'skip': return day.skipStory();
       case 'table': return void day.tapTable(Number(what), timeMs);
       case 'tray': return void day.tapTray(Number(what), timeMs);

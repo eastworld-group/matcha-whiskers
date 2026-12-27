@@ -66,3 +66,10 @@ it('moves the days of a save from before the cake', async () => {
   tab.saveProgress(progress);
   expect((await openTab()).loadProgress()).toMatchObject(moved);
 });
+
+it('opens the new day 10 for a road that used to end there', async () => {
+  const upgrades = { tyres: 1, grill: 1, soba: 1, cake: 1, icebox: 1, soda: 1, sumi: 1, yoke: 1 };
+  kept.set('matcha-whiskers-progress-2', JSON.stringify({ day: 10, evening: true, coins: 300, best: { 9: 3, 10: 3 }, tonight: { earned: 90, seals: 3, have: 3 }, upgrades }));
+  expect((await openTab()).loadProgress()).toMatchObject({ day: 10, evening: false, coins: 300, best: { 9: 3 } });
+  expect((await openTab()).loadProgress()?.best).not.toHaveProperty('10');
+});

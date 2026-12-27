@@ -49,6 +49,19 @@ describe('the story', () => {
     expect(robot.now).toMatchObject({ screen: 'story', day: 7, ending: false, storyLine: 0 });
   });
 
+  it('is not told again when a day starts over, but comes back when its day is opened from the road', () => {
+    const robot = new Robot(kept(11));
+    robot.run.skipStory();
+    const back = new DayRun(new EventBus<GameEvents>(), DAYS, robot.run.progress);
+    expect(back.snapshot).toMatchObject({ day: 11, screen: 'service' });
+    robot.playDay();
+    robot.run.playAgain();
+    expect(robot.now.screen).toBe('service');
+    robot.playDay();
+    expect(robot.run.visit(11)).toBe(true);
+    expect(robot.now).toMatchObject({ screen: 'story', storyLine: 0 });
+  });
+
   it('keeps the evening when the game closes during an ending', () => {
     const bus = new EventBus<GameEvents>();
     let saved: Progress | null = null;
@@ -58,5 +71,15 @@ describe('the story', () => {
     expect(saved).toMatchObject({ evening: true, day: 6 });
     const back = new DayRun(bus, DAYS, saved!);
     expect(back.snapshot).toMatchObject({ screen: 'dayEnd', coins: saved!.coins });
+  });
+});
+
+describe('the third seal', () => {
+  it('can be won on every day with the orders that come', () => {
+    for (const { day, guests, goal } of DAYS) {
+      const orders = (kind: string) => guests.filter(({ drink, sweet }) => drink === kind || sweet === kind).length;
+      const most = { golden: orders('dango'), cake: orders('cake'), art: orders('latte'), ice: orders('iced'), fizz: orders('float') } as Partial<Record<string, number>>;
+      expect(goal.count, `day ${day}`).toBeLessThanOrEqual(most[goal.feat] ?? guests.length);
+    }
   });
 });
