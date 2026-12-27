@@ -1,7 +1,6 @@
 import type * as Phaser from 'phaser';
-import type { ArtName } from '../config/art';
 import { GATE, lineSpot, tableSpot } from '../config/floor';
-import { guestHeight, guestPlace, type Layout, nearness, slipPlace, spotPlace, tablePlace, walkerHeight } from '../config/layout';
+import { guestHeight, guestPlace, type Layout, slipPlace, spotPlace, tablePlace, walkerHeight } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents, GuestId, GuestSnapshot, OrderPart, TableSnapshot } from '../shared/types';
@@ -204,9 +203,7 @@ export class TerraceView implements DayView {
     let { v } = lineSpot(Math.max(0, guest.place));
     if (guest.stage === 'walking') v = lerp(v, tableSpot(guest.table, this.count).v - 0.03, smooth(guest.progress / (1 - motion.jump)));
     if (guest.stage === 'leaving') v = tableSpot(guest.table, this.count).v - 0.05;
-    // A bust keeps the size it has at the table, and a standing cat keeps the same head.
-    const upright = this.scene.textures.exists(`${guest.guest}-walk`);
-    const tall = upright ? walkerHeight(place, v, this.count) : guestHeight(place, this.count) * nearness(v);
+    const tall = walkerHeight(place, v, this.count);
 
     if (guest.stage === 'line') {
       const goal = spotPlace(place, lineSpot(guest.place));
@@ -273,8 +270,7 @@ export class TerraceView implements DayView {
 
   /** On its feet or sitting. */
   private stand(cat: Image, guest: GuestId, sits: boolean): void {
-    const walk = `${guest}-walk`;
-    swap(cat, (!sits && this.scene.textures.exists(walk) ? walk : `${guest}-wait`) as ArtName);
+    swap(cat, `${guest}-${sits ? 'wait' : 'walk'}`);
   }
 
   private size(cat: Image, height: number, squash: number): void {

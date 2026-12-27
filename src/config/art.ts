@@ -45,6 +45,16 @@ export const ART = {
   'kabocha-happy': { x: 0.5, y: 1 },
   'ohagi-wait': { x: 0.5, y: 1 },
   'ohagi-happy': { x: 0.5, y: 1 },
+  // Guests on their feet, on their way to a table or home.
+  'kasa-walk': { x: 0.5, y: 0.985 },
+  'mochi-walk': { x: 0.5, y: 0.985 },
+  'kuri-walk': { x: 0.5, y: 0.985 },
+  'goma-walk': { x: 0.5, y: 0.985 },
+  'postie-walk': { x: 0.5, y: 0.985 },
+  'yuzu-walk': { x: 0.5, y: 0.985 },
+  'anko-walk': { x: 0.5, y: 0.985 },
+  'kabocha-walk': { x: 0.5, y: 0.985 },
+  'ohagi-walk': { x: 0.5, y: 0.985 },
   // Chasen at work. The tray is always in the same place, so cups can ride on it.
   'chasen-stand': { x: 0.5, y: 1 },
   'chasen-walk-1': { x: 0.5, y: 1 },

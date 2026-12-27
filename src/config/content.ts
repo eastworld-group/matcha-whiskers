@@ -195,7 +195,7 @@ export const DAYS: readonly DayPlan[] = [
       { guest: 'yuzu', drink: 'usucha', dango: true, after: 4 },
     ],
     goal: { feat: 'golden', count: 3 },
-    goodnight: 'Tokyo waves goodbye. The road to Seoul is being built.',
+    goodnight: 'Tokyo waves goodbye. Seoul comes soon.',
   },
 ];
 

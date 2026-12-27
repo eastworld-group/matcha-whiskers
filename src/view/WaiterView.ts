@@ -63,7 +63,7 @@ export class WaiterView implements DayView {
   update({ waiter, party, tables }: DaySnapshot, dtMs: number): void {
     const dt = dtMs / 1000;
     this.clock += dt;
-    const tall = walkerHeight(this.place, waiter.v, tables.length);
+    const tall = walkerHeight(this.place, waiter.v, tables.length, true);
     const { x, y } = spotPlace(this.place, waiter);
     const { walking, carrying } = waiter;
     const facing = walking || carrying.length > 0 ? waiter.facing : Math.floor(this.clock / motion.lookSeconds) % 2 ? 1 : -1;
@@ -78,7 +78,7 @@ export class WaiterView implements DayView {
     const bob = walking ? Math.abs(Math.sin(step * Math.PI)) * motion.bob : dance;
     const scale = scaleFor(this.cat, tall);
     // Turning is a quick squeeze through the middle instead of a hard flip.
-    const wide = Math.sign(this.turn || 1) * Math.max(0.25, Math.abs(this.turn));
+    const wide = Math.sign(this.turn || 1) * Math.max(0.6, Math.abs(this.turn));
     const depth = floorDepth(waiter.v, 2);
     this.cat.setPosition(x, y - bob * tall).setRotation(this.lean).setDepth(depth);
     this.cat.setScale(scale * wide * (1 + nod), scale * (1 + breath - nod));

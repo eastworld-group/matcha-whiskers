@@ -118,8 +118,8 @@ export function nearness(v: number): number {
 }
 
 /** Height of a cat on its feet. Heads are as big as on the guests who sit, so nobody grows or shrinks by standing up. */
-export function walkerHeight(layout: Layout, v: number, tables: number): number {
-  return guestHeight(layout, tables) * 1.5 * nearness(v);
+export function walkerHeight(layout: Layout, v: number, tables: number, chasen = false): number {
+  return guestHeight(layout, tables) * (chasen ? 1.5 : 1.35) * nearness(v);
 }
 
 /** A low table, by the middle of its feet. */
