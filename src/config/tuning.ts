@@ -171,9 +171,58 @@ export const TUNING = {
     breath: 0.014,
   },
   /** Screens, panels and buttons. Speeds are shares per second, sways in radians. */
+  /** The animated story. Speeds are per second. */
+  story: {
+    fade: 2.2,
+    /** How fast one scene melts into the next, and how fast a chat box opens. */
+    cutSpeed: 2.2,
+    chatSpeed: 4,
+    /** Letters a second. */
+    letters: 42,
+    /** A painting drifts and breathes a little. */
+    zoom: 1.04,
+    breath: 0.02,
+    drift: 5,
+    driftSpeed: 0.35,
+    /** How far a painting reaches behind the chat box, in box heights. */
+    overlap: 0.1,
+    /** The cat on the chat box, in screen units on a tall phone. */
+    catHeight: 158,
+    talkSpeed: 17,
+    talkNod: 0.12,
+    talkKnock: 0.7,
+    tilt: 0.025,
+    sadNod: 0.3,
+    sadEar: 0.22,
+    bellyBreath: 0.4,
+    riseStiffness: 190,
+    riseDamping: 15,
+    /** The truck jumps when the cloth lets go and when the sleepers wake up. */
+    hopStiffness: 170,
+    hopDamping: 9,
+    gustHop: 1,
+    wakeHop: 1.3,
+    clothSpeed: 1.7,
+    clothPuff: 0.012,
+    gustSeconds: 1.7,
+    gustAir: 3.2,
+    flySeconds: 1.5,
+    sleepSpeed: 1.9,
+    sleepBreath: 0.006,
+    /** The snore bubble, on the canvas of the painted truck. */
+    bubble: { x: 40, y: 800, size: 1.6 },
+    rigWidth: 780,
+    shutterWait: 0.5,
+    shutterSeconds: 2.2,
+    rainSpeed: 1.3,
+    petalSeconds: 8,
+    steamSeconds: 3.4,
+    nextLag: 0.1,
+    nextBob: 4,
+    nextRise: 2,
+    replyPulse: 0.025,
+  },
   ui: {
-    storyFade: 2.2,
-    lineSpeed: 2.9,
     panelIn: 2.2,
     panelOut: 5,
     panelRise: 40,
@@ -192,10 +241,6 @@ export const TUNING = {
     glowLag: 0.1,
     glowPulse: 4,
     countLag: 0.12,
-    /** The little arrow in the story. */
-    nextLag: 0.1,
-    nextBob: 4,
-    nextRise: 2,
     /** How the sifter shakes, and how the tools come and go. */
     siftSpeed: 3,
     siftTurns: 5,

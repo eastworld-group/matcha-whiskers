@@ -1,79 +1,161 @@
 import type * as Phaser from 'phaser';
-import type { DayPlan } from '../config/content';
+import { ART, type ArtName } from '../config/art';
+import { RIGS } from '../config/content';
 import { type Box, type Layout, onButton } from '../config/layout';
+import { CAST, ENDINGS, STORY } from '../config/story';
 import { TUNING } from '../config/tuning';
-import type { DaySnapshot } from '../shared/types';
-import { ArtSheet, box, finish } from './ArtSheet';
+import type { DaySnapshot, Mood, Shot, Speaker, StoryLine } from '../shared/types';
+import { ArtSheet, box, ellipse, finish } from './ArtSheet';
 import { follow, smooth } from './motion';
-import { picture } from './pictures';
-import { COLOUR, INK } from './palette';
+import { COLOUR, INK, PAINT } from './palette';
+import { blink, picture, swap } from './pictures';
+import { SoftCat, Spring } from './SoftCat';
 import { label, sharpen } from './text';
 import { DEPTH, type DayView } from './View';
 
-const { ui } = TUNING;
+const { story } = TUNING;
+const TAU = Math.PI * 2;
+type Image = Phaser.GameObjects.Image;
+type Text = Phaser.GameObjects.Text;
 
-/** The opening picture with one short line at a time. A tap anywhere goes on. */
+/** The painted layers around the truck all share this canvas. */
+const CANVAS = { w: 1024, h: 1855, ground: 1215 };
+/** Shots that are one painting. */
+const PAINTED: Partial<Record<Shot, ArtName>> = {
+  photo: 'story-photo', rain: 'story-rain', spill: 'story-spill', promise: 'story-promise', goodbye: 'story-goodbye',
+  tokyo: 'story-tokyo', stall: 'story-stall', letter: 'story-letter', reunion: 'story-reunion', bowls: 'story-bowls',
+};
+type Air = 'petal' | 'drop' | 'light' | 'wisp';
+const AIR: Partial<Record<Shot, Air>> = {
+  cloth: 'petal', gust: 'petal', asleep: 'petal', awake: 'petal', home: 'petal', goodbye: 'petal', reunion: 'petal',
+  rain: 'drop', tokyo: 'light', stall: 'light', letter: 'light', bowls: 'wisp',
+};
+const MOTES = 16;
+
+/** Animated scenes with chat boxes. The cat who speaks sits on the box. A tap anywhere goes on. */
 export class StoryView implements DayView {
   private readonly art: ArtSheet;
   private readonly space: Phaser.GameObjects.Container;
   private readonly back: Phaser.GameObjects.Graphics;
-  private readonly image: Phaser.GameObjects.Image;
+  /** The painting on show, and the one that is fading away. */
+  private painting: Image;
+  private before: Image;
+  private readonly stage: Phaser.GameObjects.Container;
+  private readonly truck: Image;
+  private readonly sleepers: Image;
+  private readonly cloth: Image;
+  private readonly flying: Image;
+  private readonly rig: Image;
+  private readonly inside: Phaser.GameObjects.Container;
+  private readonly shutter: Image;
+  private readonly nose: Image;
+  private readonly motes: readonly Image[];
+  private readonly bubble: Image;
+  private readonly page: Phaser.GameObjects.Graphics;
+  private readonly title: Text;
+  private readonly subtitle: Text;
+  private readonly cat: SoftCat;
+  private readonly chat: Phaser.GameObjects.Container;
   private readonly panel: Phaser.GameObjects.Graphics;
-  private readonly words: Phaser.GameObjects.Text;
-  private readonly skip: Phaser.GameObjects.Text;
-  private readonly next: Phaser.GameObjects.Image;
+  private readonly tag: Phaser.GameObjects.Graphics;
+  private readonly name: Text;
+  private readonly words: Text;
+  private readonly next: Image;
+  private readonly reply: Phaser.GameObjects.Container;
+  private readonly replyBack: Phaser.GameObjects.Graphics;
+  private readonly replyText: Text;
+  private readonly skipBack: Phaser.GameObjects.Graphics;
+  private readonly skip: Text;
+  private readonly truckHop = new Spring(story.hopStiffness, story.hopDamping);
+  private readonly rise = new Spring(story.riseStiffness, story.riseDamping);
+  private place!: Layout;
   private skipBox: Box = { x: 0, y: 0, w: 0, h: 0 };
-  private nextY = 0;
-  private line = -1;
+  private chatBox: Box = { x: 0, y: 0, w: 0, h: 0 };
+  private line: StoryLine | null = null;
+  private shot: Shot | null = null;
+  private who: Speaker | null = null;
+  private at = -1;
+  private told = 0;
   private lineAge = 0;
+  private shotAge = 0;
   private clock = 0;
   private open = false;
 
-  constructor(scene: Phaser.Scene, private readonly days: readonly DayPlan[]) {
-    this.art = new ArtSheet(scene);
-    this.art.add('next', box(12), (pen) => {
-      pen.beginPath();
-      pen.moveTo(-7, -4);
-      pen.lineTo(7, -4);
-      pen.lineTo(0, 6);
-      pen.closePath();
-      finish(pen, INK, INK, 3);
-    });
-    this.back = scene.add.graphics();
-    this.image = picture(scene, 'story-truck');
-    this.panel = scene.add.graphics();
-    this.words = label(scene, 19).setLineSpacing(7);
+  constructor(scene: Phaser.Scene) {
+    const art = (this.art = new ArtSheet(scene));
+    drawParts(art);
+    const { add } = scene;
+    this.back = add.graphics();
+    this.before = picture(scene, 'story-photo').setVisible(false);
+    this.painting = picture(scene, 'story-photo').setVisible(false);
+    this.truck = picture(scene, 'intro-truck');
+    this.sleepers = picture(scene, 'intro-two-asleep');
+    this.cloth = picture(scene, 'intro-cloth');
+    this.flying = picture(scene, 'intro-cloth-fly').setVisible(false);
+    this.rig = picture(scene, 'rig-1');
+    for (const layer of [this.truck, this.sleepers, this.cloth]) layer.setOrigin(0.5, CANVAS.ground / CANVAS.h).setPosition(0, CANVAS.ground);
+    this.stage = add.container(0, 0, [picture(scene, 'intro-back').setOrigin(0.5, 0), this.truck, this.sleepers, this.rig, this.cloth, this.flying]);
+    this.shutter = picture(scene, 'intro-shutter').setOrigin(0.5, 0);
+    this.nose = picture(scene, 'intro-nose').setOrigin(0.5, 0);
+    const behind = picture(scene, 'intro-back').setOrigin(0.5, 0).setScale(0.9);
+    this.inside = add.container(0, 0, [behind, this.shutter, picture(scene, 'intro-inside').setOrigin(0.5, 0), this.nose]);
+    this.motes = Array.from({ length: MOTES }, () => art.image('petal').setVisible(false));
+    this.bubble = art.image('snore').setVisible(false);
+    this.stage.add(this.bubble);
+
+    this.page = add.graphics();
+    this.title = label(scene, 30);
+    this.subtitle = label(scene, 19);
+    this.cat = new SoftCat(scene, 'grandma-idle');
+    this.panel = add.graphics();
+    this.tag = add.graphics();
+    this.name = label(scene, 14);
+    this.words = label(scene, 18, 'left').setLineSpacing(5).setOrigin(0, 0);
+    this.next = art.image('next');
+    this.replyBack = add.graphics();
+    this.replyText = label(scene, 18);
+    this.reply = add.container(0, 0, [this.replyBack, this.replyText]);
+    this.chat = add.container(0, 0, [this.panel, this.tag, this.name, this.words, this.next, this.reply]);
+    this.skipBack = add.graphics();
     this.skip = label(scene, 15).setText('Skip');
-    this.next = this.art.image('next');
-    this.space = scene.add
-      .container(0, 0, [this.back, this.image, this.panel, this.words, this.skip, this.next])
+    this.space = add
+      .container(0, 0, [
+        this.back, this.before, this.painting, this.stage, this.inside, ...this.motes, this.page, this.title, this.subtitle,
+        this.cat.mesh, this.chat, this.skipBack, this.skip,
+      ])
       .setDepth(DEPTH.story)
       .setVisible(false);
   }
 
-  layout({ width, height, stage, safe, density, mute }: Layout): void {
+  layout(layout: Layout): void {
+    this.place = layout;
+    const { width, height, stage, safe, density, mute } = layout;
     this.art.paint(density);
-    sharpen([this.words, this.skip], density);
-    const { back, image, panel } = this;
-    back.clear().fillStyle(COLOUR.woodLight).fillRect(0, 0, width, height);
-    // Fills a phone completely. On wide screens the picture stays a portrait in the middle.
-    const viewWidth = Math.max(stage.w + stage.x * 2 > stage.w * 1.35 ? stage.w : width, 1);
-    image.setScale(Math.max(viewWidth / image.width, height / image.height)).setPosition(width / 2, height / 2);
+    sharpen([this.words, this.skip, this.name, this.replyText, this.title, this.subtitle], density);
+    this.back.clear().fillStyle(COLOUR.dawn).fillRect(0, 0, width, height);
+    this.page.clear().fillStyle(COLOUR.dawn).fillRect(0, 0, width, height);
+    this.title.setPosition(width / 2, height * 0.42);
+    this.subtitle.setPosition(width / 2, height * 0.42 + 38);
 
-    const w = Math.min(stage.w - 32, 420);
-    const h = Math.max(116, Math.min(150, stage.h * 0.2));
-    const top = height - safe.bottom - 20 - h;
-    panel.clear();
-    panel.fillStyle(COLOUR.paper).fillRoundedRect((width - w) / 2, top, w, h, 20);
-    panel.lineStyle(3, COLOUR.ink).strokeRoundedRect((width - w) / 2, top, w, h, 20);
-    this.words.setPosition(width / 2, top + h / 2 - 4).setWordWrapWidth(w - 44);
-    this.nextY = top + h - 18;
-    this.next.setPosition(width / 2 + w / 2 - 24, this.nextY);
+    // The layers fill a phone. On wide screens they stay a portrait in the middle.
+    const size = Math.max(Math.min(width, stage.w * 1.35) / CANVAS.w, height / CANVAS.h);
+    for (const space of [this.stage, this.inside]) space.setScale(size).setPosition(width / 2, 0);
+
+    const w = Math.min(stage.w - 24, 440);
+    const h = Math.max(112, Math.min(132, height * 0.17));
+    this.chatBox = { x: width / 2, y: height - safe.bottom - 14 - h / 2, w, h };
+    this.panel.clear();
+    bubbleBox(this.panel, -w / 2, -h / 2, w, h, 20);
+    this.words.setPosition(-w / 2 + 20, -h / 2 + 24).setWordWrapWidth(w - 40);
+    this.next.setPosition(w / 2 - 24, h / 2 - 18);
 
     this.skipBox = { x: stage.x + 46, y: mute.y, w: 72, h: 44 };
-    panel.fillStyle(COLOUR.paper).fillRoundedRect(this.skipBox.x - 32, mute.y - 17, 64, 34, 17);
-    panel.lineStyle(2.6, COLOUR.ink).strokeRoundedRect(this.skipBox.x - 32, mute.y - 17, 64, 34, 17);
+    this.skipBack.clear();
+    bubbleBox(this.skipBack, this.skipBox.x - 32, mute.y - 17, 64, 34, 17);
     this.skip.setPosition(this.skipBox.x, mute.y);
+    if (this.line) this.write(this.line);
+    this.frame(this.painting);
+    this.frame(this.before);
   }
 
   /** Lies over the truck, even if it is just fading out. */
@@ -85,35 +167,317 @@ export class StoryView implements DayView {
     return this.open && onButton(this.skipBox, x, y);
   }
 
-  update({ screen, storyLine, day }: DaySnapshot, dtMs: number): void {
+  /** A first tap on a sentence that is still being written finishes it. */
+  finishLine(): boolean {
+    if (!this.line || this.shot === 'title' || this.told >= this.line.text.length) return false;
+    this.told = this.line.text.length;
+    return true;
+  }
+
+  update({ screen, storyLine, ending, day, upgrades }: DaySnapshot, dtMs: number): void {
     const dt = dtMs / 1000;
     const opens = screen === 'story' && !this.open;
     this.open = screen === 'story';
-    if (opens) {
-      this.space.setVisible(true).setAlpha(1);
-      this.line = -1;
-    }
+    if (opens) this.start(upgrades, ending);
     if (!this.open) {
       if (!this.space.visible) return;
-      this.space.setAlpha(this.space.alpha - dt * ui.storyFade);
+      this.space.setAlpha(this.space.alpha - dt * story.fade);
       if (this.space.alpha <= 0) this.space.setVisible(false);
       return;
     }
     this.clock += dt;
-    if (storyLine !== this.line) {
-      this.line = storyLine;
-      this.lineAge = 0;
-      this.words.setText(this.days.find((plan) => plan.day === day)?.story[storyLine] ?? '');
+    if (this.space.alpha < 1) this.space.setAlpha(Math.min(1, this.space.alpha + dt * story.fade));
+    if (storyLine !== this.at) {
+      this.at = storyLine;
+      const line = (ending ? ENDINGS : STORY)[day]?.[storyLine];
+      if (line) this.tell(line);
     }
-    this.lineAge = Math.min(1, this.lineAge + dt * ui.lineSpeed);
-    this.words.setAlpha(smooth(this.lineAge));
-    this.next.setAlpha(follow(this.next.alpha, this.lineAge === 1 ? 1 : 0, ui.nextLag, dt));
-    this.next.y = this.nextY + Math.sin(this.clock * ui.nextBob) * ui.nextRise;
+    this.lineAge += dt;
+    this.shotAge += dt;
+    this.playShot(dt);
+    this.playChat(dt);
   }
 
   destroy(): void {
+    this.cat.destroy();
     this.space.destroy();
     this.art.destroy();
   }
+
+  private start(upgrades: DaySnapshot['upgrades'], ending: boolean): void {
+    // After a day the story comes up softly. Before one, the evening above it is what fades.
+    this.space.setVisible(true).setAlpha(ending ? 0 : 1);
+    this.at = -1;
+    this.shot = null;
+    this.who = null;
+    this.before.setVisible(false);
+    this.painting.setVisible(false);
+    for (const { part, picture: name } of RIGS) if (!part || upgrades[part] > 0) swap(this.rig, name);
+    this.rig.setScale(story.rigWidth / this.rig.width).setPosition(0, CANVAS.ground);
+  }
+
+  private tell(line: StoryLine): void {
+    this.line = line;
+    this.lineAge = this.told = 0;
+    if (line.shot !== this.shot) this.cutTo(line.shot);
+    const who = line.who ?? null;
+    if (who !== this.who) {
+      this.who = who;
+      this.rise.value = 0;
+      this.cat.rest();
+    } else if (who) this.cat.knock(story.talkKnock);
+    this.write(line);
+  }
+
+  private cutTo(shot: Shot): void {
+    this.shot = shot;
+    this.shotAge = 0;
+    const name = PAINTED[shot];
+    [this.before, this.painting] = [this.painting, this.before];
+    this.space.moveBelow(this.before as never, this.painting as never);
+    this.painting.setVisible(!!name).setAlpha(0);
+    if (name) this.frame(swap(this.painting, name));
+    const around = !name && shot !== 'title' && shot !== 'open';
+    this.stage.setVisible(around);
+    this.inside.setVisible(shot === 'open');
+    if (around) {
+      const home = shot === 'home';
+      this.rig.setVisible(home);
+      this.truck.setVisible(!home);
+      this.sleepers.setVisible(shot === 'asleep' || shot === 'awake');
+      this.cloth.setVisible(shot === 'cloth' || shot === 'gust');
+      swap(this.sleepers, shot === 'awake' ? 'intro-two-awake' : 'intro-two-asleep').setOrigin(0.5, CANVAS.ground / CANVAS.h);
+      if (shot === 'awake') this.truckHop.push(story.wakeHop);
+    }
+    this.flying.setVisible(false);
+    const air = AIR[shot];
+    for (const mote of this.motes) {
+      mote.setVisible(!!air);
+      if (air) this.art.use(mote, air);
+    }
+  }
+
+  /** Fills the place above the chat box with a painting. */
+  private frame(image: Image): void {
+    const { width } = this.place;
+    const room = this.paintingRoom;
+    image.setData('size', Math.max(Math.min(width, room) / image.width, room / image.height)).setOrigin(0.5, 0.5);
+  }
+
+  private get paintingRoom(): number {
+    return this.chatBox.y - this.chatBox.h * story.overlap;
+  }
+
+  private write({ text, who, title, answer }: StoryLine): void {
+    const page = title !== undefined;
+    this.page.setVisible(page);
+    this.title.setVisible(page).setText(title ?? '');
+    this.subtitle.setVisible(page).setText(page ? text : '');
+    this.chat.setVisible(!page);
+    const { w, h } = this.chatBox;
+    this.tag.clear();
+    this.name.setText(who ? CAST[who] : '');
+    if (who) {
+      const wide = this.name.width + 28;
+      const left = w / 2 - 22 - wide;
+      this.tag.fillStyle(COLOUR.leaf).fillRoundedRect(left, -h / 2 - 14, wide, 28, 14).lineStyle(2.6, COLOUR.ink).strokeRoundedRect(left, -h / 2 - 14, wide, 28, 14);
+      this.name.setPosition(left + wide / 2, -h / 2);
+    }
+    this.reply.setVisible(!!answer);
+    if (!answer) return;
+    this.replyText.setText(answer);
+    const wide = this.replyText.width + 52;
+    this.replyBack.clear().fillStyle(COLOUR.leaf).fillRoundedRect(-wide / 2, -22, wide, 44, 22).lineStyle(3, COLOUR.ink).strokeRoundedRect(-wide / 2, -22, wide, 44, 22);
+    this.reply.setPosition(w / 2 - wide / 2 - 14, h / 2 - 12);
+  }
+
+  private playShot(dt: number): void {
+    const { shot, clock, shotAge, painting, before, place } = this;
+    if (!shot) return;
+    const shows = smooth(Math.min(1, shotAge * story.cutSpeed));
+    // A slow drift keeps a painting alive.
+    for (const image of [painting, before]) {
+      if (!image.visible) continue;
+      const size = image.getData('size') as number;
+      image.setScale(size * (story.zoom + Math.sin(clock * story.driftSpeed) * story.breath)).setPosition(place.width / 2 + Math.sin(clock * story.driftSpeed * 0.7) * story.drift, this.paintingRoom / 2);
+    }
+    if (PAINTED[shot]) painting.setAlpha(shows);
+    if (before.visible && shotAge * story.cutSpeed > 1) before.setVisible(false);
+    if (shot === 'title') {
+      this.title.setAlpha(shows).setScale(0.92 + 0.08 * shows);
+      this.subtitle.setAlpha(smooth(Math.min(1, Math.max(0, shotAge * story.cutSpeed - 0.6))));
+    }
+    if (this.stage.visible) this.playTruck(dt);
+    if (this.inside.visible) this.playShutter();
+    this.playAir(AIR[shot]);
+  }
+
+  private playTruck(dt: number): void {
+    const { clock, shot, shotAge, cloth, flying, truck, sleepers } = this;
+    const hop = this.truckHop.to(0, dt);
+    truck.setScale(1 - hop * 0.4, 1 + hop);
+    // Two sleepers breathe behind the glass.
+    const breath = shot === 'asleep' ? Math.sin(clock * story.sleepSpeed) * story.sleepBreath : 0;
+    sleepers.setScale(1 - hop * 0.4, 1 + hop + breath);
+    this.bubble.setVisible(shot === 'asleep');
+    if (shot === 'asleep') this.bubble.setPosition(story.bubble.x, story.bubble.y).setScale((0.55 + 0.45 * Math.sin(clock * story.sleepSpeed)) * story.bubble.size * this.art.unit);
+    if (!cloth.visible && !flying.visible) return;
+    if (shot === 'cloth') {
+      const puff = Math.sin(clock * story.clothSpeed);
+      cloth.setScale(1 + puff * story.clothPuff, 1 + puff * story.clothPuff * 1.4).setRotation(0);
+      return;
+    }
+    // The gust: three stronger and stronger pulls, then it lets go.
+    const t = Math.min(1, shotAge / story.gustSeconds);
+    const pull = Math.sin(t * TAU * 2.5) * t;
+    cloth.setScale(1 + Math.abs(pull) * 0.05, 1 + pull * 0.09).setRotation(pull * 0.04);
+    const gone = Math.max(0, shotAge - story.gustSeconds);
+    if (gone > 0 && cloth.visible) {
+      cloth.setVisible(false);
+      this.truckHop.push(story.gustHop);
+    }
+    flying.setVisible(gone > 0 && gone < story.flySeconds);
+    if (gone <= 0) return;
+    const f = gone / story.flySeconds;
+    flying.setPosition(-20 + f * 1050, 640 - Math.sin(f * Math.PI * 0.8) * 520).setRotation(-0.35 + f * 1.3 + Math.sin(gone * 9) * 0.12).setScale(1 - f * 0.35, (1 - f * 0.35) * (0.85 + 0.2 * Math.sin(gone * 11)));
+  }
+
+  /** Chasen pushes the shutter up with his nose, with one pause for breath. */
+  private playShutter(): void {
+    const t = Math.min(1, Math.max(0, (this.shotAge - story.shutterWait) / story.shutterSeconds));
+    const up = t < 0.45 ? smooth(t / 0.45) * 0.4 : t < 0.6 ? 0.4 : 0.4 + smooth((t - 0.6) / 0.4) * 0.6;
+    const top = 330 - up * 520;
+    this.shutter.setPosition(0, top);
+    const strain = t > 0 && t < 1 ? Math.sin(this.clock * 26) * 0.006 : 0;
+    const stretch = 0.82 + up * 0.3;
+    // His paws stay on the lower edge, his feet on the floor.
+    this.nose.setOrigin(0.5, 1).setPosition(0, 1420).setScale(1.25 * (1.08 - up * 0.1) + strain, 1.25 * stretch);
+  }
+
+  private playAir(air: Air | undefined): void {
+    if (!air) return;
+    const { place: { width }, clock } = this;
+    const height = this.stage.visible ? this.place.height : this.paintingRoom;
+    const gust = this.shot === 'gust' ? story.gustAir : 1;
+    this.motes.forEach((mote, i) => {
+      const own = (i * 0.618) % 1;
+      if (air === 'drop') {
+        const t = (clock * story.rainSpeed + own) % 1;
+        mote.setPosition((((i * 0.37) % 1) * 1.15 - t * 0.08) * width, t * height * 0.94).setRotation(0.12).setAlpha(0.55).setScale(this.art.unit);
+      } else if (air === 'petal') {
+        const t = ((clock * gust) / (story.petalSeconds * (1 + (i % 3) * 0.25)) + own) % 1;
+        mote.setPosition((1.1 - ((i * 0.37) % 0.8) - t * 0.6 * (gust > 1 ? -1.4 : 1) + Math.sin(t * TAU * 2 + i) * 0.04) * width, t * height);
+        mote.setRotation(t * TAU * 2 + i).setAlpha(i < 9 || gust > 1 ? Math.min(1, t * 8, (1 - t) * 8) : 0).setScale(this.art.unit * (1 + (i % 3) * 0.25), this.art.unit * (0.5 + 0.6 * Math.abs(Math.cos(t * TAU * 3 + i))));
+      } else if (air === 'light') {
+        const t = clock / story.petalSeconds + own * 4;
+        mote.setPosition((0.05 + own * 0.9 + Math.sin(t * TAU * 0.5) * 0.03) * width, (0.1 + ((i * 0.23) % 0.75) + Math.sin(t * TAU * 0.8) * 0.02) * height);
+        mote.setRotation(0).setAlpha(i < 10 ? 0.3 + 0.5 * Math.max(0, Math.sin(t * TAU)) : 0).setScale(this.art.unit * (0.8 + (i % 3) * 0.25));
+      } else {
+        const t = (clock / story.steamSeconds + own) % 1;
+        mote.setPosition((0.3 + (i % 2) * 0.4 + Math.sin(t * TAU + i) * 0.03) * width, (0.5 - t * 0.35) * height).setRotation(0).setAlpha(i < 6 ? Math.sin(t * Math.PI) * 0.6 : 0).setScale(this.art.unit * 1.6);
+      }
+    });
+  }
+
+  private playChat(dt: number): void {
+    const { line, cat, chat, chatBox, clock, words } = this;
+    if (!line || line.title !== undefined) {
+      cat.mesh.setVisible(false);
+      return;
+    }
+    // On the first picture of a scene the words wait until there is something to see.
+    const wait = line.shot === 'gust' ? story.gustSeconds + 0.5 : line.shot === 'open' ? 0.2 : 0;
+    const up = smooth(Math.min(1, Math.max(0, this.lineAge - wait) * story.chatSpeed));
+    const fresh = this.at === 0 || this.shotAge <= this.lineAge + 0.001 ? up : 1;
+    chat.setPosition(chatBox.x, chatBox.y + (1 - fresh) * 30).setAlpha(fresh);
+    if (this.lineAge > wait) this.told = Math.min(line.text.length, this.told + dt * story.letters);
+    const shown = Math.floor(this.told);
+    // Whole words keep their place, because the text wraps once and is only cut short.
+    if (words.getData('line') !== line || words.getData('wide') !== chatBox.w) {
+      words.setData('line', line).setData('wide', chatBox.w).setData('text', words.getWrappedText(line.text).join('\n')).setData('shown', -1);
+    }
+    if (words.getData('shown') !== shown) words.setData('shown', shown).setText(shown < line.text.length ? (words.getData('text') as string).slice(0, shown) : words.getData('text') as string);
+    const done = shown >= line.text.length;
+    this.next.setAlpha(follow(this.next.alpha, done && !line.answer ? 1 : 0, story.nextLag, dt));
+    this.next.y = chatBox.h / 2 - 18 + Math.sin(clock * story.nextBob) * story.nextRise;
+    if (line.answer) this.reply.setAlpha(follow(this.reply.alpha, done ? 1 : 0, story.nextLag, dt)).setScale(1 + Math.sin(clock * story.nextBob) * story.replyPulse);
+    else this.reply.setAlpha(0);
+
+    cat.mesh.setVisible(!!line.who);
+    if (!line.who) return;
+    const talks = !done && line.who !== 'chasen';
+    cat.show(face(line.who, line.mood ?? 'idle', clock));
+    const rise = this.rise.to(1, dt);
+    const size = (story.catHeight * Math.min(1.15, this.place.height / 800)) / cat.height;
+    cat.mesh.setScale(size, size * (0.6 + 0.4 * rise));
+    cat.mesh.setPosition(chatBox.x - chatBox.w / 2 + 24 + (cat.width * size) / 2, chatBox.y - chatBox.h / 2 + 3).setAlpha(Math.min(1, rise * 1.5) * fresh);
+    const sad = line.mood === 'sad';
+    const beat = talks ? Math.sin(clock * story.talkSpeed) : 0;
+    cat.pose.nod = (sad ? story.sadNod : 0) + beat * story.talkNod;
+    cat.pose.tilt = Math.sin(clock * (sad ? 0.8 : 1.4)) * story.tilt + (talks ? Math.sin(clock * story.talkSpeed * 0.37) * story.tilt : 0);
+    cat.pose.look = Math.sin(clock * 0.5) * 0.25;
+    cat.pose.ear = sad ? story.sadEar : 0;
+    cat.pose.breath = Math.sin(clock * 2.1) * story.bellyBreath;
+    cat.settle(dt);
+  }
 }
 
+/** The picture for a speaker and a mood. A mood nobody painted falls back to the calm one. */
+function face(who: Speaker, mood: Mood, clock: number): ArtName {
+  const wish = `${who}-${mood}`;
+  if (mood !== 'idle' && wish in ART) return wish as ArtName;
+  if (who === 'chasen') return blinkOf('chasen-idle', 'chasen-blink', clock);
+  const calm = (`${who}-idle` in ART ? `${who}-idle` : `${who}-wait`) as ArtName;
+  return blink(calm, clock, 0.3);
+}
+
+function blinkOf(open: ArtName, closed: ArtName, clock: number): ArtName {
+  return clock % TUNING.blink.every < TUNING.blink.closed ? closed : open;
+}
+
+function bubbleBox(pen: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, radius: number): void {
+  pen.fillStyle(COLOUR.paper).fillRoundedRect(x, y, w, h, radius).lineStyle(3, COLOUR.ink).strokeRoundedRect(x, y, w, h, radius);
+}
+
+function drawParts(art: ArtSheet): void {
+  art.add('next', box(12), (pen) => {
+    pen.beginPath();
+    pen.moveTo(-7, -4);
+    pen.lineTo(7, -4);
+    pen.lineTo(0, 6);
+    pen.closePath();
+    finish(pen, INK, INK, 3);
+  });
+  art.add('petal', box(11, 8), (pen) => {
+    ellipse(pen, 0, 0, 8, 4.6);
+    finish(pen, '#ffc9d2', '#e79aa8', 1.2);
+  });
+  art.add('drop', box(3, 16), (pen) => {
+    pen.beginPath();
+    pen.moveTo(0, -13);
+    pen.lineTo(0, 13);
+    finish(pen, null, '#dfe8ff', 2);
+  });
+  art.add('light', box(11), (pen) => {
+    pen.globalAlpha = 0.35;
+    ellipse(pen, 0, 0, 10, 10);
+    finish(pen, PAINT.gold, null);
+    pen.globalAlpha = 1;
+    ellipse(pen, 0, 0, 3.6, 3.6);
+    finish(pen, '#fff3c4', null);
+  });
+  art.add('wisp', box(10, 14), (pen) => {
+    pen.beginPath();
+    pen.moveTo(0, 11);
+    pen.bezierCurveTo(-8, 4, 8, -3, 0, -11);
+    finish(pen, null, '#fffdf6', 4.5);
+  });
+  art.add('snore', box(20), (pen) => {
+    pen.globalAlpha = 0.85;
+    ellipse(pen, 0, 0, 16, 16);
+    finish(pen, '#e6f4ff', '#8fb8d8', 2);
+    pen.globalAlpha = 1;
+    ellipse(pen, -5, -6, 4, 3);
+    finish(pen, '#ffffff', null);
+  });
+}

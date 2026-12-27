@@ -1,9 +1,10 @@
 import { type DayPlan, PARTS } from '../config/content';
+import { ENDINGS, STORY } from '../config/story';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 import type {
   BowlPoint, DaySnapshot, DrinkId, Feat, GameEvents, GameSnapshot, GrillStage, GuestSnapshot, ItemId, KittenStage, OrderPart,
-  Parcel, PartId, Paws, StationId, TableSnapshot, TrayItem, UpgradeId,
+  Parcel, PartId, Paws, StationId, StoryLine, TableSnapshot, TrayItem, UpgradeId,
 } from '../shared/types';
 import { pawsFor } from './foam';
 import { type Boost, Session } from './Session';
@@ -81,6 +82,7 @@ export class DayRun {
       day: this.plan.day,
       stop: this.plan.stop,
       storyLine: 0,
+      ending: false,
       bowl: this.session.snapshot,
       stations: this.plan.stations,
       tables: [],
@@ -116,7 +118,7 @@ export class DayRun {
       this.state.earned = whole(kept?.tonight?.earned);
       this.state.goal.have = whole(kept?.tonight?.have);
       this.state.seals = Math.max(1, Math.min(3, whole(kept?.tonight?.seals))) as Paws;
-    } else if (this.plan.story.length === 0 || this.state.best > 0) this.state.screen = 'service';
+    } else if (this.lines.length === 0 || this.state.best > 0) this.state.screen = 'service';
     this.lookAhead();
   }
 
@@ -127,25 +129,33 @@ export class DayRun {
   /** A copy of everything worth saving. A day that is still running starts over, so its coins do not count yet. */
   get progress(): Progress {
     const { day, screen, coins, earned, seals, goal, upgrades } = this.state;
-    const evening = screen === 'dayEnd';
+    // The story after a day belongs to its evening.
+    const evening = screen === 'dayEnd' || (screen === 'story' && this.state.ending);
     return {
       day, evening, coins: evening ? coins : coins - earned, ...(evening && { tonight: { earned, seals, have: goal.have } }), best: { ...this.best }, upgrades: { ...upgrades },
     };
   }
 
-  /** Shows the next line of the story, or opens the shutter after the last one. */
+  /** The story on show, or the next one. */
+  private get lines(): readonly StoryLine[] {
+    return (this.state.ending ? ENDINGS : STORY)[this.plan.day] ?? [];
+  }
+
+  /** Shows the next line of the story, or goes on after the last one. */
   tellMore(): void {
     if (this.state.screen !== 'story') return;
-    if (this.state.storyLine + 1 >= this.plan.story.length) {
-      this.show('service');
-      return;
-    }
+    if (this.state.storyLine + 1 >= this.lines.length) return this.skipStory();
     this.state.storyLine += 1;
-    this.bus.emit('storyLine', { line: this.state.storyLine });
+    this.speak();
   }
 
   skipStory(): void {
-    if (this.state.screen === 'story') this.show('service');
+    if (this.state.screen === 'story') this.show(this.state.ending ? 'dayEnd' : 'service');
+  }
+
+  private speak(): void {
+    const line = this.state.storyLine;
+    this.bus.emit('storyLine', { line, who: this.lines[line]?.who ?? null });
   }
 
   /** The same day once more. Coins and parts stay. */
@@ -165,7 +175,7 @@ export class DayRun {
     if (next.needs && !this.state.upgrades[next.needs]) this.buy(next.needs);
     this.plan = next;
     this.prepare();
-    this.show(next.story.length > 0 && !this.best[next.day] ? 'story' : 'service');
+    this.show(this.lines.length > 0 && !this.best[next.day] ? 'story' : 'service');
     return true;
   }
 
@@ -735,6 +745,7 @@ export class DayRun {
     const { state } = this;
     state.tables.forEach((table, i) => table.state === 'dirty' && this.collect(i));
     this.countSeals(true);
+    const first = !this.best[state.day];
     this.best[state.day] = Math.max(this.best[state.day] ?? 0, state.seals);
     this.partyTime = 0;
     state.party = 0;
@@ -742,7 +753,9 @@ export class DayRun {
     // Whatever was being prepared is put away, so nothing keeps pouring behind the evening screen.
     this.session.restart();
     this.lookAhead();
-    this.show('dayEnd');
+    state.ending = true;
+    state.storyLine = 0;
+    this.show(first && this.lines.length > 0 ? 'story' : 'dayEnd');
   }
 
   /** Sets the truck up for `plan`, ready to open. */
@@ -751,6 +764,7 @@ export class DayRun {
     state.day = plan.day;
     state.stop = plan.stop;
     state.storyLine = 0;
+    state.ending = false;
     state.stations = plan.stations;
     state.tables = Array.from({ length: plan.tables }, () => ({ state: 'free' as const, coins: 0 }));
     state.guests.length = 0;
@@ -788,6 +802,7 @@ export class DayRun {
   private show(screen: DaySnapshot['screen']): void {
     this.state.screen = screen;
     this.bus.emit('screen', { screen });
+    if (screen === 'story') this.speak();
   }
 
   /** What to buy next, and whether the road is free. */

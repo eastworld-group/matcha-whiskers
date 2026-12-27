@@ -75,7 +75,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   create(): void {
     const { bus, mute, day } = this;
     this.hud = new HudView(this, mute, DAYS);
-    this.story = new StoryView(this, DAYS);
+    this.story = new StoryView(this);
     this.stations = new StationsView(this, bus);
     this.kitchen = new KitchenView(this, bus);
     this.evening = new DayEndView(this, bus, DAYS, (upgrade) => day.canBuy(upgrade), (one) => day.canVisit(one));
@@ -220,7 +220,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     const [kind, what] = button.split('-') as [string, string | undefined];
     switch (kind) {
       case 'mute': return this.mute.toggle();
-      case 'next': return day.tellMore();
+      case 'next': return this.story.finishLine() ? undefined : day.tellMore();
       case 'skip': return day.skipStory();
       case 'table': return void day.tapTable(Number(what), timeMs);
       case 'tray': return void day.tapTray(Number(what), timeMs);
@@ -228,6 +228,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       case 'grill': return void day.tapGrill(timeMs);
       case 'cake': return void day.tapCake(timeMs);
       case 'kitten': return void day.tapKitten(timeMs);
+      case 'flip': return this.evening.flip(button === 'flip-1' ? 1 : -1);
       case 'again': return day.playAgain();
       case 'drive': return void day.openNext();
       case 'visit': return void day.visit(Number(what));

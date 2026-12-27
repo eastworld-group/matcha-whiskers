@@ -1,6 +1,6 @@
 import type * as Phaser from 'phaser';
 import type { ArtName } from '../config/art';
-import { type DayPlan, type Extra, EXTRAS, FEATS, type Part, PARTS, RIGS, ROAD } from '../config/content';
+import { CHAPTERS, type DayPlan, type Extra, EXTRAS, FEATS, type Part, PARTS, RIGS } from '../config/content';
 import { type Box, type Layout, onButton } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
@@ -18,13 +18,15 @@ const { ui } = TUNING;
 const PANEL = { w: 354, h: 652 };
 const SEALS = { y: -228, gap: 108 };
 const TRUCK = { y: 14, w: 232, h: 150 };
-const DAYS_ROW = { y: 43, gap: 33 };
+const DAYS_ROW = { y: 43, gap: 36, beads: 6 };
+/** Turns the road to the chapter before or after. */
+const FLIP = { x: 138, w: 62, h: 44 };
 const PART: Box = { x: 0, y: 108, w: 326, h: 66 };
 const EXTRA = { w: 159, h: 56, x: 83.5, top: 173, gap: 60 };
 const AGAIN: Box = { x: -112, y: 290, w: 102, h: 48 };
 const DRIVE: Box = { x: 55, y: 290, w: 216, h: 48 };
 
-export type EveningButton = 'again' | 'drive' | `buy-${UpgradeId}` | `visit-${number}`;
+export type EveningButton = 'again' | 'drive' | `buy-${UpgradeId}` | `visit-${number}` | 'flip--1' | 'flip-1';
 
 type Image = Phaser.GameObjects.Image;
 type Text = Phaser.GameObjects.Text;
@@ -53,7 +55,11 @@ export class DayEndView implements DayView {
   private readonly goodnight: Text;
   private readonly truck: Image;
   private readonly crew: readonly { readonly id: 'soba' | 'sumi'; readonly cat: Image }[];
-  private readonly beads: { readonly day: number; readonly x: number; readonly on: Image; readonly here: Image; readonly number: Text }[] = [];
+  private readonly beads: { day: number; readonly x: number; readonly off: Image; readonly on: Image; readonly here: Image; readonly number: Text }[] = [];
+  private readonly road: { readonly name: Text; readonly back: Text; readonly on: Text };
+  /** The chapter whose days are on the road, and the day of this evening. */
+  private chapter = 0;
+  private today = 0;
   private readonly part: Card & { readonly icon: Image; readonly name: Text; readonly effect: Text };
   private readonly extras: (Card & { readonly extra: Extra })[] = [];
   private readonly again: Phaser.GameObjects.Container;
@@ -105,7 +111,8 @@ export class DayEndView implements DayView {
     });
     this.truck = picture(scene, 'rig-1').setPosition(0, TRUCK.y);
     parts.push(art.image('ground').setPosition(0, TRUCK.y - 2), ...this.crew.map(({ cat }) => cat), this.truck);
-    parts.push(...this.makeRoad());
+    this.road = { name: this.write(11, 0, DAYS_ROW.y + 21, ''), back: this.write(12, -FLIP.x, DAYS_ROW.y, ''), on: this.write(12, FLIP.x, DAYS_ROW.y, '') };
+    parts.push(...this.makeRoad(), this.road.name, this.road.back, this.road.on);
 
     this.part = this.makePart();
     for (const [i, extra] of EXTRAS.entries()) this.extras.push(this.makeExtra(extra, i));
@@ -151,9 +158,16 @@ export class DayEndView implements DayView {
     if (this.partId && onButton(PART, px, py)) return `buy-${this.partId as UpgradeId}`;
     for (const { place, extra } of this.extras) if (onButton(place, px, py)) return `buy-${extra.id}`;
     for (const { x: at, day } of this.beads) {
-      if (this.canVisit(day) && onButton({ x: at, y: DAYS_ROW.y, w: DAYS_ROW.gap, h: 44 }, px, py)) return `visit-${day}`;
+      if (day > 0 && this.canVisit(day) && onButton({ x: at, y: DAYS_ROW.y, w: DAYS_ROW.gap, h: 44 }, px, py)) return `visit-${day}`;
     }
+    if (this.hasChapter(this.chapter - 1) && onButton({ ...FLIP, x: -FLIP.x, y: DAYS_ROW.y }, px, py)) return 'flip--1';
+    if (this.hasChapter(this.chapter + 1) && onButton({ ...FLIP, y: DAYS_ROW.y }, px, py)) return 'flip-1';
     return null;
+  }
+
+  /** Shows the days of another chapter. */
+  flip(by: number): void {
+    if (this.hasChapter(this.chapter + by)) this.showRoad(this.chapter + by);
   }
 
   setHeld(button: string | null): void {
@@ -213,10 +227,8 @@ export class DayEndView implements DayView {
     this.seals[2]!.text.setText(FEATS[goal.feat].text);
     const next = this.days.find((one) => one.day === day + 1);
     this.driveText.setText(next && next.stop !== plan?.stop ? 'Drive to Tokyo' : 'Next day');
-    for (const { day: number, on, here } of this.beads) {
-      on.setVisible(this.canVisit(number));
-      here.setVisible(number === day);
-    }
+    this.today = day;
+    this.showRoad(Math.max(0, CHAPTERS.findIndex(({ stop }) => stop === plan?.stop)));
   }
 
   private showTruck({ upgrades }: DaySnapshot, dt: number): void {
@@ -269,23 +281,44 @@ export class DayEndView implements DayView {
     card.body.setScale(squeeze * (1 + ui.cardHop * Math.sin(card.hop * Math.PI)));
   }
 
-  /** Every day is a bead on the road. Played ones can be visited again. */
+  /** Every day of a chapter is a bead on the road. Played ones can be visited again. */
   private makeRoad(): Phaser.GameObjects.GameObject[] {
-    const { art, days } = this;
-    const { y, gap } = DAYS_ROW;
+    const { art } = this;
+    const { y, gap, beads } = DAYS_ROW;
     const parts: Phaser.GameObjects.GameObject[] = [art.image('road').setPosition(0, y)];
-    days.forEach(({ day }, i) => {
-      const x = (i - (days.length - 1) / 2) * gap;
+    for (let i = 0; i < beads; i++) {
+      const x = (i - (beads - 1) / 2) * gap;
       const here = art.image('here').setPosition(x, y);
+      const off = art.image('bead').setPosition(x, y);
       const on = art.image('beadOn').setPosition(x, y);
-      const number = this.write(11, x, y, String(day));
-      this.beads.push({ day, x, on, here, number });
-      parts.push(here, art.image('bead').setPosition(x, y), on, number);
-      const stop = ROAD.find((one) => one.day === day);
-      if (stop) parts.push(this.write(10.5, x, y + 20, stop.name));
-    });
-    parts.push(this.write(10.5, 150, y + 20, `${ROAD.find((one) => one.day === undefined)?.name ?? ''} ›`));
+      const number = this.write(11, x, y, '');
+      this.beads.push({ day: 0, x, off, on, here, number });
+      parts.push(here, off, on, number);
+    }
     return parts;
+  }
+
+  private hasChapter(index: number): boolean {
+    const chapter = CHAPTERS[index];
+    return !!chapter && this.days.some(({ day, stop }) => stop === chapter.stop && this.canVisit(day));
+  }
+
+  private showRoad(index: number): void {
+    const { road } = this;
+    const chapter = CHAPTERS[index]!;
+    this.chapter = index;
+    const days = this.days.filter(({ stop }) => stop === chapter.stop);
+    this.beads.forEach((bead, i) => {
+      const day = days[i]?.day ?? 0;
+      bead.day = day;
+      bead.off.setVisible(day > 0);
+      bead.on.setVisible(day > 0 && this.canVisit(day));
+      bead.here.setVisible(day > 0 && day === this.today);
+      bead.number.setText(day > 0 ? String(day) : '');
+    });
+    road.name.setText(chapter.name);
+    road.back.setText(this.hasChapter(index - 1) ? `‹ ${CHAPTERS[index - 1]!.short}` : '');
+    road.on.setText(`${chapter.next} ›`).setAlpha(this.hasChapter(index + 1) ? 1 : 0.45);
   }
 
   private makePart(): DayEndView['part'] {
@@ -366,8 +399,8 @@ function drawParts(art: ArtSheet): void {
   });
   art.add('road', box(168, 3), (pen) => {
     pen.beginPath();
-    pen.moveTo(-150, 0);
-    pen.lineTo(165, 0);
+    pen.moveTo(-105, 0);
+    pen.lineTo(105, 0);
     pen.setLineDash([6, 6]);
     finish(pen, null, INK, 2);
     pen.setLineDash([]);

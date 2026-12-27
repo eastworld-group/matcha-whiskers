@@ -14,6 +14,9 @@ export const COLOUR = {
   hillFar: 0xcfe8bd,
   hillNear: 0xb9dea3,
   paper: 0xfff6e6,
+  /** The morning sky behind the story. */
+  dawn: 0xfde0cf,
+  leaf: 0xdcedbd,
   indigo: 0x7b93cf,
   ink: 0x5b3a26,
 } as const;
