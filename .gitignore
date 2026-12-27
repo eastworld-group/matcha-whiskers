@@ -1,0 +1,19 @@
+node_modules/
+dist/
+.worktrees/
+*.log
+.DS_Store
+*.tsbuildinfo
+
+# Never commit secrets
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.keystore
+*.mobileprovision
+auth.json
+credentials*.json
+.npmrc
+.claude/settings.local.json
