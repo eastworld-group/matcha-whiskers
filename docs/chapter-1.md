@@ -45,6 +45,11 @@ This keeps the rush of a restaurant game and the promise that nobody shouts at y
 
 Every upgrade also changes how the tea house looks. No energy, no ads, no paid currency.
 
+## Tea house room view
+Between days you see the whole tea house from above at an angle: guests on cushions around a U-shaped cedar counter, cat helpers at their stations, finished drinks and sweets lined up along the counter.
+It starts dusty and nearly empty on Day 1. Every upgrade appears in the room, so progress is something you can see. Tap a station in the room to upgrade it.
+During service the view moves in to the counter, where you whisk and serve by hand.
+
 ## Characters: everyone is a cat
 **House look:** clean, flat and simple, like a modern cozy mobile game. Even, medium-weight warm-brown outlines. Flat pastel colour with at most one soft shadow shape, and no fur texture. Short, wide, squishy bodies like rice dumplings, with a big round head and stubby paws. Small round dot eyes set wide and low, a tiny nose and mouth, two fine whiskers on each side that reach past the cheeks, plain slim tails. Coat patterns are a few bold flat patches. Personality comes from coat, pose and one small prop.
 
