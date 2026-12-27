@@ -31,6 +31,13 @@ it('counts the last stretch of a quick flick', () => {
   expect(calls).toEqual(['down 10', 'move 80', 'up']);
 });
 
+it('adds no movement when a still finger lifts', () => {
+  fire('pointerdown', 10);
+  fire('pointermove', 40);
+  fire('pointerup', 40);
+  expect(calls).toEqual(['down 10', 'move 40', 'up']);
+});
+
 it('tells an interruption from a lift', () => {
   fire('pointerdown', 10);
   fire('pointercancel', 10);

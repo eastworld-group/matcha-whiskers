@@ -205,6 +205,15 @@ describe('whisking on a real phone', () => {
     expect(player.now.strokeQuality).toBe('idle');
   });
 
+  it('builds no foam from a repeated position', () => {
+    const player = new Player().toWhisk().whisk(GOOD, 2);
+    const at = { ...player.now.whisk };
+    player.session.press(at, player.ms);
+    const before = player.now.foam;
+    player.session.move(at, player.ms + 100);
+    expect(player.now.foam).toBe(before);
+  });
+
   it('lets the player go on pouring after an interruption', () => {
     const player = new Player().sift();
     player.session.press({ x: 0, y: 0 }, player.ms);

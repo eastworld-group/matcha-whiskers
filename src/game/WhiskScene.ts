@@ -96,6 +96,7 @@ export class WhiskScene extends Phaser.Scene implements PointerHandler<ButtonNam
 
   down(x: number, y: number, timeMs: number): boolean {
     this.greet();
+    if (this.resized) this.fitScreen();
     if (!this.place) return false;
     // After serving, a tap anywhere starts the next bowl.
     if (this.snapshot.phase !== 'served' && !inBox(this.place.touchArea, x, y)) return false;

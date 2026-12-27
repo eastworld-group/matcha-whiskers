@@ -73,10 +73,11 @@ export class Session {
     }
     const dt = this.sinceReading(timeMs);
     this.elapse(timeMs);
+    const { x, y } = this.state.whisk;
     this.placeWhisk(at);
     const turned = this.tracker.move(this.state.whisk, dt);
     this.readTracker();
-    this.growFoam(dt);
+    if (this.state.whisk.x !== x || this.state.whisk.y !== y) this.growFoam(dt);
     if (turned) {
       this.bus.emit('stroke', {
         at: { x: this.tracker.turnX, y: this.tracker.turnY },

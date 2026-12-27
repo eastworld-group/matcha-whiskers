@@ -61,6 +61,8 @@ export class BowlView implements View {
   private travelled = 0;
   /** Whisk tip on the tea surface, -1 to 1. Reused every frame. */
   private readonly tip = { x: 0, y: 0 };
+  /** False while the whisk brushes the dry bowl wall. */
+  private tipInTea = true;
   private lastX = 0;
   private lastY = 0;
   private wasWhisking = false;
@@ -180,7 +182,9 @@ export class BowlView implements View {
     const size = teaSize(water);
     const x = whisk.x / size;
     const y = (whisk.y * RY - teaDepth(water)) / (size * RY);
-    const inside = Math.max(1, Math.hypot(x, y) / TIP_REACH);
+    const out = Math.hypot(x, y);
+    const inside = Math.max(1, out / TIP_REACH);
+    this.tipInTea = out <= 1;
     this.tip.x = x / inside;
     this.tip.y = y / inside;
   }
@@ -197,7 +201,7 @@ export class BowlView implements View {
     if (whisking && !this.wasWhisking) this.travelled = TUNING.bowl.rippleEvery;
     this.wasWhisking = whisking;
     this.travelled += Math.hypot(dx, dy) / 2;
-    if (this.travelled >= TUNING.bowl.rippleEvery) {
+    if (this.tipInTea && this.travelled >= TUNING.bowl.rippleEvery) {
       this.travelled = 0;
       this.startRipple(whisk.x, whisk.y, clamp01(strokeSpeed / TUNING.stroke.goodFrom));
     }

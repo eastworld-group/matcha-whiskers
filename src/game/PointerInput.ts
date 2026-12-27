@@ -21,6 +21,8 @@ const STALE_MS = 1000;
  */
 export class PointerInput<Button extends string> {
   private bowlFinger: number | null = null;
+  private lastX = 0;
+  private lastY = 0;
   private buttonFinger: number | null = null;
   private button: Button | null = null;
 
@@ -68,6 +70,8 @@ export class PointerInput<Button extends string> {
     }
     if (this.bowlFinger !== null || !this.handler.down(x, y, timeOf(event))) return;
     this.bowlFinger = pointerId;
+    this.lastX = x;
+    this.lastY = y;
   };
 
   private readonly onMove = (event: PointerEvent): void => {
@@ -76,6 +80,8 @@ export class PointerInput<Button extends string> {
       this.handler.buttonHeld(over ? this.button : null);
     }
     if (event.pointerId !== this.bowlFinger) return;
+    this.lastX = event.clientX;
+    this.lastY = event.clientY;
     // Missing on plain http and older Safari. The event itself is then all there is.
     const steps = event.getCoalescedEvents?.() ?? [];
     for (const step of steps) this.handler.move(step.clientX, step.clientY, timeOf(step));
@@ -92,7 +98,8 @@ export class PointerInput<Button extends string> {
     if (event.pointerId === this.bowlFinger) {
       this.bowlFinger = null;
       // A quick flick can end between two moves. Its last stretch still counts.
-      this.handler.move(event.clientX, event.clientY, timeOf(event));
+      const moved = event.clientX !== this.lastX || event.clientY !== this.lastY;
+      if (moved) this.handler.move(event.clientX, event.clientY, timeOf(event));
       this.handler.up(timeOf(event));
     }
   };
