@@ -16,7 +16,7 @@ class Host {
 
   constructor(plan: DayPlan = DAY_1) {
     const names: (keyof GameEvents)[] = [
-      'screen', 'storyLine', 'guestArrived', 'served', 'guestServed', 'guestLeft', 'notYet', 'upgraded', 'replay', 'pourEnd',
+      'screen', 'storyLine', 'guestArrived', 'served', 'guestServed', 'guestLeft', 'notYet', 'setAside', 'upgraded', 'replay', 'pourEnd',
     ];
     for (const name of names) this.bus.on(name, (payload) => this.log.push({ name, payload }));
     this.day = new DayRun(this.bus, plan);
@@ -76,13 +76,14 @@ class Host {
   }
 
   guestReady(): this {
-    return this.until(() => this.now.guests[0]?.stage === 'waiting');
+    return this.until(() => this.now.guests.some((guest) => guest.stage === 'waiting'));
   }
 
   serveAll(whiskSeconds: number): this {
     for (let i = 0; i < this.now.totalGuests; i++) {
       this.prepare().whisk(whiskSeconds).guestReady();
-      expect(this.day.serve(0, this.ms)).toBe(true);
+      const { seat } = this.now.guests.find((guest) => guest.stage === 'waiting')!;
+      expect(this.day.serve(seat, this.ms)).toBe(true);
     }
     return this.until(() => this.now.screen === 'dayEnd');
   }
@@ -117,8 +118,8 @@ describe('a day', () => {
   it('brings every guest in order, one per seat, and then ends', () => {
     host.day.skipStory();
     host.serveAll(6);
-    expect(host.seen('guestArrived')).toEqual(DAY_1.guests.map(({ guest }) => ({ seat: 0, guest })));
-    expect(host.now).toMatchObject({ served: 3, dayPaws: 3, screen: 'dayEnd' });
+    expect(host.seen('guestArrived')).toEqual(DAY_1.guests.map(({ guest }) => expect.objectContaining({ guest })));
+    expect(host.now).toMatchObject({ served: DAY_1.guests.length, dayPaws: 3, screen: 'dayEnd' });
     expect(host.now.guests).toHaveLength(0);
   });
 
@@ -197,9 +198,9 @@ describe('patience and coins', () => {
   it('always leaves enough for one upgrade, even on the laziest day', () => {
     const host = new Host();
     host.day.skipStory();
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < DAY_1.guests.length; i++) {
       host.prepare().guestReady().wait(200);
-      host.day.serve(0, host.ms);
+      host.day.serve(host.now.guests.find((guest) => guest.stage === 'waiting')!.seat, host.ms);
     }
     host.until(() => host.now.screen === 'dayEnd');
     expect(host.now.dayPaws).toBe(1);
@@ -287,4 +288,87 @@ it('fills several seats at once when a later day has them', () => {
   host.day.skipStory();
   host.wait(5);
   expect(host.now.guests.map((guest) => guest.seat).sort()).toEqual([0, 1, 2]);
+});
+
+describe('the tray', () => {
+  let host: Host;
+  beforeEach(() => {
+    host = new Host();
+    host.day.skipStory();
+  });
+
+  it('keeps one drink and frees the bowl', () => {
+    expect(host.day.setAside(host.ms)).toBe(false);
+    host.prepare().whisk(6);
+    expect(host.day.setAside(host.ms)).toBe(true);
+    expect(host.now.tray).toBe(3);
+    expect(host.now.bowl.phase).toBe('sift');
+    host.prepare();
+    expect(host.day.setAside(host.ms)).toBe(false);
+    expect(host.seen('notYet')).toEqual([{ what: 'tray' }, { what: 'tray' }]);
+  });
+
+  it('serves the tray first and leaves the bowl in work alone', () => {
+    host.prepare().whisk(6);
+    host.day.setAside(host.ms);
+    host.prepare().whisk(1).guestReady();
+    const { foam } = host.now.bowl;
+    host.day.serve(0, host.ms);
+    expect(host.now.guests[0]?.paws).toBe(3);
+    expect(host.now.tray).toBe(0);
+    expect(host.now.bowl).toMatchObject({ phase: 'whisk', foam });
+  });
+});
+
+describe('flow and goals', () => {
+  it('pays a little more for each guest served in a row', () => {
+    const host = new Host();
+    host.day.skipStory();
+    host.prepare().whisk(6);
+    host.day.setAside(host.ms);
+    host.prepare().whisk(6).until(() => host.now.guests.filter((guest) => guest.stage === 'waiting').length === 2);
+    host.day.serve(0, host.ms);
+    host.day.serve(1, host.ms);
+    const [first, second] = host.now.guests;
+    expect(second!.coins - first!.coins).toBe(TUNING.flow.tips[1]);
+    expect(host.now.flow).toBe(2);
+  });
+
+  it('forgets the flow after a pause without taking anything back', () => {
+    const host = new Host();
+    host.day.skipStory();
+    host.prepare().guestReady();
+    host.day.serve(0, host.ms);
+    const { coins } = host.now;
+    host.wait(TUNING.flow.seconds + 0.1);
+    expect(host.now).toMatchObject({ flow: 0, flowLeft: 0, coins });
+  });
+
+  it('gives one paw to the laziest day and three to a careful one', () => {
+    const lazy = new Host();
+    lazy.day.skipStory();
+    expect(lazy.serveAll(0.3).now.dayPaws).toBe(1);
+    const careful = new Host();
+    careful.day.skipStory();
+    expect(careful.serveAll(6).now.dayPaws).toBe(3);
+  });
+
+  it('remembers the best day', () => {
+    const host = new Host();
+    host.day.skipStory();
+    const { earned } = host.serveAll(6).now;
+    expect(host.now.best).toBe(0);
+    host.day.playAgain();
+    expect(host.now).toMatchObject({ best: earned, earned: 0, tray: 0, flow: 0 });
+  });
+});
+
+it('rewards whisking more than hurrying', () => {
+  const [flat, fine, silky] = [0.3, 4, 6].map((seconds) => {
+    const host = new Host();
+    host.day.skipStory();
+    return host.serveAll(seconds).now;
+  });
+  expect([flat!.dayPaws, fine!.dayPaws, silky!.dayPaws]).toEqual([1, 2, 3]);
+  expect(silky!.earned).toBeGreaterThan(flat!.earned * 1.5);
 });

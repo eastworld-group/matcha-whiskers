@@ -1,5 +1,5 @@
 import type * as Phaser from 'phaser';
-import { BOWL_UNITS, type Layout, seatPlace, stationPlace } from '../config/layout';
+import { BOWL_UNITS, type Layout, seatPlace, stationPlace, trayPlace } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { DaySnapshot, GameSnapshot, StationId } from '../shared/types';
 import { ArtSheet, box, ellipse, finish, line, type Pen } from './ArtSheet';
@@ -7,7 +7,7 @@ import { clamp01, lerp, smooth } from './motion';
 import { INK, PAINT } from './palette';
 import { DEPTH, type DayView } from './View';
 
-type Lesson = 'sift' | 'pour' | 'whisk' | 'serve';
+type Lesson = 'sift' | 'pour' | 'whisk' | 'serve' | 'tray';
 
 /** One small hand that shows what to do after a quiet moment, and leaves when the player acts. */
 export class HandHint implements DayView {
@@ -86,12 +86,15 @@ export class HandHint implements DayView {
   }
 
   /** What the player could do next, or null when there is nothing to teach. */
-  private lessonFor({ screen, bowl, guests, seats }: DaySnapshot): Lesson | null {
+  private lessonFor({ screen, bowl, guests, seats, tray }: DaySnapshot): Lesson | null {
     if (screen !== 'service' || bowl.phase === 'served') return null;
-    if (bowl.phase !== 'whisk') return bowl.phase;
-    if (bowl.foamStage < 2) return 'whisk';
     const waiting = guests.find((guest) => guest.stage === 'waiting');
-    if (!waiting) return bowl.foamStage < 3 ? 'whisk' : null;
+    if (!tray || !waiting) {
+      if (bowl.phase !== 'whisk') return bowl.phase;
+      if (bowl.foamStage < 2) return 'whisk';
+    }
+    // Nobody to give it to yet: the tray keeps it warm.
+    if (!waiting) return tray ? null : 'tray';
     this.seat = waiting.seat;
     this.seats = seats;
     return 'serve';
@@ -103,6 +106,9 @@ export class HandHint implements DayView {
     } else if (lesson === 'serve') {
       const { x, y, height } = seatPlace(screen, this.seat, this.seats);
       this.space.setPosition(x + height * 0.12, y - height * 0.3);
+    } else if (lesson === 'tray') {
+      const { x, y } = trayPlace(screen);
+      this.space.setPosition(x, y);
     } else {
       const index = this.stations.indexOf(lesson === 'sift' ? 'sifter' : 'kettle');
       const { x, y } = stationPlace(screen, index, this.stations.length);
@@ -113,7 +119,7 @@ export class HandHint implements DayView {
 
   private animate(lesson: Lesson): void {
     const { tapLoop, holdLoop, zigzagLoop } = TUNING.hint;
-    if (lesson === 'sift' || lesson === 'serve') {
+    if (lesson === 'sift' || lesson === 'serve' || lesson === 'tray') {
       const t = (this.clock / tapLoop) % 1;
       const press = t < 0.25 ? smooth(t / 0.25) : 1 - smooth((t - 0.35) / 0.25);
       this.press(0, 0, press, t < 0.25 ? 0 : 1 - clamp01((t - 0.25) / 0.45), 1 + t * 0.5);

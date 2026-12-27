@@ -87,7 +87,7 @@ export function computeLayout(width: number, height: number, safe: Insets, pixel
     stage,
     bowl: { x: centre, y: bowlY, rx, ry },
     counterY,
-    cat: { x: stage.x + stage.w - catHeight * 0.52, y: counterY + catHeight * 0.66, height: catHeight },
+    cat: { x: stage.x + stage.w - catHeight * 0.52, y: counterY + catHeight * 0.8, height: catHeight },
     touchArea: { x: 0, y: touchTop, w: width, h: stripY - touchTop },
     stripY,
     mute: { x: stage.x + stage.w - MARGIN - BAR / 2, y: barY, w: BAR, h: BAR },
@@ -107,13 +107,29 @@ export function stationPlace({ stage, stripY }: Layout, index: number, count: nu
   return { x: stage.x + stage.w / 2 + (index - (count - 1) / 2) * step, y: stripY + STATION_GAP + size / 2, w: size, h: size };
 }
 
+/** The little tray at the left end of the counter, by centre. */
+export function trayPlace({ stage, counterY }: Layout): Box {
+  const w = Math.max(60, Math.min(stage.w * 0.25, stage.h * 0.15));
+  return { x: stage.x + w / 2 + 6, y: counterY + stage.h * 0.07, w, h: Math.max(52, stage.h * 0.1) };
+}
+
+/** The flow badge, below the sound button, by centre. */
+export function flowPlace({ mute }: Layout): Box {
+  return { x: mute.x, y: mute.y + mute.h + 8, w: 46, h: 46 };
+}
+
+/** The day's goal bar on the wooden beam under the top row, by centre. */
+export function goalPlace({ stage, purse }: Layout): Box {
+  return { x: stage.x + stage.w / 2, y: purse.y + purse.h / 2 + 6, w: stage.w * 0.62, h: 11 };
+}
+
 /** Where a guest sits. The bottom of the guest is on the counter's back edge. */
 export function seatPlace({ stage, counterY }: Layout, seat: number, seats: number): Standing {
   const share = (seat + 1) / (seats + 1);
-  const spread = seats > 1 ? 1.12 : 1;
+  const spread = seats === 2 ? 1.3 : 1.12;
   const x = stage.x + stage.w * (0.5 + (share - 0.5) * spread);
   const room = counterY - stage.y - BAR - MARGIN;
-  return { x, y: counterY, height: Math.min(room * 0.6, stage.w * (seats > 2 ? 0.36 : 0.46)) };
+  return { x, y: counterY, height: Math.min(room * 0.6, stage.w * (seats > 2 ? 0.36 : 0.4)) };
 }
 
 /** The paper order slip above a guest, by centre. It may touch the guest's ears. */

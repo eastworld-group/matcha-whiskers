@@ -12,6 +12,7 @@ import { ChasenView } from '../view/ChasenView';
 import { DayEndView, type EveningButton } from '../view/DayEndView';
 import { EffectsView } from '../view/EffectsView';
 import { GuestsView } from '../view/GuestsView';
+import { GoalView } from '../view/GoalView';
 import { HandHint } from '../view/HandHint';
 import { HudView } from '../view/HudView';
 import { OrdersView } from '../view/OrdersView';
@@ -20,6 +21,7 @@ import { RoomView } from '../view/RoomView';
 import { StationsView } from '../view/StationsView';
 import { StoryView } from '../view/StoryView';
 import { ToolsView } from '../view/ToolsView';
+import { TrayView } from '../view/TrayView';
 import type { DayView, View } from '../view/View';
 import { PointerInput, type PointerHandler } from './PointerInput';
 import { readSafeArea } from './safeArea';
@@ -27,7 +29,7 @@ import { readSafeArea } from './safeArea';
 /** Longest frame the pictures play through, so nothing jumps after a pause. */
 const LONGEST_FRAME_MS = 100;
 
-type ButtonName = 'mute' | 'next' | 'skip' | `guest-${number}` | EveningButton;
+type ButtonName = 'mute' | 'next' | 'skip' | 'tray' | `guest-${number}` | EveningButton;
 
 /** Connects fingers to the day, and the day to everything that shows or plays it. */
 export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName> {
@@ -43,6 +45,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   private story!: StoryView;
   private stations!: StationsView;
   private evening!: DayEndView;
+  private tray!: TrayView;
   private pointers!: PointerInput<ButtonName>;
   private place: Layout | null = null;
   private resized = false;
@@ -73,11 +76,14 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     this.story = new StoryView(this, plan.story);
     this.stations = new StationsView(this, bus, plan.stations);
     this.evening = new DayEndView(this, bus, plan);
+    this.tray = new TrayView(this, bus);
     this.dayViews = [
       new RoomView(this),
       new GuestsView(this, bus),
       new ChasenView(this, bus),
+      this.tray,
       new OrdersView(this),
+      new GoalView(this, bus, plan.goals),
       this.stations,
       this.hud,
       new HandHint(this, plan.stations),
@@ -163,6 +169,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     if (screen === 'story') return this.story.onSkip(x, y) ? 'skip' : 'next';
     if (screen === 'dayEnd') return this.evening.buttonAt(x, y);
     if (!this.place) return null;
+    if (this.tray.onTray(x, y)) return 'tray';
     for (const { seat } of guests) {
       if (onButton(guestTouch(this.place, seat, seats), x, y)) return `guest-${seat}`;
     }
@@ -179,6 +186,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     if (button === 'mute') this.mute.toggle();
     else if (button === 'next') this.day.tellMore();
     else if (button === 'skip') this.day.skipStory();
+    else if (button === 'tray') this.day.setAside(timeMs);
     else if (button === 'again') this.day.playAgain();
     else if (button.startsWith('buy-')) this.day.buy(button.slice(4) as UpgradeId);
     else this.day.serve(Number(button.slice(6)), timeMs);

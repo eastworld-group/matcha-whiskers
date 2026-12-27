@@ -57,15 +57,24 @@ export interface GameEvents {
   storyLine: { readonly line: number };
   guestArrived: { readonly seat: number; readonly guest: GuestId };
   /** Sent right after `served`, with what this guest gave. */
-  guestServed: { readonly seat: number; readonly guest: GuestId; readonly paws: Paws; readonly coins: number };
+  guestServed: {
+    readonly seat: number;
+    readonly guest: GuestId;
+    readonly paws: Paws;
+    readonly coins: number;
+    /** Guests served in a row without a long pause, this one included. */
+    readonly flow: number;
+  };
+  /** A finished drink was put on the tray for later. */
+  setAside: { readonly paws: Paws };
   guestLeft: { readonly seat: number; readonly guest: GuestId };
   /** The player tried something that has to wait. Show a friendly wiggle, never a scolding. */
-  notYet: { readonly what: 'station' | 'guest' | 'upgrade' };
+  notYet: { readonly what: 'station' | 'guest' | 'tray' | 'upgrade' };
   upgraded: { readonly upgrade: UpgradeId; readonly level: number };
 }
 
 export type Screen = 'story' | 'service' | 'dayEnd';
-export type GuestId = 'kasa' | 'mochi' | 'postie';
+export type GuestId = 'kasa' | 'mochi' | 'kuri' | 'goma' | 'postie';
 export type DrinkId = 'usucha';
 export type StationId = 'sifter' | 'kettle';
 export type UpgradeId = 'whisk' | 'kettle' | 'cushions';
@@ -104,8 +113,18 @@ export interface DaySnapshot {
   readonly coins: number;
   /** Coins earned today. */
   readonly earned: number;
-  /** Paw stamps for the whole day. Set on the dayEnd screen, 0 before. */
+  /** Coins that earn the first, second and third paw of the day. */
+  readonly goals: readonly [number, number, number];
+  /** Paws of the day reached so far. */
   readonly dayPaws: 0 | Paws;
+  /** Most coins earned on this day before today, 0 when there is no earlier try. */
+  readonly best: number;
+  /** The drink waiting on the tray, as the paws it will earn. 0 when the tray is empty. */
+  readonly tray: 0 | Paws;
+  /** Guests served in a row, 0 when there is no flow. */
+  readonly flow: number;
+  /** Time left to serve the next guest and keep the flow, 1 to 0. */
+  readonly flowLeft: number;
   readonly upgrades: Readonly<Record<UpgradeId, number>>;
 }
 

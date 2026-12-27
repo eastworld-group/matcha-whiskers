@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type Box, computeLayout, guestTouch, onButton, seatPlace, slipPlace, stationPlace } from '../src/config/layout';
+import { type Box, computeLayout, flowPlace, goalPlace, guestTouch, onButton, seatPlace, slipPlace, stationPlace, trayPlace } from '../src/config/layout';
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
 const NOTCH = { top: 59, right: 0, bottom: 34, left: 0 };
@@ -43,6 +43,18 @@ describe.each(screens)('layout on a %s', (_name, width, height, safe, ratio) => 
     expect(bowl.y - bowl.ry).toBeGreaterThan(counterY);
     expect(bowl.y + bowl.rx * 1.05).toBeLessThan(stripY);
     if (height > width) expect(bowl.y).toBeGreaterThan(height * 0.5);
+  });
+
+  it('fits the tray beside the bowl, and the goal and flow under the top row', () => {
+    const tray = edges(trayPlace(place));
+    expect(tray.left).toBeGreaterThanOrEqual(0);
+    expect(tray.top).toBeGreaterThanOrEqual(counterY);
+    expect(tray.right).toBeLessThan(edges({ ...cat, w: cat.height, h: 1 }).left);
+    const goal = edges(goalPlace(place));
+    expect(goal.top).toBeGreaterThan(edges(purse).bottom);
+    const flow = edges(flowPlace(place));
+    expect(flow.top).toBeGreaterThanOrEqual(edges(mute).bottom);
+    expect(flow.right).toBeLessThanOrEqual(width - safe.right);
   });
 
   it.each([1, 2, 3])('fits %i guests with their slips below the top bar', (seats) => {

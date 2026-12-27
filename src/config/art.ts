@@ -8,6 +8,11 @@ export const ART = {
   'kasa-happy': { x: 0.5, y: 1 },
   'mochi-wait': { x: 0.5, y: 1 },
   'mochi-happy': { x: 0.5, y: 1 },
+  // Kuri and Goma are ginger tabby twins.
+  'kuri-wait': { x: 0.5, y: 1 },
+  'kuri-happy': { x: 0.5, y: 1 },
+  'goma-wait': { x: 0.5, y: 1 },
+  'goma-happy': { x: 0.5, y: 1 },
   'postie-wait': { x: 0.5, y: 1 },
   'postie-happy': { x: 0.5, y: 1 },
   // Chasen sitting, full body without a tail. All four line up exactly when drawn on top of each other.

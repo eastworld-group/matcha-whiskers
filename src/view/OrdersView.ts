@@ -41,7 +41,7 @@ export class OrdersView implements DayView {
       }
     });
     for (let i = 0; i < SEATS; i++) {
-      const drink = picture(scene, 'usucha').setPosition(0, 5);
+      const drink = picture(scene, 'usucha').setPosition(0, -3);
       const tea = art.image('tea').setPosition(-3, CUP.y - CUP.h);
       const steam = art.image('steam').setPosition(-3, CUP.y - CUP.h - 10);
       const body = scene.add
@@ -56,14 +56,14 @@ export class OrdersView implements DayView {
     this.screen = layout;
     const { h } = slipPlace(layout, 0, 1);
     this.art.paint((h / (HALF.h * 2)) * layout.density);
-    for (const { drink } of this.slips) drink.setScale(Math.min(58 / drink.width, 44 / drink.height));
+    for (const { drink } of this.slips) drink.setScale(Math.min(58 / drink.width, 38 / drink.height));
   }
 
-  update({ screen, seats, guests, bowl }: DaySnapshot, dtMs: number): void {
+  update({ screen, seats, guests, bowl, tray }: DaySnapshot, dtMs: number): void {
     if (!this.screen) return;
     const dt = dtMs / 1000;
     this.clock += dt;
-    const ready = bowl.phase === 'whisk' && bowl.foamStage >= 2;
+    const ready = tray > 0 || bowl.phase === 'whisk' && bowl.foamStage >= 2;
     for (let seat = 0; seat < SEATS; seat++) {
       const slip = this.slips[seat]!;
       const guest = screen === 'service' ? guestAt(guests, seat) : undefined;

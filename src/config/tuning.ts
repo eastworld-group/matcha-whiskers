@@ -82,18 +82,28 @@ export const TUNING = {
     patienceSeconds: 40,
   },
   coins: {
-    /** Paid for any drink. Three of these must buy one first upgrade. */
+    /** Paid for any drink. A day of these must buy one first upgrade. */
     base: 10,
     /** Extra for 1, 2 and 3 paws. */
-    foamTip: [0, 4, 8],
+    foamTip: [0, 5, 12],
     /** Extra for a guest who hardly waited. Shrinks to 0 with warmth. */
     warmTip: 6,
   },
+  flow: {
+    /** Seconds after serving in which the next guest keeps the flow going. */
+    seconds: 11,
+    /** Extra coins for silky foam to the second guest in a row, the third, and so on. */
+    tips: [0, 2, 4, 6, 8],
+    /** Share of that tip for 1, 2 and 3 paws, so hurrying never beats whisking. */
+    pawShare: [0, 0.5, 1],
+    /** Coin sounds climb by this many semitones with each guest in a row. */
+    semitones: 2,
+  },
   /** Cost of each level, and how strong the effect is at level 0, 1, 2 and 3. */
   upgrades: {
-    whisk: { costs: [30, 60, 100], power: [1, 1.3, 1.6, 2] },
-    kettle: { costs: [30, 60, 100], power: [1, 1.5, 2, 2.6] },
-    cushions: { costs: [30, 60, 100], power: [1, 1.4, 1.8, 2.4] },
+    whisk: { costs: [50, 100, 160], power: [1, 1.3, 1.6, 2] },
+    kettle: { costs: [50, 100, 160], power: [1, 1.5, 2, 2.6] },
+    cushions: { costs: [50, 100, 160], power: [1, 1.4, 1.8, 2.4] },
   },
   /** How guests move. Seconds and shares of the guest's height. */
   guests: {

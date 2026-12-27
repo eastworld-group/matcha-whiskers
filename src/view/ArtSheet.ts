@@ -123,3 +123,11 @@ export function cloud(pen: Pen, bumps: readonly (readonly [number, number, numbe
     finish(pen, fill, null);
   }
 }
+
+/** Our paw print, about 20 units wide at size 1. */
+export function drawPaw(pen: Pen, size: number, colour: string): void {
+  for (const [x, y, rx, ry] of [[0, 4.5, 7, 6], [-8.6, -2.5, 2.9, 3.7], [-3.2, -8.2, 2.9, 3.8], [3.2, -8.2, 2.9, 3.8], [8.6, -2.5, 2.9, 3.7]] as const) {
+    ellipse(pen, x * size, y * size, rx * size, ry * size);
+    finish(pen, colour, null);
+  }
+}

@@ -25,7 +25,7 @@ export class DayRun {
   private wait = 0;
   private arrived = 0;
   private bowlAway = 0;
-  private pawSum = 0;
+  private flowTime = 0;
 
   constructor(private readonly bus: EventBus<GameEvents>, private readonly plan: DayPlan) {
     this.session = new Session(bus, this.boost);
@@ -40,7 +40,12 @@ export class DayRun {
       totalGuests: plan.guests.length,
       coins: 0,
       earned: 0,
+      goals: plan.goals,
       dayPaws: 0,
+      best: 0,
+      tray: 0,
+      flow: 0,
+      flowLeft: 0,
       upgrades: { whisk: 0, kettle: 0, cushions: 0 },
     };
   }
@@ -100,28 +105,62 @@ export class DayRun {
     this.session.cancel(timeMs);
   }
 
-  /** Gives the bowl to the guest in this seat. Works from the first stroke on, even with flat tea. */
+  /** Puts the drink on the tray for a later guest, so the next one can be started. */
+  setAside(timeMs: number): boolean {
+    this.step(timeMs);
+    if (this.state.screen !== 'service') return false;
+    if (this.state.tray || this.phase !== 'whisk') {
+      this.bus.emit('notYet', { what: 'tray' });
+      return false;
+    }
+    const paws = pawsFor(this.state.bowl.foamStage);
+    this.state.tray = paws;
+    this.session.restart();
+    this.bus.emit('setAside', { paws });
+    return true;
+  }
+
+  /**
+   * Gives a drink to the guest in this seat: the one on the tray if there is one, otherwise the bowl.
+   * The bowl works from the first stroke on, even with flat tea.
+   */
   serve(seat: number, timeMs: number): boolean {
     this.step(timeMs);
     const guest = this.state.guests.find((one) => one.seat === seat);
     if (this.state.screen !== 'service' || !guest || guest.stage === 'enjoying' || guest.stage === 'leaving') return false;
-    if (guest.stage !== 'waiting' || !this.session.serve(timeMs)) {
+    const paws = guest.stage === 'waiting' ? this.takeDrink(timeMs) : 0;
+    if (!paws) {
       this.bus.emit('notYet', { what: 'guest' });
       return false;
     }
-    const paws = pawsFor(this.state.bowl.foamStage);
+    const { state } = this;
+    state.flow += 1;
+    this.flowTime = TUNING.flow.seconds;
+    state.flowLeft = 1;
+    const { tips, pawShare } = TUNING.flow;
     const { base, foamTip, warmTip } = TUNING.coins;
     guest.paws = paws;
-    guest.coins = base + foamTip[paws - 1]! + Math.round(warmTip * guest.warmth);
+    guest.coins = base + foamTip[paws - 1]! + Math.round(warmTip * guest.warmth)
+      + Math.round(tips[Math.min(state.flow, tips.length) - 1]! * pawShare[paws - 1]!);
     guest.stage = 'enjoying';
     guest.progress = 0;
-    this.bowlAway = TUNING.serve.clearSeconds;
-    this.pawSum += paws;
-    this.state.served += 1;
-    this.state.coins += guest.coins;
-    this.state.earned += guest.coins;
-    this.bus.emit('guestServed', { seat, guest: guest.guest, paws, coins: guest.coins });
+    state.served += 1;
+    state.coins += guest.coins;
+    state.earned += guest.coins;
+    state.dayPaws = state.goals.filter((goal) => state.earned >= goal).length as 0 | Paws;
+    this.bus.emit('guestServed', { seat, guest: guest.guest, paws, coins: guest.coins, flow: state.flow });
     return true;
+  }
+
+  private takeDrink(timeMs: number): 0 | Paws {
+    const { tray, bowl } = this.state;
+    if (tray) {
+      this.state.tray = 0;
+      return tray;
+    }
+    if (!this.session.serve(timeMs)) return 0;
+    this.bowlAway = TUNING.serve.clearSeconds;
+    return pawsFor(bowl.foamStage);
   }
 
   /** What the next level costs, or null when there is none left. */
@@ -153,6 +192,7 @@ export class DayRun {
     const dt = Math.min(passed, TUNING.time.longestStep);
     if (dt === 0 || this.state.screen !== 'service') return;
     this.clearBowl(dt);
+    this.keepFlow(dt);
     for (const guest of this.state.guests) this.live(guest, dt);
     this.seeOff();
     this.welcome(dt);
@@ -173,10 +213,13 @@ export class DayRun {
   private open(): void {
     const { state } = this;
     state.guests.length = 0;
+    state.best = Math.max(state.best, state.earned);
     state.served = 0;
     state.earned = 0;
     state.dayPaws = 0;
-    this.pawSum = 0;
+    state.tray = 0;
+    state.flow = 0;
+    state.flowLeft = 0;
     this.arrived = 0;
     this.bowlAway = 0;
     this.wait = TUNING.day.firstGuest;
@@ -193,6 +236,15 @@ export class DayRun {
     if (this.bowlAway <= 0) return;
     this.bowlAway -= dt;
     if (this.bowlAway <= 0) this.session.replay();
+  }
+
+  /** Flow never costs anything: when it runs out, the next guest simply starts a new one. */
+  private keepFlow(dt: number): void {
+    const { state } = this;
+    if (!state.flow) return;
+    this.flowTime = Math.max(0, this.flowTime - dt);
+    state.flowLeft = this.flowTime / TUNING.flow.seconds;
+    if (this.flowTime === 0) state.flow = 0;
   }
 
   private live(guest: Guest, dt: number): void {
@@ -261,7 +313,8 @@ export class DayRun {
   }
 
   private close(): void {
-    this.state.dayPaws = Math.max(1, Math.round(this.pawSum / this.state.served)) as Paws;
+    this.state.tray = 0;
+    this.state.dayPaws = Math.max(1, this.state.dayPaws) as Paws;
     // Whatever was being prepared is put away, so nothing keeps pouring behind the evening screen.
     this.session.restart();
     this.show('dayEnd');

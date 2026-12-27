@@ -317,6 +317,9 @@ function makeBubbles(art: ArtSheet, name: string, count: number, seed: number): 
   return bubbles.sort((a, b) => a.homeY - b.homeY);
 }
 
+/** Fine enough that the runs of glaze look round. */
+const GLAZE_STEPS = 90;
+
 function drawBowl(pen: Pen): void {
   pen.globalAlpha = 0.17;
   ellipse(pen, 3, 94, 94, 14);
@@ -343,17 +346,15 @@ function drawBowl(pen: Pen): void {
   pen.lineTo(120, 100);
   pen.lineTo(120, 0);
   finish(pen, PAINT.creamShade, null);
+  // The glaze runs down from the lip, so its edge follows the lip's curve.
   pen.beginPath();
-  pen.moveTo(-120, -10);
-  pen.lineTo(-113, 28);
-  pen.bezierCurveTo(-90, 24, -98, 64, -79, 54);
-  pen.bezierCurveTo(-66, 46, -68, 73, -48, 68);
-  pen.bezierCurveTo(-30, 64, -35, 87, -20, 86);
-  pen.bezierCurveTo(-6, 85, -12, 71, 5, 76);
-  pen.bezierCurveTo(30, 83, 29, 64, 46, 68);
-  pen.bezierCurveTo(68, 73, 65, 49, 78, 56);
-  pen.bezierCurveTo(94, 65, 84, 28, 116, 25);
-  pen.lineTo(120, -10);
+  pen.moveTo(-120, -4);
+  for (let i = 0; i <= GLAZE_STEPS; i++) {
+    const turn = Math.PI * (1 - i / GLAZE_STEPS);
+    const run = 8 + 7 * Math.sin(i * 0.52) + 4 * Math.sin(i * 0.23 + 1);
+    pen.lineTo(Math.cos(turn) * 120, -4 + Math.sin(turn) * 78 + run * (0.4 + 0.6 * Math.sin(turn)));
+  }
+  pen.lineTo(120, -4);
   finish(pen, PAINT.glaze, null);
   pen.restore();
   side();

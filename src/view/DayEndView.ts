@@ -5,7 +5,7 @@ import { type Box, type Layout, onButton } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents, UpgradeId } from '../shared/types';
-import { ArtSheet, box, ellipse, finish, type Pen } from './ArtSheet';
+import { ArtSheet, box, drawPaw, ellipse, finish, type Pen } from './ArtSheet';
 import { follow, pop, smooth } from './motion';
 import { picture, scaleFor } from './pictures';
 import { COLOUR, INK, PAINT } from './palette';
@@ -14,8 +14,8 @@ import { DEPTH, type DayView } from './View';
 
 /** The panel is laid out once in these units and scaled to fit any screen. */
 const PANEL = { w: 350, h: 548 };
-const CARD = { w: 318, h: 70, top: 28, gap: 78 };
-const AGAIN: Box = { x: 0, y: 236, w: 210, h: 50 };
+const CARD = { w: 318, h: 68, top: 18, gap: 75 };
+const AGAIN: Box = { x: 0, y: 238, w: 210, h: 48 };
 const ICONS: Readonly<Record<UpgradeId, ArtName>> = { whisk: 'whisk', kettle: 'kettle', cushions: 'cushion' };
 
 export type EveningButton = 'again' | `buy-${UpgradeId}`;
@@ -38,6 +38,7 @@ export class DayEndView implements DayView {
   private readonly panel: Phaser.GameObjects.Container;
   private readonly seals: Phaser.GameObjects.Image[] = [];
   private readonly earned: Phaser.GameObjects.Text;
+  private readonly nudge: Phaser.GameObjects.Text;
   private readonly owned: Phaser.GameObjects.Text;
   private readonly again: Phaser.GameObjects.Container;
   private readonly cards: Card[];
@@ -90,11 +91,12 @@ export class DayEndView implements DayView {
       this.seals.push(seal);
       parts.push(art.image('sealOff').setPosition(x, -176), seal);
     }
-    const coin = picture(scene, 'coin').setPosition(-36, -124);
-    this.earned = this.write(24, -16, -124, '', 'left');
-    const goodnight = this.write(14, 0, -84, plan.goodnight).setWordWrapWidth(PANEL.w - 56).setLineSpacing(3);
+    const coin = picture(scene, 'coin').setPosition(-36, -132);
+    this.earned = this.write(24, -16, -132, '', 'left');
+    this.nudge = this.write(14, 0, -106, '');
+    const goodnight = this.write(14, 0, -72, plan.goodnight).setWordWrapWidth(PANEL.w - 56).setLineSpacing(3);
     this.owned = this.write(15, 0, -36, '');
-    parts.push(coin.setScale(scaleFor(coin, 30)), this.earned, goodnight, this.owned);
+    parts.push(coin.setScale(scaleFor(coin, 30)), this.earned, this.nudge, goodnight, this.owned);
 
     this.cards = UPGRADE_ORDER.map((upgrade, i) => this.makeCard(upgrade, CARD.top + i * CARD.gap));
     this.again = scene.add.container(AGAIN.x, AGAIN.y, [art.image('again'), this.write(18, 0, 0, 'Open again')]);
@@ -135,7 +137,7 @@ export class DayEndView implements DayView {
     this.held = button;
   }
 
-  update({ screen, dayPaws, earned, coins, upgrades }: DaySnapshot, dtMs: number): void {
+  update({ screen, dayPaws, earned, coins, upgrades, goals, best }: DaySnapshot, dtMs: number): void {
     const dt = dtMs / 1000;
     this.open = screen === 'dayEnd';
     this.shown = this.open ? Math.min(1, this.shown + dt * 2.2) : Math.max(0, this.shown - dt * 5);
@@ -152,7 +154,12 @@ export class DayEndView implements DayView {
       const t = i < dayPaws ? this.sealAge(i, dt) : 0;
       seal.setVisible(t > 0).setScale(unit * (t > 0 ? pop(t) : 1));
     });
-    if (earned !== this.wroteEarned) this.earned.setText(`+${(this.wroteEarned = earned)}`);
+    if (earned !== this.wroteEarned) {
+      this.earned.setText(`+${(this.wroteEarned = earned)}`);
+      const goal = goals.find((coinsNeeded) => coinsNeeded > earned);
+      if (goal !== undefined) this.nudge.setText(`Only ${goal - earned} more for the next paw`);
+      else this.nudge.setText(best > 0 && earned > best ? 'Your best day yet!' : 'A perfect day!');
+    }
     if (coins !== this.wroteOwned) this.owned.setText(`You have ${(this.wroteOwned = coins)} coins to spend`);
 
     this.refused = Math.max(0, this.refused - dt * 2.5);
@@ -240,8 +247,5 @@ function drawSeal(pen: Pen): void {
   finish(pen, PAINT.seal, null);
   ellipse(pen, 0, 0, 18, 18);
   finish(pen, null, PAINT.paper, 1.6);
-  for (const [x, y, rx, ry] of [[0, 5, 7, 6], [-8.6, -2, 2.9, 3.7], [-3.2, -7.8, 2.9, 3.8], [3.2, -7.8, 2.9, 3.8], [8.6, -2, 2.9, 3.7]] as const) {
-    ellipse(pen, x, y, rx, ry);
-    finish(pen, PAINT.paper, null);
-  }
+  drawPaw(pen, 1, PAINT.paper);
 }

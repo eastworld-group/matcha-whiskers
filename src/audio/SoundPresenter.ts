@@ -53,7 +53,8 @@ export class SoundPresenter implements Presenter {
       bus.on('served', ({ paws }) => this.chime([0, 1, 2, 3].slice(0, paws + 1), TUNING.effects.pawGap, 1.2, TUNING.effects.pawGap)),
       bus.on('replay', () => this.plip(520, 0.05, 0.09)),
       bus.on('guestArrived', () => this.bells(sound.door)),
-      bus.on('guestServed', ({ paws, coins }) => this.rewards(paws, coins)),
+      bus.on('guestServed', ({ paws, coins, flow }) => this.rewards(paws, coins, flow)),
+      bus.on('setAside', () => this.plip(330, 0.07, 0.1)),
       bus.on('upgraded', () => this.bells(sound.upgrade)),
       bus.on('notYet', () => {
         const voices = this.ready();
@@ -193,7 +194,7 @@ export class SoundPresenter implements Presenter {
   }
 
   /** One cue for the audio startup gate. Clinks land as each picture reaches the purse. */
-  private rewards(paws: number, coins: number): void {
+  private rewards(paws: number, coins: number, flow: number): void {
     const voices = this.ready();
     if (!voices) return;
     const { effects } = TUNING;
@@ -201,9 +202,11 @@ export class SoundPresenter implements Presenter {
     for (let i = 0; i < paws; i++) {
       playNote(voices, paw.from, paw.to, paw.volume, paw.attack, paw.decay, effects.pawAt(i));
     }
+    const { semitones, tips } = TUNING.flow;
+    const climb = 2 ** ((semitones * (Math.min(flow, tips.length) - 1)) / 12);
     const count = effects.coinCount(coins);
     for (let i = 0; i < count; i++) {
-      const pitch = coin.notes[i % coin.notes.length]!;
+      const pitch = coin.notes[i % coin.notes.length]! * climb;
       const at = effects.coinAt(paws, i) + effects.coinSeconds;
       playNote(voices, pitch, pitch, coin.volume, coin.attack, coin.decay, at);
     }
