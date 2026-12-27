@@ -121,11 +121,12 @@ export class WaiterView implements DayView {
       this.ages[this.puff] = 0;
       this.dust[this.puff]!.setPosition(this.shadow.x, this.shadow.y).setDepth(this.shadow.depth);
     }
-    this.dust.forEach((image, i) => {
+    for (let i = 0; i < PUFFS; i++) {
+      const image = this.dust[i]!;
       const age = (this.ages[i] = Math.min(1, this.ages[i]! + dt / motion.dustSeconds));
       image.setVisible(age < 1).setAlpha((1 - age) * 0.8).setScale((tall / 130) * this.art.unit * (0.5 + age));
       image.y -= dt * tall * 0.12;
-    });
+    }
   }
 
   destroy(): void {

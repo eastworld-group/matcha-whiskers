@@ -78,7 +78,7 @@ export class DayEndView implements DayView {
     bus: EventBus<GameEvents>,
     private readonly days: readonly DayPlan[],
     private readonly canBuy: (upgrade: UpgradeId) => boolean,
-    private readonly wasPlayed: (day: number) => number,
+    private readonly canVisit: (day: number) => boolean,
   ) {
     const art = (this.art = new ArtSheet(scene));
     drawParts(art);
@@ -151,7 +151,7 @@ export class DayEndView implements DayView {
     if (this.partId && onButton(PART, px, py)) return `buy-${this.partId as UpgradeId}`;
     for (const { place, extra } of this.extras) if (onButton(place, px, py)) return `buy-${extra.id}`;
     for (const { x: at, day } of this.beads) {
-      if (this.wasPlayed(day) && onButton({ x: at, y: DAYS_ROW.y, w: DAYS_ROW.gap, h: 44 }, px, py)) return `visit-${day}`;
+      if (this.canVisit(day) && onButton({ x: at, y: DAYS_ROW.y, w: DAYS_ROW.gap, h: 44 }, px, py)) return `visit-${day}`;
     }
     return null;
   }
@@ -214,7 +214,7 @@ export class DayEndView implements DayView {
     const next = this.days.find((one) => one.day === day + 1);
     this.driveText.setText(next && next.stop !== plan?.stop ? 'Drive to Tokyo' : 'Next day');
     for (const { day: number, on, here } of this.beads) {
-      on.setVisible(this.wasPlayed(number) > 0);
+      on.setVisible(this.canVisit(number));
       here.setVisible(number === day);
     }
   }

@@ -39,6 +39,7 @@ export class KitchenView implements DayView {
   private readonly trays: { readonly tray: Image; readonly cup: Image; pop: number; wiggle: number; id: number }[];
   private readonly grill: Image;
   private readonly skewer: Image;
+  private stand = { x: 0, y: 0, w: 0, height: 0 };
   private readonly cake: Image;
   private readonly cakeGlow: Image;
   private cakePop = 1;
@@ -116,6 +117,7 @@ export class KitchenView implements DayView {
   }
 
   layout(layout: Layout): void {
+    this.stand = cakePlace(layout);
     this.place = layout;
     this.art.paint(layout.density);
     this.count = 0;
@@ -126,7 +128,8 @@ export class KitchenView implements DayView {
     if (kitten?.stage === 'sneak') {
       const spot = kittenPlace(this.place);
       const stove = grillPlace(this.place);
-      if (y < stove.y - stove.h / 2 && onButton({ x: spot.x, y: spot.y - spot.height / 2, w: spot.height * 1.3, h: spot.height }, x, y)) return 'kitten';
+      const top = cake ? cakePlace(this.place).y : 0;
+      if (y > top && y < stove.y - stove.h / 2 && onButton({ x: spot.x, y: spot.y - spot.height / 2, w: spot.height * 1.3, h: spot.height }, x, y)) return 'kitten';
     }
     if (onButton(pawPlace(this.place), x, y)) return 'paw';
     if (grill && onButton(grillPlace(this.place), x, y)) return 'grill';
@@ -234,7 +237,7 @@ export class KitchenView implements DayView {
     this.cake.setVisible(!!cake);
     this.cakeGlow.setVisible(false);
     if (!cake) return;
-    const { x, y, w, height } = cakePlace(this.place);
+    const { x, y, w, height } = this.stand;
     this.cakeWiggle = Math.max(0, this.cakeWiggle - dt * ui.wiggleSpeed);
     this.cakePop = Math.min(1, this.cakePop + dt * motion.popSpeed * 0.6);
     swap(this.cake, `cake-${cake.slices as 0 | 1 | 2 | 3}`);

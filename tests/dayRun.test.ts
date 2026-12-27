@@ -241,6 +241,13 @@ describe('saving', () => {
     expect(snapshot).toMatchObject({ day: 1, coins: 7 });
   });
 
+  it('keeps a day closed until all its parts are back, also from the road map', () => {
+    const kept = { day: 5, evening: true, coins: 74, best: { 1: 1, 5: 3 }, tonight: { earned: 144, seals: 3, have: 5 }, upgrades: { tyres: 1, grill: 1, soba: 1 } };
+    const run = new DayRun(new EventBus<GameEvents>(), DAYS, kept);
+    expect(run.snapshot).toMatchObject({ day: 1, coins: 74, earned: 0, screen: 'service' });
+    expect([run.canVisit(1), run.canVisit(5)]).toEqual([true, false]);
+  });
+
   it('survives nonsense', () => {
     const odd = { day: 'x', evening: 1, coins: -4, best: null, upgrades: { grill: 99, soba: Number.NaN } } as unknown as Progress;
     const { snapshot } = new DayRun(new EventBus<GameEvents>(), DAYS, odd);

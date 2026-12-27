@@ -78,7 +78,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     this.story = new StoryView(this, DAYS);
     this.stations = new StationsView(this, bus);
     this.kitchen = new KitchenView(this, bus);
-    this.evening = new DayEndView(this, bus, DAYS, (upgrade) => day.canBuy(upgrade), (one) => day.bestOf(one));
+    this.evening = new DayEndView(this, bus, DAYS, (upgrade) => day.canBuy(upgrade), (one) => day.canVisit(one));
     this.dayViews = [
       new TruckView(this, bus),
       new AirView(this),

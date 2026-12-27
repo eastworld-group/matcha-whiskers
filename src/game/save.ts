@@ -10,7 +10,20 @@ export function loadProgress(): Progress | undefined {
   if (testing()) return undefined;
   const kept = read();
   saves = countOf(kept);
-  return kept as Progress | undefined;
+  return kept && withCakeDay(kept as Progress);
+}
+
+/** Saves from before the cake stand know one day less. Their later days move up, and whoever was past day 4 gets the stand. */
+function withCakeDay(kept: Progress): Progress {
+  const { day, best, upgrades } = kept;
+  if (!upgrades || 'cake' in upgrades) return kept;
+  const moved = (old: number): number => (old >= 5 ? old + 1 : old);
+  return {
+    ...kept,
+    day: moved(day),
+    best: Object.fromEntries(Object.entries(best ?? {}).map(([old, seals]) => [moved(Number(old)), seals])),
+    upgrades: day >= 5 ? { ...upgrades, cake: 1 } : upgrades,
+  };
 }
 
 /** Returns false when another tab has saved newer progress. That one is kept, and this page is out of date. */

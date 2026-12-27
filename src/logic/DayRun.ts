@@ -116,8 +116,7 @@ export class DayRun {
       this.state.earned = whole(kept?.tonight?.earned);
       this.state.goal.have = whole(kept?.tonight?.have);
       this.state.seals = Math.max(1, Math.min(3, whole(kept?.tonight?.seals))) as Paws;
-    }
-    else if (this.plan.story.length === 0 || this.state.best > 0) this.state.screen = 'service';
+    } else if (this.plan.story.length === 0 || this.state.best > 0) this.state.screen = 'service';
     this.lookAhead();
   }
 
@@ -175,10 +174,15 @@ export class DayRun {
     return this.best[day] ?? 0;
   }
 
+  /** A day that was finished before, with every part it needs still on the truck. */
+  canVisit(day: number): boolean {
+    return this.bestOf(day) > 0 && day < this.blockedFrom();
+  }
+
   /** Opens a day that has been played before. */
   visit(day: number): boolean {
     const plan = this.days.find((one) => one.day === day);
-    if (this.state.screen !== 'dayEnd' || !plan || !this.best[day]) return false;
+    if (this.state.screen !== 'dayEnd' || !plan || !this.canVisit(day)) return false;
     this.plan = plan;
     this.prepare();
     this.show('service');
@@ -704,8 +708,7 @@ export class DayRun {
     this.arrived += 1;
     this.wait = this.plan.guests[this.arrived]?.after ?? arrivalGap;
     const order: Writable<OrderPart>[] = [{ item: next.drink, sent: false, served: false }];
-    if (next.dango) order.push({ item: 'dango', sent: false, served: false });
-    if (next.cake) order.push({ item: 'cake', sent: false, served: false });
+    if (next.sweet) order.push({ item: next.sweet, sent: false, served: false });
     const guest: Guest = {
       id: ++this.visits, guest: next.guest, stage: 'line', progress: 0, place: waiting, table: -1, warmth: 1, order, paws: 0, tip: 0, times: 1,
     };
@@ -752,9 +755,9 @@ export class DayRun {
     state.tables = Array.from({ length: plan.tables }, () => ({ state: 'free' as const, coins: 0 }));
     state.guests.length = 0;
     state.trays = Array.from({ length: 1 + this.power('tyres') }, () => null);
-    const sweets = state.upgrades.grill > 0 && plan.guests.some((guest) => guest.dango);
+    const sweets = state.upgrades.grill > 0 && plan.guests.some((guest) => guest.sweet === 'dango');
     state.grill = sweets ? { stage: 'empty', progress: 0, fresh: 0 } : null;
-    const cakes = state.upgrades.cake > 0 && plan.guests.some((guest) => guest.cake);
+    const cakes = state.upgrades.cake > 0 && plan.guests.some((guest) => guest.sweet === 'cake');
     state.cake = cakes ? { slices: TUNING.cake.slices, progress: 0 } : null;
     state.kitten = null;
     state.target = -1;
@@ -808,9 +811,14 @@ export class DayRun {
     }
     const kept = this.days.find((plan) => plan.day === day);
     // Without all the parts up to a day, its guests could wait forever. Then the road starts over, with everything else kept.
-    const missing = this.days.find((plan) => plan.needs && state.upgrades[plan.needs] === 0);
-    this.plan = kept && (!missing || kept.day < missing.day) ? kept : this.days[0]!;
-    return evening === true && (this.best[this.plan.day] ?? 0) > 0;
+    const open = !!kept && kept.day < this.blockedFrom();
+    this.plan = open ? kept : this.days[0]!;
+    return open && evening === true && this.bestOf(kept.day) > 0;
+  }
+
+  /** The first day that lacks its part. This one and all later ones stay closed. */
+  private blockedFrom(): number {
+    return this.days.find(({ needs }) => needs && this.state.upgrades[needs] === 0)?.day ?? Infinity;
   }
 }
 
