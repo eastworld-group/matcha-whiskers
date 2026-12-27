@@ -52,12 +52,24 @@ export class SoundPresenter implements Presenter {
       }),
       bus.on('served', ({ paws }) => this.chime([0, 1, 2, 3].slice(0, paws + 1), TUNING.effects.pawGap, 1.2, TUNING.effects.pawGap)),
       bus.on('replay', () => this.plip(520, 0.05, 0.09)),
+      bus.on('guestArrived', () => this.bells(sound.door)),
+      bus.on('guestServed', ({ paws, coins }) => this.rewards(paws, coins)),
+      bus.on('upgraded', () => this.bells(sound.upgrade)),
+      bus.on('notYet', () => {
+        const voices = this.ready();
+        const tap = sound.wood;
+        if (voices) playNote(voices, tap.from, tap.to, tap.volume, tap.attack, tap.decay, 0);
+      }),
     ];
     for (const name of GESTURES) window.addEventListener(name, this.wake, { capture: true, passive: true });
     document.addEventListener('visibilitychange', this.onVisibility);
   }
 
   update(snapshot: GameSnapshot, dtMs: number): void {
+    // Silence scheduled stamps and coins on the mute frame, even between sound refreshes.
+    if (this.mute.muted && this.voices && this.voices.master.gain.value !== 0) {
+      this.voices.master.gain.setValueAtTime(0, this.voices.context.currentTime);
+    }
     this.foam = snapshot.foam;
     this.speed = snapshot.strokeSpeed;
     this.sinceRefresh += dtMs / 1000;
@@ -169,6 +181,32 @@ export class SoundPresenter implements Presenter {
     source.start(context.currentTime, Math.random());
     source.stop(context.currentTime + 0.5);
     source.onended = () => gain.disconnect();
+  }
+
+  private bells(cue: typeof sound.door | typeof sound.upgrade): void {
+    const voices = this.ready();
+    if (!voices) return;
+    for (let i = 0; i < cue.notes.length; i++) {
+      const pitch = cue.notes[i]!;
+      playNote(voices, pitch, pitch, cue.volume, cue.attack, cue.decay, i * cue.gap);
+    }
+  }
+
+  /** One cue for the audio startup gate. Clinks land as each picture reaches the purse. */
+  private rewards(paws: number, coins: number): void {
+    const voices = this.ready();
+    if (!voices) return;
+    const { effects } = TUNING;
+    const { paw, coin } = sound;
+    for (let i = 0; i < paws; i++) {
+      playNote(voices, paw.from, paw.to, paw.volume, paw.attack, paw.decay, effects.pawAt(i));
+    }
+    const count = effects.coinCount(coins);
+    for (let i = 0; i < count; i++) {
+      const pitch = coin.notes[i % coin.notes.length]!;
+      const at = effects.coinAt(paws, i) + effects.coinSeconds;
+      playNote(voices, pitch, pitch, coin.volume, coin.attack, coin.decay, at);
+    }
   }
 
   /** One small round drop or bubble. */
