@@ -161,6 +161,65 @@ describe('whisking', () => {
   });
 });
 
+describe('whisking on a real phone', () => {
+  /** Readings and frames each keep their own beat, and frames may see readings late. */
+  function play(path: Path, hz: number, fps: number, lagMs: number, seconds = 6): Player {
+    const player = new Player().toWhisk();
+    const start = player.ms;
+    player.session.press(path(0), start);
+    let next = 1;
+    for (let frame = 1; frame <= seconds * fps; frame++) {
+      const seen = (frame * 1000) / fps;
+      for (; (next * 1000) / hz <= seen + 1e-6; next++) {
+        player.ms = start + (next * 1000) / hz;
+        player.session.move(path(next / hz), player.ms);
+      }
+      player.session.step(start + seen + lagMs);
+    }
+    return player;
+  }
+  /** Even strokes at one constant speed, in bowl widths per second. */
+  const even = (speed: number): Path => (s) => ({ x: 0.8 * (2 * Math.abs(((s * speed) / 0.8) % 2 - 1) - 1), y: 0 });
+
+  it.each([3, 6.2, 8])('frame timing never changes strokes at speed %s', (speed) => {
+    const reference = play(even(speed), 60, 60, 0);
+    for (const [fps, lag] of [[60, 8], [60, 16], [120, 4], [30, 0]] as const) {
+      const other = play(even(speed), 60, fps, lag);
+      expect(other.now.foam).toBeCloseTo(reference.now.foam, 6);
+      expect(other.events('splash')).toHaveLength(reference.events('splash').length);
+      expect(other.events('stroke')).toHaveLength(reference.events('stroke').length);
+    }
+  });
+
+  it('forgets the rhythm when the player only makes one-way swipes', () => {
+    const player = new Player().toWhisk().whisk(GOOD, 3);
+    expect(player.now.steadiness).toBeGreaterThan(0.9);
+    for (let i = 0; i < 20; i++) player.whisk((s) => ({ x: -0.75 + s * 15, y: 0 }), 0.1).wait(0.1);
+    expect(player.now.steadiness).toBeLessThan(0.65);
+  });
+
+  it('builds no foam after the finger lifts', () => {
+    const player = new Player().toWhisk().whisk(GOOD, 2);
+    const lifted = player.now.foam;
+    expect(player.wait(1).now.foam).toBe(lifted);
+    expect(player.now.strokeQuality).toBe('idle');
+  });
+
+  it('lets the player go on pouring after an interruption', () => {
+    const player = new Player().sift();
+    player.session.press({ x: 0, y: 0 }, player.ms);
+    player.wait(pour.secondsToFull * (pour.minimum + 0.05));
+    player.session.cancel(player.ms);
+    expect(player.now.phase).toBe('pour');
+    expect(player.events('pourEnd').at(-1)!.payload).toMatchObject({ nearLine: false });
+    const kept = player.now.water;
+    player.wait(1);
+    expect(player.now.water).toBe(kept);
+    player.pour(0.1);
+    expect(player.now.phase).toBe('whisk');
+  });
+});
+
 describe('serving', () => {
   it.each([
     [0, 0, 1],

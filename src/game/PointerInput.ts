@@ -4,6 +4,8 @@ export interface PointerHandler<Button extends string> {
   down(x: number, y: number, timeMs: number): boolean;
   move(x: number, y: number, timeMs: number): void;
   up(timeMs: number): void;
+  /** The phone or browser took the finger away. */
+  cancel(timeMs: number): void;
   buttonAt(x: number, y: number): Button | null;
   /** The button being held changed. */
   buttonHeld(button: Button | null): void;
@@ -39,7 +41,7 @@ export class PointerInput<Button extends string> {
     this.holdButton(null, null);
     if (this.bowlFinger === null) return;
     this.bowlFinger = null;
-    this.handler.up(performance.now());
+    this.handler.cancel(performance.now());
   };
 
   destroy(): void {
@@ -89,6 +91,8 @@ export class PointerInput<Button extends string> {
     }
     if (event.pointerId === this.bowlFinger) {
       this.bowlFinger = null;
+      // A quick flick can end between two moves. Its last stretch still counts.
+      this.handler.move(event.clientX, event.clientY, timeOf(event));
       this.handler.up(timeOf(event));
     }
   };
@@ -97,7 +101,7 @@ export class PointerInput<Button extends string> {
     if (event.pointerId === this.buttonFinger) this.holdButton(null, null);
     if (event.pointerId === this.bowlFinger) {
       this.bowlFinger = null;
-      this.handler.up(timeOf(event));
+      this.handler.cancel(timeOf(event));
     }
   };
 

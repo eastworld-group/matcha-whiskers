@@ -64,7 +64,13 @@ export class WhiskScene extends Phaser.Scene implements PointerHandler<ButtonNam
     const parent = this.game.canvas.parentElement!;
     this.pointers = new PointerInput(parent, this);
     // Only take note here. Resizing the canvas between frames would show a blank one.
-    const onResize = () => void (this.resized = true);
+    const onResize = () => {
+      this.resized = true;
+      if (!this.snapshot.whisking) return;
+      // The bowl is about to move under the finger. That must not count as a stroke.
+      this.session.release(performance.now());
+      this.regrip = true;
+    };
     const observer = new ResizeObserver(onResize);
     observer.observe(parent);
     window.addEventListener('resize', onResize);
@@ -98,6 +104,7 @@ export class WhiskScene extends Phaser.Scene implements PointerHandler<ButtonNam
   }
 
   move(x: number, y: number, timeMs: number): void {
+    if (this.resized) return;
     if (this.regrip && this.snapshot.phase === 'whisk') this.session.press(this.toBowl(x, y), timeMs);
     else this.session.move(this.toBowl(x, y), timeMs);
     this.regrip = false;
@@ -106,6 +113,11 @@ export class WhiskScene extends Phaser.Scene implements PointerHandler<ButtonNam
   up(timeMs: number): void {
     this.regrip = false;
     this.session.release(timeMs);
+  }
+
+  cancel(timeMs: number): void {
+    this.regrip = false;
+    this.session.cancel(timeMs);
   }
 
   buttonAt(x: number, y: number): ButtonName | null {
@@ -147,10 +159,6 @@ export class WhiskScene extends Phaser.Scene implements PointerHandler<ButtonNam
     const place = computeLayout(width, height, readSafeArea(), window.devicePixelRatio || 1);
     if (JSON.stringify(this.place) === JSON.stringify(place)) return;
     this.place = place;
-    if (this.snapshot.whisking) {
-      this.session.release(performance.now());
-      this.regrip = true;
-    }
 
     const canvasWidth = Math.round(width * place.density);
     const canvasHeight = Math.round(height * place.density);

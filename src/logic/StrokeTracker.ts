@@ -36,6 +36,8 @@ export class StrokeTracker {
   private farDistance = 0;
   private farTime = 0;
   private lastTurn: number | null = null;
+  /** When the rhythm was last confirmed. Lifting the finger does not refresh it. */
+  private lastBeat = 0;
   private averageGap = 0;
   private wobble = 0;
 
@@ -72,6 +74,12 @@ export class StrokeTracker {
     return true;
   }
 
+  /** What the speed looks like after a quiet moment. Changes nothing, so frames never affect strokes. */
+  speedAfter(quiet: number): number {
+    const { readingGap, smoothing } = TUNING.stroke;
+    return this.speed * Math.exp(-Math.max(0, quiet - readingGap) / smoothing);
+  }
+
   /** Time passes without movement. */
   wait(dt: number): void {
     this.drain(dt);
@@ -93,7 +101,8 @@ export class StrokeTracker {
     this.time += dt;
     const { smoothing, rhythmPause, neutralSteadiness } = TUNING.stroke;
     this.speed *= Math.exp(-dt / smoothing);
-    if (this.lastTurn !== null && this.time - this.lastTurn > rhythmPause) this.forgetRhythm();
+    if (this.lastTurn !== null && this.time - this.lastTurn > rhythmPause) this.lastTurn = null;
+    if (this.averageGap !== 0 && this.time - this.lastBeat > rhythmPause) this.forgetRhythm();
     if (this.averageGap === 0) {
       this.steadiness += (neutralSteadiness - this.steadiness) * -Math.expm1(-dt / rhythmPause);
     }
@@ -126,6 +135,7 @@ export class StrokeTracker {
 
   private judgeRhythm(gap: number): void {
     const { rhythmMemory, humanWobble, wobbleRange } = TUNING.stroke;
+    this.lastBeat = this.time;
     if (this.averageGap === 0) {
       this.averageGap = gap;
       return;

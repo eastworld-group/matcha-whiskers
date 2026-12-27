@@ -29,6 +29,8 @@ export const TUNING = {
     splashAbove: 6.5,
     /** Seconds for the speed reading to catch up with the finger. */
     smoothing: 0.12,
+    /** Quiet time after a finger reading that is normal between readings, in seconds. */
+    readingGap: 0.03,
     /** Travel needed before a change of direction counts, in bowl widths. */
     minimumTravel: 0.07,
     /** Seconds without a turn before the rhythm is forgotten (at no cost). */

@@ -1,0 +1,49 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { PointerInput } from '../src/game/PointerInput';
+
+const calls: string[] = [];
+let element: EventTarget;
+
+function fire(type: string, x: number, pointerId = 1): void {
+  element.dispatchEvent(Object.assign(new Event(type), { pointerId, clientX: x, clientY: 0, pointerType: 'touch' }));
+}
+
+beforeEach(() => {
+  calls.length = 0;
+  element = new EventTarget();
+  vi.stubGlobal('window', new EventTarget());
+  vi.stubGlobal('document', new EventTarget());
+  new PointerInput(element as HTMLElement, {
+    down: (x) => calls.push(`down ${x}`) > 0,
+    move: (x) => void calls.push(`move ${x}`),
+    up: () => void calls.push('up'),
+    cancel: () => void calls.push('cancel'),
+    buttonAt: () => null,
+    buttonHeld: () => {},
+    buttonTapped: () => {},
+  });
+});
+afterEach(() => vi.unstubAllGlobals());
+
+it('counts the last stretch of a quick flick', () => {
+  fire('pointerdown', 10);
+  fire('pointerup', 80);
+  expect(calls).toEqual(['down 10', 'move 80', 'up']);
+});
+
+it('tells an interruption from a lift', () => {
+  fire('pointerdown', 10);
+  fire('pointercancel', 10);
+  fire('pointerdown', 20);
+  document.dispatchEvent(new Event('visibilitychange'));
+  expect(calls).toEqual(['down 10', 'cancel', 'down 20', 'cancel']);
+});
+
+it('ignores a second finger', () => {
+  fire('pointerdown', 10);
+  fire('pointerdown', 50, 2);
+  fire('pointermove', 60, 2);
+  fire('pointerup', 60, 2);
+  fire('pointermove', 20);
+  expect(calls).toEqual(['down 10', 'move 20']);
+});
