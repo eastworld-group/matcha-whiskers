@@ -733,3 +733,76 @@ Build the upgrades in layers over our own rig-4.png. Preserve the 900 × 620 can
 ```
 
 Use the same clean drawn curves, even brown outlines, flat pastel fills and transparent backgrounds throughout. No lettering, texture, grain, gradients, shadows, glow or sticker borders.
+
+## Story paintings: short paws
+
+Use the original painting of each scene as the first image. The note also uses grandma-idle.png, the letter uses chasen-chat-idle.png and the shared whisk scene uses kasa-sip.png as references. Export opaque 1024 × 1300 PNGs in the original scene palettes with flat fills.
+
+### story-together.png
+
+```text
+Edit the first image, our original vertical 1024x1300 game painting. Keep both heads touching with identical happy closed eyes. Redraw ONLY below the heads. Remove the long arm and tail. Seat both cats shoulder to shoulder behind the low table seen from front, only their heads, tiny chubby chests and four round paws visible. Bring the table and bowl up close under their chins, centered. A short bamboo whisk stands upright in the bowl. Hana's TWO little white round paws one above the other gripping it from the left. Chasen's TWO cream oval paws from the right gently overlap hers. Show all four distinct rounded mitten paws in a compact cluster. No reaching arm across his chest. Indigo apron visible. Preserve original faces, palette, mood and background. Every cat has a head wider than its body, a tiny plump torso and short round mitten paws, no human anatomy, arms, fingers, wrists or elbows. Front legs shorter than half head height. Same clean smooth brown outline and solid flat pastel fills. No texture, lettering, border, shading or extra limbs. Opaque full bleed. Other images if any are our own character and paw style references only.
+
+Pass 2
+Make a precise local edit of this original flat pastel game painting. Only adjust the cluster of four little paws around the whisk to show one cat helping the other. Place both of the cream oval paws from the right slightly OVER the two white paws from the left so the cream paws partially cover the outer edge of the white paws in a gentle shared grasp. Exactly two white and two cream paws, compact and round, with whisk still visible standing upright in the tea. Preserve the exact faces, head sizes, expressions, palette, surroundings, composition and all unrelated pixels. No text, no texture, no fingers, elbows, wrists or extra limbs. No long arms. Opaque portrait 1024x1300.
+
+Pass 3
+Make a precise local edit of this original flat pastel game painting. Add ONLY a tiny upright bamboo whisk handle tip, sticking up from behind their touching paws, exactly aligned over the middle of the whisk tines. A short golden upright cylinder about 25 pixels wide by 40 pixels tall, with brown outline, emerging between the two top paws. Keep all FOUR overlapping round paws unchanged, and keep the bamboo whisk tines in the bowl exactly as they are. Preserve the exact faces, head sizes, expressions, palette, surroundings, composition and all unrelated pixels. No text, no texture, no fingers, elbows, wrists or extra limbs. No long arms. Opaque portrait 1024x1300.
+```
+
+### story-note.png
+
+```text
+Edit the first image, our original vertical 1024x1300 game painting. Replace the overhead forearms completely with a front view of the exact Grandma Hana cat from image 2 seated behind the wooden table. Keep her face, round spectacles, coral scarf, white brows, pink shawl, sweet expression. She is small and chubby centered in frame, holding this exact folded note with its single green heart shaped leaf close under her chin between TWO simple round white oval paws, no visible sleeves at all. The TWO matching cups of matcha sit in front of her on the tabletop. Plain warm peach wood backdrop in original colors. Preserve original faces, palette, mood and background. Every cat has a head wider than its body, a tiny plump torso and short round mitten paws, no human anatomy, arms, fingers, wrists or elbows. Front legs shorter than half head height. Same clean smooth brown outline and solid flat pastel fills. No texture, lettering, border, shading or extra limbs. Opaque full bleed. Other images if any are our own character and paw style references only.
+
+Pass 2
+Make a precise local edit of this original flat pastel game painting. Bring the wooden tabletop up to the bottom of the heart envelope. Hide both lower feet and all of the lower dress behind this straight horizontal table edge. Keep only the single pair of white oval paws holding the note. The two cups rest on the wood tabletop in front of seated Hana. Preserve the exact faces, head sizes, expressions, palette, surroundings, composition and all unrelated pixels. No text, no texture, no fingers, elbows, wrists or extra limbs. No long arms. Opaque portrait 1024x1300.
+```
+
+### story-letter.png
+
+```text
+Edit the first image, our original vertical 1024x1300 game painting. Change the overhead POV with long forearms to a front view of Chasen from image 2 behind this same warm golden table. Center the exact elderly cream cat, small eyes looking down reading thoughtfully, soft white brows and green moustache, indigo bib. Small OPEN paper letter low in front of his chest, with same fold lines and four wavy strokes as source. Only his TWO round cream mitten paws at its sides. Keep the same bowl with the half leaf on the viewer's right beside the letter, visible. Minimal background in original honey wood colors. Preserve original faces, palette, mood and background. Every cat has a head wider than its body, a tiny plump torso and short round mitten paws, no human anatomy, arms, fingers, wrists or elbows. Front legs shorter than half head height. Same clean smooth brown outline and solid flat pastel fills. No texture, lettering, border, shading or extra limbs. Opaque full bleed. Other images if any are our own character and paw style references only.
+
+Pass 2
+Make a precise local edit of this original flat pastel game painting. Raise the table and open letter closer under his chin so we see only a very short plump chest and his two oval paws. Remove any impression of forearms, place the two small round cream paws directly on either side of the paper in front of the indigo apron. Keep the four wavy strokes and the bowl to the right with half leaf. Maintain his exact reading expression. Preserve the exact faces, head sizes, expressions, palette, surroundings, composition and all unrelated pixels. No text, no texture, no fingers, elbows, wrists or extra limbs. No long arms. Opaque portrait 1024x1300.
+
+Pass 3
+Make a precise local edit of this original flat pastel game painting. Fill in the missing sides of Chasen's body behind the letter. Draw a single plump rounded cream torso, a smooth wide bell silhouette emerging from under his cheeks and curving out to the outside edges of his little paws down to tabletop on both sides. Make the indigo apron bib sit naturally against his cream fur. Keep his two small round paws exactly as is on the letter, no visible arms. Keep paper, face and pose unchanged. Preserve the exact faces, head sizes, expressions, palette, surroundings, composition and all unrelated pixels. No text, no texture, no fingers, elbows, wrists or extra limbs. No long arms. Opaque portrait 1024x1300.
+```
+
+### story-spill.png
+
+```text
+Edit the first image, our original vertical 1024x1300 game painting. Chasen is a concerned cat comforting an elderly cat. Preserve their exact sad expressions, the spilled tea and whisk. Lean his whole plump body toward Hana so their heads touch and one tiny rounded cream paw rests gently ON the side of her pink shawl. His other mitten paw rests directly on tabletop. Replace his big curved arms entirely with two simple round paw ovals directly against his apron. Her two paws on the table should be round ovals with no notches. Bring table up slightly if needed. Preserve original faces, palette, mood and background. Every cat has a head wider than its body, a tiny plump torso and short round mitten paws, no human anatomy, arms, fingers, wrists or elbows. Front legs shorter than half head height. Same clean smooth brown outline and solid flat pastel fills. No texture, lettering, border, shading or extra limbs. Opaque full bleed. Other images if any are our own character and paw style references only.
+
+Pass 2
+Make a precise local edit of this original flat pastel game painting. Fix the color mistake on the right side of the right cat: replace the mauve pink area beside his indigo apron with his own pale cream fur. Narrow his body subtly. Keep both of his oval paws in these exact places. Restore the scalloped ivory lace trim across the front of the left cat's mauve dress just above her two paws. Preserve the exact faces, head sizes, expressions, palette, surroundings, composition and all unrelated pixels. No text, no texture, no fingers, elbows, wrists or extra limbs. No long arms. Opaque portrait 1024x1300.
+```
+
+### story-promise.png
+
+```text
+Edit the first image, our original vertical 1024x1300 game painting. The elderly grey cat on left is affectionately patting the cream cat's head. Remove the entire long raised pink sleeve between them. Lean her whole body over him so her smiling face is higher up and her cheek touches his ear. ONLY a single little white oval paw peeks out directly BELOW her chin resting on top of his head between ears with NO sleeve visible. Her other tiny white oval paw rests on table. Keep his determined expression. Replace his bent arms with just two simple small round cream paw ovals holding his little whisk upright directly against his indigo bib. Preserve original faces, palette, mood and background. Every cat has a head wider than its body, a tiny plump torso and short round mitten paws, no human anatomy, arms, fingers, wrists or elbows. Front legs shorter than half head height. Same clean smooth brown outline and solid flat pastel fills. No texture, lettering, border, shading or extra limbs. Opaque full bleed. Other images if any are our own character and paw style references only.
+
+Pass 2
+Make a precise local edit of this original flat pastel game painting. Give Chasen on the right a visible tiny cream-colored chubby torso around his indigo apron, including his cream chest with two narrow indigo apron straps visible beneath his chin on either side of the whisk. Enlarge the two tiny round cream paws holding the whisk just slightly. Keep the white paw on top of his head and the one on the table. Narrow Hana's mauve body a little on the left to keep it smaller than her head. Preserve the exact faces, head sizes, expressions, palette, surroundings, composition and all unrelated pixels. No text, no texture, no fingers, elbows, wrists or extra limbs. No long arms. Opaque portrait 1024x1300.
+```
+
+### story-carver.png
+
+```text
+Edit the first image, our original vertical 1024x1300 game painting. Keep the cute elderly cats sitting where they are with these exact faces. Change the gift placement. The little bamboo whisk stands upright on its folded blue cloth ON THE WOODEN FLOOR between their feet. No reaching. Take on left tucks two tiny ROUND tan mitten paws side by side close to his own green robe beneath his beard. Chasen on right with surprised face has two tiny ROUND cream mitten paws side by side tucked directly under his own chin on his indigo bib. No sleeves extending away from torsos, no outstretched arms. Preserve original faces, palette, mood and background. Every cat has a head wider than its body, a tiny plump torso and short round mitten paws, no human anatomy, arms, fingers, wrists or elbows. Front legs shorter than half head height. Same clean smooth brown outline and solid flat pastel fills. No texture, lettering, border, shading or extra limbs. Opaque full bleed. Other images if any are our own character and paw style references only.
+```
+
+### story-whisk.png
+
+```text
+Edit the first image, our original vertical 1024x1300 game painting. Retain the intimate close crop of the gift of the golden whisk with green window, floating maple leaf, wood table, indigo stitched apron. Remove the large swooping arm shapes on the sides. Instead show the round cream chest behind the little apron. The two simple ROUND cream paw ovals on the table hold the whisk, just touching it, without any thumb notches. One small white oval paw enters from the left and rests gently on the left cream paw with only a tiny hint of pink at the left edge. Three simple oval mittens total. Keep the same closeup with no faces. Preserve original faces, palette, mood and background. Every cat has a head wider than its body, a tiny plump torso and short round mitten paws, no human anatomy, arms, fingers, wrists or elbows. Front legs shorter than half head height. Same clean smooth brown outline and solid flat pastel fills. No texture, lettering, border, shading or extra limbs. Opaque full bleed. Other images if any are our own character and paw style references only.
+```
+
+### story-rain.png
+
+```text
+Edit the first image, our original vertical 1024x1300 game painting. Keep the same rainy purple night and truck, same kitten and Grandma Hana and exact sweet happy expressions. Remove long pink sleeve entirely. Lean her whole head and chubby chest much further out and down toward the kitten, with her face directly over the bowl. The hot matcha bowl is held right under her chin against her chest by TWO tiny round white oval mitten paws only, one on either side. Hardly any sleeve visible. Move the kitten closer to truck and bowl. Keep roof whisk, rain drops and puddles. Preserve original faces, palette, mood and background. Every cat has a head wider than its body, a tiny plump torso and short round mitten paws, no human anatomy, arms, fingers, wrists or elbows. Front legs shorter than half head height. Same clean smooth brown outline and solid flat pastel fills. No texture, lettering, border, shading or extra limbs. Opaque full bleed. Other images if any are our own character and paw style references only.
+```
