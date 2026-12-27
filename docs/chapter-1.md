@@ -16,7 +16,7 @@ Her recipe book is there, but its pages are missing. The neighbours each kept on
 | 4. A hot afternoon | The heat brings a crowd, and Chasen starts helping | Iced latte: add ice. Chasen carries drinks | 8 |
 | 5. Lantern night | Everyone you served comes back together | Three guests at once, mixed orders | 10 |
 
-Ending: you light the lantern outside. Behind it is a letter from Grandmother, and a page for something that grows on the top terrace. That opens Chapter 2.
+Ending: you light the lantern outside. Behind it is a letter from Grandmother and a small key. It fits her old matcha truck, hidden under a cloth behind the shed. That opens the world tour (`docs/world-tour.md`).
 
 Story is told in short picture scenes with one or two lines each. One tap moves on, and a scene can be skipped.
 

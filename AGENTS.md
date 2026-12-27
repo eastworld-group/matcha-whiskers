@@ -5,6 +5,7 @@ CLAUDE.md and AGENTS.md hold the same text. Change both together.
 ## What we are building
 A cozy, portrait, touch-first tea-house game: guests queue, the player whisks by hand, cats help.
 Scope: Chapter 1 as described in `docs/chapter-1.md`: story, five days, guests, coins and upgrades. No ads, energy or paid currency.
+Later chapters are a matcha truck world tour (`docs/world-tour.md`). Keep places, drinks, guests and days as data, so a new stop needs no new game code.
 
 ## Game rules
 - Guests have patience, and waiting only lowers the tip. No fail screen, no energy limit, no guest storms out. Foam never goes down.
