@@ -376,7 +376,13 @@ export class StoryView implements DayView {
     const strain = t > 0 && snap === 0 ? Math.sin(this.clock * 26) * 0.008 : 0;
     const edge = 330 + 544 - climb * 260;
     const hop = Math.abs(Math.sin(Math.min(1, snap) * Math.PI)) * 40;
-    this.nose.setPosition(0, edge - 16 - hop).setScale(1.06 + strain, 1.06 - strain);
+    if (snap < 1) {
+      swap(this.nose, 'intro-nose').setOrigin(0.5, 0).setPosition(0, edge - 16 - hop).setScale(1.06 + strain, 1.06 - strain);
+      return;
+    }
+    // Done! He cheers on the counter.
+    const cheer = Math.abs(Math.sin(this.clock * story.cheerSpeed));
+    swap(this.nose, 'chasen-cheer').setPosition(0, 1160 - cheer * 34).setScale(1.02 - cheer * 0.03, 0.97 + cheer * 0.06);
   }
 
   private playAir(air: Air | undefined): void {

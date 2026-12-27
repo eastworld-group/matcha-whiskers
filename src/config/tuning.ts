@@ -224,6 +224,7 @@ export const TUNING = {
     rigWidth: 780,
     shutterWait: 0.5,
     shutterSeconds: 2.2,
+    cheerSpeed: 5,
     rainSpeed: 1.3,
     petalSeconds: 8,
     steamSeconds: 3.4,
