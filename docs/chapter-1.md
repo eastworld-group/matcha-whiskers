@@ -51,13 +51,13 @@ It starts dusty and nearly empty on Day 1. Every upgrade appears in the room, so
 During service the view moves in to the counter, where you whisk and serve by hand.
 
 ## Characters: everyone is a cat
-**House look:** simple shapes, softly painted, easy on the eyes.
+**House look:** the owner's chosen pictures are `assets/concepts/01-cat-cast.png`, `03-room-view.png`, `05-truck.png` and `06-truck-gameplay.png`. Keep their drawing exactly; only tone and clutter change.
 
-- **Cats:** short, wide, squishy bodies like rice dumplings, big round heads, stubby paws. Small round dot eyes set wide and low, tiny nose and mouth, two fine whiskers each side, plain slim tails. Coats are a few soft patches.
-- **Line:** thin, soft warm-brown outlines, lighter on background things. Never black, never heavy.
-- **Colour:** muted and slightly warm, as if seen in late afternoon light. Dusty sage and moss instead of bright green, faded indigo, oat cream, honeyed cedar, dusty terracotta instead of bright red. No neon, no pure white, no strong blue sky.
-- **Shade and texture:** two or three gentle tones per object, soft edges, a warm light from one side, a quiet gouache and washi-paper grain. No fur strokes and no busy wood grain.
-- **Calm:** one clear focus per screen, about a third of it left quiet. Backgrounds are pale, blurred shapes. At most three small props that are not part of play. Pattern in one place only.
+- **Cats:** short, wide, squishy bodies like rice dumplings, big round heads, stubby paws. Small round dot eyes set wide and low, tiny nose and mouth, two fine whiskers each side, plain slim tails. Coats are a few bold flat patches.
+- **Line:** even, medium-weight brown outlines on cats, props and buttons. Background things have thin pale lines or none.
+- **Colour:** clean, light and airy pastels. Matcha is soft green, sky is pale, wood is light honey, lanterns are soft coral, indigo is a gentle mid blue. Never neon, never brown or sepia.
+- **Shade:** flat fills with one soft shadow shape. No heavy grain or painted texture.
+- **Calm:** the background is a few pale simple shapes, clearly lighter than the cats. Props that are not part of play are left out.
 
 - **Chasen:** elderly cream cat, soft white brows, a small smudge of matcha foam on his upper lip, a small indigo apron, plain slim cream tail.
 - **Postie:** black-and-white tuxedo cat with a canvas satchel. Slow, proud, never late.
