@@ -296,7 +296,7 @@ export const DAYS: readonly DayPlan[] = [
       { guest: 'anko', drink: 'iced', after: 5 },
     ],
     goal: { feat: 'flow', count: 7 },
-    goodnight: 'One cross is left in Japan. It has a little lantern on it.',
+    goodnight: 'One cross is left in Japan. Dark clouds hang over the road.',
   },
   {
     day: 17, stop: 'osaka', title: 'Festival lights', tables: 3, needs: 'drum', stations: SODA, lanterns: true, kitten: 2,

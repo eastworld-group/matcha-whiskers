@@ -218,6 +218,11 @@ export const ART = {
   'story-together': { x: 0.5, y: 0.5 },
   'story-note': { x: 0.5, y: 0.5 },
   'story-ferry': { x: 0.5, y: 0.5 },
+  'story-storm': { x: 0.5, y: 0.5 },
+  'story-warm': { x: 0.5, y: 0.5 },
+  'story-friends': { x: 0.5, y: 0.5 },
+  'story-song': { x: 0.5, y: 0.5 },
+  'story-newphoto': { x: 0.5, y: 0.5 },
 } as const;
 
 export type ArtName = keyof typeof ART;

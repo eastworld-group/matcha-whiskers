@@ -190,7 +190,8 @@ export type Mood = 'idle' | 'happy' | 'sad';
 export type Shot =
   | 'title' | 'cloth' | 'gust' | 'asleep' | 'awake' | 'home' | 'open'
   | 'photo' | 'rain' | 'spill' | 'promise' | 'goodbye' | 'tokyo' | 'stall' | 'letter' | 'reunion' | 'bowls'
-  | 'map' | 'snow' | 'lodge' | 'carver' | 'whisk' | 'festival' | 'together' | 'note' | 'ferry';
+  | 'map' | 'snow' | 'lodge' | 'carver' | 'whisk' | 'festival' | 'together' | 'note' | 'ferry'
+  | 'storm' | 'warm' | 'friends' | 'song' | 'newphoto';
 
 export interface StoryLine {
   readonly shot: Shot;

@@ -11,6 +11,12 @@ Grandma Hana and Grandpa painted a little truck to bring their matcha to the who
 | Chapter 1 | 7 to 12 | Tokyo | Old Tetsu's stall, the letter, the second bowl. Grandma comes on the last train |
 | Chapter 2 | 13 to 18 | Hokkaido, Kyoto, Osaka | Three notes: make it warm, make it slowly, make it for two |
 
+It follows the old Japanese four-part story shape (ki, sho, ten, ketsu): home is the beginning, Tokyo and the north let it grow, the storm before Osaka is the turn, and the festival brings everything together.
+- **The turn (day 17):** the truck is stuck, rain takes Grandpa's face off the photo, and Hana wants to go home. Chasen makes her one warm bowl in the rain, the way she once did for him. Then the friends of the whole tour come with lanterns.
+- **The ending (day 18):** they whisk one bowl together, and an old photo of Grandpa singing turns up, with his last note on the back.
+
+Each later chapter should have the same four parts, one thing from an earlier chapter that comes back, and one question that stays open.
+
 What each note says is also what the game is about, so the story and the play tell the same thing.
 
 ## Start small, grow big
