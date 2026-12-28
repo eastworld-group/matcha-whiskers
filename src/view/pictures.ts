@@ -20,10 +20,13 @@ const isScene = (name: ArtName): boolean => /^(story|intro|bg)-/.test(name) || i
 /** The garden is only seen in the evening, so its pictures wait until somebody can go there. */
 const isGarden = (name: ArtName): boolean => name.startsWith('garden-') || name.startsWith('rest-');
 
-/** Queues every picture the game always needs, and the scenes in `scenes`. Call from a scene's preload. */
+/**
+ * Queues every picture the game always needs, and the paintings in `scenes`. Call from a scene's preload.
+ * Faces come later, with `keepScenes`: a line waits for its speaker, but the game does not.
+ */
 export function loadPictures(scene: Phaser.Scene, scenes: ReadonlySet<ArtName>): void {
   for (const name of Object.keys(ART) as ArtName[]) if (!isScene(name) && !isGarden(name)) queue(scene, name);
-  for (const name of scenes) queue(scene, name);
+  for (const name of scenes) if (!isFace(name)) queue(scene, name);
 }
 
 /** Fetches these scenes in the background and forgets all others. Nothing on show may still use one of those. */

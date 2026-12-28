@@ -4,14 +4,16 @@
 Run `python3 tools/web-pictures.py` after adding or changing a picture in assets/game. Needs Pillow.
 Each copy is lossless when that is smaller, otherwise at high quality. assets/web/index.json remembers
 which painting each copy was made from, so a test can tell when one is out of date.
+A talking cat that is built differently from the others (see docs/cat-proportions.md) is refused.
 """
-import hashlib, io, json, pathlib
+import hashlib, io, json, pathlib, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOURCE, TARGET = ROOT / 'assets/game', ROOT / 'assets/web'
 INDEX = TARGET / 'index.json'
+TALKING = re.compile(r'^(grandma|tetsu|take)-|-chat-')
 
 
 def encode(path: pathlib.Path) -> bytes:
@@ -30,6 +32,9 @@ def main() -> None:
     known = json.loads(INDEX.read_text()) if INDEX.exists() else {}
     now = {path.stem: hashlib.sha1(path.read_bytes()).hexdigest() for path in sorted(SOURCE.glob('*.png'))}
     todo = [name for name, mark in now.items() if known.get(name) != mark or not (TARGET / f'{name}.webp').exists()]
+    talking = [str(SOURCE / f'{name}.png') for name in todo if TALKING.search(name)]
+    if talking and subprocess.run([sys.executable, str(ROOT / 'tools/cat-proportions.py'), *talking]).returncode:
+        sys.exit('Nothing was made. Redraw the marked cats first.')
     with ThreadPoolExecutor() as pool:
         for name, data in zip(todo, pool.map(lambda one: encode(SOURCE / f'{one}.png'), todo)):
             (TARGET / f'{name}.webp').write_bytes(data)

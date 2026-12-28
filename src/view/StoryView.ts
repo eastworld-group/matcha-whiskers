@@ -123,6 +123,8 @@ export class StoryView implements DayView {
   private shotAge = 0;
   private clock = 0;
   private open = false;
+  /** Seconds this line has waited for its speaker. */
+  private held = 0;
   private tidied = 0;
   private wanted: ReadonlySet<ArtName> = new Set();
   /** A painting can arrive after its day is over. Then the next quiet moment tidies up again. */
@@ -230,7 +232,7 @@ export class StoryView implements DayView {
     // What the player has not even seen yet must not be skipped by a second fast tap.
     if (now !== this.at || this.finishing) return true;
     if (!this.line || this.shot === 'title' || this.told >= this.line.text.length) return false;
-    if (this.waits) return true;
+    if (this.holds) return true;
     const wait = waitOf(this.line);
     if (this.lineAge < wait) {
       // An impatient tap brings the end of the gust, never a sentence about something that is still covered.
@@ -265,7 +267,8 @@ export class StoryView implements DayView {
       const line = (ending ? ENDINGS : STORY)[day]?.[storyLine];
       if (line) this.tell(line);
     }
-    if (!this.waits) this.lineAge += dt;
+    if (this.holds) this.held += dt;
+    else this.lineAge += dt;
     this.shotAge += dt;
     this.playShot(dt);
     this.playChat(dt);
@@ -290,6 +293,12 @@ export class StoryView implements DayView {
   private get waits(): boolean {
     const name = this.shot && PAINTED[this.shot];
     return !!name && !this.scene.textures.exists(name) && this.shotAge < story.loadPatience;
+  }
+
+  /** Nobody speaks before they can be seen, but this does not wait for ever either. */
+  private get holds(): boolean {
+    const { who, mood = 'idle' } = this.line ?? {};
+    return this.waits || (!!who && !this.faceOf(who, mood) && this.held < story.loadPatience);
   }
 
   /** Gives every scenic picture its painting as soon as that is loaded. */
@@ -340,7 +349,7 @@ export class StoryView implements DayView {
 
   private tell(line: StoryLine): void {
     this.line = line;
-    this.lineAge = this.told = 0;
+    this.lineAge = this.told = this.held = 0;
     if (line.shot !== this.shot) this.cutTo(line.shot);
     const who = line.who ?? null;
     if (who !== this.who) {
@@ -619,17 +628,20 @@ export class StoryView implements DayView {
 
   /** The face to show now. None while it is still on its way. */
   private faceOf(who: Speaker, mood: Mood): ArtName | undefined {
-    const here = facesOf(who, mood).find((name) => this.scene.textures.exists(name));
-    if (!here || mood !== 'idle') return here;
-    const now = blink(here, this.clock, 0.3);
-    return this.scene.textures.exists(now) ? now : here;
+    const [wish, calm, closed] = facesOf(who, mood);
+    const here = (name: ArtName) => this.scene.textures.exists(name);
+    if (mood !== 'idle' && here(wish)) return wish;
+    if (!here(calm)) return undefined;
+    return here(closed) ? blink(calm, this.clock, 0.3) : calm;
   }
 }
 
-/** The pictures of a speaker: the one for this mood first, then the calm one, for a mood nobody painted. */
-function facesOf(who: Speaker, mood: Mood): ArtName[] {
+/** The pictures of a speaker: the one for this mood, the calm one, which also stands in for a missing mood, and its blink. */
+function facesOf(who: Speaker, mood: Mood): readonly [ArtName, ArtName, ArtName] {
   const cat = `${who}-chat-idle` in ART ? `${who}-chat` : who;
-  return [`${cat}-${mood}`, `${cat}-idle`, `${cat}-idle-blink`].filter((name): name is ArtName => name in ART);
+  const calm = `${cat}-idle` as ArtName;
+  const wish = `${cat}-${mood}`;
+  return [wish in ART ? (wish as ArtName) : calm, calm, `${calm}-blink` as ArtName];
 }
 
 /** Seconds until the words of a line begin. The wind blows first. */

@@ -12,6 +12,8 @@ new Phaser.Game({
   // Fingers and sound are handled in src/game/PointerInput.ts and src/audio.
   input: { mouse: false, touch: false, keyboard: false },
   audio: { noAudio: true },
+  // A picture that hangs is asked for again, and in the end the page offers to try once more.
+  loader: { timeout: 60_000, maxRetries: 2 },
   banner: false,
   scene,
 });

@@ -273,7 +273,7 @@ export const TUNING = {
     clothSpeed: 1.7,
     clothPuff: 0.012,
     gustSeconds: 1.7,
-    /** Seconds a sentence waits for a painting that is still loading. */
+    /** Seconds a sentence waits for a painting or a speaker still loading. */
     loadPatience: 5,
     /** After the cloth is gone, before the words come. */
     gustPause: 0.5,
