@@ -5,13 +5,37 @@ import type { ItemId } from '../shared/types';
 
 const FILES = import.meta.glob<string>('../../assets/game/*.png', { eager: true, query: '?url', import: 'default' });
 
-/** Queues every painted picture. Call from a scene's preload. */
-export function loadPictures(scene: Phaser.Scene): void {
+/** Story paintings fill the screen and need a lot of memory, so they come and go with their day. See `StoryView`. */
+const isScene = (name: ArtName): boolean => name.startsWith('story-') || name.startsWith('intro-');
+
+/** Queues every picture the game always needs, and the scenes in `scenes`. Call from a scene's preload. */
+export function loadPictures(scene: Phaser.Scene, scenes: ReadonlySet<ArtName>): void {
+  for (const name of Object.keys(ART) as ArtName[]) if (!isScene(name)) queue(scene, name);
+  for (const name of scenes) queue(scene, name);
+}
+
+/** Fetches these scenes in the background and forgets all others. Nothing on show may still use one of those. */
+export function keepScenes(scene: Phaser.Scene, scenes: ReadonlySet<ArtName>): void {
+  let news = false;
   for (const name of Object.keys(ART) as ArtName[]) {
-    const url = FILES[`../../assets/game/${name}.png`];
-    if (url) scene.load.image(name, url);
-    else console.warn(`Missing picture: ${name}`);
+    if (!isScene(name)) continue;
+    const here = scene.textures.exists(name);
+    if (here && !scenes.has(name)) scene.textures.remove(name);
+    if (!here && scenes.has(name)) news = queue(scene, name) || news;
   }
+  if (news) scene.load.start();
+}
+
+/** Whether a painting that nobody needs any more has arrived late. */
+export function hasStray(scene: Phaser.Scene, scenes: ReadonlySet<ArtName>): boolean {
+  return (Object.keys(ART) as ArtName[]).some((name) => isScene(name) && !scenes.has(name) && scene.textures.exists(name));
+}
+
+function queue(scene: Phaser.Scene, name: ArtName): boolean {
+  const url = FILES[`../../assets/game/${name}.png`];
+  if (url) scene.load.image(name, url);
+  else console.warn(`Missing picture: ${name}`);
+  return !!url;
 }
 
 /** One painted picture, held at the anchor given in ART. */

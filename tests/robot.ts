@@ -43,7 +43,10 @@ export class Robot {
       this.run.step(this.ms);
       this.act();
     }
-    return (this.ms - start) / 1000;
+    const seconds = (this.ms - start) / 1000;
+    // Some days end with a piece of the story.
+    this.run.skipStory();
+    return seconds;
   }
 
   /** One small thing at a time, like a thumb. */
@@ -102,6 +105,7 @@ export class Robot {
         }
         run.release(ms);
         if (drink === 'iced' && !bowl.ice) this.did(run.pressStation('ice', ms) || true);
+        else if (drink === 'strawberry' && !bowl.berries) this.did(run.pressStation('berry', ms) || true);
         else if (drink === 'float' && !bowl.fizz) this.did(run.pressStation('soda', ms) || true);
         else this.did(run.send(ms));
       }

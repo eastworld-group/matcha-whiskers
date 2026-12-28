@@ -33,6 +33,9 @@ const teaColours = Uint32Array.from({ length: Math.ceil(1 / LOOK.tintStep) + 1 }
 /** Where ice cubes float, in drawing units. */
 const CUBES = [{ x: -38, y: 4, turn: -0.2 }, { x: 2, y: -22, turn: 0.35 }, { x: 34, y: 16, turn: 0.1 }];
 
+/** Where strawberry halves float, and the pink they leave in the tea. */
+const BERRIES = [{ x: -26, y: -12, turn: -0.4 }, { x: 24, y: -4, turn: 0.5 }, { x: -4, y: 20, turn: 0.1 }];
+
 interface Bubble {
   readonly image: Phaser.GameObjects.Image;
   readonly homeX: number;
@@ -70,6 +73,8 @@ export class BowlView implements View {
   /** Milk drawn by the player, dab by dab. The oldest dab is used again when all are out. */
   private readonly dabs: Phaser.GameObjects.Image[];
   private readonly cubes: Phaser.GameObjects.Image[];
+  private readonly berries: Phaser.GameObjects.Image[];
+  private readonly blushes: Phaser.GameObjects.Image[];
   private readonly scoop: Phaser.GameObjects.Image;
   private nextDab = 0;
   private topAge = 0;
@@ -113,6 +118,12 @@ export class BowlView implements View {
       finish(pen, '#fffdf6', null);
     });
     art.add('scoop', box(40, 36), drawScoop);
+    art.add('blush', box(46, 28), (pen) => {
+      ellipse(pen, 0, 0, 45, 27);
+      finish(pen, '#ffb9c0', null);
+      ellipse(pen, 4, 2, 31, 17);
+      finish(pen, '#ffa3ae', null);
+    });
 
     this.powder = art.image('powder').setPosition(0, teaDepth(0)).setVisible(false);
     this.surface = art.image('surface');
@@ -127,6 +138,8 @@ export class BowlView implements View {
     this.small = makeBubbles(art, 'small', LOOK.smallBubbles.count, 23);
     this.dabs = Array.from({ length: motion.dabs }, () => art.image('dab').setVisible(false));
     this.cubes = CUBES.map(({ turn }) => picture(scene, 'ice-cube').setRotation(turn).setVisible(false));
+    this.blushes = BERRIES.map(({ x, y }) => art.image('blush').setPosition(x, y).setVisible(false));
+    this.berries = BERRIES.map(({ turn }) => picture(scene, 'berry-one').setRotation(turn).setVisible(false));
     this.scoop = art.image('scoop').setPosition(22, -8).setVisible(false);
     this.tea = scene.add.container(0, 0, [
       this.surface,
@@ -137,7 +150,9 @@ export class BowlView implements View {
       this.cream,
       this.sheen,
       ...this.dabs,
+      ...this.blushes,
       ...this.cubes,
+      ...this.berries,
       this.scoop,
       ...this.ripples.map((r) => r.image),
     ]);
@@ -156,6 +171,7 @@ export class BowlView implements View {
       bus.on('foamStage', bounce),
       bus.on('ice', bounce),
       bus.on('fizz', bounce),
+      bus.on('berry', bounce),
       bus.on('milk', ({ at }) => this.dab(at)),
       bus.on('replay', () => this.reset()),
     ];
@@ -253,19 +269,27 @@ export class BowlView implements View {
     image.setPosition((at.x / out / size) * RX, (at.y / out / size) * RY).setScale(this.art.unit * motion.dabSize).setVisible(true);
   }
 
-  private showToppings({ ice, fizz }: GameSnapshot, dt: number): void {
-    this.topAge = ice > 0 || fizz ? this.topAge + dt : 0;
-    this.cubes.forEach((cube, i) => {
-      const { x, y } = CUBES[i]!;
-      if (i < ice && !cube.visible) cube.setVisible(true).setData('from', this.topAge);
-      if (i >= ice) return void cube.setVisible(false);
-      const t = Math.min(1, (this.topAge - (cube.getData('from') as number)) * 3.5);
-      const float = Math.sin(this.clock * 2.2 + i * 2) * 1.6;
-      cube.setPosition(x, y + float - (1 - t) * 90).setScale(fit(cube, 40, 38) * (t < 1 ? 1.15 : 1));
+  private showToppings({ ice, fizz, berries }: GameSnapshot, dt: number): void {
+    this.topAge = ice > 0 || fizz || berries > 0 ? this.topAge + dt : 0;
+    this.cubes.forEach((cube, i) => this.drop(cube, CUBES[i]!, i, ice, 40));
+    this.berries.forEach((berry, i) => {
+      this.drop(berry, BERRIES[i]!, i, berries, 44);
+      // The tea blushes around each one once it has landed.
+      const t = berry.visible ? clamp01((this.topAge - (berry.getData('from') as number) - 0.25) * 2) : 0;
+      this.blushes[i]!.setVisible(t > 0).setScale(this.art.unit * smooth(t)).setAlpha(0.85);
     });
     if (fizz && !this.scoop.visible) this.scoop.setVisible(true).setData('from', this.topAge);
     if (!fizz) this.scoop.setVisible(false);
     else this.scoop.setScale(this.art.unit * pop((this.topAge - (this.scoop.getData('from') as number)) * 3)).setY(-8 + Math.sin(this.clock * 2) * 1.5);
+  }
+
+  /** Something falls into the tea and floats there. `count` of its kind are in the bowl. */
+  private drop(image: Phaser.GameObjects.Image, { x, y }: { readonly x: number; readonly y: number }, i: number, count: number, size: number): void {
+    if (i >= count) return void image.setVisible(false);
+    if (!image.visible) image.setVisible(true).setData('from', this.topAge);
+    const t = Math.min(1, (this.topAge - (image.getData('from') as number)) * 3.5);
+    const float = Math.sin(this.clock * 2.2 + i * 2) * 1.6;
+    image.setPosition(x, y + float - (1 - t) * 90).setScale(fit(image, size, size * 0.95) * (t < 1 ? 1.15 : 1));
   }
 
   /** Where the whisk tip touches the tea. The tea is smaller and lower than the bowl's rim. */

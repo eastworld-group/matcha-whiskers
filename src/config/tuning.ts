@@ -62,6 +62,8 @@ export const TUNING = {
     /** Distance between two dabs of milk, in bowl space. Small enough to look like one line. */
     dabEvery: 0.05,
   },
+  /** Strawberry halves that fit into a bowl. */
+  berries: { most: 3 },
   ice: {
     /** Cubes that fit in the bowl. */
     most: 3,
@@ -103,7 +105,7 @@ export const TUNING = {
     foamTip: [0, 2, 4],
     /** Extra for a warm drink: more than half the steam, some steam, none. */
     warmTip: [2, 1, 0],
-    /** For milk, ice or soda added by hand. */
+    /** For milk, ice, soda or strawberries added by hand. */
     handmade: 2,
     kitten: 3,
     /** Orders finished during the party pay this many times as much. */
@@ -141,25 +143,36 @@ export const TUNING = {
   /** Cost of each level, and how strong the effect is at level 0, 1, 2 and 3. */
   upgrades: {
     tyres: { costs: [45], power: [0, 1] },
-    grill: { costs: [60], power: [0, 1] },
-    soba: { costs: [65], power: [0, 1] },
-    cake: { costs: [70], power: [0, 1] },
-    icebox: { costs: [80], power: [0, 1] },
-    soda: { costs: [90], power: [0, 1] },
-    sumi: { costs: [80], power: [0, 1] },
-    yoke: { costs: [95], power: [0, 1] },
-    longTruck: { costs: [190], power: [0, 1] },
-    whisk: { costs: [40, 90, 160], power: [1, 1.25, 1.5, 1.8] },
+    grill: { costs: [75], power: [0, 1] },
+    soba: { costs: [100], power: [0, 1] },
+    cake: { costs: [130], power: [0, 1] },
+    icebox: { costs: [155], power: [0, 1] },
+    soda: { costs: [190], power: [0, 1] },
+    sumi: { costs: [170], power: [0, 1] },
+    yoke: { costs: [220], power: [0, 1] },
+    longTruck: { costs: [300], power: [0, 1] },
+    /** Guests stay warm this much longer. */
+    stove: { costs: [320], power: [1, 1.3] },
+    berry: { costs: [370], power: [0, 1] },
     /** Extra coins for every drink. */
-    bowls: { costs: [40, 90, 160], power: [0, 1, 2, 4] },
-    shoes: { costs: [40, 90, 160], power: [1, 1.25, 1.5, 1.8] },
-    cushions: { costs: [40, 90, 160], power: [1, 1.3, 1.6, 2] },
+    teaJar: { costs: [450], power: [0, 2] },
+    /** A party lasts this much longer. */
+    drum: { costs: [600], power: [1, 1.4] },
+    whisk: { costs: [50, 140, 460], power: [1, 1.25, 1.5, 1.8] },
+    /** Extra coins for every drink. */
+    bowls: { costs: [50, 140, 460], power: [0, 1, 2, 4] },
+    shoes: { costs: [50, 140, 460], power: [1, 1.25, 1.5, 1.8] },
+    cushions: { costs: [50, 140, 460], power: [1, 1.3, 1.6, 2] },
   },
   /** How cats who help keep pace. Quick enough to be useful, slow enough to watch. */
   staff: {
     /** Seconds before Soba sifts a clean bowl. */
     siftDelay: 0.35,
     pourDelay: 0.3,
+    swingSeconds: 3.4,
+    tilt: 0.07,
+    look: 0.6,
+    nod: 0.7,
     happySeconds: 0.9,
     hop: 0.09,
     hopSeconds: 0.3,
@@ -167,9 +180,69 @@ export const TUNING = {
     breath: 0.014,
   },
   /** Screens, panels and buttons. Speeds are shares per second, sways in radians. */
+  /** The animated story. Speeds are per second. */
+  story: {
+    fade: 2.2,
+    /** How fast one scene melts into the next, and how fast a chat box opens. */
+    cutSpeed: 2.2,
+    chatSpeed: 4,
+    /** Letters a second. */
+    letters: 42,
+    /** A painting drifts and breathes a little. */
+    zoom: 1.04,
+    breath: 0.02,
+    drift: 5,
+    driftSpeed: 0.35,
+    /** The most a picture may grow past the width of the screen to fill its height. */
+    crop: 1.1,
+    crest: 92,
+    /** How far a painting reaches behind the chat box, in box heights. */
+    overlap: 0.1,
+    /** The cat on the chat box, in screen units on a tall phone. */
+    catHeight: 158,
+    /** Size of the words, and the smallest they may get on a tiny screen. */
+    type: 18,
+    smallType: 13,
+    talkSpeed: 17,
+    talkNod: 0.12,
+    talkKnock: 0.7,
+    tilt: 0.025,
+    sadNod: 0.3,
+    sadEar: 0.22,
+    bellyBreath: 0.02,
+    riseStiffness: 190,
+    riseDamping: 15,
+    /** The truck jumps when the cloth lets go and when the sleepers wake up. */
+    hopStiffness: 170,
+    hopDamping: 9,
+    gustHop: 1,
+    wakeHop: 1.3,
+    clothSpeed: 1.7,
+    clothPuff: 0.012,
+    gustSeconds: 1.7,
+    /** Seconds a sentence waits for a painting that is still loading. */
+    loadPatience: 5,
+    /** After the cloth is gone, before the words come. */
+    gustPause: 0.5,
+    gustAir: 3.2,
+    flySeconds: 1.5,
+    sleepSpeed: 1.9,
+    sleepBreath: 0.006,
+    /** The snore bubble, on the canvas of the painted truck. */
+    bubble: { x: 40, y: 800, size: 1.6 },
+    rigWidth: 780,
+    shutterWait: 0.5,
+    shutterSeconds: 2.2,
+    cheerSpeed: 5,
+    rainSpeed: 1.3,
+    petalSeconds: 8,
+    steamSeconds: 3.4,
+    nextLag: 0.1,
+    nextBob: 4,
+    nextRise: 2,
+    replyPulse: 0.025,
+  },
   ui: {
-    storyFade: 2.2,
-    lineSpeed: 2.9,
     panelIn: 2.2,
     panelOut: 5,
     panelRise: 40,
@@ -188,10 +261,6 @@ export const TUNING = {
     glowLag: 0.1,
     glowPulse: 4,
     countLag: 0.12,
-    /** The little arrow in the story. */
-    nextLag: 0.1,
-    nextBob: 4,
-    nextRise: 2,
     /** How the sifter shakes, and how the tools come and go. */
     siftSpeed: 3,
     siftTurns: 5,
@@ -220,6 +289,20 @@ export const TUNING = {
     steamSeconds: 1.7,
   },
   /** How the terrace moves. Seconds, and shares of a cat's height. */
+  /** How soft every cat is. Heads and ears swing on springs behind the body. */
+  soft: {
+    stiffness: 150,
+    damping: 13,
+    /** Head tilt per cat height moved in a second. Faster than `jump` counts as appearing somewhere else. */
+    drag: 0.05,
+    jump: 12,
+    /** One ear twitch every few seconds. */
+    twitch: 0.35,
+    twitchEvery: 4.7,
+    twitchSeconds: 0.3,
+    /** Where heads start, as a share of the picture height. */
+    neck: { chasen: 0.46, standing: 0.46, seated: 0.36 },
+  },
   terrace: {
     breathSeconds: 2.6,
     breath: 0.022,
@@ -229,20 +312,30 @@ export const TUNING = {
     bounce: 0.035,
     bounceEvery: 5.3,
     bounceSeconds: 0.5,
+    /** Heads turn after Chasen, and droop when the tea takes long. */
+    look: 0.9,
+    lookLag: 0.25,
+    droop: 0.5,
+    headRock: 0.055,
+    stepLean: 0.05,
+    sipNod: 0.8,
+    startle: 1.6,
     /** Hops per walk, and how high. */
     hops: 5,
     hop: 0.09,
     lean: 0.05,
     /** Share of the walk spent jumping onto the cushion. */
     jump: 0.22,
-    jumpHeight: 0.4,
+    jumpHeight: 0.2,
     lineLag: 0.16,
     /** Guests who wait long tilt their heads. */
     tilt: 0.05,
     tiltSeconds: 2.4,
     happyHops: 5,
     happyHop: 0.08,
-    sipSeconds: 0.45,
+/** From this height on the cup is in both paws. */
+    sipFrom: 0.35,
+        sipSeconds: 0.45,
     slipSpeed: 6,
     /** The slip the paw button is aimed at. */
     aimPulse: 3.2,
@@ -263,7 +356,8 @@ export const TUNING = {
   },
   /** How Chasen looks while he works. */
   chasen: {
-    stepSeconds: 0.13,
+    /** One of the four drawn steps. */
+    stepSeconds: 0.085,
     bob: 0.045,
     lean: 0.07,
     leanLag: 0.07,
@@ -275,7 +369,15 @@ export const TUNING = {
     lookSeconds: 3.1,
     /** Cups on his tray trail a little behind. */
     cupLag: 0.06,
-    turnLag: 0.05,
+    /** Seconds to turn from one side to the other, through the drawn frames in between. */
+    turnSeconds: 0.26,
+    /** When it is quiet he washes, yawns or looks about: how often, and how long. */
+    actEvery: 5.5,
+    actSeconds: 2,
+    actBeat: 7,
+    giveSeconds: 0.32,
+    look: 0.55,
+    headTilt: 0.07,
     nodSeconds: 0.3,
     nod: 0.05,
     /** His tail: slow while he rests, quick on the way. Radians and seconds. */
@@ -411,6 +513,12 @@ export const TUNING = {
     zigzagLoop: 0.9,
   },
   sound: {
+    /** A few soft murmurs when a cat speaks: how many, from and to which pitch in Hz. Everyone else uses `cat`. */
+    voices: {
+      grandma: [3, 470, 390], chasen: [2, 520, 830], tetsu: [3, 270, 220], take: [3, 330, 270], sumi: [2, 560, 500], yuki: [2, 350, 310], kumo: [2, 310, 250], tako: [3, 480, 620],
+      cat: [2, 520, 460],
+    },
+    voice: { volume: 0.06, attack: 0.02, decay: 0.09, gap: 0.12, drop: 0.94 },
     /** Overall loudness, 0 to 1. */
     volume: 0.55,
     /** Steady swish, the push on each stroke, and the pouring trickle. */

@@ -1,4 +1,7 @@
 import type * as Phaser from 'phaser';
+import type { ArtName } from '../config/art';
+import { FOG } from '../config/content';
+import { ENDINGS } from '../config/story';
 import type { Layout } from '../config/layout';
 import type { DaySnapshot, GameEvents, StopId } from '../shared/types';
 import { picture, swap } from './pictures';
@@ -7,7 +10,8 @@ import { DEPTH, type DayView } from './View';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 
-const BACKDROP: Readonly<Record<StopId, 'bg-hills' | 'bg-tokyo'>> = { hills: 'bg-hills', tokyo: 'bg-tokyo' };
+const BACKDROP: Readonly<Record<StopId, ArtName>> = { hills: 'bg-hills', tokyo: 'bg-tokyo', hokkaido: 'bg-hokkaido', fuji: 'bg-fuji', kyoto: 'bg-kyoto', osaka: 'bg-osaka' };
+const FOGGY: Partial<Record<StopId, ArtName>> = { fuji: 'bg-fuji-fog' };
 /** Where the terrace floor starts in the painted backdrops, from the top. */
 const HORIZON = 0.55;
 /** The same line in the view through the window. */
@@ -27,7 +31,7 @@ export class TruckView implements DayView {
   private gust = 0;
   private size = 1;
   private place: Layout | null = null;
-  private stop: StopId = 'hills';
+  private shown: ArtName = 'bg-hills';
 
   constructor(scene: Phaser.Scene, bus: EventBus<GameEvents>) {
     this.backdrop = picture(scene, 'bg-hills').setDepth(DEPTH.scenery);
@@ -61,7 +65,7 @@ export class TruckView implements DayView {
     }
   }
 
-  update({ stop }: DaySnapshot, dtMs: number): void {
+  update({ stop, day, screen, storyLine, ending }: DaySnapshot, dtMs: number): void {
     const { curtain, curtainSeconds, curtainStretch, gust, gustSeconds } = TUNING.air;
     this.clock += dtMs / 1000;
     this.gust = Math.max(0, this.gust - dtMs / 1000 / gustSeconds);
@@ -70,9 +74,12 @@ export class TruckView implements DayView {
       const flap = Math.sin(this.clock * 9 + i * 0.8) * this.gust * this.gust * gust;
       piece.setRotation(wave * curtain + flap).setScale(this.size, this.size * (1 + Math.sin((this.clock / curtainSeconds) * 9 + i) * curtainStretch - Math.abs(flap)));
     });
-    if (stop === this.stop) return;
-    this.stop = stop;
-    swap(this.backdrop, BACKDROP[stop]);
+    const fog = FOG[day];
+    const clear = screen === 'dayEnd' || (ending && storyLine >= sunriseOf(day));
+    const hidden = fog === 'stays' || (fog === 'lifts' && !clear);
+    const wish = (hidden && FOGGY[stop]) || BACKDROP[stop];
+    if (wish === this.shown) return;
+    swap(this.backdrop, (this.shown = wish));
     this.fitBackdrop();
   }
 
@@ -92,4 +99,9 @@ export class TruckView implements DayView {
     const scale = Math.max(view.w / width, (view.h * FLOOR) / (height * HORIZON), (view.h * (1 - FLOOR)) / (height * (1 - HORIZON)));
     this.backdrop.setScale(scale).setPosition(view.x + view.w / 2, view.y + view.h * FLOOR - height * HORIZON * scale);
   }
+}
+
+/** The line of the evening story with which the clouds let go. */
+function sunriseOf(day: number): number {
+  return ENDINGS[day]?.findIndex(({ shot }) => shot === 'sunrise') ?? 0;
 }

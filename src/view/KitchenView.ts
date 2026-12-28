@@ -9,6 +9,7 @@ import { ArtSheet, box, ellipse, finish } from './ArtSheet';
 import { clamp01, follow, lerp, pop, smooth } from './motion';
 import { PAINT } from './palette';
 import { blink, fit, picture, scaleFor, served, swap } from './pictures';
+import { SoftCat } from './SoftCat';
 import { DEPTH, type DayView } from './View';
 
 const { kitchen: motion, ui, staff: crew } = TUNING;
@@ -26,7 +27,7 @@ interface Flyer {
 }
 
 interface Helper {
-  readonly cat: Image;
+  readonly cat: SoftCat;
   readonly name: 'soba' | 'sumi';
   readonly side: 0 | 1;
   happy: number;
@@ -95,8 +96,9 @@ export class KitchenView implements DayView {
     this.flyers = Array.from({ length: PARCELS }, () => ({ image: picture(scene, 'usucha').setVisible(false), id: 0, x: 0, y: 0 }));
     this.kitten = picture(scene, 'kitten-sneak').setDepth(DEPTH.sill + 0.5).setVisible(false);
     this.helpers = (['soba', 'sumi'] as const).map((name, i) => ({
-      name, side: i as 0 | 1, happy: 0, shown: 0, cat: picture(scene, `${name}-wait`).setDepth(DEPTH.sill + 0.6).setVisible(false),
+      name, side: i as 0 | 1, happy: 0, shown: 0, cat: new SoftCat(scene, `${name}-wait`, i * 0.5),
     }));
+    for (const { cat } of this.helpers) cat.mesh.setDepth(DEPTH.sill + 0.6).setVisible(false);
     const [soba, sumi] = this.helpers as [Helper, Helper];
     const wiggle = (i: number | undefined) => i !== undefined && this.trays[i] && (this.trays[i].wiggle = 1);
     this.offs = [
@@ -345,13 +347,20 @@ export class KitchenView implements DayView {
     const { cat, name, side } = helper;
     const { x, y, height } = staffPlace(this.place, side);
     helper.shown = follow(helper.shown, upgrades[name] > 0 && height > 24 && screen === 'service' ? 1 : 0, motion.helperLag, dt);
-    cat.setVisible(helper.shown > 0.02);
-    if (!cat.visible) return;
+    cat.mesh.setVisible(helper.shown > 0.02);
+    if (!cat.mesh.visible) return;
     helper.happy = Math.max(0, helper.happy - dt / crew.happySeconds);
-    swap(cat, helper.happy > 0 ? `${name}-happy` : blink(`${name}-wait`, this.clock, side * 0.5 + 0.2));
+    cat.show(helper.happy > 0 ? `${name}-happy` : blink(`${name}-wait`, this.clock, side * 0.5 + 0.2));
     const hop = helper.happy > 0 ? Math.abs(Math.sin((helper.happy * crew.happySeconds * Math.PI) / crew.hopSeconds)) * crew.hop : 0;
-    const breath = 1 + Math.sin((this.clock / crew.breathSeconds) * Math.PI * 2) * crew.breath;
-    const scale = scaleFor(cat, height);
-    cat.setPosition(x, y + (1 - helper.shown) * height - hop * height).setScale(scale, scale * breath);
+    const swing = Math.sin((this.clock / crew.swingSeconds + side * 0.4) * Math.PI * 2);
+    const { pose } = cat;
+    pose.breath = Math.sin((this.clock / crew.breathSeconds) * Math.PI * 2) * crew.breath;
+    pose.tilt = swing * crew.tilt;
+    // They mostly watch the bowl, and glance down at it while you work.
+    pose.look = (side === 0 ? 1 : -1) * crew.look + swing * 0.3;
+    pose.nod = Math.max(0, swing) * crew.nod;
+    const scale = height / cat.height;
+    cat.mesh.setPosition(x, y + (1 - helper.shown) * height - hop * height).setScale(scale * (1 - hop * 0.5), scale * (1 + hop * 0.5));
+    cat.settle(dt);
   }
 }

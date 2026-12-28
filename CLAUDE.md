@@ -3,13 +3,14 @@
 CLAUDE.md and AGENTS.md hold the same text. Change both together.
 
 ## What we are building
-A cozy, portrait, touch-first tea-house game: guests queue, the player whisks by hand, cats help.
-Scope: Chapter 1 as described in `docs/chapter-1.md`: story, five days, guests, coins and upgrades. No ads, energy or paid currency.
-Later chapters are a matcha truck world tour (`docs/world-tour.md`). Keep places, drinks, guests and days as data, so a new stop needs no new game code.
+A cozy, portrait, touch-first matcha truck game: guests queue, the player whisks by hand, cats help.
+Scope: the opening at home, Chapter 1 in Tokyo and Chapter 2 around Japan, 20 days in all, as described in `docs/world-tour.md`. No ads, energy or paid currency.
+Next is the tea garden, then more stops of the tour. Keep places, drinks, guests and days as data, so a new stop needs no new game code.
 
 ## Game rules
 - Guests have patience, and waiting only lowers the tip. No fail screen, no energy limit, no guest storms out. Foam never goes down.
 - Teach with one small hand hint, never with text.
+- The story is told in short chat boxes, one tap each, always with a Skip button. A scene is told once, and again when its day is opened from the road.
 - Serve works at any time while whisking and always gets a warm reaction with 1 to 3 paw prints.
 - The player can keep whisking after silky foam. Replay takes one tap.
 - Sound starts after the first touch. There is always a mute button.
@@ -29,13 +30,14 @@ Later chapters are a matcha truck world tour (`docs/world-tour.md`). Keep places
 - The setting and interface follow the Japanese design language in `docs/chapter-1.md`.
 - Clean hand-drawn 2D: even brown outlines, light airy pastel fills, one soft shadow shape, chubby simple shapes, pale and simple backgrounds, little clutter. No neon, no sepia, no heavy grain.
 - Chasen: elderly, round, cream-colored cat with a natural cat build, small dark eyes, a little matcha-foam mustache, a small indigo apron and a plain, slim cat tail. His tail is never a whisk.
+- Cats never look human: big round head, short chubby body, short stubby front legs that end in a round mitten paw. No long arms, elbows, wrists, hands or fingers, also in story paintings. If a paw cannot reach something, move the thing closer.
 - Everything is original. Never copy or trace another game's or artist's characters, props or layout, never use its images as generation input, and never name it in a prompt.
-- Animate layers in code, not as frame-by-frame images. Record prompts in `docs/art-prompts.md`.
+- Movement is code first: `SoftCat` bends one drawing like something soft. Add a drawn frame only for a pose that bending cannot reach (a turn, a step, a sip). Record prompts in the `docs/art-prompts-*.md` files.
 
 ## Working together
 - One task, one branch, one worktree, one owner per file. Stay inside the files your task lists.
 - The author never reviews their own work.
 - Before saying a task is done, run `npm run check` and report the real result.
 - Small commits. One pull request per task. The user approves every merge to main.
-- Never commit keys, tokens, login files or .env files.
+- The repository is public. Never commit keys, tokens, login files, .env files or private details.
 - Never bypass the sandbox or approvals.

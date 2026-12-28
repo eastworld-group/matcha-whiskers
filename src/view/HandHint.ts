@@ -10,7 +10,7 @@ import { INK, PAINT } from './palette';
 import { neededStation } from './StationsView';
 import { DEPTH, type DayView } from './View';
 
-type Lesson = 'seat' | 'clear' | 'sifter' | 'kettle' | 'whisk' | 'milk' | 'pour' | 'ice' | 'soda' | 'paw' | 'grill' | 'dango' | 'cake' | 'kitten' | 'tray';
+type Lesson = 'seat' | 'clear' | 'sifter' | 'kettle' | 'whisk' | 'milk' | 'pour' | 'ice' | 'soda' | 'berry' | 'paw' | 'grill' | 'dango' | 'cake' | 'kitten' | 'tray';
 
 /** One small hand that shows what to do after a quiet moment, and leaves when the player acts. */
 export class HandHint implements DayView {
@@ -81,8 +81,8 @@ export class HandHint implements DayView {
     this.art.destroy();
   }
 
-  private playerActed({ powder, water, whisking, milk, ice, fizz }: GameSnapshot): boolean {
-    const progress = powder + water + milk + ice + Number(fizz);
+  private playerActed({ powder, water, whisking, milk, ice, fizz, berries }: GameSnapshot): boolean {
+    const progress = powder + water + milk + ice + Number(fizz) + berries;
     const acted = whisking || progress > this.progress;
     this.progress = progress;
     return acted;

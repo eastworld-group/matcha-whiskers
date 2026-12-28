@@ -1,9 +1,10 @@
 import { type DayPlan, PARTS } from '../config/content';
+import { ENDINGS, STORY } from '../config/story';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 import type {
   BowlPoint, DaySnapshot, DrinkId, Feat, GameEvents, GameSnapshot, GrillStage, GuestSnapshot, ItemId, KittenStage, OrderPart,
-  Parcel, PartId, Paws, StationId, TableSnapshot, TrayItem, UpgradeId,
+  Parcel, PartId, Paws, StationId, StoryLine, TableSnapshot, TrayItem, UpgradeId,
 } from '../shared/types';
 import { pawsFor } from './foam';
 import { type Boost, Session } from './Session';
@@ -39,6 +40,12 @@ export interface Progress {
   /** Most seals on each day, by day number. */
   readonly best: Readonly<Record<number, number>>;
   readonly upgrades: Readonly<Partial<Record<UpgradeId, number>>>;
+  /** The day whose opening story has been told, so it does not come again when that day starts over. */
+  readonly told?: number;
+  /** The story was still on show: before the day, or after it when `evening` is set. It starts again from its first line. */
+  readonly unread?: boolean;
+  /** This day was opened from the road, so it tells its story once more. */
+  readonly retell?: boolean;
 }
 
 /**
@@ -50,6 +57,9 @@ export class DayRun {
   private readonly session: Session;
   private readonly waiter: Waiter;
   private readonly state: State;
+  private told = 0;
+  /** A day opened from the road tells its story once more. */
+  private retell = false;
   private readonly best: Record<number, number> = {};
   private plan: DayPlan;
   private clock: number | null = null;
@@ -81,6 +91,7 @@ export class DayRun {
       day: this.plan.day,
       stop: this.plan.stop,
       storyLine: 0,
+      ending: false,
       bowl: this.session.snapshot,
       stations: this.plan.stations,
       tables: [],
@@ -106,7 +117,7 @@ export class DayRun {
       nextDay: false,
       nextPart: null,
       upgrades: {
-        tyres: 0, grill: 0, soba: 0, cake: 0, icebox: 0, soda: 0, sumi: 0, yoke: 0, longTruck: 0, whisk: 0, bowls: 0, shoes: 0, cushions: 0,
+        tyres: 0, grill: 0, soba: 0, cake: 0, icebox: 0, soda: 0, sumi: 0, yoke: 0, longTruck: 0, stove: 0, berry: 0, teaJar: 0, drum: 0, whisk: 0, bowls: 0, shoes: 0, cushions: 0,
       },
     };
     const evening = kept ? this.bringBack(kept) : false;
@@ -116,7 +127,15 @@ export class DayRun {
       this.state.earned = whole(kept?.tonight?.earned);
       this.state.goal.have = whole(kept?.tonight?.have);
       this.state.seals = Math.max(1, Math.min(3, whole(kept?.tonight?.seals))) as Paws;
-    } else if (this.plan.story.length === 0 || this.state.best > 0) this.state.screen = 'service';
+      if (kept?.unread && ENDINGS[this.plan.day]) {
+        this.state.screen = 'story';
+        this.state.ending = true;
+      }
+    } else {
+      this.retell = kept?.retell === true && this.state.best > 0;
+      const known = this.state.best > 0 || this.told === this.plan.day;
+      if (this.lines.length === 0 || (known && !(this.retell && kept?.unread))) this.state.screen = 'service';
+    }
     this.lookAhead();
   }
 
@@ -127,25 +146,36 @@ export class DayRun {
   /** A copy of everything worth saving. A day that is still running starts over, so its coins do not count yet. */
   get progress(): Progress {
     const { day, screen, coins, earned, seals, goal, upgrades } = this.state;
-    const evening = screen === 'dayEnd';
+    // The story after a day belongs to its evening.
+    const evening = screen === 'dayEnd' || (screen === 'story' && this.state.ending);
     return {
-      day, evening, coins: evening ? coins : coins - earned, ...(evening && { tonight: { earned, seals, have: goal.have } }), best: { ...this.best }, upgrades: { ...upgrades },
+      day, evening, coins: evening ? coins : coins - earned, ...(evening && { tonight: { earned, seals, have: goal.have } }), best: { ...this.best }, upgrades: { ...upgrades }, told: this.told,
+      ...(screen === 'story' && { unread: true }), ...(this.retell && { retell: true }),
     };
   }
 
-  /** Shows the next line of the story, or opens the shutter after the last one. */
+  /** The story on show, or the next one. */
+  private get lines(): readonly StoryLine[] {
+    return (this.state.ending ? ENDINGS : STORY)[this.plan.day] ?? [];
+  }
+
+  /** Shows the next line of the story, or goes on after the last one. */
   tellMore(): void {
     if (this.state.screen !== 'story') return;
-    if (this.state.storyLine + 1 >= this.plan.story.length) {
-      this.show('service');
-      return;
-    }
+    if (this.state.storyLine + 1 >= this.lines.length) return this.skipStory();
     this.state.storyLine += 1;
-    this.bus.emit('storyLine', { line: this.state.storyLine });
+    this.speak();
   }
 
   skipStory(): void {
-    if (this.state.screen === 'story') this.show('service');
+    if (this.state.screen !== 'story') return;
+    if (!this.state.ending) this.told = this.plan.day;
+    this.show(this.state.ending ? 'dayEnd' : 'service');
+  }
+
+  private speak(): void {
+    const line = this.state.storyLine;
+    this.bus.emit('storyLine', { line, who: this.lines[line]?.who ?? null });
   }
 
   /** The same day once more. Coins and parts stay. */
@@ -165,7 +195,7 @@ export class DayRun {
     if (next.needs && !this.state.upgrades[next.needs]) this.buy(next.needs);
     this.plan = next;
     this.prepare();
-    this.show(next.story.length > 0 && !this.best[next.day] ? 'story' : 'service');
+    this.show(this.lines.length > 0 && !this.best[next.day] ? 'story' : 'service');
     return true;
   }
 
@@ -179,13 +209,14 @@ export class DayRun {
     return this.bestOf(day) > 0 && day < this.blockedFrom();
   }
 
-  /** Opens a day that has been played before. */
+  /** Opens a day that has been played before, from its first picture to its last. */
   visit(day: number): boolean {
     const plan = this.days.find((one) => one.day === day);
     if (this.state.screen !== 'dayEnd' || !plan || !this.canVisit(day)) return false;
     this.plan = plan;
     this.prepare();
-    this.show('service');
+    this.retell = true;
+    this.show(this.lines.length > 0 ? 'story' : 'service');
     return true;
   }
 
@@ -210,7 +241,7 @@ export class DayRun {
   /** Finger down on a station. The wrong one only wiggles. Returns true when the finger should stay on it. */
   pressStation(station: StationId, timeMs: number): boolean {
     this.step(timeMs);
-    if (!this.canWork) return false;
+    if (!this.canWork || !this.state.stations.includes(station)) return false;
     const { session } = this;
     const { phase } = this.state.bowl;
     if ((station === 'sifter' && phase === 'sift') || (station === 'kettle' && phase === 'pour')) {
@@ -220,7 +251,8 @@ export class DayRun {
     const added =
       (station === 'milk' && session.takeMilk(timeMs)) ||
       (station === 'ice' && session.dropIce(timeMs)) ||
-      (station === 'soda' && session.addFizz(timeMs));
+      (station === 'soda' && session.addFizz(timeMs)) ||
+      (station === 'berry' && session.dropBerry(timeMs));
     if (added) this.aim();
     else this.bus.emit('notYet', { what: 'station', index: this.state.stations.indexOf(station) });
     return false;
@@ -480,7 +512,7 @@ export class DayRun {
     const { foamTip, warmTip, handmade } = TUNING.coins;
     const byHand = made === wanted && made !== 'usucha';
     guest.paws = paws;
-    guest.tip = foamTip[paws - 1]! + this.power('bowls') + warmTip[guest.warmth > 0.5 ? 0 : guest.warmth > 0 ? 1 : 2]! + (byHand ? handmade : 0);
+    guest.tip = foamTip[paws - 1]! + this.power('bowls') + this.power('teaJar') + warmTip[guest.warmth > 0.5 ? 0 : guest.warmth > 0 ? 1 : 2]! + (byHand ? handmade : 0);
     if (paws >= 2) this.goodDrinks += 1;
     if (this.chosen === guest.table) this.chosen = -1;
     this.dispatch(guest, isDrink, wanted, paws, from);
@@ -545,7 +577,7 @@ export class DayRun {
     state.lanterns += 1;
     if (state.lanterns < lanterns) return;
     state.lanterns = 0;
-    this.partyTime = seconds;
+    this.partyTime = seconds * this.power('drum');
     state.party = 1;
     this.bus.emit('party', { on: true });
   }
@@ -553,7 +585,7 @@ export class DayRun {
   private toast(dt: number): void {
     if (this.partyTime <= 0) return;
     this.partyTime = Math.max(0, this.partyTime - dt);
-    this.state.party = this.partyTime / TUNING.party.seconds;
+    this.state.party = this.partyTime / (TUNING.party.seconds * this.power('drum'));
     if (this.partyTime === 0) this.bus.emit('party', { on: false });
   }
 
@@ -636,7 +668,7 @@ export class DayRun {
         break;
       case 'waiting':
         // Once the drink is on its way, Chasen's walk costs nothing.
-        if (guest.paws === 0) guest.warmth = Math.max(0, guest.warmth - dt / (warmSeconds * this.power('cushions')));
+        if (guest.paws === 0) guest.warmth = Math.max(0, guest.warmth - dt / (warmSeconds * this.power('cushions') * this.power('stove')));
         break;
       case 'eating':
         guest.progress = Math.min(1, guest.progress + dt / eatSeconds);
@@ -735,6 +767,7 @@ export class DayRun {
     const { state } = this;
     state.tables.forEach((table, i) => table.state === 'dirty' && this.collect(i));
     this.countSeals(true);
+    const first = !this.best[state.day];
     this.best[state.day] = Math.max(this.best[state.day] ?? 0, state.seals);
     this.partyTime = 0;
     state.party = 0;
@@ -742,7 +775,9 @@ export class DayRun {
     // Whatever was being prepared is put away, so nothing keeps pouring behind the evening screen.
     this.session.restart();
     this.lookAhead();
-    this.show('dayEnd');
+    state.ending = true;
+    state.storyLine = 0;
+    this.show((first || this.retell) && this.lines.length > 0 ? 'story' : 'dayEnd');
   }
 
   /** Sets the truck up for `plan`, ready to open. */
@@ -751,6 +786,8 @@ export class DayRun {
     state.day = plan.day;
     state.stop = plan.stop;
     state.storyLine = 0;
+    state.ending = false;
+    this.retell = false;
     state.stations = plan.stations;
     state.tables = Array.from({ length: plan.tables }, () => ({ state: 'free' as const, coins: 0 }));
     state.guests.length = 0;
@@ -788,6 +825,7 @@ export class DayRun {
   private show(screen: DaySnapshot['screen']): void {
     this.state.screen = screen;
     this.bus.emit('screen', { screen });
+    if (screen === 'story') this.speak();
   }
 
   /** What to buy next, and whether the road is free. */
@@ -799,8 +837,9 @@ export class DayRun {
   }
 
   /** Saved numbers can come from an older version, so each one is checked. Returns whether the shop was open. */
-  private bringBack({ day, evening, coins, best, upgrades }: Progress): boolean {
+  private bringBack({ day, evening, coins, best, upgrades, told }: Progress): boolean {
     const { state } = this;
+    this.told = whole(told);
     state.coins = whole(coins);
     for (const plan of this.days) {
       const seals = Math.min(3, whole(best?.[plan.day]));
@@ -830,11 +869,12 @@ const isAny: Kind = () => true;
 const isPart = (upgrade: UpgradeId): upgrade is PartId => PARTS.some(({ id }) => id === upgrade);
 
 const MIDDLE: BowlPoint = { x: 0, y: 0 };
-const BY_HAND: Partial<Record<DrinkId, Feat>> = { latte: 'art', iced: 'ice', float: 'fizz' };
+const BY_HAND: Partial<Record<DrinkId, Feat>> = { latte: 'art', iced: 'ice', float: 'fizz', strawberry: 'berry' };
 
 /** What the bowl has become. */
-export function kindOf({ milk, ice, fizz }: GameSnapshot): DrinkId {
+export function kindOf({ milk, ice, fizz, berries }: GameSnapshot): DrinkId {
   if (fizz) return 'float';
+  if (berries > 0) return 'strawberry';
   if (ice > 0) return 'iced';
   return milk >= TUNING.art.least ? 'latte' : 'usucha';
 }

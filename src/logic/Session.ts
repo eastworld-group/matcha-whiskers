@@ -34,6 +34,7 @@ export class Session {
     pouringMilk: false,
     ice: 0,
     fizz: false,
+    berries: 0,
   };
   /** Where the last dab of milk landed. */
   private readonly dab = { x: 0, y: 0 };
@@ -113,6 +114,15 @@ export class Session {
     if ((state.phase !== 'whisk' && state.phase !== 'milk') || state.fizz) return false;
     state.fizz = true;
     this.bus.emit('fizz', undefined);
+    return true;
+  }
+
+  dropBerry(timeMs: number): boolean {
+    this.step(timeMs);
+    const { state } = this;
+    if ((state.phase !== 'whisk' && state.phase !== 'milk') || state.berries >= TUNING.berries.most) return false;
+    state.berries += 1;
+    this.bus.emit('berry', { count: state.berries });
     return true;
   }
 
@@ -236,6 +246,7 @@ export class Session {
     state.pouringMilk = false;
     state.ice = 0;
     state.fizz = false;
+    state.berries = 0;
     this.readTracker();
   }
 

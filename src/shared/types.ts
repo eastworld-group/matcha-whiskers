@@ -44,6 +44,8 @@ export interface GameSnapshot {
   readonly ice: number;
   /** Soda and a scoop of ice cream are in. */
   readonly fizz: boolean;
+  /** Strawberry halves in the bowl. */
+  readonly berries: number;
 }
 
 export interface GameEvents {
@@ -65,10 +67,13 @@ export interface GameEvents {
   /** A cube fell into the bowl. */
   ice: { readonly count: number };
   fizz: undefined;
+  /** A strawberry fell into the bowl. */
+  berry: { readonly count: number };
 
   /** The game moved to another screen. */
   screen: { readonly screen: Screen };
-  storyLine: { readonly line: number };
+  /** Another line of the story is on show. */
+  storyLine: { readonly line: number; readonly who: Speaker | null };
   guestArrived: { readonly id: number; readonly guest: GuestId };
   /** A guest left the line and pads to a table. */
   seated: { readonly id: number; readonly table: number };
@@ -101,18 +106,18 @@ export interface GameEvents {
 }
 
 export type Screen = 'story' | 'service' | 'dayEnd';
-export type GuestId = 'kasa' | 'mochi' | 'kuri' | 'goma' | 'postie' | 'yuzu' | 'anko' | 'kabocha' | 'ohagi';
-export type DrinkId = 'usucha' | 'latte' | 'iced' | 'float';
+export type GuestId = 'kasa' | 'mochi' | 'kuri' | 'goma' | 'postie' | 'yuzu' | 'anko' | 'kabocha' | 'ohagi' | 'yuki' | 'kumo' | 'sakura' | 'tako';
+export type DrinkId = 'usucha' | 'latte' | 'iced' | 'float' | 'strawberry';
 export type ItemId = DrinkId | 'dango' | 'cake';
-export type StationId = 'sifter' | 'kettle' | 'milk' | 'ice' | 'soda';
+export type StationId = 'sifter' | 'kettle' | 'milk' | 'ice' | 'soda' | 'berry';
 /** Things done well. The day's third seal asks for some of one kind. */
-export type Feat = 'silky' | 'flow' | 'golden' | 'art' | 'ice' | 'fizz' | 'pair' | 'kitten' | 'cake';
+export type Feat = 'silky' | 'flow' | 'golden' | 'art' | 'ice' | 'fizz' | 'berry' | 'pair' | 'kitten' | 'cake';
 /** Bought in this order. Each one changes the truck or its crew, and the next day. */
-export type PartId = 'tyres' | 'grill' | 'soba' | 'cake' | 'icebox' | 'soda' | 'sumi' | 'yoke' | 'longTruck';
+export type PartId = 'tyres' | 'grill' | 'soba' | 'cake' | 'icebox' | 'soda' | 'sumi' | 'yoke' | 'longTruck' | 'stove' | 'berry' | 'teaJar' | 'drum';
 /** Extras in any order, three levels each. */
 export type ToolId = 'whisk' | 'bowls' | 'shoes' | 'cushions';
 export type UpgradeId = PartId | ToolId;
-export type StopId = 'hills' | 'tokyo';
+export type StopId = 'hills' | 'tokyo' | 'hokkaido' | 'fuji' | 'kyoto' | 'osaka';
 
 /**
  * line: at the gate. walking: on the way to the table. waiting: sits and shows the order.
@@ -183,6 +188,28 @@ export type GrillStage = 'empty' | 'raw' | 'golden';
 /** sneak: reaching for the grill. caught: the player tapped in time. run: off with a crumb, nobody loses anything. */
 export type KittenStage = 'sneak' | 'caught' | 'run';
 
+export type Speaker = 'grandma' | 'chasen' | 'tetsu' | 'take' | 'soba' | 'sumi' | GuestId;
+export type Mood = 'idle' | 'happy' | 'sad';
+/** What the story shows. The first ones play around the truck, the others are painted scenes. */
+export type Shot =
+  | 'title' | 'cloth' | 'gust' | 'asleep' | 'awake' | 'home' | 'open'
+  | 'photo' | 'rain' | 'spill' | 'promise' | 'goodbye' | 'tokyo' | 'stall' | 'letter' | 'reunion' | 'bowls'
+  | 'map' | 'snow' | 'lodge' | 'carver' | 'whisk' | 'festival' | 'together' | 'note' | 'ferry'
+  | 'storm' | 'warm' | 'friends' | 'song' | 'newphoto'
+  | 'fog' | 'sunrise' | 'teahouse' | 'dance';
+
+export interface StoryLine {
+  readonly shot: Shot;
+  readonly text: string;
+  /** Left out: the storyteller. */
+  readonly who?: Speaker;
+  readonly mood?: Mood;
+  /** Only on a chapter page. */
+  readonly title?: string;
+  /** The player's answer, on a button. */
+  readonly answer?: string;
+}
+
 /** Everything about the day around the bowl. */
 export interface DaySnapshot {
   readonly screen: Screen;
@@ -191,6 +218,8 @@ export interface DaySnapshot {
   readonly stop: StopId;
   /** Line of the story on show, from 0. */
   readonly storyLine: number;
+  /** The story after the day, not the one before it. */
+  readonly ending: boolean;
   readonly bowl: GameSnapshot;
   readonly stations: readonly StationId[];
   readonly tables: readonly TableSnapshot[];

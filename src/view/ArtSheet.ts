@@ -46,6 +46,12 @@ export class ArtSheet {
     return image;
   }
 
+  /** Shows another drawing on an image made by `image`. */
+  use(image: Image, name: string): Image {
+    const { left, top, right, bottom } = this.drawings.get(name)!.bounds;
+    return image.setTexture(this.prefix + name).setOrigin(-left / (right - left), -top / (bottom - top));
+  }
+
   /** Repaints for `sharpness` canvas pixels per drawing unit. */
   paint(sharpness: number): void {
     if (Math.abs(sharpness / this.sharpness - 1) < 0.01) return;

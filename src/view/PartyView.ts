@@ -15,7 +15,7 @@ import { DEPTH, type DayView } from './View';
 
 const { lamps, drift, spark, coin, happy, badge, art } = PARTY_LOOK;
 type Image = Phaser.GameObjects.Image;
-const signs = ['silky', 'flow', 'golden', 'art', 'ice', 'fizz', 'pair', 'kitten'] as const;
+const signs = ['silky', 'flow', 'golden', 'art', 'ice', 'fizz', 'berry', 'pair', 'kitten', 'cake'] as const satisfies readonly Feat[];
 
 /** One component of a quadratic arc. Positive offset bends right or down. */
 export function arc(from: number, to: number, offset: number, t: number): number {
@@ -469,8 +469,21 @@ function drawStar(p: Pen, name: Feat): void {
       line(p, [-half, r, half, -r], INK, art.edge);
       for (const y of [-half, 0, half]) disc(p, -y / 2, y, half / 2, PAINT.glazeShade, INK);
       break;
+    case 'cake':
+      p.beginPath();
+      p.moveTo(-r, half);
+      p.lineTo(r, half);
+      p.lineTo(r, -half);
+      p.closePath();
+      finish(p, PAINT.cream, INK, art.edge);
+      line(p, [-r, half, r, -half], PAINT.matcha, art.edge * 1.4);
+      break;
     case 'pair':
       for (const x of [-half, half]) disc(p, x, 0, half, PAINT.cream, INK);
+      break;
+    case 'berry':
+      drawHeart(p, r, PAINT.seal);
+      line(p, [-half, -r, 0, -half, half, -r], PAINT.matcha, art.edge * 1.4);
       break;
     case 'fizz':
       disc(p, -half, 0, half / 2, PAINT.water, INK);

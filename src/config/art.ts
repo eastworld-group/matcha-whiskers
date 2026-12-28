@@ -55,11 +55,39 @@ export const ART = {
   'anko-walk': { x: 0.5, y: 0.985 },
   'kabocha-walk': { x: 0.5, y: 0.985 },
   'ohagi-walk': { x: 0.5, y: 0.985 },
+  // The other step, and a sip from the bowl.
+  'kasa-step': { x: 0.5, y: 0.985 },
+  'kasa-sip': { x: 0.5, y: 1 },
+  'mochi-step': { x: 0.5, y: 0.985 },
+  'mochi-sip': { x: 0.5, y: 1 },
+  'kuri-step': { x: 0.5, y: 0.985 },
+  'kuri-sip': { x: 0.5, y: 1 },
+  'goma-step': { x: 0.5, y: 0.985 },
+  'goma-sip': { x: 0.5, y: 1 },
+  'postie-step': { x: 0.5, y: 0.985 },
+  'postie-sip': { x: 0.5, y: 1 },
+  'yuzu-step': { x: 0.5, y: 0.985 },
+  'yuzu-sip': { x: 0.5, y: 1 },
+  'anko-step': { x: 0.5, y: 0.985 },
+  'anko-sip': { x: 0.5, y: 1 },
+  'kabocha-step': { x: 0.5, y: 0.985 },
+  'kabocha-sip': { x: 0.5, y: 1 },
+  'ohagi-step': { x: 0.5, y: 0.985 },
+  'ohagi-sip': { x: 0.5, y: 1 },
   // Chasen at work. The tray is always in the same place, so cups can ride on it.
   'chasen-stand': { x: 0.5, y: 1 },
   'chasen-walk-1': { x: 0.5, y: 1 },
   'chasen-walk-2': { x: 0.5, y: 1 },
-  /** His tail, behind the three pictures above. The anchor is its root. */
+  /** Turning round, the steps in between, and what he does when it is quiet. */
+  'chasen-turn': { x: 0.5, y: 1 },
+  'chasen-front': { x: 0.5, y: 1 },
+  'chasen-walk-3': { x: 0.5, y: 1 },
+  'chasen-walk-4': { x: 0.5, y: 1 },
+  'chasen-give': { x: 0.5, y: 1 },
+  'chasen-cheer': { x: 0.5, y: 1 },
+  'chasen-wash': { x: 0.5, y: 1 },
+  'chasen-yawn': { x: 0.5, y: 1 },
+  /** His tail, behind all the pictures above. The anchor is its root. */
   'chasen-tail-up': { x: 0.889, y: 0.86 },
   // The kitten peeks over an edge: the bottom of the picture is that edge.
   'kitten-sneak': { x: 0.5, y: 1 },
@@ -77,9 +105,12 @@ export const ART = {
   ice: { x: 0.5, y: 0.5 },
   'ice-cube': { x: 0.5, y: 0.5 },
   soda: { x: 0.5, y: 0.5 },
+  berry: { x: 0.5, y: 0.5 },
+  'berry-one': { x: 0.5, y: 0.5 },
   latte: { x: 0.5, y: 1 },
   iced: { x: 0.5, y: 1 },
   float: { x: 0.5, y: 1 },
+  strawberry: { x: 0.5, y: 1 },
   'cake-slice': { x: 0.5, y: 1 },
   /** The cake stand with 3, 2, 1 and no slices left. */
   'cake-3': { x: 0.5, y: 1 },
@@ -98,6 +129,9 @@ export const ART = {
   'rig-2': { x: 0.5, y: 1 },
   'rig-3': { x: 0.5, y: 1 },
   'rig-4': { x: 0.5, y: 1 },
+  'rig-5': { x: 0.5, y: 1 },
+  'rig-6': { x: 0.5, y: 1 },
+  'rig-7': { x: 0.5, y: 1 },
   /** What the truck looks out on, and the open hatch around it. */
   'bg-hills': { x: 0.5, y: 0 },
   'bg-tokyo': { x: 0.5, y: 0 },
@@ -117,8 +151,114 @@ export const ART = {
   'anko-wait-blink': { x: 0.5, y: 1 },
   'sumi-wait-blink': { x: 0.5, y: 1 },
   'chasen-stand-blink': { x: 0.5, y: 1 },
-  /** Full portrait picture for the opening story. */
-  'story-truck': { x: 0.5, y: 0.5 },
+  /** The opening: layers on one canvas, and loose pieces. */
+  'intro-back': { x: 0.5, y: 0.5 },
+  'intro-truck': { x: 0.5, y: 0.5 },
+  'intro-two-asleep': { x: 0.5, y: 0.5 },
+  'intro-two-awake': { x: 0.5, y: 0.5 },
+  'intro-cloth': { x: 0.5, y: 0.5 },
+  'intro-cloth-fly': { x: 0.5, y: 0.5 },
+  'intro-inside': { x: 0.5, y: 0.5 },
+  'intro-shutter': { x: 0.5, y: 0.5 },
+  'intro-nose': { x: 0.5, y: 0.5 },
+  /** One painting for each moment of the story. */
+  'story-photo': { x: 0.5, y: 0.5 },
+  'story-rain': { x: 0.5, y: 0.5 },
+  'story-spill': { x: 0.5, y: 0.5 },
+  'story-promise': { x: 0.5, y: 0.5 },
+  'story-goodbye': { x: 0.5, y: 0.5 },
+  'story-tokyo': { x: 0.5, y: 0.5 },
+  'story-stall': { x: 0.5, y: 0.5 },
+  'story-letter': { x: 0.5, y: 0.5 },
+  'story-reunion': { x: 0.5, y: 0.5 },
+  'story-bowls': { x: 0.5, y: 0.5 },
+  // Cats who only speak in the story, framed like the guests.
+  'chasen-chat-idle': { x: 0.5, y: 1 },
+  'chasen-chat-idle-blink': { x: 0.5, y: 1 },
+  'chasen-chat-happy': { x: 0.5, y: 1 },
+  'chasen-chat-sad': { x: 0.5, y: 1 },
+  'grandma-idle': { x: 0.5, y: 1 },
+  'grandma-idle-blink': { x: 0.5, y: 1 },
+  'grandma-happy': { x: 0.5, y: 1 },
+  'grandma-sad': { x: 0.5, y: 1 },
+  'tetsu-idle': { x: 0.5, y: 1 },
+  'tetsu-idle-blink': { x: 0.5, y: 1 },
+  'tetsu-happy': { x: 0.5, y: 1 },
+  // Guests of the tour through Japan.
+  'yuki-wait': { x: 0.5, y: 1 },
+  'yuki-wait-blink': { x: 0.5, y: 1 },
+  'yuki-happy': { x: 0.5, y: 1 },
+  'yuki-sip': { x: 0.5, y: 1 },
+  'yuki-walk': { x: 0.5, y: 0.985 },
+  'yuki-step': { x: 0.5, y: 0.985 },
+  'kumo-wait': { x: 0.5, y: 1 },
+  'kumo-wait-blink': { x: 0.5, y: 1 },
+  'kumo-happy': { x: 0.5, y: 1 },
+  'kumo-sip': { x: 0.5, y: 1 },
+  'kumo-walk': { x: 0.5, y: 0.985 },
+  'kumo-step': { x: 0.5, y: 0.985 },
+  'sakura-wait': { x: 0.5, y: 1 },
+  'sakura-wait-blink': { x: 0.5, y: 1 },
+  'sakura-happy': { x: 0.5, y: 1 },
+  'sakura-sip': { x: 0.5, y: 1 },
+  'sakura-walk': { x: 0.5, y: 0.985 },
+  'sakura-step': { x: 0.5, y: 0.985 },
+  'tako-wait': { x: 0.5, y: 1 },
+  'tako-wait-blink': { x: 0.5, y: 1 },
+  'tako-happy': { x: 0.5, y: 1 },
+  'tako-sip': { x: 0.5, y: 1 },
+  'tako-walk': { x: 0.5, y: 0.985 },
+  'tako-step': { x: 0.5, y: 0.985 },
+  'bg-hokkaido': { x: 0.5, y: 0 },
+  'bg-fuji': { x: 0.5, y: 0 },
+  'bg-fuji-fog': { x: 0.5, y: 0 },
+  'bg-kyoto': { x: 0.5, y: 0 },
+  'bg-osaka': { x: 0.5, y: 0 },
+  stove: { x: 0.5, y: 0.5 },
+  'tea-jar': { x: 0.5, y: 0.5 },
+  drum: { x: 0.5, y: 0.5 },
+  'take-idle': { x: 0.5, y: 1 },
+  'take-idle-blink': { x: 0.5, y: 1 },
+  'take-happy': { x: 0.5, y: 1 },
+  'story-map': { x: 0.5, y: 0.5 },
+  'story-snow': { x: 0.5, y: 0.5 },
+  'story-lodge': { x: 0.5, y: 0.5 },
+  'story-carver': { x: 0.5, y: 0.5 },
+  'story-whisk': { x: 0.5, y: 0.5 },
+  'story-festival': { x: 0.5, y: 0.5 },
+  'story-together': { x: 0.5, y: 0.5 },
+  'story-note': { x: 0.5, y: 0.5 },
+  'story-ferry': { x: 0.5, y: 0.5 },
+  'story-storm': { x: 0.5, y: 0.5 },
+  'story-warm': { x: 0.5, y: 0.5 },
+  'story-friends': { x: 0.5, y: 0.5 },
+  'story-song': { x: 0.5, y: 0.5 },
+  'story-newphoto': { x: 0.5, y: 0.5 },
+  'story-fog': { x: 0.5, y: 0.5 },
+  'story-sunrise': { x: 0.5, y: 0.5 },
+  'story-teahouse': { x: 0.5, y: 0.5 },
+  'story-dance': { x: 0.5, y: 0.5 },
 } as const;
 
 export type ArtName = keyof typeof ART;
+
+/**
+ * How wide the heads are painted, in pixels without whiskers: sitting, and on their feet.
+ * Everybody is sized by the head, so a cat painted with less body is not a bigger cat. See `evenHead`.
+ */
+export const HEADS: Readonly<Partial<Record<string, readonly [number, number]>>> = {
+  kasa: [447, 336], mochi: [552, 322], kuri: [468, 325], goma: [467, 322], postie: [504, 341], yuzu: [526, 353], anko: [439, 322],
+  kabocha: [473, 351], ohagi: [542, 320], yuki: [441, 336], kumo: [445, 321], sakura: [449, 340], tako: [447, 339],
+};
+/** The head everybody is brought to, for the same two poses. */
+const EVEN = [447, 335] as const;
+
+/** How tall a cat stands whose head is as big as when it sits with height 1. The pictures are 560 and 520 high. */
+export const STANDS = EVEN[0] / 560 / (EVEN[1] / 520);
+
+/** How much bigger or smaller a guest has to be drawn so that all heads are alike. */
+export function evenHead(guest: string, standing = false): number {
+  const pose = standing ? 1 : 0;
+  const head = HEADS[guest]?.[pose];
+  return head ? EVEN[pose] / head : 1;
+}

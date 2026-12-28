@@ -615,3 +615,216 @@ Draw only the exact guest cat from image 1, now full body. Ohagi, white cat with
 Draw only the exact guest cat from image 1, now full body. Ohagi, white cat with black cow patches over viewer-left ear and forehead, viewer-right cheek and both shoulders, white paws, red collar with round gold bell. Dot eyes and small smile. Match head, expression, markings, colors and accessories of image 1 precisely. Use image 2 ONLY for the round build, proportions, tail shape and right-facing three-quarter angle. Walking upright on two short hind legs toward the RIGHT in a relaxed mid-step, one hind paw lifted forward and the other planted. Both little front paws raised loosely near chest and EMPTY. Slim normal cat tail curving up behind at left close to body. Very chubby, huge broad head occupying half the height, short round torso. Two whiskers per cheek. No tray, apron, mustache, extra clothes, objects in paws or other characters. Compact portrait composition. Make the three-quarter view clear, nose well to the right, head and body both facing diagonally to the right. Match our own reference drawings precisely for this original Japanese tea house game. Clean hand-drawn 2D, even medium-weight warm dark brown outlines with rounded ends, light airy pastel flat opaque fills, at most one subtle flat shadow shape. No gradients, paper texture, cardboard, grain, painted texture, realism or 3D. No lettering, logos, numbers or watermarks. One isolated game sprite, centered and complete with a margin all around on genuine transparent alpha. No floor, cast shadow, halo, backdrop, sticker border, UI or other objects.
 
 ```
+
+## Chasen in motion
+
+All edits used the built-in image generator with transparent backgrounds. Input order was `assets/game/chasen-stand.png`, `chasen-walk-1.png`, `chasen-walk-2.png`, `chasen-idle.png`, `chasen-happy.png` from the same directory. Exports were aligned and palette-matched to the standing sprite. Both passing poses reuse its upper body shifted up three pixels.
+
+### chasen-turn.png, attempt 1
+
+```text
+Edit image 1, our original Chasen standing sprite, into ONE adjacent animation frame. Images 2 and 3 are his walk, 4 and 5 his front face references only. Turn halfway toward camera, nearly frontal with nose just slightly right of center, level tray foreshortened and moved halfway to center in front of apron, held by both paws. Keep identical huge broad round cream head (303 by 266 on 490 by 520 canvas), white oval brows, two whiskers per cheek, small green foam mustache on upper lip, tiny feet standing upright, indigo apron with dashed white hem. Exact same clean flat hand drawn 2D fills cream #ffe5bc, dark brown #502a17 even 9px outlines, apron #444e72, tray #544d7b, foam #b5bf56. NO TAIL whatsoever. Complete isolated full body, small margin, transparent background. No floor shadow, extra props, lettering, texture, gradient, glow, halo or sticker border.
+```
+
+### chasen-turn.png, attempt 2 (selected)
+
+```text
+Edit image 1, our original Chasen standing sprite, into ONE adjacent animation frame. Images 2 and 3 are his walk, 4 and 5 his front face references only. Turn halfway toward camera, nearly frontal with nose just slightly right of center, level tray foreshortened and moved halfway to center in front of apron, held by both paws. Keep identical huge broad round cream head (303 by 266 on 490 by 520 canvas), white oval brows, two whiskers per cheek, small green foam mustache on upper lip, tiny feet standing upright, indigo apron with dashed white hem. Exact same clean flat hand drawn 2D fills cream #ffe5bc, dark brown #502a17 even 9px outlines, apron #444e72, tray #544d7b, foam #b5bf56. NO TAIL whatsoever. Complete isolated full body, small margin, transparent background. No floor shadow, extra props, lettering, texture, gradient, glow, halo or sticker border. Important correction: keep torso angled a little to the right. Tray center must be well to the RIGHT of the apron center (x=310 vs x=235). Near arm reaches across his belly, far paw barely visible under tray. Keep nose at x=268, feet close like image 1.
+```
+
+### chasen-front.png
+
+```text
+Edit image 1, our original Chasen standing sprite, into ONE adjacent animation frame. Images 2 and 3 are his walk, 4 and 5 his front face references only. Perfectly symmetrical straight FRONT view standing, both paws holding dark oval tray level centered in front of apron. Use image 4 face with a tiny curved smile below foam. Keep identical huge broad round cream head (303 by 266 on 490 by 520 canvas), white oval brows, two whiskers per cheek, small green foam mustache on upper lip, tiny feet standing upright, indigo apron with dashed white hem. Exact same clean flat hand drawn 2D fills cream #ffe5bc, dark brown #502a17 even 9px outlines, apron #444e72, tray #544d7b, foam #b5bf56. NO TAIL whatsoever. Complete isolated full body, small margin, transparent background. No floor shadow, extra props, lettering, texture, gradient, glow, halo or sticker border.
+```
+
+### chasen-walk-3.png
+
+```text
+Edit image 1, our original Chasen standing sprite, into ONE adjacent animation frame. Images 2 and 3 are his walk, 4 and 5 his front face references only. Use image 2 walk as base. Change ONLY legs to mid-step passing pose, forward foot now planted straight below belly, back foot lifted and bent with toes just behind supporting ankle, viewer LEFT foot airborne. Preserve head, torso, tray exactly. Keep identical huge broad round cream head (303 by 266 on 490 by 520 canvas), white oval brows, two whiskers per cheek, small green foam mustache on upper lip, tiny feet standing upright, indigo apron with dashed white hem. Exact same clean flat hand drawn 2D fills cream #ffe5bc, dark brown #502a17 even 9px outlines, apron #444e72, tray #544d7b, foam #b5bf56. NO TAIL whatsoever. Complete isolated full body, small margin, transparent background. No floor shadow, extra props, lettering, texture, gradient, glow, halo or sticker border.
+```
+
+### chasen-walk-4.png
+
+```text
+Edit image 1, our original Chasen standing sprite, into ONE adjacent animation frame. Images 2 and 3 are his walk, 4 and 5 his front face references only. Use image 3 walk as base. Change ONLY legs to passing pose, viewer LEFT leg planted straight under belly, viewer RIGHT leg lifted and bent passing close beside it, toes forward just off ground. Preserve head torso tray exactly. Keep identical huge broad round cream head (303 by 266 on 490 by 520 canvas), white oval brows, two whiskers per cheek, small green foam mustache on upper lip, tiny feet standing upright, indigo apron with dashed white hem. Exact same clean flat hand drawn 2D fills cream #ffe5bc, dark brown #502a17 even 9px outlines, apron #444e72, tray #544d7b, foam #b5bf56. NO TAIL whatsoever. Complete isolated full body, small margin, transparent background. No floor shadow, extra props, lettering, texture, gradient, glow, halo or sticker border.
+```
+
+### chasen-give.png
+
+```text
+Edit image 1, our original Chasen standing sprite, into ONE adjacent animation frame. Images 2 and 3 are his walk, 4 and 5 his front face references only. Same right three-quarter standing view, leaning forward a little with gentle closed-eye smile, arms extended offering tray lower at belly height toward right. Keep tray fully visible. Keep identical huge broad round cream head (303 by 266 on 490 by 520 canvas), white oval brows, two whiskers per cheek, small green foam mustache on upper lip, tiny feet standing upright, indigo apron with dashed white hem. Exact same clean flat hand drawn 2D fills cream #ffe5bc, dark brown #502a17 even 9px outlines, apron #444e72, tray #544d7b, foam #b5bf56. NO TAIL whatsoever. Complete isolated full body, small margin, transparent background. No floor shadow, extra props, lettering, texture, gradient, glow, halo or sticker border.
+```
+
+### chasen-cheer.png
+
+```text
+Edit image 1, our original Chasen standing sprite, into ONE adjacent animation frame. Images 2 and 3 are his walk, 4 and 5 his front face references only. Standing front view, joyful eyes closed and open smile exactly like image 5, viewer left paw raised high beside head cheering, other paw holds oval tray vertically against his side. Keep identical huge broad round cream head (303 by 266 on 490 by 520 canvas), white oval brows, two whiskers per cheek, small green foam mustache on upper lip, tiny feet standing upright, indigo apron with dashed white hem. Exact same clean flat hand drawn 2D fills cream #ffe5bc, dark brown #502a17 even 9px outlines, apron #444e72, tray #544d7b, foam #b5bf56. NO TAIL whatsoever. Complete isolated full body, small margin, transparent background. No floor shadow, extra props, lettering, texture, gradient, glow, halo or sticker border.
+```
+
+### chasen-wash.png
+
+```text
+Edit image 1, our original Chasen standing sprite, into ONE adjacent animation frame. Images 2 and 3 are his walk, 4 and 5 his front face references only. Standing same right three-quarter view, eyes peacefully closed, tiny pink tongue licking one raised front paw touching mouth, other arm tucks tray vertically against his side. Keep identical huge broad round cream head (303 by 266 on 490 by 520 canvas), white oval brows, two whiskers per cheek, small green foam mustache on upper lip, tiny feet standing upright, indigo apron with dashed white hem. Exact same clean flat hand drawn 2D fills cream #ffe5bc, dark brown #502a17 even 9px outlines, apron #444e72, tray #544d7b, foam #b5bf56. NO TAIL whatsoever. Complete isolated full body, small margin, transparent background. No floor shadow, extra props, lettering, texture, gradient, glow, halo or sticker border.
+```
+
+### chasen-yawn.png
+
+```text
+Edit image 1, our original Chasen standing sprite, into ONE adjacent animation frame. Images 2 and 3 are his walk, 4 and 5 his front face references only. Standing straight front view, sleepy closed eyes and big tall open yawning mouth with pink tongue inside, one paw dangling tray vertically at his side, other paw relaxed. Keep identical huge broad round cream head (303 by 266 on 490 by 520 canvas), white oval brows, two whiskers per cheek, small green foam mustache on upper lip, tiny feet standing upright, indigo apron with dashed white hem. Exact same clean flat hand drawn 2D fills cream #ffe5bc, dark brown #502a17 even 9px outlines, apron #444e72, tray #544d7b, foam #b5bf56. NO TAIL whatsoever. Complete isolated full body, small margin, transparent background. No floor shadow, extra props, lettering, texture, gradient, glow, halo or sticker border.
+```
+
+## Guests: second step and sip
+
+Applied as local drawing instructions to kasa, mochi, kuri, goma, postie, yuzu, anko, kabocha and ohagi. Each frame uses the original PNG as its base. The edits use hand-drawn vector paths and source colours.
+
+### <guest>-step.png
+
+```text
+Start with our 440 × 520 <guest>-walk.png. Swing the near hind leg forward and plant its paw on the original foot line. Lift the other foot behind it. Keep each cat's sock markings. Preserve the original pixels above the legs, including face, ears, front paws, clothes and tail. Match the original brown outline and flat pastel fills. Keep the transparent canvas. No shadow, lettering, texture, gradient, glow, halo or border.
+```
+
+### <guest>-sip.png
+
+```text
+Start with our front-facing <guest>-wait.png at its native size. Raise both paws to cradle a small round cream tea bowl at the mouth. Show our usucha.png from the side with a soft honey glaze, a narrow glimpse of green matcha and a small foot ring. Hide the mouth under the rim. Close the eyes happily, keeping already closed eyes, and add a tiny soft blush. Preserve paw markings and continue the existing fur, stripes, coat hems or bag strap where the resting paws used to be. Keep the original silhouette, head position, ears, clothes, colours and transparent background. Even brown outlines and flat pastel fills. No shadow, lettering, texture, gradient, glow, halo or border.
+```
+
+## Guests of the Japan tour
+
+These are the drawing prompts for three original layered illustrations. Each set shares its character drawing across all six PNGs. Use our Kasa and Postie sets for framing and poses, and our usucha bowl for the sip.
+
+### Yuki · Hokkaido
+
+```text
+Draw a big, calm, long-haired white cat with a soft silver cap divided by a white blaze, fluffy cheek tufts, a broad chest, a plump silver-tipped tail and small dark eyes. Wrap a pale blue knitted scarf around the neck with a short row of simple blue stitches and one end hanging on the viewer's right.
+```
+
+### Sakura · Kyoto
+
+```text
+Draw a slim cream cat with pink-beige ears and paws. Tuck a small five-petal pink cherry blossom with a buttery yellow centre behind the ear on the viewer's left. Wrap a light lilac shawl across the shoulders with one simple darker lilac stripe along the edge.
+```
+
+### Tako · Osaka
+
+```text
+Draw a cheerful round orange cat with a white muzzle, tummy, paws and tail tip. Add a rolled red-and-white headband with diagonal twists and a short blue festival coat with dark blue lapels and a single white band on each sleeve. Leave the coat free of lettering or symbols.
+```
+
+### Six poses for each guest
+
+```text
+Use even dark brown outlines, light flat pastel fills, simple rounded shapes and a transparent canvas. No lettering, texture, grain, gradients, glow, sticker border or shadow. Keep the seated head 449 pixels across excluding whiskers. Use a 529 × 560 canvas with the seated bottom on row 555. Wait faces forward with both paws resting low. Wait-blink replaces only the eyes with little closed curves. Happy opens the smiling mouth, lifts the closed eyes into arcs and adds two small blush marks. Sip raises both paws around a round cream tea bowl with a wavy honey glaze and a narrow green surface, covering the mouth. Walk and step use the same 440 × 520 right-facing three-quarter drawing with raised forepaws, tail behind on the left and the planted foot on row 513. Alternate the hind legs while keeping the upper drawing fixed.
+```
+
+## Chasen's portrait and the later trucks
+
+### Chasen · chat portraits
+
+```text
+Draw one front-facing 529 × 560 bust of our elderly Chasen for all four chat moods. Use chasen-stand.png for his soft cream fur #ffe5bc, brown ink #502a17, white brows #fff7ef, foam mustache #b5bf56 and indigo apron #444e72. Use chasen-happy.png for his front view. Match kasa-wait.png and tako-wait.png with a broad round head 449 pixels across excluding whiskers, a short chubby body and two little paws resting at the bottom cut on row 555. Show the straps and one row of white stitches. Keep the ears, whiskers, head outline, body, clothes and paws fixed. Idle has small dark eyes and a little smile. Idle-blink closes only the eyes. Happy has two joyful eye arcs and a small open pink mouth. Sad lifts the inner ends of the brows and turns down the tiny closed mouth. No tray or props.
+```
+
+### Trucks · rigs 5–7
+
+```text
+Build the upgrades in layers over our own rig-4.png. Preserve the 900 × 620 canvas, view, long blue body, two serving windows, roof whisk, wheels and ground on row 607. Rig 5 adds a short round stovepipe on the roof rack with one pale curl of smoke, plus snow-white knitted scallops on both awnings. Rig 6 keeps the pipe, removes the winter trim and adds a green-glazed jar with an orange cord bow on the left serving ledge, a small red maple sprig at the roof rack and warm bamboo rails between the wheels. Rig 7 keeps these additions and hangs two shallow swags of round coral and honey festival lanterns along the roof. Put a little red taiko with cream drumskin and gold lacing on a wooden rear step. Keep the windows and wheels clear.
+```
+
+Use the same clean drawn curves, even brown outlines, flat pastel fills and transparent backgrounds throughout. No lettering, texture, grain, gradients, shadows, glow or sticker borders.
+
+## Story paintings: short paws
+
+Use the original painting of each scene as the first image. The note also uses grandma-idle.png, the letter uses chasen-chat-idle.png and the shared whisk scene uses kasa-sip.png as references. Export opaque 1024 × 1300 PNGs in the original scene palettes with flat fills.
+
+### story-together.png
+
+```text
+Edit the first image, our original vertical 1024x1300 game painting. Keep both heads touching with identical happy closed eyes. Redraw ONLY below the heads. Remove the long arm and tail. Seat both cats shoulder to shoulder behind the low table seen from front, only their heads, tiny chubby chests and four round paws visible. Bring the table and bowl up close under their chins, centered. A short bamboo whisk stands upright in the bowl. Hana's TWO little white round paws one above the other gripping it from the left. Chasen's TWO cream oval paws from the right gently overlap hers. Show all four distinct rounded mitten paws in a compact cluster. No reaching arm across his chest. Indigo apron visible. Preserve original faces, palette, mood and background. Every cat has a head wider than its body, a tiny plump torso and short round mitten paws, no human anatomy, arms, fingers, wrists or elbows. Front legs shorter than half head height. Same clean smooth brown outline and solid flat pastel fills. No texture, lettering, border, shading or extra limbs. Opaque full bleed. Other images if any are our own character and paw style references only.
+
+Pass 2
+Make a precise local edit of this original flat pastel game painting. Only adjust the cluster of four little paws around the whisk to show one cat helping the other. Place both of the cream oval paws from the right slightly OVER the two white paws from the left so the cream paws partially cover the outer edge of the white paws in a gentle shared grasp. Exactly two white and two cream paws, compact and round, with whisk still visible standing upright in the tea. Preserve the exact faces, head sizes, expressions, palette, surroundings, composition and all unrelated pixels. No text, no texture, no fingers, elbows, wrists or extra limbs. No long arms. Opaque portrait 1024x1300.
+
+Pass 3
+Make a precise local edit of this original flat pastel game painting. Add ONLY a tiny upright bamboo whisk handle tip, sticking up from behind their touching paws, exactly aligned over the middle of the whisk tines. A short golden upright cylinder about 25 pixels wide by 40 pixels tall, with brown outline, emerging between the two top paws. Keep all FOUR overlapping round paws unchanged, and keep the bamboo whisk tines in the bowl exactly as they are. Preserve the exact faces, head sizes, expressions, palette, surroundings, composition and all unrelated pixels. No text, no texture, no fingers, elbows, wrists or extra limbs. No long arms. Opaque portrait 1024x1300.
+```
+
+### story-note.png
+
+```text
+Edit the first image, our original vertical 1024x1300 game painting. Replace the overhead forearms completely with a front view of the exact Grandma Hana cat from image 2 seated behind the wooden table. Keep her face, round spectacles, coral scarf, white brows, pink shawl, sweet expression. She is small and chubby centered in frame, holding this exact folded note with its single green heart shaped leaf close under her chin between TWO simple round white oval paws, no visible sleeves at all. The TWO matching cups of matcha sit in front of her on the tabletop. Plain warm peach wood backdrop in original colors. Preserve original faces, palette, mood and background. Every cat has a head wider than its body, a tiny plump torso and short round mitten paws, no human anatomy, arms, fingers, wrists or elbows. Front legs shorter than half head height. Same clean smooth brown outline and solid flat pastel fills. No texture, lettering, border, shading or extra limbs. Opaque full bleed. Other images if any are our own character and paw style references only.
+
+Pass 2
+Make a precise local edit of this original flat pastel game painting. Bring the wooden tabletop up to the bottom of the heart envelope. Hide both lower feet and all of the lower dress behind this straight horizontal table edge. Keep only the single pair of white oval paws holding the note. The two cups rest on the wood tabletop in front of seated Hana. Preserve the exact faces, head sizes, expressions, palette, surroundings, composition and all unrelated pixels. No text, no texture, no fingers, elbows, wrists or extra limbs. No long arms. Opaque portrait 1024x1300.
+```
+
+### story-letter.png
+
+```text
+Edit the first image, our original vertical 1024x1300 game painting. Change the overhead POV with long forearms to a front view of Chasen from image 2 behind this same warm golden table. Center the exact elderly cream cat, small eyes looking down reading thoughtfully, soft white brows and green moustache, indigo bib. Small OPEN paper letter low in front of his chest, with same fold lines and four wavy strokes as source. Only his TWO round cream mitten paws at its sides. Keep the same bowl with the half leaf on the viewer's right beside the letter, visible. Minimal background in original honey wood colors. Preserve original faces, palette, mood and background. Every cat has a head wider than its body, a tiny plump torso and short round mitten paws, no human anatomy, arms, fingers, wrists or elbows. Front legs shorter than half head height. Same clean smooth brown outline and solid flat pastel fills. No texture, lettering, border, shading or extra limbs. Opaque full bleed. Other images if any are our own character and paw style references only.
+
+Pass 2
+Make a precise local edit of this original flat pastel game painting. Raise the table and open letter closer under his chin so we see only a very short plump chest and his two oval paws. Remove any impression of forearms, place the two small round cream paws directly on either side of the paper in front of the indigo apron. Keep the four wavy strokes and the bowl to the right with half leaf. Maintain his exact reading expression. Preserve the exact faces, head sizes, expressions, palette, surroundings, composition and all unrelated pixels. No text, no texture, no fingers, elbows, wrists or extra limbs. No long arms. Opaque portrait 1024x1300.
+
+Pass 3
+Make a precise local edit of this original flat pastel game painting. Fill in the missing sides of Chasen's body behind the letter. Draw a single plump rounded cream torso, a smooth wide bell silhouette emerging from under his cheeks and curving out to the outside edges of his little paws down to tabletop on both sides. Make the indigo apron bib sit naturally against his cream fur. Keep his two small round paws exactly as is on the letter, no visible arms. Keep paper, face and pose unchanged. Preserve the exact faces, head sizes, expressions, palette, surroundings, composition and all unrelated pixels. No text, no texture, no fingers, elbows, wrists or extra limbs. No long arms. Opaque portrait 1024x1300.
+```
+
+### story-spill.png
+
+```text
+Edit the first image, our original vertical 1024x1300 game painting. Chasen is a concerned cat comforting an elderly cat. Preserve their exact sad expressions, the spilled tea and whisk. Lean his whole plump body toward Hana so their heads touch and one tiny rounded cream paw rests gently ON the side of her pink shawl. His other mitten paw rests directly on tabletop. Replace his big curved arms entirely with two simple round paw ovals directly against his apron. Her two paws on the table should be round ovals with no notches. Bring table up slightly if needed. Preserve original faces, palette, mood and background. Every cat has a head wider than its body, a tiny plump torso and short round mitten paws, no human anatomy, arms, fingers, wrists or elbows. Front legs shorter than half head height. Same clean smooth brown outline and solid flat pastel fills. No texture, lettering, border, shading or extra limbs. Opaque full bleed. Other images if any are our own character and paw style references only.
+
+Pass 2
+Make a precise local edit of this original flat pastel game painting. Fix the color mistake on the right side of the right cat: replace the mauve pink area beside his indigo apron with his own pale cream fur. Narrow his body subtly. Keep both of his oval paws in these exact places. Restore the scalloped ivory lace trim across the front of the left cat's mauve dress just above her two paws. Preserve the exact faces, head sizes, expressions, palette, surroundings, composition and all unrelated pixels. No text, no texture, no fingers, elbows, wrists or extra limbs. No long arms. Opaque portrait 1024x1300.
+```
+
+### story-promise.png
+
+```text
+Edit the first image, our original vertical 1024x1300 game painting. The elderly grey cat on left is affectionately patting the cream cat's head. Remove the entire long raised pink sleeve between them. Lean her whole body over him so her smiling face is higher up and her cheek touches his ear. ONLY a single little white oval paw peeks out directly BELOW her chin resting on top of his head between ears with NO sleeve visible. Her other tiny white oval paw rests on table. Keep his determined expression. Replace his bent arms with just two simple small round cream paw ovals holding his little whisk upright directly against his indigo bib. Preserve original faces, palette, mood and background. Every cat has a head wider than its body, a tiny plump torso and short round mitten paws, no human anatomy, arms, fingers, wrists or elbows. Front legs shorter than half head height. Same clean smooth brown outline and solid flat pastel fills. No texture, lettering, border, shading or extra limbs. Opaque full bleed. Other images if any are our own character and paw style references only.
+
+Pass 2
+Make a precise local edit of this original flat pastel game painting. Give Chasen on the right a visible tiny cream-colored chubby torso around his indigo apron, including his cream chest with two narrow indigo apron straps visible beneath his chin on either side of the whisk. Enlarge the two tiny round cream paws holding the whisk just slightly. Keep the white paw on top of his head and the one on the table. Narrow Hana's mauve body a little on the left to keep it smaller than her head. Preserve the exact faces, head sizes, expressions, palette, surroundings, composition and all unrelated pixels. No text, no texture, no fingers, elbows, wrists or extra limbs. No long arms. Opaque portrait 1024x1300.
+```
+
+### story-carver.png
+
+```text
+Edit the first image, our original vertical 1024x1300 game painting. Keep the cute elderly cats sitting where they are with these exact faces. Change the gift placement. The little bamboo whisk stands upright on its folded blue cloth ON THE WOODEN FLOOR between their feet. No reaching. Take on left tucks two tiny ROUND tan mitten paws side by side close to his own green robe beneath his beard. Chasen on right with surprised face has two tiny ROUND cream mitten paws side by side tucked directly under his own chin on his indigo bib. No sleeves extending away from torsos, no outstretched arms. Preserve original faces, palette, mood and background. Every cat has a head wider than its body, a tiny plump torso and short round mitten paws, no human anatomy, arms, fingers, wrists or elbows. Front legs shorter than half head height. Same clean smooth brown outline and solid flat pastel fills. No texture, lettering, border, shading or extra limbs. Opaque full bleed. Other images if any are our own character and paw style references only.
+```
+
+### story-whisk.png
+
+```text
+Edit the first image, our original vertical 1024x1300 game painting. Retain the intimate close crop of the gift of the golden whisk with green window, floating maple leaf, wood table, indigo stitched apron. Remove the large swooping arm shapes on the sides. Instead show the round cream chest behind the little apron. The two simple ROUND cream paw ovals on the table hold the whisk, just touching it, without any thumb notches. One small white oval paw enters from the left and rests gently on the left cream paw with only a tiny hint of pink at the left edge. Three simple oval mittens total. Keep the same closeup with no faces. Preserve original faces, palette, mood and background. Every cat has a head wider than its body, a tiny plump torso and short round mitten paws, no human anatomy, arms, fingers, wrists or elbows. Front legs shorter than half head height. Same clean smooth brown outline and solid flat pastel fills. No texture, lettering, border, shading or extra limbs. Opaque full bleed. Other images if any are our own character and paw style references only.
+```
+
+### story-rain.png
+
+```text
+Edit the first image, our original vertical 1024x1300 game painting. Keep the same rainy purple night and truck, same kitten and Grandma Hana and exact sweet happy expressions. Remove long pink sleeve entirely. Lean her whole head and chubby chest much further out and down toward the kitten, with her face directly over the bowl. The hot matcha bowl is held right under her chin against her chest by TWO tiny round white oval mitten paws only, one on either side. Hardly any sleeve visible. Move the kitten closer to truck and bowl. Keep roof whisk, rain drops and puddles. Preserve original faces, palette, mood and background. Every cat has a head wider than its body, a tiny plump torso and short round mitten paws, no human anatomy, arms, fingers, wrists or elbows. Front legs shorter than half head height. Same clean smooth brown outline and solid flat pastel fills. No texture, lettering, border, shading or extra limbs. Opaque full bleed. Other images if any are our own character and paw style references only.
+```
+
+## Chasen: wide chat apron and short paws
+
+### Chat idle, blink, happy and sad
+
+```text
+Keep each original Chasen chat head pixel for pixel. Use the same body for every mood. Follow grandma-idle, kuri-wait and mochi-wait for the rounded seated shape. On the original transparent 529 × 560 canvas, slope both shoulders out from under the cheeks into one soft loaf, widest near the bottom. Keep the straps short under the chin. Spread the indigo bib to the body outline, with a curved row of white stitches across the top. Place two little round cream paw bumps close together at the bottom centre, fully separated from the sides by indigo. Keep the bottom cut on row 555.
+```
+
+### Moving poses
+
+Pose studies used the original standing, cheering and yawning sprites. Fit the changes locally to the original frames, retaining the feet, tray and face positions.
+
+```text
+Edit our own cat sprite, only the body. Keep exactly the same head, face, legs, feet, tray, line weight, colors and framing. Replace the entire long front leg across the body with just a small round cream mitten paw at the left tray edge. Apron and strap behind it are visible. No arms, no elbows or wrists, no digits, no lettering. Chubby round cat. Even brown outlines, flat pastel fills. Transparent.
+
+Apply the same compact grip in stand-blink, walk-1 through walk-4 and give. Follow each tray's existing left edge. Restore the chest, bib and strap behind the paw. Keep the far paw just below the tray.
+
+Edit our own cat sprite, only the body. Keep exactly the same head, face, legs, feet, tray, line weight, colors and framing. Replace the long waving arm on the left by a very short round mitten paw waving right at cheek height snug beside chest. No arms, no elbows or wrists, no digits, no lettering. Chubby round cat. Even brown outlines, flat pastel fills. Transparent.
+
+Edit our own cat sprite, only the body. Keep exactly the same head, face, legs, feet, tray, line weight, colors and framing. Replace the long hanging arm at the left with a small round cream paw tucked at the side of the apron, no hanging arm. Other paw holding tray also small and round. No arms, no elbows or wrists, no digits, no lettering. Chubby round cat. Even brown outlines, flat pastel fills. Transparent.
+```
