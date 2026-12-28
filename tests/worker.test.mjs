@@ -10,7 +10,7 @@ function start({ net, windows = 1, broken = false }) {
   const on = {};
   const open = Array.from({ length: windows }, (_, id) => ({ id }));
   const asked = [];
-  const url = (key) => (typeof key === 'string' ? key : key.url);
+  const url = (key) => (typeof key === 'string' ? key : (key.url ?? key.href));
   const cache = {
     match: async (key) => kept.get(url(key))?.clone(),
     put: async (key, answer) => void kept.set(url(key), answer),
@@ -33,7 +33,7 @@ function start({ net, windows = 1, broken = false }) {
   const get = async (path, more = {}) => {
     let answer;
     on.fetch({ request: { url: HOME + path, method: 'GET', cache: 'default', ...more }, respondWith: (one) => (answer = one) });
-    return (await answer).text();
+    return (await answer).text().then((text) => text.replace(/<!--files.*-->$/, ''));
   };
   const tell = async (script, names, id = 0) => {
     let done;
@@ -77,7 +77,7 @@ it('moves on to a complete new version, and never back for an old tab', async ()
   net.set(`${HOME}assets/b.js`, 'B');
   await tell('b.js', []);
   await tell('a.js', ['cat.webp']);
-  expect([...kept.keys()].sort()).toEqual([HOME, `${HOME}assets/b.js`, `${HOME}complete.json`]);
+  expect([...kept.keys()].sort()).toEqual([HOME, `${HOME}assets/b.js`]);
 });
 
 it('leaves the files of another open tab alone', async () => {
@@ -104,7 +104,7 @@ it('clears away what an interrupted update left, but not the complete version', 
   expect(kept.has(`${HOME}assets/b.js`)).toBe(true);
   net.set(HOME, page('c.js'));
   await tell('c.js', ['missing.webp']);
-  expect([...kept.keys()].sort()).toEqual([HOME, `${HOME}assets/a.js`, `${HOME}assets/cat.webp`, `${HOME}complete.json`]);
+  expect([...kept.keys()].sort()).toEqual([HOME, `${HOME}assets/a.js`, `${HOME}assets/cat.webp`]);
 });
 
 it('goes past a damaged copy when asked to', async () => {
@@ -126,6 +126,38 @@ it('does not hold on to a damaged copy when there is no room for a new one', asy
   cache.put = async () => { throw new Error('full'); };
   net.set(`${HOME}assets/cat.webp`, 'cat');
   await get('assets/cat.webp', { cache: 'reload' });
+  expect(await get('assets/cat.webp')).toBe('cat');
+});
+
+it('plays the kept version while a new one is still on its way to the server', async () => {
+  const net = first();
+  const { get, tell } = start({ net });
+  await tell('a.js', ['cat.webp']);
+  net.set(HOME, page('b.js'));
+  expect(await get('')).toBe(page('a.js'));
+  net.set(`${HOME}assets/b.js`, 'B');
+  expect(await get('')).toBe(page('b.js'));
+  net.delete(HOME);
+  expect(await get('')).toBe(page('a.js'));
+});
+
+it('still starts offline when the phone was full at the very end of an update', async () => {
+  const net = first();
+  const { get, tell, cache } = start({ net });
+  await tell('a.js', ['cat.webp']);
+  const { put } = cache;
+  cache.put = async (key, answer) => {
+    if (key === HOME) throw new Error('full');
+    return put(key, answer);
+  };
+  net.set(HOME, page('b.js'));
+  net.set(`${HOME}assets/b.js`, 'B');
+  await tell('b.js', []);
+  net.set(HOME, page('c.js'));
+  await tell('c.js', ['missing.webp']);
+  net.offline = true;
+  expect(await get('')).toBe(page('a.js'));
+  expect(await get('assets/a.js')).toBe('A');
   expect(await get('assets/cat.webp')).toBe('cat');
 });
 

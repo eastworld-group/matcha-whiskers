@@ -34,13 +34,26 @@ async function keptFirst(request) {
 }
 
 async function networkFirst(request, key) {
+  const { scope } = self.registration;
+  const kept = async () => find(await open(), key);
   try {
-    return await fetch(request);
+    const fresh = await fetch(request);
+    if (key !== scope) return fresh;
+    // A page is only as good as its script. While a new version is still on its way to the server, the kept one plays.
+    if (fresh.status === 200 && (await hasScript(await fresh.clone().text()))) return fresh;
+    return (await kept()) ?? fresh;
   } catch (error) {
-    const kept = await find(await open(), key);
-    if (kept) return kept;
+    const page = await kept();
+    if (page) return page;
     throw error;
   }
+}
+
+async function hasScript(html) {
+  const [script] = html.match(/assets\/[^"]+\.js/) ?? [];
+  if (!script) return true;
+  const answer = await keptFirst(new Request(new URL(script, self.registration.scope))).catch(() => null);
+  return answer?.status === 200;
 }
 
 // The page sends the files of its version: `script` is what makes it this version and no other.
@@ -63,17 +76,21 @@ async function tidy(files, names, asker) {
   for (const { url } of await files.keys()) if (!stays.has(url)) await files.delete(url);
 }
 
+// The kept page carries the list of its files, so the two can never disagree.
+const LIST = /<!--files (.*)-->$/;
+
 async function keepVersion(wanted, script, asker) {
   const files = await open();
   if (!files) return;
   const { scope } = self.registration;
-  const list = `${scope}complete.json`;
   // An old tab may still be open after an update. Its version is not the one to keep.
   const page = await ask(scope, { cache: 'no-store' });
-  if (page.status !== 200 || !(await page.clone().text()).includes(script.split('/').pop())) return;
+  const html = await page.text();
+  if (page.status !== 200 || !html.includes(script.split('/').pop())) return;
   // What an interrupted update left behind would only take up room.
-  const complete = await files.match(list).then((kept) => (kept ? kept.json() : []));
-  await tidy(files, [...complete, ...wanted, scope, list], asker);
+  const before = await files.match(scope).then((kept) => kept?.text());
+  const list = before?.match(LIST)?.[1];
+  if (list || !before) await tidy(files, [...JSON.parse(list ?? '[]'), ...wanted, scope], asker);
   // One after another, so this never slows down the game's own pictures.
   for (const url of wanted) {
     if (url.includes('/assets/') && (await files.match(url))) continue;
@@ -81,7 +98,6 @@ async function keepVersion(wanted, script, asker) {
     if (fresh.status !== 200) return;
     await files.put(url, fresh);
   }
-  await files.put(scope, page);
-  await files.put(list, new Response(JSON.stringify(wanted)));
-  await tidy(files, [...wanted, scope, list], asker);
+  await files.put(scope, new Response(`${html}<!--files ${JSON.stringify(wanted)}-->`, { headers: { 'content-type': 'text/html; charset=utf-8' } }));
+  await tidy(files, [...wanted, scope], asker);
 }
