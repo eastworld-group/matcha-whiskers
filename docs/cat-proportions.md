@@ -15,7 +15,7 @@ Every sitting cat has the same build. The numbers come from the paintings of Mt 
 | Front paw | 0.24 wide, 0.16 high, on the ground, close to the middle |
 
 - `docs/cat-reference-back.png` and `docs/cat-reference-front.png` are two painted cats on the canvas of a talking cat: 640 x 760, head 460 wide, ground at 748, outline 12. New cats are drawn over them, and the outline of the first one is the outline of everybody.
-- `python3 tools/cat-proportions.py <pictures>` measures finished pictures and fails when one is built differently.
+- `python3 tools/cat-proportions.py <pictures>` measures finished pictures and fails when one is built differently. `tools/web-pictures.py` runs it on every new talking cat, so a wrong one never gets into the game.
 - Clothes follow the body and never make the head look wider: a shawl adds at most 0.04 on each side.
 
 ## No long arms

@@ -39,3 +39,17 @@ One transparent standing study with the built-in image generator. The inputs wer
 > Edit the first sprite of our cat Chasen in place. Use the second image only for the new colours, face and sock details. Keep image 1's exact three-quarter pose, 490 × 520 canvas, silhouette, body and head proportions, feet, tray and ink width. Extend the indigo apron all the way across his belly to BOTH outside contours including the entire left side. Erase the vertical cream strip under the left shoulder and the old outer apron line. Short cream shoulders, chest and straps above the apron. A single row of short white stitches curves across the belly near the hem. Two round warm-white sock paws tucked at the tray and two warm-white sock feet with a wavy edge. No long arms. Pink nose resting on a fluffy green foam mustache, warm dark eyes with one tiny glint each, soft peach cheeks, little smile and white brows. Clean flat pastels, no gradients or grain. Transparent background. No tail, floor or props beyond the original tray.
 
 The study guided the repaint inside each original 490 × 520 silhouette. The apron follows the hips, with curved stitches above the hem. The socks follow each paw, including the lifted feet. The serving tray and separate tail keep their original placements. The blink changes only the eyes. The four steps share the standing face and tray, with the original three-pixel lift on steps 3 and 4.
+
+## Story paintings
+
+The whisk close-up and the approved idle portrait were the two inputs for this study.
+
+> Edit the first painting in place. Use the second image as wardrobe reference alone. Close-up, no head. Give the whisk-holding cat a continuous broad round indigo apron all the way out to both brown outer contours, covering both existing cream sides. No vertical seams or arms, retain short straps, curved row of white stitches. The two paws holding the whisk are round warm-white mittens with a small wavy cream cap at the top. Preserve the original golden whisk, the left visitor's pink sleeve and little paw, leaf, background, shadow and composition precisely. Match the original flat fills and thick warm brown ink.
+
+I used the study to place the curved seam and the cream waves on the mittens. I repainted each original locally, keeping the heads, props and other cats in place.
+
+- **Whisk** Carry the indigo across both sides behind the whisk and Hana’s paw. Leave two round white mittens holding the handle.
+- **Snow and stall** Wrap the apron around the seated hips. Tuck the mittens against the belly and add white socks to the feet.
+- **Wake** Lower the apron around the supporting mitten. Keep the other mitten on the rim of the bowl.
+- **Letter and spill** Fill the sides up to the shoulders. Keep the grip on the paper and the comforting paw on Hana.
+- **Promise** Keep the wide apron and give the two whisk paws their white tips.
