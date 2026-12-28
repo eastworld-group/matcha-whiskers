@@ -297,7 +297,7 @@ export const DAYS: readonly DayPlan[] = [
       { guest: 'kasa', drink: 'usucha', sweet: 'dango', after: 3 },
       { guest: 'ohagi', drink: 'latte', sweet: 'cake', after: 4 },
     ],
-    goal: { feat: 'art', count: 6 },
+    goal: { feat: 'art', count: 5 },
     goodnight: 'She is there, even when nobody can see her.',
   },
   {
