@@ -1,0 +1,168 @@
+import { readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+
+const HOME = 'https://play.test/game/';
+const page = (script) => `<script src="./assets/${script}"></script>`;
+
+/** The real worker in a small world: `net` is what the server has, `kept` what the phone has. */
+function start({ net, windows = 1, broken = false }) {
+  const kept = new Map();
+  const on = {};
+  const open = Array.from({ length: windows }, (_, id) => ({ id }));
+  const asked = [];
+  const url = (key) => (typeof key === 'string' ? key : (key.url ?? key.href));
+  const cache = {
+    match: async (key) => kept.get(url(key))?.clone(),
+    put: async (key, answer) => void kept.set(url(key), answer),
+    delete: async (key) => kept.delete(url(key)),
+    keys: async () => [...kept.keys()].map((one) => ({ url: one })),
+  };
+  const self = {
+    registration: { scope: HOME }, location: new URL(HOME), skipWaiting: () => {},
+    clients: { claim: async () => {}, matchAll: async () => open },
+    addEventListener: (name, run) => (on[name] = run),
+  };
+  const caches = { open: async () => { if (broken) throw new Error('refused'); return cache; } };
+  const fetch = async (request) => {
+    asked.push(url(request));
+    const body = net.get(url(request));
+    if (net.offline) throw new TypeError('offline');
+    return new Response(body ?? '', { status: body === undefined ? 404 : 200 });
+  };
+  new Function('self', 'caches', 'fetch', readFileSync('public/sw.js', 'utf8'))(self, caches, fetch);
+  const get = async (path, more = {}) => {
+    let answer;
+    on.fetch({ request: { url: HOME + path, method: 'GET', cache: 'default', ...more }, respondWith: (one) => (answer = one) });
+    return (await answer).text().then((text) => text.replace(/<!--files.*-->$/, ''));
+  };
+  const tell = async (script, names, id = 0) => {
+    let done;
+    on.message({ source: { id }, data: { script: `${HOME}assets/${script}`, files: [script, ...names].map((name) => `${HOME}assets/${name}`) }, waitUntil: (one) => (done = one) });
+    await done;
+  };
+  return { kept, asked, get, tell, open, cache };
+}
+const server = (files) => new Map(Object.entries(files).map(([name, body]) => [HOME + name, body]));
+const first = () => server({ '': page('a.js'), 'assets/a.js': 'A', 'assets/cat.webp': 'cat', 'licenses.txt': 'words' });
+
+it('opens without a connection after the first visit', async () => {
+  const net = first();
+  const { get, tell } = start({ net });
+  await tell('a.js', ['cat.webp']);
+  await get('licenses.txt');
+  net.offline = true;
+  expect(await get('')).toBe(page('a.js'));
+  expect(await get('index.html')).toBe(page('a.js'));
+  expect(await get('assets/cat.webp')).toBe('cat');
+});
+
+it('keeps the last complete version when an update is interrupted', async () => {
+  const net = first();
+  const { get, tell } = start({ net });
+  await tell('a.js', ['cat.webp']);
+  net.set(HOME, page('b.js'));
+  net.set(`${HOME}assets/b.js`, 'B');
+  expect(await get('')).toBe(page('b.js'));
+  await tell('b.js', ['dog.webp']); // not on the server yet
+  net.offline = true;
+  expect(await get('')).toBe(page('a.js'));
+  expect(await get('assets/a.js')).toBe('A');
+});
+
+it('moves on to a complete new version, and never back for an old tab', async () => {
+  const net = first();
+  const { kept, tell } = start({ net });
+  await tell('a.js', ['cat.webp']);
+  net.set(HOME, page('b.js'));
+  net.set(`${HOME}assets/b.js`, 'B');
+  await tell('b.js', []);
+  await tell('a.js', ['cat.webp']);
+  expect([...kept.keys()].sort()).toEqual([HOME, `${HOME}assets/b.js`]);
+});
+
+it('leaves the files of another open tab alone', async () => {
+  const net = first();
+  const { kept, tell, open } = start({ net, windows: 2 });
+  await tell('a.js', ['cat.webp']);
+  net.set(HOME, page('b.js'));
+  net.set(`${HOME}assets/b.js`, 'B');
+  await tell('b.js', []);
+  expect(kept.has(`${HOME}assets/cat.webp`)).toBe(true);
+  // The new tab may even be gone before its message is worked on.
+  open.pop();
+  await tell('b.js', [], 1);
+  expect(kept.has(`${HOME}assets/cat.webp`)).toBe(true);
+});
+
+it('clears away what an interrupted update left, but not the complete version', async () => {
+  const net = first();
+  const { kept, tell } = start({ net });
+  await tell('a.js', ['cat.webp']);
+  net.set(HOME, page('b.js'));
+  net.set(`${HOME}assets/b.js`, 'B');
+  await tell('b.js', ['missing.webp']);
+  expect(kept.has(`${HOME}assets/b.js`)).toBe(true);
+  net.set(HOME, page('c.js'));
+  await tell('c.js', ['missing.webp']);
+  expect([...kept.keys()].sort()).toEqual([HOME, `${HOME}assets/a.js`, `${HOME}assets/cat.webp`]);
+});
+
+it('goes past a damaged copy when asked to', async () => {
+  const net = first();
+  const { get } = start({ net });
+  net.set(`${HOME}assets/cat.webp`, 'damaged');
+  await get('assets/cat.webp');
+  net.set(`${HOME}assets/cat.webp`, 'cat');
+  expect(await get('assets/cat.webp')).toBe('damaged');
+  expect(await get('assets/cat.webp', { cache: 'reload' })).toBe('cat');
+  expect(await get('assets/cat.webp')).toBe('cat');
+});
+
+it('does not hold on to a damaged copy when there is no room for a new one', async () => {
+  const net = first();
+  const { get, cache } = start({ net });
+  net.set(`${HOME}assets/cat.webp`, 'damaged');
+  await get('assets/cat.webp');
+  cache.put = async () => { throw new Error('full'); };
+  net.set(`${HOME}assets/cat.webp`, 'cat');
+  await get('assets/cat.webp', { cache: 'reload' });
+  expect(await get('assets/cat.webp')).toBe('cat');
+});
+
+it('plays the kept version while a new one is still on its way to the server', async () => {
+  const net = first();
+  const { get, tell } = start({ net });
+  await tell('a.js', ['cat.webp']);
+  net.set(HOME, page('b.js'));
+  expect(await get('')).toBe(page('a.js'));
+  net.set(`${HOME}assets/b.js`, 'B');
+  expect(await get('')).toBe(page('b.js'));
+  net.delete(HOME);
+  expect(await get('')).toBe(page('a.js'));
+});
+
+it('still starts offline when the phone was full at the very end of an update', async () => {
+  const net = first();
+  const { get, tell, cache } = start({ net });
+  await tell('a.js', ['cat.webp']);
+  const { put } = cache;
+  cache.put = async (key, answer) => {
+    if (key === HOME) throw new Error('full');
+    return put(key, answer);
+  };
+  net.set(HOME, page('b.js'));
+  net.set(`${HOME}assets/b.js`, 'B');
+  await tell('b.js', []);
+  net.set(HOME, page('c.js'));
+  await tell('c.js', ['missing.webp']);
+  net.offline = true;
+  expect(await get('')).toBe(page('a.js'));
+  expect(await get('assets/a.js')).toBe('A');
+  expect(await get('assets/cat.webp')).toBe('cat');
+});
+
+it('still plays online when the browser keeps nothing', async () => {
+  const { get } = start({ net: first(), broken: true });
+  expect(await get('')).toBe(page('a.js'));
+  expect(await get('assets/cat.webp')).toBe('cat');
+});

@@ -11,6 +11,8 @@ export const COLOUR = {
   teaFine: 0xafd488,
   teaSilky: 0xcfe8ac,
   sky: 0xcfe9fb,
+  /** Laid over a backdrop for a later hour. */
+  night: 0xd9d0f4,
   hillFar: 0xcfe8bd,
   hillNear: 0xb9dea3,
   paper: 0xfff6e6,

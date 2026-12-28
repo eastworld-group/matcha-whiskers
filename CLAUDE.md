@@ -4,8 +4,8 @@ CLAUDE.md and AGENTS.md hold the same text. Change both together.
 
 ## What we are building
 A cozy, portrait, touch-first matcha truck game: guests queue, the player whisks by hand, cats help.
-Scope: the opening at home, Chapter 1 in Tokyo and Chapter 2 around Japan, 20 days in all, as described in `docs/world-tour.md`. No ads, energy or paid currency.
-Next is the tea garden, then more stops of the tour. Keep places, drinks, guests and days as data, so a new stop needs no new game code.
+Scope: the opening at home, Chapter 1 in Tokyo and Chapter 2 around Japan, 21 days in all, as described in `docs/world-tour.md`. No ads, energy or paid currency.
+Around it: guests with habits, a guest book and a tea garden at home. Cozy comes first: slow walks, long patience, goals that reward care and not speed. Next are more stops of the tour. Keep places, drinks, guests and days as data, so a new stop needs no new game code.
 
 ## Game rules
 - Guests have patience, and waiting only lowers the tip. No fail screen, no energy limit, no guest storms out. Foam never goes down.
@@ -29,10 +29,13 @@ Next is the tea garden, then more stops of the tour. Keep places, drinks, guests
 - Every character is a cat, drawn in the house look described in `docs/chapter-1.md`.
 - The setting and interface follow the Japanese design language in `docs/chapter-1.md`.
 - Clean hand-drawn 2D: even brown outlines, light airy pastel fills, one soft shadow shape, chubby simple shapes, pale and simple backgrounds, little clutter. No neon, no sepia, no heavy grain.
-- Chasen: elderly, round, cream-colored cat with a natural cat build, small dark eyes, a little matcha-foam mustache, a small indigo apron and a plain, slim cat tail. His tail is never a whisk.
+- Chasen: elderly, round, cream-colored cat with a natural cat build, small dark eyes, a little matcha-foam mustache, an indigo apron that goes all around his tummy, warm white paws and a plain, slim cat tail. His tail is never a whisk.
 - Cats never look human: big round head, short chubby body, short stubby front legs that end in a round mitten paw. No long arms, elbows, wrists, hands or fingers, also in story paintings. If a paw cannot reach something, move the thing closer.
+- One build for every cat, measured in `docs/cat-proportions.md`: a sitting cat is 1.54 heads tall and its body is as wide as its head. Draw new cats over `docs/cat-reference-*.png`, never from words alone. A talking cat must pass `python3 tools/cat-proportions.py <file>` before it goes in.
+- Clothes go all the way around the body. A bare strip of fur beside an apron looks like a long arm. Paws are short, round and in a colour of their own; Chasen's are warm white.
 - Everything is original. Never copy or trace another game's or artist's characters, props or layout, never use its images as generation input, and never name it in a prompt.
 - Movement is code first: `SoftCat` bends one drawing like something soft. Add a drawn frame only for a pose that bending cannot reach (a turn, a step, a sip). Record prompts in the `docs/art-prompts-*.md` files.
+- Paintings live in `assets/game` as PNG. The game loads the copies in `assets/web`: run `python3 tools/web-pictures.py` after every change.
 
 ## Working together
 - One task, one branch, one worktree, one owner per file. Stay inside the files your task lists.

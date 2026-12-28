@@ -86,7 +86,7 @@ describe('a guest from the gate to the coins', () => {
   });
 
   it('lets a cold guest stay and pay a little less', () => {
-    hand.seated().wait(TUNING.day.warmSeconds + 30);
+    hand.seated().wait(TUNING.day.warmSeconds / TUNING.habits.cooling.patient + 5);
     expect(hand.now.guests.find(({ table }) => table === 0)).toMatchObject({ stage: 'waiting', warmth: 0 });
     hand.tea().run.send(hand.ms);
     hand.until(() => hand.count('guestDone') === 1);
@@ -138,7 +138,7 @@ describe('drinks, grill and kitten', () => {
         const { tables, guests } = hand.now;
         const free = tables.findIndex(({ state }) => state === 'free');
         if (free >= 0 && guests.some(({ stage }) => stage === 'line')) hand.run.tapTable(free, hand.ms);
-        return guests.some(({ stage, order }) => stage === 'waiting' && order[0]?.item === 'strawberry');
+        return guests.some(({ stage, order, thinking }) => stage === 'waiting' && !thinking && order[0]?.item === 'strawberry');
       });
     };
     const paid = (kept: boolean, extra?: 'ice' | 'soda' | 'milk') => {
@@ -190,8 +190,7 @@ describe('drinks, grill and kitten', () => {
     // One guest, one slice.
     expect(hand.run.tapCake(hand.ms)).toBe(false);
     hand.tea().run.send(hand.ms);
-    hand.until(() => hand.count('guestDone') === 1);
-    expect(hand.count('guestServed')).toBe(2);
+    hand.until(() => hand.count('guestServed') === 2);
     const robot = new Robot(on(5), 0.2, 0.2);
     let fresh = 0;
     robot.bus.on('cake', () => (fresh += 1));
@@ -236,10 +235,10 @@ describe('the evening shop and the road', () => {
   });
 
   it('never lets an extra eat the coins that tomorrow needs', () => {
-    const { run, now } = new Robot(on(1, { evening: true, coins: 80, best: { 1: 1 } }));
+    const { run, now } = new Robot(on(1, { evening: true, coins: 60, best: { 1: 1 } }));
     for (const { id } of EXTRAS) expect(run.canBuy(id), id).toBe(false);
     expect(run.openNext()).toBe(true);
-    expect(now).toMatchObject({ day: 2, coins: 80 - TUNING.upgrades.tyres.costs[0], upgrades: { tyres: 1 } });
+    expect(now).toMatchObject({ day: 2, coins: 60 - TUNING.upgrades.tyres.costs[0], upgrades: { tyres: 1 } });
   });
 
   it('keeps the road closed without the coins', () => {
@@ -293,6 +292,12 @@ describe('saving', () => {
   });
 });
 
+function playedOnce(foam: number, pause: number): Robot {
+  const robot = new Robot(undefined, foam, pause);
+  robot.playDay();
+  return robot;
+}
+
 describe('the whole road', () => {
   // Quick, normal and very slow hands. Nobody gets stuck, and every part is affordable on its evening.
   it.each([['quick', 0.9, 0.25], ['normal', 0.55, 0.5], ['slow', 0.05, 1.2]] as const)('can be finished by a %s player', (_, foam, pause) => {
@@ -310,6 +315,16 @@ describe('the whole road', () => {
 });
 
 describe('money', () => {
+  it('lets everybody buy the first part and one upgrade after the first day', () => {
+    for (const [foam, pause] of [[0.9, 0.25], [0.55, 0.5], [0.05, 1.2]] as const) {
+      for (const { id } of EXTRAS) {
+        const { run, now } = playedOnce(foam, pause);
+        expect(run.buy(id), `${id} with ${now.coins} coins`).toBe(true);
+        expect(run.buy('tyres')).toBe(true);
+      }
+    }
+  });
+
   it('never locks the road for a slow player who spends every spare coin', () => {
     const robot = new Robot(undefined, 0.3, 0.9);
     for (const { day } of DAYS) {

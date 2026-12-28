@@ -234,7 +234,11 @@ export function inBox(box: Box, x: number, y: number): boolean {
   return x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h;
 }
 
-/** Is this point on a button given by its centre? */
-export function onButton(button: Box, x: number, y: number): boolean {
-  return Math.abs(x - button.x) <= button.w / 2 && Math.abs(y - button.y) <= button.h / 2;
+/** No button is smaller than this under a finger, however small it is drawn. */
+const FINGER = 44;
+
+/** Is this point on a button given by its centre? `scale` is the size of one unit on the screen. */
+export function onButton(button: Box, x: number, y: number, scale = 1): boolean {
+  const least = FINGER / scale;
+  return Math.abs(x - button.x) <= Math.max(button.w, least) / 2 && Math.abs(y - button.y) <= Math.max(button.h, least) / 2;
 }

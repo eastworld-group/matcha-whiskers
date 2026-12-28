@@ -31,15 +31,15 @@ export interface Pose {
 }
 
 /** A flat grid: x, y, u, v for each corner, and two triangles for each cell. */
-export function grid(): { vertices: number[]; indices: number[] } {
+export function grid(columns = COLUMNS, rows = ROWS): { vertices: number[]; indices: number[] } {
   const vertices: number[] = [];
   const indices: number[] = [];
-  for (let row = 0; row <= ROWS; row++) {
-    for (let column = 0; column <= COLUMNS; column++) vertices.push(0, 0, column / COLUMNS, 1 - row / ROWS);
+  for (let row = 0; row <= rows; row++) {
+    for (let column = 0; column <= columns; column++) vertices.push(0, 0, column / columns, 1 - row / rows);
   }
-  const at = (row: number, column: number): number => row * (COLUMNS + 1) + column;
-  for (let row = 0; row < ROWS; row++) {
-    for (let column = 0; column < COLUMNS; column++) {
+  const at = (row: number, column: number): number => row * (columns + 1) + column;
+  for (let row = 0; row < rows; row++) {
+    for (let column = 0; column < columns; column++) {
       indices.push(at(row, column), at(row + 1, column), at(row, column + 1), 0);
       indices.push(at(row + 1, column), at(row, column + 1), at(row + 1, column + 1), 0);
     }

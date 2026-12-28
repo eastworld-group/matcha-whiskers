@@ -29,6 +29,7 @@ interface Voices {
 
 /** All sound, made in code. Nothing is created before the player's first touch. */
 export class SoundPresenter implements Presenter {
+  private resting = false;
   private voices: Voices | null = null;
   private readonly offs: (() => void)[];
   private partying = false;
@@ -109,6 +110,9 @@ export class SoundPresenter implements Presenter {
       bus.on('berry', () => this.tap(day.berry)),
       bus.on('fizz', () => this.air(day.fizz)),
       bus.on('upgraded', () => this.bells(sound.upgrade)),
+      bus.on('pet', () => this.purr()),
+      bus.on('planted', () => this.bells(sound.upgrade)),
+      bus.on('heart', () => this.sequence(day.heart, day.heart.gap)),
       bus.on('notYet', () => {
         const voices = this.ready();
         const tap = sound.wood;
@@ -153,8 +157,22 @@ export class SoundPresenter implements Presenter {
     this.voices = null;
   }
 
+  /** A firework opens. `size` 1 is right above, less is far away. */
+  boom(size: number): void {
+    const [from, to, volume, attack, decay] = day.boom;
+    const [low, high, crackle, ...rest] = day.crackle;
+    const loud = Math.min(1, size);
+    this.tap([from, to, volume * loud, attack, decay]);
+    this.air([low, high, crackle * loud, ...rest]);
+  }
+
+  purr(): void {
+    for (let i = 0; i < day.purrs; i++) this.tap(day.purr, stagger(i, day.purrGap));
+  }
+
   /** Runs inside every touch, because iOS can stop the sound at any time and only a touch restarts it. */
   private readonly wake = (): void => {
+    if (this.resting) return;
     if (this.voices?.context.state === 'running') return;
     if (!this.voices || this.voices.context.state === 'closed') {
       this.queued = false;
@@ -163,11 +181,18 @@ export class SoundPresenter implements Presenter {
     void this.voices?.context.resume().catch(ignore);
   };
 
+  /** The game stands still while nobody can see it, and so does its sound. */
+  rest(on: boolean): void {
+    if (on === this.resting) return;
+    this.resting = on;
+    this.onVisibility();
+  }
+
   private readonly onVisibility = (): void => {
     const context = this.voices?.context;
     if (!context || context.state === 'closed') return;
     // Coming back may be refused until the next touch. Then `wake` takes over.
-    void (document.hidden ? context.suspend() : context.resume()).catch(ignore);
+    void (document.hidden || this.resting ? context.suspend() : context.resume()).catch(ignore);
   };
 
   /** Ready for a short sound? The very first one may queue up while the sound is still starting. */

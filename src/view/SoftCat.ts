@@ -1,5 +1,5 @@
 import type * as Phaser from 'phaser';
-import { ART, type ArtName, evenHead } from '../config/art';
+import { ART, type ArtName, evenHead, isTalking } from '../config/art';
 import { TUNING } from '../config/tuning';
 import { bend, grid, type Pose, type Shape } from './soft';
 
@@ -133,8 +133,9 @@ export class SoftCat {
     const { width, height } = this.mesh.texture.getSourceImage() as { width: number; height: number };
     const { x, y } = ART[name];
     const standing = name.includes('-walk') || name.includes('-step');
-    this.even = evenHead(name.slice(0, name.indexOf('-')), standing);
-    const neck = name.startsWith('chasen') && !name.startsWith('chasen-chat') ? soft.neck.chasen : standing ? soft.neck.standing : soft.neck.seated;
+    const talking = isTalking(name);
+    this.even = talking ? 1 : evenHead(name.slice(0, name.indexOf('-')), standing);
+    const neck = talking ? soft.neck.talking : name.startsWith('chasen') ? soft.neck.chasen : standing ? soft.neck.standing : soft.neck.seated;
     if (!this.bends) (this.mesh as unknown as Phaser.GameObjects.Image).setOrigin(x, y);
     Object.assign(this.shape, { width, height, anchorX: x, anchorY: y, neck });
   }

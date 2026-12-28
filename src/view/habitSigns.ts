@@ -1,0 +1,132 @@
+import type { HabitId } from '../shared/types';
+import { ellipse, finish, line, type Pen } from './ArtSheet';
+import { drawHeart } from './hearts';
+import { INK, PAINT } from './palette';
+
+export const HABITS = ['patient', 'hurry', 'nap', 'twins', 'encore', 'sweet', 'hum', 'chat', 'chilly', 'dreamy', 'gourmet', 'cheer'] as const satisfies readonly HabitId[];
+
+/** The small round sign that tells what a guest is like. `r` is its radius. */
+export function drawHabit(pen: Pen, habit: HabitId, r: number): void {
+  ellipse(pen, 0, 0, r, r);
+  finish(pen, FILL[habit], INK, r * 0.18);
+  const u = r / 10;
+  const w = 1.7 * u;
+  const stroke = (points: readonly number[], ink: string = INK, width = w) => line(pen, points.map((p) => p * u), ink, width);
+  switch (habit) {
+    case 'patient':
+      // A sprout: good things take time.
+      stroke([0, 6, 0, -1]);
+      for (const side of [-1, 1]) {
+        ellipse(pen, side * 3 * u, -2.6 * u, 3.3 * u, 1.9 * u, side * -0.6);
+        finish(pen, PAINT.matcha, INK, w * 0.6);
+      }
+      break;
+    case 'hurry':
+      // A letter on its way.
+      pen.beginPath();
+      pen.rect(-2.6 * u, -3.4 * u, 8 * u, 6.4 * u);
+      finish(pen, '#fffdf6', INK, w * 0.8);
+      stroke([-2.6, -3.2, 1.4, 0.4, 5.4, -3.2], INK, w * 0.8);
+      stroke([-7, -1.6, -4.6, -1.6]);
+      stroke([-6.4, 1.6, -4.6, 1.6]);
+      break;
+    case 'nap':
+      drawZ(pen, -1.6 * u, 1.6 * u, 3 * u, w);
+      drawZ(pen, 3.6 * u, -3.8 * u, 1.9 * u, w * 0.8);
+      break;
+    case 'twins':
+      for (const side of [-1, 1]) {
+        ellipse(pen, side * 3.1 * u, u, 2.8 * u, 2.6 * u);
+        finish(pen, PAINT.glaze, INK, w * 0.7);
+        stroke([side * 3.1 - 2.2, -0.6, side * 3.1 - 1.8, -3.6, side * 3.1, -1.5, side * 3.1 + 1.8, -3.6, side * 3.1 + 2.2, -0.6], INK, w * 0.7);
+      }
+      break;
+    case 'encore':
+      // Two bowls, one on the other.
+      for (const y of [-3.4, 2]) {
+        pen.beginPath();
+        pen.arc(0, y * u, 4.4 * u, 0, Math.PI);
+        pen.closePath();
+        finish(pen, PAINT.matcha, INK, w * 0.8);
+      }
+      break;
+    case 'sweet':
+      stroke([-5, 5, 5, -5], PAINT.bambooShade, w * 1.1);
+      for (const [d, fill] of [[-3.2, PAINT.matcha], [0, '#fffdf6'], [3.2, PAINT.blush]] as const) {
+        ellipse(pen, d * u, -d * u, 2.4 * u, 2.4 * u);
+        finish(pen, fill, INK, w * 0.7);
+      }
+      break;
+    case 'hum':
+      drawNote(pen, u);
+      break;
+    case 'chat':
+      drawTalk(pen, u);
+      break;
+    case 'chilly':
+      for (let i = 0; i < 3; i++) {
+        const a = (i * Math.PI) / 3;
+        stroke([Math.cos(a) * 5.4, Math.sin(a) * 5.4, -Math.cos(a) * 5.4, -Math.sin(a) * 5.4], PAINT.indigo, w);
+      }
+      break;
+    case 'dreamy':
+      for (const [x, y, s] of [[-2.8, 0.8, 3], [2.6, 0.8, 3.2], [0, -1.8, 3.6]] as const) {
+        ellipse(pen, x * u, y * u, s * u, s * u * 0.9);
+        finish(pen, null, INK, w * 1.4);
+      }
+      for (const [x, y, s] of [[-2.8, 0.8, 3], [2.6, 0.8, 3.2], [0, -1.8, 3.6]] as const) {
+        ellipse(pen, x * u, y * u, s * u, s * u * 0.9);
+        finish(pen, '#ffffff', null);
+      }
+      break;
+    case 'gourmet':
+      pen.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const a = Math.PI * (i / 5 - 0.5);
+        const reach = (i % 2 ? 2.9 : 6) * u;
+        pen.lineTo(Math.cos(a) * reach, Math.sin(a) * reach);
+      }
+      pen.closePath();
+      finish(pen, PAINT.gold, INK, w * 0.8);
+      break;
+    case 'cheer':
+      ellipse(pen, 0, 0, 4.4 * u, 4.8 * u);
+      finish(pen, PAINT.heart, INK, w * 0.8);
+      stroke([-2.4, -5, 2.4, -5]);
+      stroke([-2.4, 5, 2.4, 5]);
+      break;
+  }
+}
+
+const FILL: Readonly<Record<HabitId, string>> = {
+  patient: '#f4fae3', hurry: '#fbd9cf', nap: '#dfe6fa', twins: '#fff1dc', encore: '#f4fae3', sweet: '#fff6e6',
+  hum: '#fdf0b9', chat: '#fbe3cf', chilly: '#e2f3fb', dreamy: '#cfe3f5', gourmet: '#fbe1e4', cheer: '#fdf0b9',
+};
+
+export function drawZ(pen: Pen, x: number, y: number, size: number, width: number, ink: string = PAINT.indigo): void {
+  line(pen, [x - size, y - size, x + size, y - size, x - size, y + size, x + size, y + size], ink, width);
+}
+
+/** A music note, around (0,0), for `u` a tenth of its room. */
+export function drawNote(pen: Pen, u: number): void {
+  line(pen, [2.2 * u, 3 * u, 2.2 * u, -5 * u, 5 * u, -3 * u], INK, 1.7 * u);
+  ellipse(pen, -0.2 * u, 3.4 * u, 2.7 * u, 2.1 * u, -0.3);
+  finish(pen, INK, null);
+}
+
+/** A little speech bubble with a heart in it. */
+export function drawTalk(pen: Pen, u: number): void {
+  pen.beginPath();
+  pen.roundRect(-5.6 * u, -5.2 * u, 11.2 * u, 8.6 * u, 3.4 * u);
+  finish(pen, '#fffdf6', INK, 1.3 * u);
+  pen.beginPath();
+  pen.moveTo(-3 * u, 3 * u);
+  pen.lineTo(-3.4 * u, 6.2 * u);
+  pen.lineTo(0.4 * u, 3 * u);
+  finish(pen, '#fffdf6', INK, 1.3 * u);
+  line(pen, [-2.6 * u, 2.6 * u, 0, 2.6 * u], '#fffdf6', 1.7 * u);
+  pen.save();
+  pen.translate(0, -0.8 * u);
+  drawHeart(pen, 2.2 * u, PAINT.heart, null);
+  pen.restore();
+}

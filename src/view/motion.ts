@@ -6,6 +6,9 @@ export function lerp(from: number, to: number, t: number): number {
   return from + (to - from) * t;
 }
 
+/** The player asked the phone for less motion. Then nothing drifts or sways that does not have to. */
+export const CALM = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 /** Moves a value towards a target at the same pace on any frame rate. `lag` and `dt` in seconds. */
 export function follow(value: number, target: number, lag: number, dt: number): number {
   return target + (value - target) * Math.exp(-dt / lag);

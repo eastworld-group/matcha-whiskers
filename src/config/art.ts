@@ -184,6 +184,28 @@ export const ART = {
   'tetsu-idle': { x: 0.5, y: 1 },
   'tetsu-idle-blink': { x: 0.5, y: 1 },
   'tetsu-happy': { x: 0.5, y: 1 },
+  // Friends who speak in the story, all on the canvas and with the build of docs/cat-proportions.md.
+  'soba-chat-idle': { x: 0.5, y: 1 },
+  'soba-chat-idle-blink': { x: 0.5, y: 1 },
+  'soba-chat-happy': { x: 0.5, y: 1 },
+  'sumi-chat-idle': { x: 0.5, y: 1 },
+  'sumi-chat-idle-blink': { x: 0.5, y: 1 },
+  'sumi-chat-happy': { x: 0.5, y: 1 },
+  'tako-chat-idle': { x: 0.5, y: 1 },
+  'tako-chat-idle-blink': { x: 0.5, y: 1 },
+  'tako-chat-happy': { x: 0.5, y: 1 },
+  'yuki-chat-idle': { x: 0.5, y: 1 },
+  'yuki-chat-idle-blink': { x: 0.5, y: 1 },
+  'yuki-chat-happy': { x: 0.5, y: 1 },
+  'kumo-chat-idle': { x: 0.5, y: 1 },
+  'kumo-chat-idle-blink': { x: 0.5, y: 1 },
+  'kumo-chat-happy': { x: 0.5, y: 1 },
+  'sakura-chat-idle': { x: 0.5, y: 1 },
+  'sakura-chat-idle-blink': { x: 0.5, y: 1 },
+  'sakura-chat-happy': { x: 0.5, y: 1 },
+  'ohagi-chat-idle': { x: 0.5, y: 1 },
+  'ohagi-chat-idle-blink': { x: 0.5, y: 1 },
+  'ohagi-chat-happy': { x: 0.5, y: 1 },
   // Guests of the tour through Japan.
   'yuki-wait': { x: 0.5, y: 1 },
   'yuki-wait-blink': { x: 0.5, y: 1 },
@@ -238,6 +260,37 @@ export const ART = {
   'story-sunrise': { x: 0.5, y: 0.5 },
   'story-teahouse': { x: 0.5, y: 0.5 },
   'story-dance': { x: 0.5, y: 0.5 },
+  'story-river': { x: 0.5, y: 0.5 },
+  'story-under': { x: 0.5, y: 0.5 },
+  'story-sparkler': { x: 0.5, y: 0.5 },
+  // The tea garden: its painting, its pieces, and a friend for each piece. A friend is painted on the canvas of
+  // its piece with a margin around it (see REST), so the two always fit.
+  'garden-back': { x: 0, y: 0 },
+  'garden-stones': { x: 0.5, y: 1 },
+  'garden-cushion': { x: 0.5, y: 1 },
+  'garden-tea': { x: 0.5, y: 1 },
+  'garden-chime': { x: 0.5, y: 1 },
+  'garden-lantern': { x: 0.5, y: 1 },
+  'garden-fountain': { x: 0.5, y: 1 },
+  'garden-bench': { x: 0.5, y: 1 },
+  'garden-swing': { x: 0.5, y: 1 },
+  'garden-pond': { x: 0.5, y: 1 },
+  'garden-maple': { x: 0.5, y: 1 },
+  'garden-bath': { x: 0.5, y: 1 },
+  'garden-lights': { x: 0.5, y: 1 },
+  'rest-stones': { x: 0.5, y: 1 },
+  'rest-cushion': { x: 0.5, y: 1 },
+  'rest-tea': { x: 0.5, y: 1 },
+  'rest-chime': { x: 0.5, y: 1 },
+  'rest-lantern': { x: 0.5, y: 1 },
+  'rest-fountain': { x: 0.5, y: 1 },
+  'rest-bench': { x: 0.5, y: 1 },
+  'rest-swing': { x: 0.5, y: 1 },
+  'rest-pond': { x: 0.5, y: 1 },
+  'rest-maple': { x: 0.5, y: 1 },
+  'rest-bath': { x: 0.5, y: 1 },
+  'rest-lights': { x: 0.5, y: 1 },
+  'mochi-nap': { x: 0.5, y: 1 },
 } as const;
 
 export type ArtName = keyof typeof ART;
@@ -256,9 +309,15 @@ const EVEN = [447, 335] as const;
 /** How tall a cat stands whose head is as big as when it sits with height 1. The pictures are 560 and 520 high. */
 export const STANDS = EVEN[0] / 560 / (EVEN[1] / 520);
 
+/** The pictures of the cats who speak in the story. All have one canvas and one build, see `docs/cat-proportions.md`. */
+export const isTalking = (name: ArtName): boolean => /^(grandma|tetsu|take)-|-chat-/.test(name);
+
 /** How much bigger or smaller a guest has to be drawn so that all heads are alike. */
 export function evenHead(guest: string, standing = false): number {
   const pose = standing ? 1 : 0;
   const head = HEADS[guest]?.[pose];
   return head ? EVEN[pose] / head : 1;
 }
+
+/** The margin around the piece in a `rest-` painting, in pixels. Below the piece there may be any room. */
+export const REST = { left: 200, right: 200, top: 300 };

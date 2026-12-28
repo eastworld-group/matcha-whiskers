@@ -3,20 +3,24 @@ import { MuteSwitch } from '../audio/MuteSwitch';
 import { SoundPresenter } from '../audio/SoundPresenter';
 import { VibrationPresenter } from '../audio/VibrationPresenter';
 import { DAYS } from '../config/content';
+import { TUNING } from '../config/tuning';
 import { computeLayout, inBox, type Layout, lineTouch, onButton, tableTouch } from '../config/layout';
 import { DayRun } from '../logic/DayRun';
 import { EventBus } from '../shared/events';
-import type { BowlPoint, DaySnapshot, GameEvents, Presenter, StationId, UpgradeId } from '../shared/types';
+import type { BowlPoint, DaySnapshot, GameEvents, GuestId, Presenter, StationId, UpgradeId } from '../shared/types';
+import { BookView } from '../view/BookView';
 import { BowlView } from '../view/BowlView';
 import { DayEndView, type EveningButton } from '../view/DayEndView';
 import { EffectsView } from '../view/EffectsView';
+import { GardenView } from '../view/GardenView';
 import { HandHint } from '../view/HandHint';
 import { HudView } from '../view/HudView';
 import { type KitchenButton, KitchenView } from '../view/KitchenView';
 import { PartyView } from '../view/PartyView';
-import { loadPictures } from '../view/pictures';
+import { fileOf, loadPictures, missingPictures, PICTURE_FILES } from '../view/pictures';
 import { StationsView } from '../view/StationsView';
 import { scenesFor, StoryView } from '../view/StoryView';
+import { SkyView } from '../view/SkyView';
 import { TerraceView } from '../view/TerraceView';
 import { ToolsView } from '../view/ToolsView';
 import { AirView } from '../view/AirView';
@@ -25,12 +29,14 @@ import type { DayView, View } from '../view/View';
 import { WaiterView } from '../view/WaiterView';
 import { PointerInput, type PointerHandler } from './PointerInput';
 import { readSafeArea } from './safeArea';
-import { loadProgress, saveProgress } from './save';
+import { hideLoading, isCovered, keepOffline, showFailure, showNote, showProgress } from './page';
+import { isBehind, loadProgress, saveProgress } from './save';
 
 /** Longest frame the pictures play through, so nothing jumps after a pause. */
 const LONGEST_FRAME_MS = 100;
 
-type ButtonName = 'mute' | 'next' | 'skip' | `table-${number}` | KitchenButton | EveningButton;
+type PageButton = 'page-close' | 'plant' | `piece-${string}` | `cat-${string}` | `friend-${string}`;
+type ButtonName = 'mute' | 'next' | 'skip' | `table-${number}` | KitchenButton | EveningButton | PageButton;
 
 /** Connects fingers to the day, and the day to everything that shows or plays it. */
 export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName> {
@@ -45,6 +51,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   private story!: StoryView;
   private stations!: StationsView;
   private evening!: DayEndView;
+  private garden!: GardenView;
+  private book!: BookView;
   private kitchen!: KitchenView;
   private bowl!: BowlView;
   private tools!: ToolsView;
@@ -53,6 +61,10 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   private resized = false;
   private touched = false;
   private lastFrame = 0;
+  private boughtAt = -Infinity;
+  private speaker!: SoundPresenter;
+  /** The player knows that this browser keeps no saves. */
+  private warned = false;
   /** The station button under the finger. Moving there is not whisking. */
   private station: StationId | null = null;
   /** The screen changed under a whisking finger, so its next position starts a new stroke. */
@@ -69,18 +81,28 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   }
 
   preload(): void {
+    this.load.on('progress', showProgress);
     loadPictures(this, scenesFor(this.snapshot.day));
   }
 
   create(): void {
+    this.load.off('progress', showProgress);
+    // Without its bowls and buttons nobody can play. The page then offers to try again.
+    const lost = missingPictures(this);
+    if (lost.length > 0) return showFailure(lost.flatMap((name) => fileOf(name) ?? []));
     const { bus, mute, day } = this;
     this.hud = new HudView(this, mute, DAYS);
-    this.story = new StoryView(this);
+    const sound = (this.speaker = new SoundPresenter(bus, mute));
+    const boom = (size: number) => sound.boom(size);
+    this.story = new StoryView(this, boom);
     this.stations = new StationsView(this, bus);
     this.kitchen = new KitchenView(this, bus);
-    this.evening = new DayEndView(this, bus, DAYS, (upgrade) => day.canBuy(upgrade), (one) => day.canVisit(one));
+    this.evening = new DayEndView(this, bus, DAYS, (upgrade) => day.canBuy(upgrade), (one) => day.canVisit(one), (one) => day.wasGold(one));
+    this.garden = new GardenView(this, bus, (piece) => day.canPlant(piece));
+    this.book = new BookView(this);
     this.dayViews = [
       new TruckView(this, bus),
+      new SkyView(this, bus, boom),
       new AirView(this),
       new TerraceView(this, bus),
       new WaiterView(this, bus),
@@ -91,11 +113,13 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       new HandHint(this),
       this.story,
       this.evening,
+      this.garden,
+      this.book,
     ];
     this.bowl = new BowlView(this, bus);
     this.tools = new ToolsView(this, bus);
     this.bowlViews = [this.bowl, this.tools, new EffectsView(this, bus)];
-    this.bowlPresenters = [...this.bowlViews, new SoundPresenter(bus, mute), new VibrationPresenter(bus, mute)];
+    this.bowlPresenters = [...this.bowlViews, sound, new VibrationPresenter(bus, mute)];
     this.fitScreen();
 
     const dropBowl = () => {
@@ -109,13 +133,15 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       this.save();
     });
     bus.on('upgraded', () => this.save());
+    bus.on('planted', () => this.save());
 
     const parent = this.game.canvas.parentElement!;
     this.pointers = new PointerInput(parent, this);
     // Only take note here. Resizing the canvas between frames would show a blank one.
     const onResize = () => {
       this.resized = true;
-      if (!this.snapshot.bowl.whisking) return;
+      const { whisking, pouringMilk } = this.snapshot.bowl;
+      if (!whisking && !pouringMilk) return;
       // The bowl is about to move under the finger. That must not count as a stroke.
       this.day.release(performance.now());
       this.regrip = true;
@@ -123,15 +149,25 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     const observer = new ResizeObserver(onResize);
     observer.observe(parent);
     window.addEventListener('resize', onResize);
+    // Another tab has played on: show that game before anybody plays on here.
+    const onReturn = () => {
+      if (!document.hidden && isBehind()) location.reload();
+    };
+    document.addEventListener('visibilitychange', onReturn);
+    window.addEventListener('storage', onReturn);
     this.lastFrame = performance.now();
     this.events.once(Phaser.Scenes.Events.DESTROY, () => {
       observer.disconnect();
       window.removeEventListener('resize', onResize);
+      document.removeEventListener('visibilitychange', onReturn);
+      window.removeEventListener('storage', onReturn);
       this.pointers.destroy();
       for (const view of this.dayViews) view.destroy();
       for (const presenter of this.bowlPresenters) presenter.destroy();
       bus.clear();
     });
+    hideLoading();
+    keepOffline(PICTURE_FILES);
   }
 
   override update(): void {
@@ -139,6 +175,9 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     // A page can start out with no size at all.
     if (!this.place) return;
     const now = performance.now();
+    const covered = isCovered();
+    this.speaker.rest(covered);
+    if (covered) return void (this.lastFrame = now);
     const dt = Math.min(LONGEST_FRAME_MS, now - this.lastFrame);
     this.lastFrame = now;
     this.day.step(now);
@@ -197,7 +236,10 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     // The evening may still be closing. A second tap must not skip the next story.
     if (screen === 'story' && this.evening.visible) return null;
     if (screen === 'story') return this.story.onSkip(x, y) ? 'skip' : 'next';
-    if (screen === 'dayEnd') return this.evening.buttonAt(x, y);
+    if (screen === 'dayEnd') {
+      const page = this.garden.visible ? this.garden : this.book.visible ? this.book : null;
+      return page ? (page.buttonAt(x, y) as PageButton | null) : this.evening.buttonAt(x, y);
+    }
     if (!place || this.covered) return null;
     const kitchen = this.kitchen.buttonAt(x, y, snapshot);
     if (kitchen) return kitchen;
@@ -213,6 +255,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     this.hud.setPressed(button === 'mute');
     this.kitchen.setHeld(button);
     this.evening.setHeld(button);
+    this.garden.setHeld(button);
+    this.book.setHeld(button);
   }
 
   buttonTapped(button: ButtonName, timeMs: number): void {
@@ -232,8 +276,31 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       case 'again': return day.playAgain();
       case 'drive': return void day.openNext();
       case 'visit': return void day.visit(Number(what));
-      case 'buy': return void day.buy(what as UpgradeId);
+      case 'buy':
+        // The next price comes up under the same finger.
+        if (timeMs - this.boughtAt < TUNING.ui.buyPause * 1000) return;
+        if (day.buy(what as UpgradeId)) this.boughtAt = timeMs;
+        return;
+      case 'page': return this.turnTo(what!);
+      case 'piece': return this.garden.choose(what!);
+      case 'cat': return this.book.choose(what!);
+      case 'friend':
+        if (day.cuddle(what as GuestId)) this.garden.cuddle(what!);
+        return;
+      case 'plant': return void day.plant(this.garden.piece);
     }
+  }
+
+  /** Opens the garden or the guest book over the evening, or goes back to it. */
+  private turnTo(page: string): void {
+    if (page === 'close') {
+      this.garden.close();
+      this.book.close();
+      return;
+    }
+    if (page !== 'garden' && page !== 'book') return;
+    this[page].show();
+    this.day.seen(page);
   }
 
   /** Another screen still lies over the truck, so a tap meant for it must not work the bowl. */
@@ -243,7 +310,11 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
 
   private save(): void {
     // Another tab is further along: show that game instead of undoing it.
-    if (!saveProgress(this.day.progress)) location.reload();
+    const result = saveProgress(this.day.progress);
+    if (result === 'old') location.reload();
+    if (result !== 'blocked' || this.warned) return;
+    this.warned = true;
+    showNote('This browser does not keep your game. In a private window it is gone when you close it.', 7);
   }
 
   private letGo(): void {

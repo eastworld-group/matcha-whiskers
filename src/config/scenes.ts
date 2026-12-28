@@ -1,0 +1,76 @@
+import type { Shot, Speaker } from '../shared/types';
+
+/** A cat in a painting. Shares of the painting: its middle, its feet, the top of its ears and its width. */
+export interface Living {
+  readonly who?: Speaker;
+  readonly x: number;
+  readonly foot: number;
+  readonly top: number;
+  readonly w: number;
+  /** Moves to the music and not only by breathing. */
+  readonly dances?: true;
+}
+
+/** Something that swings: from its top, or when `top` lies below `end`, from its foot, like steam. */
+export interface Swinging {
+  readonly x: number;
+  readonly top: number;
+  readonly end: number;
+  readonly w: number;
+}
+
+export interface LivingScene {
+  readonly cats: readonly Living[];
+  readonly swings?: readonly Swinging[];
+}
+
+const cat = (who: Speaker | undefined, x: number, foot: number, top: number, w: number): Living => ({ ...(who && { who }), x, foot, top, w });
+const dancer = (who: Speaker | undefined, x: number, foot: number, top: number, w: number): Living => ({ ...cat(who, x, foot, top, w), dances: true });
+/** The row of paper lanterns over the stage. */
+const row = (xs: readonly number[], end: number): Swinging[] => xs.map((x) => ({ x, top: end - 0.12, end, w: 0.1 }));
+
+/** Who is where in the story paintings, so that they breathe there and move when they speak. Paintings without an entry stand still. */
+export const SCENES: Readonly<Partial<Record<Shot, LivingScene>>> = {
+  rain: { cats: [cat('grandma', 0.56, 0.68, 0.29, 0.42), cat('chasen', 0.32, 0.79, 0.54, 0.24)] },
+  spill: { cats: [cat('grandma', 0.3, 0.66, 0.22, 0.42), cat('chasen', 0.67, 0.66, 0.23, 0.36)] },
+  promise: { cats: [cat('grandma', 0.35, 0.68, 0.08, 0.46), cat('chasen', 0.73, 0.68, 0.28, 0.4)] },
+  goodbye: { cats: [cat('grandma', 0.21, 0.79, 0.38, 0.36), cat('chasen', 0.78, 0.56, 0.34, 0.18)] },
+  tokyo: { cats: [cat(undefined, 0.52, 0.72, 0.28, 0.56)] },
+  stall: { cats: [cat('tetsu', 0.33, 0.66, 0.39, 0.3), cat('chasen', 0.78, 0.8, 0.45, 0.28)], swings: [{ x: 0.76, top: 0.32, end: 0.44, w: 0.14 }] },
+  letter: { cats: [cat('chasen', 0.48, 0.8, 0.11, 0.66)] },
+  reunion: { cats: [cat('grandma', 0.28, 0.78, 0.38, 0.32), cat('chasen', 0.51, 0.78, 0.39, 0.24), cat('tetsu', 0.82, 0.7, 0.36, 0.3)] },
+  bowls: { cats: [], swings: [{ x: 0.21, top: 0.1, end: 0.3, w: 0.18 }, { x: 0.5, top: 0.46, end: 0.18, w: 0.36 }] },
+  map: { cats: [cat('grandma', 0.34, 0.58, 0.18, 0.34), cat('chasen', 0.68, 0.58, 0.18, 0.32)] },
+  snow: { cats: [cat('grandma', 0.31, 0.76, 0.32, 0.38), cat('chasen', 0.7, 0.76, 0.33, 0.36)] },
+  lodge: { cats: [cat('yuki', 0.36, 0.78, 0.36, 0.36), cat('grandma', 0.77, 0.78, 0.35, 0.36)] },
+  carver: { cats: [cat('take', 0.27, 0.73, 0.17, 0.46), cat('chasen', 0.73, 0.73, 0.2, 0.42)] },
+  whisk: { cats: [cat('chasen', 0.5, 0.72, 0.05, 0.8)] },
+  festival: {
+    cats: [dancer('tako', 0.53, 0.56, 0.29, 0.28), cat(undefined, 0.24, 0.83, 0.63, 0.22), cat(undefined, 0.5, 0.83, 0.63, 0.22), cat(undefined, 0.77, 0.83, 0.63, 0.22)],
+    swings: row([0.09, 0.22, 0.36, 0.5, 0.64, 0.77, 0.91], 0.13),
+  },
+  together: { cats: [cat('grandma', 0.3, 0.72, 0.28, 0.46), cat('chasen', 0.68, 0.72, 0.27, 0.42)], swings: row([0.09, 0.22, 0.36, 0.5, 0.64, 0.77, 0.91], 0.13) },
+  note: { cats: [cat('grandma', 0.5, 0.61, 0.07, 0.62)] },
+  ferry: { cats: [cat('grandma', 0.45, 0.71, 0.35, 0.28), cat('chasen', 0.69, 0.71, 0.36, 0.22)] },
+  storm: { cats: [cat('grandma', 0.54, 0.76, 0.5, 0.22)] },
+  warm: { cats: [cat('chasen', 0.6, 0.61, 0.31, 0.32), cat('grandma', 0.27, 0.82, 0.53, 0.32)] },
+  friends: {
+    cats: [
+      cat('grandma', 0.14, 0.61, 0.47, 0.18), cat('chasen', 0.29, 0.61, 0.46, 0.16), cat('yuki', 0.42, 0.83, 0.63, 0.2), cat('tetsu', 0.59, 0.83, 0.6, 0.18),
+      cat('sakura', 0.74, 0.78, 0.56, 0.16), cat('take', 0.91, 0.78, 0.56, 0.16),
+    ],
+  },
+  river: { cats: [cat('grandma', 0.4, 0.73, 0.5, 0.19), cat('chasen', 0.57, 0.73, 0.49, 0.19), cat('tetsu', 0.115, 0.62, 0.43, 0.17), cat('yuki', 0.255, 0.62, 0.44, 0.15), cat('tako', 0.785, 0.665, 0.475, 0.15), cat('sakura', 0.915, 0.665, 0.49, 0.14), cat(undefined, 0.13, 0.735, 0.63, 0.22)] },
+  under: { cats: [cat(undefined, 0.31, 0.66, 0.44, 0.38), cat('grandma', 0.78, 0.66, 0.26, 0.34)] },
+  sparkler: { cats: [cat('grandma', 0.3, 0.64, 0.1, 0.52), cat('chasen', 0.7, 0.62, 0.32, 0.4)] },
+  fog: { cats: [cat('grandma', 0.23, 0.78, 0.53, 0.24), cat('chasen', 0.49, 0.78, 0.53, 0.22), cat('kumo', 0.74, 0.78, 0.53, 0.24)] },
+  sunrise: { cats: [cat('grandma', 0.23, 0.78, 0.53, 0.24), cat('chasen', 0.49, 0.78, 0.53, 0.22), cat('kumo', 0.74, 0.78, 0.53, 0.24)] },
+  teahouse: { cats: [cat('grandma', 0.28, 0.78, 0.32, 0.38), cat(undefined, 0.71, 0.78, 0.32, 0.4)], swings: [{ x: 0.59, top: 0.02, end: 0.2, w: 0.14 }] },
+  dance: {
+    cats: [
+      dancer('grandma', 0.22, 0.54, 0.3, 0.26), dancer('tako', 0.51, 0.54, 0.25, 0.26), dancer('chasen', 0.8, 0.54, 0.3, 0.24), dancer(undefined, 0.3, 0.83, 0.56, 0.26),
+      dancer(undefined, 0.71, 0.83, 0.56, 0.26),
+    ],
+    swings: row([0.09, 0.22, 0.36, 0.5, 0.64, 0.78, 0.91], 0.1),
+  },
+};

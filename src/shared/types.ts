@@ -89,6 +89,12 @@ export interface GameEvents {
   guestServed: { readonly id: number; readonly table: number; readonly item: ItemId; readonly paws: Paws };
   /** The guest is happy and leaves coins and dishes on the table. */
   guestDone: { readonly id: number; readonly table: number; readonly paws: Paws; readonly coins: number };
+  /** A guest's habit was met: a heart in the guest book. */
+  heart: { readonly guest: GuestId; readonly table: number; readonly hearts: number };
+  /** The player stroked a guest at this table, or a friend in the garden (-1). */
+  pet: { readonly table: number };
+  /** Something new stands in the tea garden. */
+  planted: { readonly piece: GardenId };
   /** Table cleared, coins taken. */
   collected: { readonly table: number; readonly coins: number };
   /** An extra good thing happened: it lights a lantern. */
@@ -111,7 +117,11 @@ export type DrinkId = 'usucha' | 'latte' | 'iced' | 'float' | 'strawberry';
 export type ItemId = DrinkId | 'dango' | 'cake';
 export type StationId = 'sifter' | 'kettle' | 'milk' | 'ice' | 'soda' | 'berry';
 /** Things done well. The day's third seal asks for some of one kind. */
-export type Feat = 'silky' | 'flow' | 'golden' | 'art' | 'ice' | 'fizz' | 'berry' | 'pair' | 'kitten' | 'cake';
+export type Feat = 'heart' | 'silky' | 'flow' | 'golden' | 'art' | 'ice' | 'fizz' | 'berry' | 'pair' | 'kitten' | 'cake';
+/** What a guest is like. Each one asks for a slightly different way of serving. */
+export type HabitId = 'patient' | 'hurry' | 'nap' | 'twins' | 'encore' | 'sweet' | 'hum' | 'chat' | 'chilly' | 'dreamy' | 'gourmet' | 'cheer';
+/** Pieces of the tea garden at home, bought in any order. */
+export type GardenId = 'stones' | 'cushion' | 'tea' | 'chime' | 'lantern' | 'fountain' | 'bench' | 'swing' | 'pond' | 'maple' | 'bath' | 'lights';
 /** Bought in this order. Each one changes the truck or its crew, and the next day. */
 export type PartId = 'tyres' | 'grill' | 'soba' | 'cake' | 'icebox' | 'soda' | 'sumi' | 'yoke' | 'longTruck' | 'stove' | 'berry' | 'teaJar' | 'drum';
 /** Extras in any order, three levels each. */
@@ -154,6 +164,14 @@ export interface GuestSnapshot {
   readonly order: readonly OrderPart[];
   /** Paws for the drink. 0 until it is sent. */
   readonly paws: 0 | Paws;
+  /** Null as long as the player has not met this habit. */
+  readonly habit: HabitId | null;
+  /** Nodded off. The tea stays as warm as it is. */
+  readonly asleep: boolean;
+  /** Still choosing, so nobody knows the order yet. */
+  readonly thinking: boolean;
+  /** The habit was met on this visit. */
+  readonly glad: boolean;
 }
 
 export interface TableSnapshot {
@@ -196,7 +214,8 @@ export type Shot =
   | 'photo' | 'rain' | 'spill' | 'promise' | 'goodbye' | 'tokyo' | 'stall' | 'letter' | 'reunion' | 'bowls'
   | 'map' | 'snow' | 'lodge' | 'carver' | 'whisk' | 'festival' | 'together' | 'note' | 'ferry'
   | 'storm' | 'warm' | 'friends' | 'song' | 'newphoto'
-  | 'fog' | 'sunrise' | 'teahouse' | 'dance';
+  | 'fog' | 'sunrise' | 'teahouse' | 'dance'
+  | 'river' | 'under' | 'sparkler';
 
 export interface StoryLine {
   readonly shot: Shot;
@@ -245,7 +264,20 @@ export interface DaySnapshot {
   readonly earned: number;
   /** The day's little challenge, for the third seal. */
   readonly goal: { readonly feat: Feat; readonly count: number; readonly have: number };
-  /** Seals of the day so far: everybody fed, half the drinks fine or silky, the challenge. */
+  /** For the second seal: drinks sent with fine or silky foam. */
+  readonly foam: { readonly count: number; readonly have: number };
+  /** Hearts of the day. With all three seals, `count` of them turn the seals gold. */
+  readonly hearts: { readonly count: number; readonly have: number };
+  readonly gold: boolean;
+  /** This day was golden before. */
+  readonly bestGold: boolean;
+  /** Hearts ever earned from each guest. A guest who was never met is missing. */
+  readonly friends: Readonly<Partial<Record<GuestId, number>>>;
+  readonly garden: Readonly<Partial<Record<GardenId, true>>>;
+  readonly gardenOpen: boolean;
+  /** Something new to see in the guest book or in the garden. */
+  readonly news: { readonly book: boolean; readonly garden: boolean };
+  /** Seals of the day so far: everybody fed, enough good foam, the challenge. */
   readonly seals: 0 | Paws;
   /** Most seals earned on this day before, 0 when there is no earlier try. */
   readonly best: 0 | Paws;

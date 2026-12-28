@@ -41,7 +41,7 @@ export class ArtSheet {
   image(name: string): Image {
     const { left, top, right, bottom } = this.drawings.get(name)!.bounds;
     const image = this.scene.add.image(0, 0, this.prefix + name);
-    image.setOrigin(-left / (right - left), -top / (bottom - top));
+    image.setOrigin(-left / (right - left), -top / (bottom - top)).setScale(this.unit);
     this.images.push(image);
     return image;
   }

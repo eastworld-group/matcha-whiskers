@@ -82,20 +82,22 @@ export const TUNING = {
   },
   day: {
     /** Seconds before the first guest, and between two guests when the plan does not say. */
-    firstGuest: 0.5,
+    firstGuest: 0.8,
     arrivalGap: 8,
+    /** Guests come this much later than the plan says. Higher is calmer. */
+    calm: 1.6,
     /** An empty terrace never waits longer than this for the next guest. */
-    emptyGap: 0.8,
+    emptyGap: 1.2,
     /** Guests who fit in the line. More wait out of sight. */
     line: 3,
     /** Seconds a guest pads across the whole width of the terrace. */
-    walkSeconds: 1.2,
-    eatSeconds: 2.6,
-    leaveSeconds: 0.6,
+    walkSeconds: 3,
+    eatSeconds: 4.4,
+    leaveSeconds: 2.2,
     /** Seconds after the last guest before the day is counted. */
     endPause: 0.9,
     /** Seconds until no steam is left above an order. */
-    warmSeconds: 26,
+    warmSeconds: 60,
   },
   coins: {
     /** For any order, and for dango or cake on top. */
@@ -111,16 +113,67 @@ export const TUNING = {
     /** Orders finished during the party pay this many times as much. */
     party: 2,
   },
+  /** What the guests are like. Hearts are earned by meeting a habit. */
+  habits: {
+    /** Extra coins for a heart, and hearts until a guest is a friend. */
+    tip: 3,
+    friend: 3,
+    /** How fast tea cools for guests like these. 1 is normal. */
+    cooling: { hurry: 1.3, patient: 0.5, chilly: 1.4 },
+    /** How long these stay with their tea. */
+    eating: { hurry: 0.75, nap: 1.25 },
+    /** The steam at which a sleepy guest nods off, 1 to 0. */
+    napBelow: 0.75,
+    /** Seconds between the two cups that still count as together. */
+    twinSeconds: 16,
+    /** While somebody hums, foam grows this much faster. */
+    hum: 1.3,
+    /** While somebody tells stories, everybody else's tea cools this much slower. */
+    chat: 0.5,
+    /** Steam that the first stroke of a visit brings back. */
+    petWarms: 0.3,
+    /** Seconds a dreamy guest needs to choose. */
+    thinkSeconds: 5,
+  },
+  seals: {
+    /** Share of the drinks that must be good for the second seal. The road starts easy. */
+    foam: { hills: 0.5, tokyo: 0.7, hokkaido: 0.8, fuji: 0.8, kyoto: 0.85, osaka: 0.85 },
+    /** Share of the hearts of a day that turn three seals gold. */
+    hearts: 0.85,
+  },
+  garden: {
+    /** The garden opens on the evening of this day. */
+    from: 7,
+    costs: {
+      stones: 60, cushion: 80, tea: 110, chime: 140, lantern: 180, fountain: 230, bench: 280, swing: 340, pond: 420, maple: 500, bath: 600, lights: 750,
+    },
+    /** How the garden moves. Seconds, radians, and shares of the painting's height. */
+    breathSeconds: 3.2,
+    breath: 0.014,
+    sway: 0.018,
+    swaySpeed: 1.1,
+    pulse: 3,
+    popSpeed: 2.6,
+    /** A stroked friend bounces this much, in shares of its height, and a heart floats up. */
+    bounce: 0.09,
+    bounces: 2.5,
+    joySeconds: 1,
+    /** Shadows on the grass: width and height in shares of what throws them. */
+    shadow: { wide: 1.04, flat: 0.17 },
+    heartRise: 34,
+    flies: 14,
+    flySpeed: 0.7,
+  },
   /** Milk that must be on the tea to count as a picture. */
   art: { least: 0.3 },
   flow: {
     /** Seconds after finishing an order in which the next one keeps the flow going. */
-    seconds: 8,
+    seconds: 25,
   },
   grill: {
     seconds: 4,
     /** Seconds after turning golden in which sending it earns a spark. */
-    freshSeconds: 4,
+    freshSeconds: 9,
   },
   cake: {
     /** Slices of one cake, and seconds until the next cake is ready. */
@@ -129,20 +182,20 @@ export const TUNING = {
   },
   waiter: {
     /** Seconds to cross the whole terrace. */
-    crossSeconds: 1.5,
+    crossSeconds: 2,
     /** Seconds to take something, and to put it down. */
     takeSeconds: 0.12,
     giveSeconds: 0.22,
     /** Seconds he waits for a second cup when he can carry two. */
-    pairSeconds: 0.55,
+    pairSeconds: 0.9,
     /** Seconds the second window of the long truck needs to hand out dango. */
     windowSeconds: 0.5,
   },
-  party: { lanterns: 5, seconds: 9, foam: 1.6, walk: 1.6 },
-  kitten: { sneakSeconds: 3.4, caughtSeconds: 0.9, runSeconds: 1.1, gapSeconds: 9 },
+  party: { lanterns: 5, seconds: 14, foam: 1.6, walk: 1.6 },
+  kitten: { sneakSeconds: 5.5, caughtSeconds: 0.9, runSeconds: 1.1, gapSeconds: 9 },
   /** Cost of each level, and how strong the effect is at level 0, 1, 2 and 3. */
   upgrades: {
-    tyres: { costs: [45], power: [0, 1] },
+    tyres: { costs: [40], power: [0, 1] },
     grill: { costs: [75], power: [0, 1] },
     soba: { costs: [100], power: [0, 1] },
     cake: { costs: [130], power: [0, 1] },
@@ -158,11 +211,11 @@ export const TUNING = {
     teaJar: { costs: [450], power: [0, 2] },
     /** A party lasts this much longer. */
     drum: { costs: [600], power: [1, 1.4] },
-    whisk: { costs: [50, 140, 460], power: [1, 1.25, 1.5, 1.8] },
+    whisk: { costs: [30, 130, 460], power: [1, 1.25, 1.5, 1.8] },
     /** Extra coins for every drink. */
-    bowls: { costs: [50, 140, 460], power: [0, 1, 2, 4] },
-    shoes: { costs: [50, 140, 460], power: [1, 1.25, 1.5, 1.8] },
-    cushions: { costs: [50, 140, 460], power: [1, 1.3, 1.6, 2] },
+    bowls: { costs: [30, 130, 460], power: [0, 1, 2, 4] },
+    shoes: { costs: [30, 130, 460], power: [1, 1.25, 1.5, 1.8] },
+    cushions: { costs: [30, 130, 460], power: [1, 1.3, 1.6, 2] },
   },
   /** How cats who help keep pace. Quick enough to be useful, slow enough to watch. */
   staff: {
@@ -199,7 +252,7 @@ export const TUNING = {
     /** How far a painting reaches behind the chat box, in box heights. */
     overlap: 0.1,
     /** The cat on the chat box, in screen units on a tall phone. */
-    catHeight: 158,
+    catHeight: 200,
     /** Size of the words, and the smallest they may get on a tiny screen. */
     type: 18,
     smallType: 13,
@@ -220,7 +273,7 @@ export const TUNING = {
     clothSpeed: 1.7,
     clothPuff: 0.012,
     gustSeconds: 1.7,
-    /** Seconds a sentence waits for a painting that is still loading. */
+    /** Seconds a sentence waits for a painting or a speaker still loading. */
     loadPatience: 5,
     /** After the cloth is gone, before the words come. */
     gustPause: 0.5,
@@ -254,12 +307,17 @@ export const TUNING = {
     wiggleTurns: 5,
     wiggleSway: 0.14,
     refuseShift: 6,
+    /** A price the player cannot pay yet. Still easy to read. */
+    notYetAlpha: 0.7,
+    /** Seconds after buying in which a second fast tap buys nothing more. */
+    buyPause: 0.6,
     hopSpeed: 2,
     cardHop: 0.05,
     pressDepth: 0.06,
     pressLag: 0.04,
     glowLag: 0.1,
     glowPulse: 4,
+    goldPulse: 2.4,
     countLag: 0.12,
     /** How the sifter shakes, and how the tools come and go. */
     siftSpeed: 3,
@@ -289,6 +347,51 @@ export const TUNING = {
     steamSeconds: 1.7,
   },
   /** How the terrace moves. Seconds, and shares of a cat's height. */
+  /** How story paintings come alive. Sizes are shares of a cat's height. */
+  living: {
+    columns: 26,
+    rows: 34,
+    /** The frame stays still: 1 divided by the share of the painting over which the movement starts. */
+    edge: 12,
+    wakeSpeed: 1.2,
+    /** What is left of the movement for players who asked their phone for less. */
+    calm: 0.3,
+    breath: 0.011,
+    breathSpeed: 2,
+    sway: 0.008,
+    swaySpeed: 0.9,
+    /** The cat who speaks. */
+    talk: 0.026,
+    talkTilt: 0.014,
+    talkSpeed: 11,
+    voiceLag: 0.12,
+    /** At the festival. Seconds for one step. */
+    beat: 0.52,
+    dance: 0.05,
+    hop: 0.035,
+    swing: 0.07,
+    swingSeconds: 3.6,
+  },
+  /** Summer fireworks. Seconds, and sizes on a screen of usual width. */
+  fireworks: {
+    /** The most in the sky at one time. */
+    most: 6,
+    climb: 1,
+    open: 0.7,
+    hang: 0.9,
+    fall: 1.7,
+    /** How far a flower sinks while it falls asleep. */
+    drop: 16,
+    turn: 0.03,
+    /** Behind the tables: seconds between two, the size after a silky bowl, and how much softer they sound from there. */
+    every: 6.5,
+    silky: 1.5,
+    away: 0.4,
+    viewHeight: 440,
+    /** In the story: seconds between two, and their size. */
+    showEvery: 1.15,
+    showSize: 1.15,
+  },
   /** How soft every cat is. Heads and ears swing on springs behind the body. */
   soft: {
     stiffness: 150,
@@ -301,7 +404,7 @@ export const TUNING = {
     twitchEvery: 4.7,
     twitchSeconds: 0.3,
     /** Where heads start, as a share of the picture height. */
-    neck: { chasen: 0.46, standing: 0.46, seated: 0.36 },
+    neck: { chasen: 0.46, standing: 0.46, seated: 0.36, talking: 0.43 },
   },
   terrace: {
     breathSeconds: 2.6,
@@ -320,22 +423,33 @@ export const TUNING = {
     stepLean: 0.05,
     sipNod: 0.8,
     startle: 1.6,
+    /** A stroked cat closes its eyes and leans into the hand. */
+    petSeconds: 1.1,
+    petLean: 0.16,
+    /** Signs of what a guest is doing drift up from its head: sleep, a tune, a story. */
+    moodSeconds: 2.6,
+    moodRise: 0.55,
+    moodSway: 0.1,
+    moodSize: 0.24,
+    napNod: 0.25,
+    /** Heads sink a little once less than this much steam is left. */
+    coolBelow: 0.25,
     /** Hops per walk, and how high. */
-    hops: 5,
+    hops: 7,
     hop: 0.09,
     lean: 0.05,
     /** Share of the walk spent jumping onto the cushion. */
-    jump: 0.22,
+    jump: 0.18,
     jumpHeight: 0.2,
-    lineLag: 0.16,
+    lineLag: 0.55,
     /** Guests who wait long tilt their heads. */
     tilt: 0.05,
     tiltSeconds: 2.4,
-    happyHops: 5,
+    happyHops: 6,
     happyHop: 0.08,
 /** From this height on the cup is in both paws. */
     sipFrom: 0.35,
-        sipSeconds: 0.45,
+        sipSeconds: 0.68,
     slipSpeed: 6,
     /** The slip the paw button is aimed at. */
     aimPulse: 3.2,
@@ -357,7 +471,7 @@ export const TUNING = {
   /** How Chasen looks while he works. */
   chasen: {
     /** One of the four drawn steps. */
-    stepSeconds: 0.085,
+    stepSeconds: 0.105,
     bob: 0.045,
     lean: 0.07,
     leanLag: 0.07,

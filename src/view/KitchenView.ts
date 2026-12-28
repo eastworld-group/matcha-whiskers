@@ -250,7 +250,7 @@ export class KitchenView implements DayView {
     if (cake.slices === 0) {
       const r = w * 0.13;
       this.pie(x, y - height * 0.72, r, cake.progress);
-    } else if (guests.some((guest) => guest.stage === 'waiting' && guest.order.some((part) => part.item === 'cake' && !part.sent))) {
+    } else if (guests.some((guest) => guest.stage === 'waiting' && !guest.thinking && guest.order.some((part) => part.item === 'cake' && !part.sent))) {
       const beat = 0.5 + 0.5 * Math.sin(this.clock * motion.readyPulse * 1.5);
       this.cakeGlow.setVisible(true).setPosition(x, y - height * 0.45).setAlpha(0.35 + 0.35 * beat).setScale((w / 92) * this.art.unit * (1 + 0.05 * beat));
     }
