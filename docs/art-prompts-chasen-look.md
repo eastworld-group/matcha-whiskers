@@ -53,3 +53,11 @@ I used the study to place the curved seam and the cream waves on the mittens. I 
 - **Wake** Lower the apron around the supporting mitten. Keep the other mitten on the rim of the bowl.
 - **Letter and spill** Fill the sides up to the shoulders. Keep the grip on the paper and the comforting paw on Hana.
 - **Promise** Keep the wide apron and give the two whisk paws their white tips.
+
+## Raising the shutter
+
+One pose study used Chasen’s standing front view, idle chat portrait and raised tail, in that order.
+
+> Show our elderly cat Chasen pushing up an unseen shutter. Use the first image as the base for his front view and exact identity. The second shows his wraparound apron, the third his plain tail. One centered full-length transparent sprite, 360 × 500 proportions. Remove tray. He stands on tiptoe on tiny warm white socks, both front paws pushing straight up. Shutter is directly over his ears. Show just two round warm white mittens flanking the ear tips high above his cheeks, squeezed slightly flat at their tops against the invisible shutter. They barely peek up from BEHIND the head, with only a tiny wavy-edged cream stub under each. No long limbs, hands or elbows. Big wide dumpling head, pink inner ears, expression of comical effort, two tight squeezed-shut eye arcs, white brows, puffed peach cheeks, pink nose on little green matcha foam mustache, small determined mouth below. Short plump round body, indigo apron from outline to outline, straps, curved row of white stitches, plain slim cream tail curling out to one side. Even dark warm brown ink, flat pastel fills. No objects, floor, shadows, text or background.
+
+I redrew the pose with the standing sprite’s colours and an 8 px outline. The short stubs tuck behind the ears. At phone size, the squeezed eyes and crooked mouth showed the effort best. Both mittens reach row 6 of the transparent 360 × 500 canvas, mirrored about x = 180. Both socks reach row 494.
