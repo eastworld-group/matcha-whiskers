@@ -252,7 +252,7 @@ export const TUNING = {
     /** How far a painting reaches behind the chat box, in box heights. */
     overlap: 0.1,
     /** The cat on the chat box, in screen units on a tall phone. */
-    catHeight: 158,
+    catHeight: 200,
     /** Size of the words, and the smallest they may get on a tiny screen. */
     type: 18,
     smallType: 13,
@@ -404,7 +404,7 @@ export const TUNING = {
     twitchEvery: 4.7,
     twitchSeconds: 0.3,
     /** Where heads start, as a share of the picture height. */
-    neck: { chasen: 0.46, standing: 0.46, seated: 0.36 },
+    neck: { chasen: 0.46, standing: 0.46, seated: 0.36, talking: 0.43 },
   },
   terrace: {
     breathSeconds: 2.6,

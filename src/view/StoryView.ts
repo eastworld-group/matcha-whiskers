@@ -44,7 +44,8 @@ const LAYERS: Partial<Record<Shot, readonly ArtName[]>> = {
 /** Every painting that this day shows. Once its morning is told, only the place and the ending are left. */
 export function scenesFor(day: number, told = false): Set<ArtName> {
   const scenes = new Set<ArtName>(backdropsFor(day));
-  for (const { shot } of [...(told ? [] : (STORY[day] ?? [])), ...(ENDINGS[day] ?? [])]) {
+  for (const { shot, who, mood } of [...(told ? [] : (STORY[day] ?? [])), ...(ENDINGS[day] ?? [])]) {
+    if (who) for (const one of facesOf(who, mood ?? 'idle')) scenes.add(one);
     const painted = PAINTED[shot];
     if (painted) scenes.add(painted);
     for (const layer of LAYERS[shot] ?? []) scenes.add(layer);
@@ -319,6 +320,8 @@ export class StoryView implements DayView {
     const scenes = (this.wanted = new Set([...scenesFor(day, told), ...(told ? scenesFor(day + 1) : [])]));
     for (const { image, name } of this.scenics) if (name && !scenes.has(name)) image.setTexture(NOTHING);
     if (this.alive.name && !scenes.has(this.alive.name)) this.alive.rest();
+    // The last speaker may be leaving, too.
+    this.cat.show('grandma-idle');
     keepScenes(this.scene, scenes);
   }
 
@@ -595,10 +598,11 @@ export class StoryView implements DayView {
     if (line.answer) this.reply.setAlpha(follow(this.reply.alpha, done ? 1 : 0, story.nextLag, dt)).setScale(1 + Math.sin(clock * story.nextBob) * story.replyPulse);
     else this.reply.setAlpha(0);
 
-    cat.mesh.setVisible(!!line.who);
-    if (!line.who) return;
+    const face = line.who && this.faceOf(line.who, line.mood ?? 'idle');
+    cat.mesh.setVisible(!!face);
+    if (!face) return;
     const talks = !done && line.who !== 'chasen';
-    cat.show(face(line.who, line.mood ?? 'idle', clock));
+    cat.show(face);
     const rise = this.rise.to(1, dt);
     const size = (story.catHeight * Math.min(1.15, this.place.height / 800) * cat.even) / cat.height;
     cat.mesh.setScale(size, size * (0.6 + 0.4 * rise));
@@ -612,15 +616,20 @@ export class StoryView implements DayView {
     cat.pose.breath = Math.sin(clock * 2.1) * story.bellyBreath;
     cat.settle(dt);
   }
+
+  /** The face to show now. None while it is still on its way. */
+  private faceOf(who: Speaker, mood: Mood): ArtName | undefined {
+    const here = facesOf(who, mood).find((name) => this.scene.textures.exists(name));
+    if (!here || mood !== 'idle') return here;
+    const now = blink(here, this.clock, 0.3);
+    return this.scene.textures.exists(now) ? now : here;
+  }
 }
 
-/** The picture for a speaker and a mood. A mood nobody painted falls back to the calm one. */
-function face(who: Speaker, mood: Mood, clock: number): ArtName {
-  const cat = who === 'chasen' ? 'chasen-chat' : who;
-  const wish = `${cat}-${mood}`;
-  if (mood !== 'idle' && wish in ART) return wish as ArtName;
-  const calm = (`${cat}-idle` in ART ? `${cat}-idle` : `${cat}-wait`) as ArtName;
-  return blink(calm, clock, 0.3);
+/** The pictures of a speaker: the one for this mood first, then the calm one, for a mood nobody painted. */
+function facesOf(who: Speaker, mood: Mood): ArtName[] {
+  const cat = `${who}-chat-idle` in ART ? `${who}-chat` : who;
+  return [`${cat}-${mood}`, `${cat}-idle`, `${cat}-idle-blink`].filter((name): name is ArtName => name in ART);
 }
 
 /** Seconds until the words of a line begin. The wind blows first. */

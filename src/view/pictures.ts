@@ -1,5 +1,5 @@
 import type * as Phaser from 'phaser';
-import { ART, type ArtName } from '../config/art';
+import { ART, isTalking, type ArtName } from '../config/art';
 import { TUNING } from '../config/tuning';
 import type { ItemId } from '../shared/types';
 
@@ -11,8 +11,11 @@ export const PICTURE_FILES: readonly string[] = Object.values(FILES);
 /** Where the picture with this name is. */
 export const fileOf = (name: ArtName): string | undefined => FILES[`../../assets/web/${name}.webp`];
 
-/** Paintings that fill the screen need a lot of memory, so they come and go with their day. See `StoryView`. */
-const isScene = (name: ArtName): boolean => name.startsWith('story-') || name.startsWith('intro-') || name.startsWith('bg-');
+/** Hana and Chasen speak every day. Everybody else brings a face for the days they speak on. */
+const isFace = (name: ArtName): boolean => isTalking(name) && !/^(grandma|chasen)-/.test(name);
+
+/** Large pictures need a lot of memory, so they come and go with their day. See `StoryView`. */
+const isScene = (name: ArtName): boolean => /^(story|intro|bg)-/.test(name) || isFace(name);
 
 /** The garden is only seen in the evening, so its pictures wait until somebody can go there. */
 const isGarden = (name: ArtName): boolean => name.startsWith('garden-') || name.startsWith('rest-');

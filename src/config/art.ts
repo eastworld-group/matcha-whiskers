@@ -184,6 +184,28 @@ export const ART = {
   'tetsu-idle': { x: 0.5, y: 1 },
   'tetsu-idle-blink': { x: 0.5, y: 1 },
   'tetsu-happy': { x: 0.5, y: 1 },
+  // Friends who speak in the story, all on the canvas and with the build of docs/cat-proportions.md.
+  'soba-chat-idle': { x: 0.5, y: 1 },
+  'soba-chat-idle-blink': { x: 0.5, y: 1 },
+  'soba-chat-happy': { x: 0.5, y: 1 },
+  'sumi-chat-idle': { x: 0.5, y: 1 },
+  'sumi-chat-idle-blink': { x: 0.5, y: 1 },
+  'sumi-chat-happy': { x: 0.5, y: 1 },
+  'tako-chat-idle': { x: 0.5, y: 1 },
+  'tako-chat-idle-blink': { x: 0.5, y: 1 },
+  'tako-chat-happy': { x: 0.5, y: 1 },
+  'yuki-chat-idle': { x: 0.5, y: 1 },
+  'yuki-chat-idle-blink': { x: 0.5, y: 1 },
+  'yuki-chat-happy': { x: 0.5, y: 1 },
+  'kumo-chat-idle': { x: 0.5, y: 1 },
+  'kumo-chat-idle-blink': { x: 0.5, y: 1 },
+  'kumo-chat-happy': { x: 0.5, y: 1 },
+  'sakura-chat-idle': { x: 0.5, y: 1 },
+  'sakura-chat-idle-blink': { x: 0.5, y: 1 },
+  'sakura-chat-happy': { x: 0.5, y: 1 },
+  'ohagi-chat-idle': { x: 0.5, y: 1 },
+  'ohagi-chat-idle-blink': { x: 0.5, y: 1 },
+  'ohagi-chat-happy': { x: 0.5, y: 1 },
   // Guests of the tour through Japan.
   'yuki-wait': { x: 0.5, y: 1 },
   'yuki-wait-blink': { x: 0.5, y: 1 },
@@ -286,6 +308,9 @@ const EVEN = [447, 335] as const;
 
 /** How tall a cat stands whose head is as big as when it sits with height 1. The pictures are 560 and 520 high. */
 export const STANDS = EVEN[0] / 560 / (EVEN[1] / 520);
+
+/** The pictures of the cats who speak in the story. All have one canvas and one build, see `docs/cat-proportions.md`. */
+export const isTalking = (name: ArtName): boolean => /^(grandma|tetsu|take)-|-chat-/.test(name);
 
 /** How much bigger or smaller a guest has to be drawn so that all heads are alike. */
 export function evenHead(guest: string, standing = false): number {
