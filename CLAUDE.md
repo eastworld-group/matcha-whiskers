@@ -5,7 +5,7 @@ CLAUDE.md and AGENTS.md hold the same text. Change both together.
 ## What we are building
 A cozy, portrait, touch-first matcha truck game: guests queue, the player whisks by hand, cats help.
 Scope: the opening at home, Chapter 1 in Tokyo and Chapter 2 around Japan, 20 days in all, as described in `docs/world-tour.md`. No ads, energy or paid currency.
-Next is the tea garden, then more stops of the tour. Keep places, drinks, guests and days as data, so a new stop needs no new game code.
+Around it: guests with habits, a guest book and a tea garden at home. Cozy comes first: slow walks, long patience, goals that reward care and not speed. Next are more stops of the tour. Keep places, drinks, guests and days as data, so a new stop needs no new game code.
 
 ## Game rules
 - Guests have patience, and waiting only lowers the tip. No fail screen, no energy limit, no guest storms out. Foam never goes down.

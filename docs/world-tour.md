@@ -25,18 +25,21 @@ What each note says is also what the game is about, so the story and the play te
 2. **A real kitchen.** Each evening one new part changes the truck's picture, its crew and the next day.
 3. **A crew.** Soba sifts, Sumi pours, Chasen carries two. The player keeps the best part: whisking.
 4. **A tour.** New places bring their own sky, weather, guests and a new part.
-5. **A home worth coming back to.** The tea garden (next).
+5. **A home worth coming back to.** The tea garden.
 6. **All of Japan.** Four chapters and about 40 days, ending where the tour began.
 
-## Next: the tea garden
-The tea house at home becomes a garden the player decorates with coins. This gives coins a purpose after the truck is finished.
-- Lanterns, stepping stones, a pond, a maple tree, cushions. Each has two or three looks, so gardens differ.
-- A cozier garden means slightly bigger tips on the road, never a must.
-- Guests who like you come to visit and sit in it. Each one likes a certain thing, so there is a reason to place it.
-- Soba and Sumi can be trained. While the player is away the garden earns a little, up to a small limit. No reminders, nothing is ever lost by staying away.
+## The pace
+Cozy comes first. Guests walk slowly, tea stays warm for a minute, and a new guest comes only when there is room to breathe. Goals reward care, never speed. All of it is in `TUNING.day`.
 
-## Then: guests with habits
-Today all guests behave alike. Each should have one habit, one favourite order and a short story told over a few visits. Kuri and Goma want the same thing at the same time, Mochi falls asleep if the tea takes long, Postie is always in a hurry but never leaves.
+## Guests with habits (built)
+Each guest has one habit, shown by a small round sign on the order and never explained in text. Habits arrive one at a time, so there is one new thing to notice per day. Served the way it likes, a guest gives a heart for the guest book. Three hearts make a friend. Every seated guest can be stroked, and the first stroke also wins some patience back. Who does what is data in `src/config/guests.ts`.
+
+## Three seals and a golden day (built)
+Everybody happy, enough fine foam, and the goal of the day. The evening shows how close each one was. With nearly all hearts of the day as well, the seals turn gold. Gold is pride only: it gives no power and is never needed.
+
+## The tea garden (built)
+It opens after day 7 and is where coins go once the truck is finished. Twelve pieces, each loved by somebody: a friend comes to sit beside its favourite piece, and can be stroked there. Coins for the next truck part are always kept aside first, so the garden never blocks the road.
+Later: a second look for each piece, and small visits while the player is away. No reminders, and nothing is ever lost by staying away.
 
 ## Then: for players who want more
 Optional golden goals on days that were already played: no help from the crew, a full house, only silky foam. They give a stamp for the truck's door, not power.
