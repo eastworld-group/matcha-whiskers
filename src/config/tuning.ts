@@ -343,6 +343,29 @@ export const TUNING = {
     steamSeconds: 1.7,
   },
   /** How the terrace moves. Seconds, and shares of a cat's height. */
+  /** How story paintings come alive. Sizes are shares of a cat's height. */
+  living: {
+    columns: 26,
+    rows: 34,
+    /** The frame stays still: 1 divided by the share of the painting over which the movement starts. */
+    edge: 12,
+    wakeSpeed: 1.2,
+    breath: 0.011,
+    breathSpeed: 2,
+    sway: 0.008,
+    swaySpeed: 0.9,
+    /** The cat who speaks. */
+    talk: 0.026,
+    talkTilt: 0.014,
+    talkSpeed: 11,
+    voiceLag: 0.12,
+    /** At the festival. Seconds for one step. */
+    beat: 0.52,
+    dance: 0.05,
+    hop: 0.035,
+    swing: 0.07,
+    swingSeconds: 3.6,
+  },
   /** Summer fireworks. Seconds, and sizes on a screen of usual width. */
   fireworks: {
     /** The most in the sky at one time. */

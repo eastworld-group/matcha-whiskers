@@ -2,11 +2,13 @@ import type * as Phaser from 'phaser';
 import { ART, type ArtName } from '../config/art';
 import { RIGS } from '../config/content';
 import { type Box, type Layout, onButton } from '../config/layout';
+import { SCENES } from '../config/scenes';
 import { CAST, ENDINGS, STORY } from '../config/story';
 import { TUNING } from '../config/tuning';
 import type { DaySnapshot, Mood, Shot, Speaker, StoryLine } from '../shared/types';
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
 import { Fireworks } from './Fireworks';
+import { LivePainting } from './LivePainting';
 import { follow, pop, smooth } from './motion';
 import { COLOUR, INK, PAINT } from './palette';
 import { blink, hasStray, keepScenes, picture, swap } from './pictures';
@@ -73,6 +75,8 @@ export class StoryView implements DayView {
   private readonly scenics: { readonly image: Image; name: ArtName | null }[] = [];
   private painting: Image;
   private before: Image;
+  /** Lies on the painting and moves it. */
+  private readonly alive: LivePainting;
   private readonly stage: Phaser.GameObjects.Container;
   private readonly truck: Image;
   private readonly sleepers: Image;
@@ -134,6 +138,7 @@ export class StoryView implements DayView {
     this.back = add.graphics();
     this.before = this.scenic();
     this.painting = this.scenic();
+    this.alive = new LivePainting(scene);
     this.truck = this.scenic('intro-truck');
     this.sleepers = this.scenic('intro-two-asleep');
     this.cloth = this.scenic('intro-cloth');
@@ -169,7 +174,7 @@ export class StoryView implements DayView {
     this.skip = label(scene, 15).setText('Skip');
     this.space = add
       .container(0, 0, [
-        this.back, this.before, this.painting, this.stage, this.inside, ...this.fireworks.images, this.page, ...this.motes, this.crest, this.title, this.subtitle,
+        this.back, this.before, this.painting, ...(this.alive.mesh ? [this.alive.mesh] : []), this.stage, this.inside, ...this.fireworks.images, this.page, ...this.motes, this.crest, this.title, this.subtitle,
         this.cat.mesh, this.chat, this.skipBack, this.skip,
       ])
       .setDepth(DEPTH.story)
@@ -313,6 +318,7 @@ export class StoryView implements DayView {
     this.tidied = day;
     const scenes = (this.wanted = scenesFor(day, day + 1));
     for (const { image, name } of this.scenics) if (name && !scenes.has(name)) image.setTexture(NOTHING);
+    if (this.alive.name && !scenes.has(this.alive.name)) this.alive.rest();
     keepScenes(this.scene, scenes);
   }
 
@@ -322,6 +328,7 @@ export class StoryView implements DayView {
     this.at = -1;
     this.shot = null;
     this.who = null;
+    this.alive.rest();
     this.before.setVisible(false);
     this.painting.setVisible(false);
     for (const { part, picture: name } of RIGS) if (!part || upgrades[part] > 0) swap(this.rig, name);
@@ -347,6 +354,9 @@ export class StoryView implements DayView {
     const name = PAINTED[shot];
     [this.before, this.painting] = [this.painting, this.before];
     this.space.moveBelow(this.before as never, this.painting as never);
+    // What moved a moment ago goes on under the new painting until that one covers it.
+    if (this.alive.moves(this.painting)) this.alive.rest();
+    if (this.alive.mesh) this.space.moveBelow(this.alive.mesh as never, this.painting as never);
     this.painting.setVisible(!!name).setAlpha(0);
     this.show(this.painting, name ?? null);
     this.groundFor(groundOf(shot));
@@ -426,6 +436,7 @@ export class StoryView implements DayView {
     this.drift(before);
     if (PAINTED[shot]) painting.setAlpha(shows);
     if (before.visible && !this.waits && shotAge * story.cutSpeed > 1) before.setVisible(false);
+    this.playPainting(shot, shows >= 1, dt);
     if (shot === 'title') {
       this.title.setAlpha(shows).setScale(0.92 + 0.08 * shows);
       this.crest.setAlpha(shows).setRotation(Math.sin(clock * story.nextBob * 0.5) * story.tilt * 2);
@@ -446,6 +457,22 @@ export class StoryView implements DayView {
     const tall = painting.displayHeight;
     const sky = { x: (width - wide) / 2, y: tall * SKY.top, w: wide, h: tall * (SKY.bottom - SKY.top) };
     this.fireworks.update(dt, sky, at > 0 ? TUNING.fireworks.showEvery : 0, (TUNING.fireworks.showSize * wide) / SKY.wide);
+  }
+
+  /** The still painting fades in first. Then its cats start to breathe. */
+  private playPainting(shot: Shot, full: boolean, dt: number): void {
+    const { alive, painting, line } = this;
+    if (!alive.mesh) return;
+    const name = PAINTED[shot] ?? null;
+    if (full && !this.waits && alive.name !== name) {
+      alive.rest();
+      const scene = SCENES[shot];
+      if (name && scene && painting.texture.key === name) {
+        alive.wake(painting, name, scene);
+        this.space.moveAbove(alive.mesh as never, painting as never);
+      }
+    }
+    alive.update(dt, line?.who ?? null, !!line && this.told < line.text.length);
   }
 
   private drift(image: Image): void {
