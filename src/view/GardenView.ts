@@ -57,7 +57,7 @@ export class GardenView extends Page {
   private written = '';
 
   constructor(scene: Phaser.Scene, bus: EventBus<GameEvents>, private readonly canPlant: (piece: GardenId) => boolean) {
-    super(scene, 'The tea garden');
+    super(scene, 'Tea garden');
     const { art } = this;
     this.card('frame', VIEW.w, VIEW.h, 14, null, 3);
     this.card('slot', SHOP.size, SHOP.size, 12, '#fffdf6', 2);
@@ -200,8 +200,9 @@ export class GardenView extends Page {
         this.friends.push({ guest, piece, image: friend, size: (feel.catHeight * VIEW.h) / friend.height, phase: (x * 7 + y * 3) % 1 });
       });
     }
-    // Whoever stands closer covers what is behind.
-    const all = [...this.pieces, ...this.friends].map(({ image }) => image).sort((a, b) => a.y - b.y);
+    // Whoever stands closer covers what is behind. A friend on a bench or a cushion sits in front of it.
+    const near = (one: Standing | Friend) => ('guest' in one ? Math.max(one.image.y, top + one.piece.y * VIEW.h + 0.5) : one.image.y);
+    const all = [...this.pieces, ...this.friends].sort((a, b) => near(a) - near(b)).map(({ image }) => image);
     for (let i = 0; i < feel.flies; i++) {
       const phase = (i * 0.37) % 1;
       this.flies.push({ image: art.image('fly'), x: left + VIEW.w * (0.08 + 0.84 * ((i * 0.618) % 1)), y: top + VIEW.h * (0.42 + 0.5 * phase), phase });

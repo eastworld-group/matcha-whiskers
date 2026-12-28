@@ -13,7 +13,7 @@ import { picture, scaleFor } from './pictures';
 import { Page } from './Page';
 
 /** Pages stand in rows of four. */
-const GRID = { top: -227, x: 82, y: 113, columns: 4, w: 76, h: 105 };
+const GRID = { top: -225, x: 82, y: 118, columns: 4, w: 76, h: 105 };
 const NOTE: Box = { x: 0, y: 239, w: 326, h: 58 };
 const { friend } = TUNING.habits;
 

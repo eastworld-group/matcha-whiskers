@@ -148,7 +148,7 @@ export const TUNING = {
       stones: 60, cushion: 80, tea: 110, chime: 140, lantern: 180, fountain: 230, bench: 280, swing: 340, pond: 420, maple: 500, bath: 600, lights: 750,
     },
     /** How the garden moves. Seconds, radians, and shares of the painting's height. */
-    catHeight: 0.165,
+    catHeight: 0.138,
     breathSeconds: 3.2,
     breath: 0.022,
     rockSeconds: 5.3,
