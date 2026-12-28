@@ -54,14 +54,51 @@ it('starts fresh from a broken save', async () => {
   expect(tab.saveProgress(some(2))).toBe('saved');
 });
 
-it('starts, and keeps a copy, when a save makes no sense inside', async () => {
-  for (const odd of ['{"upgrades":"bad"}', '{"day":20,"best":{"20":1},"upgrades":7}', '[1,2]', '{"day":"x","upgrades":{},"gold":{}}', '{oops']) {
-    kept.set('matcha-whiskers-progress-2', odd);
-    const tab = await openTab();
-    expect(() => tab.loadProgress(), odd).not.toThrow();
-    expect(tab.saveProgress(some(2)), odd).toBe('saved');
-  }
-  expect(kept.get('matcha-whiskers-progress-2-damaged')).toBe('{oops');
+it.each([
+  '{"upgrades":"bad"}', '{"day":20,"best":{"20":1},"upgrades":7}', '[1,2]', '{"day":"x","upgrades":{},"gold":{}}', '{"day":3,"upgrades":""}', '{oops',
+])('starts, and keeps a copy, when a save makes no sense: %s', async (odd) => {
+  kept.set('matcha-whiskers-progress-2', odd);
+  const tab = await openTab();
+  expect(tab.loadProgress()).toBeUndefined();
+  expect(tab.saveProgress(some(2))).toBe('saved');
+  expect(kept.get('matcha-whiskers-progress-2-damaged')).toBe(odd);
+});
+
+it('notices when two tabs saved in the same moment', async () => {
+  const [first, second] = [await openTab(), await openTab()];
+  first.loadProgress();
+  second.loadProgress();
+  const before = new Map(kept);
+  first.saveProgress(some(111));
+  // The second tab looked before the first one wrote.
+  const written = kept;
+  kept = before;
+  second.saveProgress(some(70));
+  written.clear();
+  for (const [key, value] of kept) written.set(key, value);
+  expect(first.isBehind()).toBe(true);
+  expect(second.isBehind()).toBe(false);
+});
+
+it('tells the ending to somebody who left in the middle of it', async () => {
+  const upgrades = { tyres: 1, cake: 1, stove: 1, berry: 1 };
+  const old = { day: 20, evening: true, unread: true, coins: 5, best: { 19: 3, 20: 3 }, gold: [20], told: 20, upgrades };
+  kept.set('matcha-whiskers-progress-2', JSON.stringify(old));
+  const progress = (await openTab()).loadProgress()!;
+  expect(progress.best).toEqual({ 19: 3 });
+  expect(progress).toMatchObject({ day: 20, evening: false, unread: false, told: 19 });
+  kept.set('matcha-whiskers-progress-2', JSON.stringify({ ...old, unread: false }));
+  expect((await openTab()).loadProgress()!.best).toEqual({ 19: 3, 21: 3 });
+});
+
+it('keeps day 10 of the road with twelve days', async () => {
+  kept.set('matcha-whiskers-progress-2', JSON.stringify({ day: 12, evening: true, coins: 5, best: { 10: 3, 11: 2, 12: 1 }, upgrades: { cake: 1 } }));
+  expect((await openTab()).loadProgress()).toMatchObject({ evening: true, best: { 10: 3, 11: 2, 12: 1 } });
+});
+
+it('gives the cake stand to somebody who is visiting an older day', async () => {
+  kept.set('matcha-whiskers-progress-2', JSON.stringify({ day: 2, evening: false, coins: 5, best: { 5: 3, 6: 2 }, upgrades: { tyres: 1 } }));
+  expect((await openTab()).loadProgress()).toMatchObject({ day: 2, best: { 6: 3, 7: 2 }, upgrades: { cake: 1 } });
 });
 
 it('says so when the browser keeps nothing', async () => {

@@ -4,7 +4,7 @@ CLAUDE.md and AGENTS.md hold the same text. Change both together.
 
 ## What we are building
 A cozy, portrait, touch-first matcha truck game: guests queue, the player whisks by hand, cats help.
-Scope: the opening at home, Chapter 1 in Tokyo and Chapter 2 around Japan, 20 days in all, as described in `docs/world-tour.md`. No ads, energy or paid currency.
+Scope: the opening at home, Chapter 1 in Tokyo and Chapter 2 around Japan, 21 days in all, as described in `docs/world-tour.md`. No ads, energy or paid currency.
 Around it: guests with habits, a guest book and a tea garden at home. Cozy comes first: slow walks, long patience, goals that reward care and not speed. Next are more stops of the tour. Keep places, drinks, guests and days as data, so a new stop needs no new game code.
 
 ## Game rules
@@ -34,6 +34,7 @@ Around it: guests with habits, a guest book and a tea garden at home. Cozy comes
 - Same cat, same proportions in every scene: the body is plump, 80 to 95 percent as wide as the head, and a sitting cat is about one and a half heads tall. Compare a new drawing with `<guest>-wait.png` before using it.
 - Everything is original. Never copy or trace another game's or artist's characters, props or layout, never use its images as generation input, and never name it in a prompt.
 - Movement is code first: `SoftCat` bends one drawing like something soft. Add a drawn frame only for a pose that bending cannot reach (a turn, a step, a sip). Record prompts in the `docs/art-prompts-*.md` files.
+- Paintings live in `assets/game` as PNG. The game loads the copies in `assets/web`: run `python3 tools/web-pictures.py` after every change.
 
 ## Working together
 - One task, one branch, one worktree, one owner per file. Stay inside the files your task lists.

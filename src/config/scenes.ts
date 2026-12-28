@@ -60,6 +60,7 @@ export const SCENES: Readonly<Partial<Record<Shot, LivingScene>>> = {
       cat('sakura', 0.74, 0.78, 0.56, 0.16), cat('take', 0.91, 0.78, 0.56, 0.16),
     ],
   },
+  river: { cats: [cat('grandma', 0.4, 0.73, 0.5, 0.19), cat('chasen', 0.57, 0.73, 0.49, 0.19), cat('tetsu', 0.115, 0.62, 0.43, 0.17), cat('yuki', 0.255, 0.62, 0.44, 0.15), cat('tako', 0.785, 0.665, 0.475, 0.15), cat('sakura', 0.915, 0.665, 0.49, 0.14), cat(undefined, 0.13, 0.735, 0.63, 0.22)] },
   under: { cats: [cat(undefined, 0.31, 0.66, 0.44, 0.38), cat('grandma', 0.78, 0.66, 0.26, 0.34)] },
   sparkler: { cats: [cat('grandma', 0.3, 0.64, 0.1, 0.52), cat('chasen', 0.7, 0.62, 0.32, 0.4)] },
   fog: { cats: [cat('grandma', 0.23, 0.78, 0.53, 0.24), cat('chasen', 0.49, 0.78, 0.53, 0.22), cat('kumo', 0.74, 0.78, 0.53, 0.24)] },

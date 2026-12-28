@@ -8,6 +8,9 @@ const FILES = import.meta.glob<string>('../../assets/web/*.webp', { eager: true,
 /** The files of every picture, for playing without a connection. */
 export const PICTURE_FILES: readonly string[] = Object.values(FILES);
 
+/** Where the picture with this name is. */
+export const fileOf = (name: ArtName): string | undefined => FILES[`../../assets/web/${name}.webp`];
+
 /** Paintings that fill the screen need a lot of memory, so they come and go with their day. See `StoryView`. */
 const isScene = (name: ArtName): boolean => name.startsWith('story-') || name.startsWith('intro-') || name.startsWith('bg-');
 
@@ -39,9 +42,9 @@ export function missingPictures(scene: Phaser.Scene): readonly ArtName[] {
 
 /** Fetches the garden in the background. Returns true once everything is there that will come. */
 export function loadGarden(scene: Phaser.Scene): boolean {
+  if (scene.load.isLoading()) return false;
   const missing = (Object.keys(ART) as ArtName[]).filter((name) => isGarden(name) && !scene.textures.exists(name) && (gardenTries.get(name) ?? 0) < GARDEN_TRIES);
   if (missing.length === 0) return true;
-  if (scene.load.isLoading()) return false;
   for (const name of missing) {
     gardenTries.set(name, (gardenTries.get(name) ?? 0) + 1);
     queue(scene, name);
@@ -59,7 +62,7 @@ export function hasStray(scene: Phaser.Scene, scenes: ReadonlySet<ArtName>): boo
 }
 
 function queue(scene: Phaser.Scene, name: ArtName): boolean {
-  const url = FILES[`../../assets/web/${name}.webp`];
+  const url = fileOf(name);
   if (url) scene.load.image(name, url);
   else console.warn(`Missing picture: ${name}`);
   return !!url;

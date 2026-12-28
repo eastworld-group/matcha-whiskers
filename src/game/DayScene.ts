@@ -17,7 +17,7 @@ import { HandHint } from '../view/HandHint';
 import { HudView } from '../view/HudView';
 import { type KitchenButton, KitchenView } from '../view/KitchenView';
 import { PartyView } from '../view/PartyView';
-import { loadPictures, missingPictures, PICTURE_FILES } from '../view/pictures';
+import { fileOf, loadPictures, missingPictures, PICTURE_FILES } from '../view/pictures';
 import { StationsView } from '../view/StationsView';
 import { scenesFor, StoryView } from '../view/StoryView';
 import { SkyView } from '../view/SkyView';
@@ -62,6 +62,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   private touched = false;
   private lastFrame = 0;
   private boughtAt = -Infinity;
+  private speaker!: SoundPresenter;
   /** The player knows that this browser keeps no saves. */
   private warned = false;
   /** The station button under the finger. Moving there is not whisking. */
@@ -87,10 +88,11 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   create(): void {
     this.load.off('progress', showProgress);
     // Without its bowls and buttons nobody can play. The page then offers to try again.
-    if (missingPictures(this).length > 0) return showFailure();
+    const lost = missingPictures(this);
+    if (lost.length > 0) return showFailure(lost.flatMap((name) => fileOf(name) ?? []));
     const { bus, mute, day } = this;
     this.hud = new HudView(this, mute, DAYS);
-    const sound = new SoundPresenter(bus, mute);
+    const sound = (this.speaker = new SoundPresenter(bus, mute));
     const boom = (size: number) => sound.boom(size);
     this.story = new StoryView(this, boom);
     this.stations = new StationsView(this, bus);
@@ -173,7 +175,9 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     // A page can start out with no size at all.
     if (!this.place) return;
     const now = performance.now();
-    if (isCovered()) return void (this.lastFrame = now);
+    const covered = isCovered();
+    this.speaker.rest(covered);
+    if (covered) return void (this.lastFrame = now);
     const dt = Math.min(LONGEST_FRAME_MS, now - this.lastFrame);
     this.lastFrame = now;
     this.day.step(now);

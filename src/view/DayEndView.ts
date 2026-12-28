@@ -107,13 +107,13 @@ export class DayEndView implements DayView {
     this.shade = scene.add.graphics().setDepth(DEPTH.dayEnd).setVisible(false);
     const parts: Phaser.GameObjects.GameObject[] = [art.image('panel')];
     this.title = this.write(20, 0, -298, '');
-    this.goodnight = this.write(12.5, 0, -270, '').setWordWrapWidth(PANEL.w - 40);
+    this.goodnight = this.write(11.5, 0, -270, '').setWordWrapWidth(PANEL.w - 24);
     parts.push(this.title, this.goodnight);
     ['Everyone happy', 'Fine foam', ''].forEach((text, i) => {
       const x = (i - 1) * SEALS.gap;
       const on = art.image('seal').setPosition(x, SEALS.y);
       const gold = art.image('sealGold').setPosition(x, SEALS.y);
-      const words = this.write(11.5, x, SEALS.y + 32, text).setWordWrapWidth(SEALS.gap - 6);
+      const words = this.write(11.5, x, SEALS.y + 24, text).setOrigin(0.5, 0).setWordWrapWidth(SEALS.gap - 6);
       this.seals.push({ on, gold, text: words, age: 0 });
       parts.push(art.image('sealOff').setPosition(x, SEALS.y), on, gold, words);
     });

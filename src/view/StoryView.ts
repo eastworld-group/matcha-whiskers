@@ -53,7 +53,7 @@ export function scenesFor(day: number, told = false): Set<ArtName> {
 }
 
 /** The free part of the sky in the painting of the river, in shares of its height, and the width of a usual phone. */
-const SKY = { top: 0.05, bottom: 0.42, wide: 393 };
+const SKY = { top: 0.05, bottom: 0.34, wide: 393 };
 
 type Air = 'petal' | 'drop' | 'light' | 'wisp' | 'snow' | 'maple';
 const AIR: Partial<Record<Shot, Air>> = {
@@ -427,8 +427,9 @@ export class StoryView implements DayView {
   }
 
   private playShot(dt: number): void {
-    const { shot, clock, shotAge, painting, before } = this;
+    // A painting that arrives now starts its time again.
     this.hang();
+    const { shot, clock, shotAge, painting, before } = this;
     if (!shot) return;
     const shows = smooth(Math.min(1, shotAge * story.cutSpeed));
     // A slow drift keeps a painting alive.

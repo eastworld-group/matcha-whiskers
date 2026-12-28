@@ -7,10 +7,17 @@ export function showProgress(share: number): void {
   if (bar) bar.style.transform = `scaleX(${Math.max(0.03, share)})`;
 }
 
-/** Something the game cannot do without did not arrive. */
-export function showFailure(): void {
+/** Longest wait, in milliseconds, for lost files before the page simply starts over. */
+const AGAIN_WITHIN = 8000;
+
+/** Files the game cannot do without did not arrive, or arrived damaged. */
+export function showFailure(files: readonly string[]): void {
   at('loading')?.classList.add('failed');
-  at('again')?.addEventListener('click', () => location.reload(), { once: true });
+  at('again')?.addEventListener('click', () => {
+    // 'reload' goes past every kept copy, which may be the damaged one.
+    const again = Promise.allSettled(files.map((file) => fetch(file, { cache: 'reload' }).then((answer) => answer.blob())));
+    void Promise.race([again, new Promise((done) => setTimeout(done, AGAIN_WITHIN))]).then(() => location.reload());
+  }, { once: true });
 }
 
 export function hideLoading(): void {
@@ -45,10 +52,10 @@ export function isCovered(): boolean {
 export function keepOffline(files: readonly string[]): void {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return;
   const own = [...document.querySelectorAll<HTMLScriptElement>('script[src]')].map(({ src }) => src);
-  const urls = [...own, ...files.map((file) => new URL(file, location.href).href)];
+  const urls = [...own, ...[...files, './icon-192.png', './manifest.webmanifest'].map((file) => new URL(file, document.baseURI).href)];
   navigator.serviceWorker
     .register('./sw.js')
     .then(() => navigator.serviceWorker.ready)
-    .then(({ active }) => active?.postMessage({ files: urls }))
+    .then(({ active }) => active?.postMessage({ files: urls, script: own[0] }))
     .catch(() => undefined);
 }

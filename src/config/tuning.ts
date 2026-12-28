@@ -168,7 +168,7 @@ export const TUNING = {
   art: { least: 0.3 },
   flow: {
     /** Seconds after finishing an order in which the next one keeps the flow going. */
-    seconds: 14,
+    seconds: 25,
   },
   grill: {
     seconds: 4,

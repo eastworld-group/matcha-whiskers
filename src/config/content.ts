@@ -463,7 +463,7 @@ export const CHAPTERS: readonly { readonly stops: readonly StopId[]; readonly na
 export const FEATS: Readonly<Record<Feat, { readonly icon: ArtName; readonly text: string }>> = {
   heart: { icon: 'lantern', text: 'Meet the wishes of guests' },
   silky: { icon: 'whisk', text: 'Whisk silky foam' },
-  flow: { icon: 'usucha', text: 'Finish orders quickly in a row' },
+  flow: { icon: 'usucha', text: 'Serve one after another' },
   golden: { icon: 'dango-golden', text: 'Send dango while it is fresh' },
   art: { icon: 'latte', text: 'Pour milk by hand' },
   ice: { icon: 'iced', text: 'Add ice by hand' },

@@ -148,7 +148,7 @@ export class GardenView extends Page {
       if (inside && (!near || friend.piece.y > near.piece.y)) near = friend;
     }
     if (near) return `friend-${near.guests[0]}`;
-    for (const [i, { id }] of GARDEN.entries()) if (onButton(slot(i), x, y)) return `piece-${id}`;
+    for (const { piece } of this.shop) if (onButton(slot(GARDEN.indexOf(piece)), x, y)) return `piece-${piece.id}`;
     return null;
   }
 
@@ -220,7 +220,7 @@ export class GardenView extends Page {
       this.name.setText(chosen.name);
       this.about.setText(about);
       this.cost.setText(String(feel.costs[chosen.id]));
-      this.plant.setVisible(!has);
+      this.plant.setVisible(!has && this.shop.some(({ piece }) => piece === chosen));
     }
     this.refused = Math.max(0, this.refused - dt * ui.wiggleSpeed);
     this.owned.x = -118 + Math.sin(this.refused * Math.PI * ui.wiggleTurns) * this.refused * ui.refuseShift;

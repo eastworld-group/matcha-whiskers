@@ -19,7 +19,7 @@ The first two references were sheets of the cast in their waiting and walking po
 
 > Revise this same wide landscape illustration. Preserve the lovely clean flat game style, all TEN cats in exactly this left-to-right order, same scale, same identities and clothing, same illuminated truck, bridge, arched bridge lanterns, glowing windows, calm purple sky and broad flat water. Make the cats look like living friends watching the sky together. Keep them viewed from behind. Let a few lean on each other and gently tilt heads up at different angles. Slightly stagger their positions front to back so there are little groups of two or three with breathing space. Make sure whiskers are separate, don't connect them to each other. Give all cats just ONE slim tail. Make the two big blankets touch in the middle and extend them so ALL cats sit ON them including the central pair who are nestled close together. Correct back view of Grandma in center — plain mauve dress on back under coral hood and shawl, remove scalloped white apron frill from BACK. Keep her same size as Chasen, her body 90 percent head width. Adult plump cats sitting 1.55 head widths tall. Same panoramic 2:1 composition. Wide margins of grass beneath and empty sky above, no stars, fireworks, clouds, lettering, grain, or new props.
 
-### Final painting
+### Earlier panoramic version
 
 The first painting and the cast sheet were the references for this pass.
 
@@ -30,7 +30,22 @@ The first painting and the cast sheet were the references for this pass.
 > - All the cats in the two outer groups slightly staggered in height so whiskers don't touch neighbors. Keep all their heads the same size and all 10 visible. Keep the spaces between groups. Preserve simple smooth thick dark brown outlines and flat solid fills.
 > - Wide horizontal picture, 2:1. No text, no clouds or fireworks.
 
-The final crop extends the sky and lawn. A few tiny stars were added to the sky during cleanup. The roof whisk starts below the 560-pixel sky reserve. The seated silhouettes were spaced and scaled individually, with the middle pair kept together. The asymmetric accessories and patches follow the cats’ orientation as seen from behind.
+This version left 560 pixels for the sky. The cats proved too small on a phone.
+
+### Close riverbank repaint
+
+The references were `story-sunrise.png` and the cast sheet of the ten friends. The seated pair in `story-fog.png` provided a second scale comparison.
+
+> Paint a new full bleed vertical 4:5 story scene in our original game. Reference 1 is the exact style, size and angle of the close cats. Reference 2 is the cast sheet for their clothing and markings. We are sitting right behind a group of ten cat friends on the grassy bank of an Osaka river on a summer evening, looking up with them in anticipation. Warm, tender, festive, a still moment. Clean bold even brown outlines, simple flat airy pastel fills and one soft oval shadow. No textures, grain, text or logos.
+> The heart of the composition is a BIG CLOSE PAIR in the center foreground on a pale yellow picnic blanket. Grandma Hana on left, Chasen on right. They sit leaning lovingly into each other, heads tilted UP and touching, one resting on the other's shoulder. Grandma has grey ears through a coral red hood, coral shawl, mauve dress and a hint of round glasses in profile. Chasen cream fur, indigo apron with clearly CROSSED indigo straps and bow on his back, a single slim cream tail. See them from behind, just as large as in the first reference. Together they occupy 41 percent of picture width. Their ears start halfway down the picture, their bottoms three quarters down.
+> Arrange the other friends in FOUR clearly separated, staggered little pairs around them, all seen from the back or three quarter back looking up to sky. Make a zigzag of overlapping silhouettes at different depths. The friends are plump sitting cats, each 1.55 head widths tall, body 90 percent as wide as head, stubby round paws, no fingers or arms.
+> LEFT slightly higher on bank, partly behind Grandma, leaning close together. Show dark charcoal Old Tetsu with blue headband, brown jacket, and fluffy light grey and white Yuki with light blue scarf. Each 17 percent of frame width.
+> RIGHT a little further up than them, leaning together. Show orange Tako with diagonal red and white striped headband and blue festival jacket, ivory Sakura with pink flower on ear and lavender shawl. Tako lifts one little mitten paw to point. Each 17 percent of frame width.
+> LOWER LEFT corner on their own little pale peach blanket, the two smaller twins, identical orange tabbies with brown stripes, one brown bow collar and the other sage green bandana. Snuggled together.
+> FARTHEST away near water in the gap between pairs, place two much smaller cats, Kasa taupe grey in golden yellow straw rain cape, and Kumo dusty blue with white patch and coral rope collar. No more cats.
+> Upper 36 percent completely empty clear soft violet sky fading to lavender pink at horizon, a few tiny stars ONLY. NO clouds, moon, mountain or fireworks. Next a low thin strip of pastel houses lit warmly with tiled roofs on far bank, a little arched bridge strung with coral lanterns. Soft periwinkle river with broad flat warm reflections to halfway down. Lower quarter is completely empty calm light green grass going to bottom edge. No truck, other props, or borders.
+
+The finished painting leaves the top 470 pixels clear for the animated fireworks. The sky runs from soft violet (#6f62b8) to lavender pink (#c9a6dc). The five pairs were scaled and positioned separately. Hana and Chasen lean together in the foreground, with Chasen’s crossed straps visible above the apron bow. The truck was left out to give the pairs more room.
 
 ## story-under.png
 

@@ -9,12 +9,13 @@ Grandma Hana and Grandpa painted a little truck to bring their matcha to every c
 |---|---|---|---|
 | The promise | 1 to 6 | Home | The truck, the photo, Grandpa's key and his map with red crosses |
 | Chapter 1 | 7 to 12 | Tokyo | Old Tetsu's stall, the letter, the second bowl. Grandma comes on the last train |
-| Chapter 2 | 13 to 20 | Hokkaido, Mt Fuji, Kyoto, Osaka | Three notes (make it warm, make it slowly, make it for two) and one shy mountain |
+| Chapter 2 | 13 to 21 | Hokkaido, Mt Fuji, Kyoto, Osaka | Three notes (make it warm, make it slowly, make it for two) and one shy mountain |
 
 It follows the old Japanese four-part story shape (ki, sho, ten, ketsu): home is the beginning, Tokyo and the north let it grow, the storm before Osaka is the turn, and the festival brings everything together.
 - **The seed (days 15 to 17):** at Mt Fuji Grandpa saw nothing but fog and waved anyway: "She is there. I only cannot see her." In Kyoto he drank thirty bowls he did not like, only to sit near Hana.
 - **The turn (day 19):** the truck is stuck, rain takes Grandpa's face off the photo, and Hana wants to go home. Chasen makes her one warm bowl in the rain, the way she once did for him. The words from the mountain come back to her, and then the friends of the whole tour come with lanterns. That night she dances for the first time in years.
-- **The ending (day 20):** they whisk one bowl together, and an old photo of Grandpa singing turns up, with his last note on the back.
+- **A breath before the end (day 20):** the big fireworks in Osaka. Grandpa always said "next year", because the noise scared him and he hid under the table. Now Chasen hides under Hana's shawl, and she starts him with one small sparkler. While the truck is open, every perfect bowl sends one big firework up.
+- **The ending (day 21):** they whisk one bowl together, and an old photo of Grandpa singing turns up, with his last note on the back.
 
 Each later chapter should have the same four parts, one thing from an earlier chapter that comes back, and one question that stays open.
 
@@ -38,7 +39,7 @@ Each guest has one habit, shown by a small round sign on the order and never exp
 Everybody happy, enough fine foam, and the goal of the day. The evening shows how close each one was. With nearly all hearts of the day as well, the seals turn gold. Gold is pride only: it gives no power and is never needed.
 
 ## The tea garden (built)
-It opens after day 7 and is where coins go once the truck is finished. Twelve pieces, each loved by somebody: a friend comes to sit beside its favourite piece, and can be stroked there. Coins for the next truck part are always kept aside first, so the garden never blocks the road.
+It opens after day 7 and is where coins go once the truck is finished. Twelve pieces, each loved by somebody: a friend comes to use its favourite piece (Mochi sleeps on the cushion, the twins swing) and can be stroked there. Coins for the next truck part are always kept aside first, so the garden never blocks the road.
 Later: a second look for each piece, and small visits while the player is away. No reminders, and nothing is ever lost by staying away.
 
 ## Then: for players who want more
@@ -49,9 +50,9 @@ The tour stays in Japan. Four chapters after the opening are enough: every seaso
 
 | Chapter | Days | Places | Season | New drink and twist | What the story does |
 |---|---|---|---|---|---|
-| Opening and 1 to 2 | 1 to 20 | Home, Tokyo, Hokkaido, Mt Fuji, Kyoto, Osaka | Spring to festival night | Built | Built |
-| 3 · The warm south | 21 to 30 | Hiroshima, a hot spring in Kyushu, Okinawa | Summer | Citrus matcha, brown sugar matcha. Guests arrive by boat | Hana carries out her own dream now, not only Grandpa's: she always wanted to see the sea |
-| 4 · Home again | 31 to 40 | Uji at harvest time, then the old tea house | The next spring | New tea, picked by hand | The tea house opens again. All friends come, and Hana paints one new truck, for Chasen |
+| Opening and 1 to 2 | 1 to 21 | Home, Tokyo, Hokkaido, Mt Fuji, Kyoto, Osaka | Spring to festival night | Built | Built |
+| 3 · The warm south | 22 to 31 | Hiroshima, a hot spring in Kyushu, Okinawa | Summer | Citrus matcha, brown sugar matcha. Guests arrive by boat | Hana carries out her own dream now, not only Grandpa's: she always wanted to see the sea |
+| 4 · Home again | 32 to 41 | Uji at harvest time, then the old tea house | The next spring | New tea, picked by hand | The tea house opens again. All friends come, and Hana paints one new truck, for Chasen |
 
 ## The menu grows with the road
 One new drink at a time, always with its own small move for the thumb. The strongest taste names the drink: soda, then strawberry, ice, milk.

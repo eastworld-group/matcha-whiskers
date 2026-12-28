@@ -5,16 +5,20 @@ const KEY = 'matcha-whiskers-progress-2';
 /** The number of days on the road when this was saved. Lets a longer road move old days. */
 const ROAD = 21;
 
-/** How many times this progress was saved, as far as this page knows. */
+/** How many times this progress was saved, as far as this page knows, and which page did it last. */
 let saves = 0;
+let by = '';
+const ME = Math.random().toString(36).slice(2);
 
 /** Reads what the phone kept. Private windows and broken data simply mean a new start. */
 export function loadProgress(): Progress | undefined {
   if (testing()) return undefined;
   const kept = read();
   saves = countOf(kept);
+  by = writerOf(kept);
   if (!kept) return undefined;
   try {
+    if (!makesSense(kept)) throw new Error('not a save');
     const progress = withFuji(withOldWhisk(withCakeDay(kept as Progress)));
     return 'road' in kept ? progress : withFireworks(progress);
   } catch {
@@ -32,6 +36,17 @@ function putAside(): void {
   }
 }
 
+const isPlain = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** Whether this has the shape of a save, of any age. */
+function makesSense(kept: object): boolean {
+  const { day, best = {}, upgrades = {}, gold = [], told = 0 } = kept as Record<string, unknown>;
+  return !Array.isArray(kept) && Number.isInteger(day) && isPlain(best) && isPlain(upgrades) && Array.isArray(gold) && Number.isInteger(told);
+}
+
+/** The last day somebody has been to. They may be visiting an older one right now. */
+const farthestOf = ({ day, best, told }: Progress): number => Math.max(day, told ?? 0, ...Object.keys(best ?? {}).map(Number));
+
 /** Saves from before the cake stand know one day less. Their later days move up, and whoever was past day 4 gets the stand. */
 function withCakeDay(kept: Progress): Progress {
   const { day, best, upgrades } = kept;
@@ -41,14 +56,15 @@ function withCakeDay(kept: Progress): Progress {
     ...kept,
     day: moved(day),
     best: Object.fromEntries(Object.entries(best ?? {}).map(([old, seals]) => [moved(Number(old)), seals])),
-    upgrades: day >= 5 ? { ...upgrades, cake: 1 } : upgrades,
+    upgrades: farthestOf(kept) >= 5 ? { ...upgrades, cake: 1 } : upgrades,
   };
 }
 
 /** When the road ended on day 10, that was another day than the one Old Tetsu has now. Coins stay, and the new day opens. */
 function withOldWhisk(kept: Progress): Progress {
   const { day, evening, best, upgrades } = kept;
-  if (!upgrades || 'stove' in upgrades) return kept;
+  // Whoever has been past day 10 already knew Old Tetsu.
+  if (!upgrades || 'stove' in upgrades || farthestOf(kept) > 10) return kept;
   const { 10: _, ...rest } = best ?? {};
   return { ...kept, best: rest, evening: evening && day !== 10 };
 }
@@ -62,22 +78,22 @@ function withFuji(kept: Progress): Progress {
     const { sugar, ...others } = upgrades as Record<string, number>;
     return { ...kept, upgrades: { ...others, berry: sugar } };
   }
-  // Somebody who has been to Kyoto may be visiting an older day right now.
-  const farthest = Math.max(day, told ?? 0, ...Object.keys(best ?? {}).map(Number));
   const moved = (old: number): number => (old >= 15 ? old + 2 : old);
   return {
     ...kept,
     day: moved(day),
     best: Object.fromEntries(Object.entries(best ?? {}).map(([old, seals]) => [moved(Number(old)), seals])),
     ...(told !== undefined && { told: moved(told) }),
-    upgrades: farthest >= 15 || upgrades.teaJar ? { ...upgrades, berry: 1 } : upgrades,
+    upgrades: farthestOf(kept) >= 15 || upgrades.teaJar ? { ...upgrades, berry: 1 } : upgrades,
   };
 }
 
 /** Before the fireworks, the last evening was day 20. Now it is day 21, and whoever was there gets the new day first. */
 function withFireworks(kept: Progress): Progress {
-  const { day, best, gold, told } = kept;
-  const { 20: last, ...rest } = best ?? {};
+  const { day, best, gold, told, unread } = kept;
+  const { 20: seals, ...rest } = best ?? {};
+  // Whoever has not heard the ending yet plays that evening once more, so that it is told.
+  const last = day === 20 && unread ? undefined : seals;
   return {
     ...kept,
     best: last === undefined ? rest : { ...rest, 21: last },
@@ -92,8 +108,9 @@ export function saveProgress(progress: Progress): 'saved' | 'old' | 'blocked' {
   if (testing()) return 'saved';
   if (isBehind()) return 'old';
   try {
-    localStorage.setItem(KEY, JSON.stringify({ ...progress, saves: saves + 1, road: ROAD }));
+    localStorage.setItem(KEY, JSON.stringify({ ...progress, saves: saves + 1, by: ME, road: ROAD }));
     saves += 1;
+    by = ME;
   } catch {
     // Playing without a save is fine, as long as the player knows.
     return 'blocked';
@@ -103,7 +120,11 @@ export function saveProgress(progress: Progress): 'saved' | 'old' | 'blocked' {
 
 /** Whether another tab has played on since this page last saved. */
 export function isBehind(): boolean {
-  return !testing() && countOf(read()) > saves;
+  if (testing()) return false;
+  const kept = read();
+  const count = countOf(kept);
+  // Two tabs can save in the same moment. The one whose save was replaced sees another name on it.
+  return count > saves || (count === saves && writerOf(kept) !== by);
 }
 
 /** With ?new in the address the game starts from zero and leaves the real save alone. */
@@ -119,6 +140,10 @@ function read(): object | undefined {
     putAside();
     return undefined;
   }
+}
+
+function writerOf(kept: object | undefined): string {
+  return kept && 'by' in kept ? String(kept.by) : '';
 }
 
 function countOf(kept: object | undefined): number {
