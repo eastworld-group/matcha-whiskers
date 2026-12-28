@@ -1,4 +1,4 @@
-import { DAYS } from '../src/config/content';
+import { DAYS, type DayPlan } from '../src/config/content';
 import { DayRun, type Progress } from '../src/logic/DayRun';
 import { EventBus } from '../src/shared/events';
 import type { DaySnapshot, GameEvents } from '../src/shared/types';
@@ -15,8 +15,8 @@ export class Robot {
   private whiskFrom: number | null = null;
   private think = 0;
 
-  constructor(kept?: Progress, private readonly foam = 0.55, private readonly pause = 0.35) {
-    this.run = new DayRun(this.bus, DAYS, kept);
+  constructor(kept?: Progress, private readonly foam = 0.55, private readonly pause = 0.35, days: readonly DayPlan[] = DAYS) {
+    this.run = new DayRun(this.bus, days, kept);
     this.bus.on('party', ({ on }) => on && (this.parties += 1));
   }
 
@@ -72,9 +72,9 @@ export class Robot {
     if (dirty >= 0) return this.did(run.tapTable(dirty, ms));
     const free = tables.findIndex((table) => table.state === 'free');
     if (free >= 0 && guests.some((guest) => guest.stage === 'line')) return this.did(run.tapTable(free, ms));
-    const sweet = guests.some((guest) => guest.stage === 'waiting' && guest.order.some((part) => part.item === 'dango' && !part.sent));
+    const sweet = guests.some((guest) => guest.stage === 'waiting' && !guest.thinking && guest.order.some((part) => part.item === 'dango' && !part.sent));
     if (sweet && grill && grill.stage !== 'raw') return this.did(run.tapGrill(ms));
-    const asks = guests.some((guest) => guest.stage === 'waiting' && guest.order.some((part) => part.item === 'cake' && !part.sent));
+    const asks = guests.some((guest) => guest.stage === 'waiting' && !guest.thinking && guest.order.some((part) => part.item === 'cake' && !part.sent));
     if (asks && now.cake?.slices) return this.did(run.tapCake(ms));
     switch (bowl.phase) {
       case 'sift':

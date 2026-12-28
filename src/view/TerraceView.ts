@@ -273,7 +273,7 @@ export class TerraceView implements DayView {
       const bowl = guest.order.some((part) => part.item === 'usucha' || part.item === 'latte');
       cat.show(sipping && bowl ? known(`${guest.guest}-sip`, `${guest.guest}-happy`) : happy ? `${guest.guest}-happy` : blink(`${guest.guest}-wait`, clock, phase));
       const cheer = happy && !sipping ? Math.abs(Math.sin(guest.progress * Math.PI * motion.happyHops)) * motion.happyHop * (1 - guest.progress * 0.6) : 0;
-      const cold = guest.stage === 'waiting' && guest.warmth < 0.5;
+      const cold = guest.stage === 'waiting' && guest.warmth < motion.coolBelow;
       const swing = Math.sin((clock / (cold ? motion.tiltSeconds : motion.rockSeconds) + phase) * TAU);
       // Now and then a little bounce, as if to look for the tea.
       const beat = ((clock + phase * motion.bounceEvery) % motion.bounceEvery) / motion.bounceSeconds;
@@ -412,7 +412,7 @@ export class TerraceView implements DayView {
     const width = items > 1 ? 128 : 68;
     slip.barBack.setVisible(!small).setScale(unit * (width / 100), unit).setPosition(0, 38);
     slip.bar.setVisible(!small && guest.warmth > 0.02).setPosition(-width / 2, 38).setScale(unit * (width / 100) * guest.warmth, unit);
-    slip.bar.setTint(guest.warmth > 0.5 ? 0x8cc06a : guest.warmth > 0.2 ? 0xf6c453 : 0xf29a8b);
+    slip.bar.setTint(guest.warmth > 0.5 ? 0x8cc06a : guest.warmth > 0.2 ? 0xf6c453 : 0xe3c9a4);
   }
 }
 

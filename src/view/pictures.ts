@@ -8,9 +8,12 @@ const FILES = import.meta.glob<string>('../../assets/game/*.png', { eager: true,
 /** Story paintings fill the screen and need a lot of memory, so they come and go with their day. See `StoryView`. */
 const isScene = (name: ArtName): boolean => name.startsWith('story-') || name.startsWith('intro-');
 
+/** The garden is only seen in the evening, so its pictures wait until somebody can go there. */
+const isGarden = (name: ArtName): boolean => name.startsWith('garden-') || name.endsWith('-sit');
+
 /** Queues every picture the game always needs, and the scenes in `scenes`. Call from a scene's preload. */
 export function loadPictures(scene: Phaser.Scene, scenes: ReadonlySet<ArtName>): void {
-  for (const name of Object.keys(ART) as ArtName[]) if (!isScene(name)) queue(scene, name);
+  for (const name of Object.keys(ART) as ArtName[]) if (!isScene(name) && !isGarden(name)) queue(scene, name);
   for (const name of scenes) queue(scene, name);
 }
 
@@ -24,6 +27,16 @@ export function keepScenes(scene: Phaser.Scene, scenes: ReadonlySet<ArtName>): v
     if (!here && scenes.has(name)) news = queue(scene, name) || news;
   }
   if (news) scene.load.start();
+}
+
+/** Fetches the garden in the background. Returns true once everything is there. */
+export function loadGarden(scene: Phaser.Scene): boolean {
+  const missing = (Object.keys(ART) as ArtName[]).filter((name) => isGarden(name) && !scene.textures.exists(name));
+  if (missing.length === 0) return true;
+  if (scene.load.isLoading()) return false;
+  for (const name of missing) queue(scene, name);
+  scene.load.start();
+  return false;
 }
 
 /** Whether a painting that nobody needs any more has arrived late. */

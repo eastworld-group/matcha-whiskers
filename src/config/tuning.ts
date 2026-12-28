@@ -82,20 +82,22 @@ export const TUNING = {
   },
   day: {
     /** Seconds before the first guest, and between two guests when the plan does not say. */
-    firstGuest: 0.5,
+    firstGuest: 0.8,
     arrivalGap: 8,
+    /** Guests come this much later than the plan says. Higher is calmer. */
+    calm: 1.6,
     /** An empty terrace never waits longer than this for the next guest. */
-    emptyGap: 0.8,
+    emptyGap: 1.2,
     /** Guests who fit in the line. More wait out of sight. */
     line: 3,
     /** Seconds a guest pads across the whole width of the terrace. */
-    walkSeconds: 1.2,
-    eatSeconds: 2.6,
-    leaveSeconds: 0.6,
+    walkSeconds: 3,
+    eatSeconds: 4.4,
+    leaveSeconds: 2.2,
     /** Seconds after the last guest before the day is counted. */
     endPause: 0.9,
     /** Seconds until no steam is left above an order. */
-    warmSeconds: 26,
+    warmSeconds: 60,
   },
   coins: {
     /** For any order, and for dango or cake on top. */
@@ -111,16 +113,49 @@ export const TUNING = {
     /** Orders finished during the party pay this many times as much. */
     party: 2,
   },
+  /** What the guests are like. Hearts are earned by meeting a habit. */
+  habits: {
+    /** Extra coins for a heart, and hearts until a guest is a friend. */
+    tip: 3,
+    friend: 3,
+    /** How fast tea cools for guests like these. 1 is normal. */
+    cooling: { hurry: 1.3, patient: 0.5, chilly: 1.4 },
+    /** How long these stay with their tea. */
+    eating: { hurry: 0.75, nap: 1.25 },
+    /** The steam at which a sleepy guest nods off, 1 to 0. */
+    napBelow: 0.55,
+    /** Seconds between the two cups that still count as together. */
+    twinSeconds: 16,
+    /** While somebody hums, foam grows this much faster. */
+    hum: 1.3,
+    /** While somebody tells stories, everybody else's tea cools this much slower. */
+    chat: 0.5,
+    /** Seconds a dreamy guest needs to choose. */
+    thinkSeconds: 5,
+  },
+  seals: {
+    /** Share of the drinks that must be good for the second seal. The road starts easy. */
+    foam: { hills: 0.5, tokyo: 0.7, hokkaido: 0.8, fuji: 0.8, kyoto: 0.85, osaka: 0.85 },
+    /** Share of the hearts of a day that turn three seals gold. */
+    hearts: 0.85,
+  },
+  garden: {
+    /** The garden opens on the evening of this day. */
+    from: 7,
+    costs: {
+      stones: 60, cushion: 80, tea: 110, chime: 140, lantern: 180, fountain: 230, bench: 280, swing: 340, pond: 420, maple: 500, bath: 600, lights: 750,
+    },
+  },
   /** Milk that must be on the tea to count as a picture. */
   art: { least: 0.3 },
   flow: {
     /** Seconds after finishing an order in which the next one keeps the flow going. */
-    seconds: 8,
+    seconds: 14,
   },
   grill: {
     seconds: 4,
     /** Seconds after turning golden in which sending it earns a spark. */
-    freshSeconds: 4,
+    freshSeconds: 9,
   },
   cake: {
     /** Slices of one cake, and seconds until the next cake is ready. */
@@ -129,20 +164,20 @@ export const TUNING = {
   },
   waiter: {
     /** Seconds to cross the whole terrace. */
-    crossSeconds: 1.5,
+    crossSeconds: 2,
     /** Seconds to take something, and to put it down. */
     takeSeconds: 0.12,
     giveSeconds: 0.22,
     /** Seconds he waits for a second cup when he can carry two. */
-    pairSeconds: 0.55,
+    pairSeconds: 0.9,
     /** Seconds the second window of the long truck needs to hand out dango. */
     windowSeconds: 0.5,
   },
-  party: { lanterns: 5, seconds: 9, foam: 1.6, walk: 1.6 },
-  kitten: { sneakSeconds: 3.4, caughtSeconds: 0.9, runSeconds: 1.1, gapSeconds: 9 },
+  party: { lanterns: 5, seconds: 14, foam: 1.6, walk: 1.6 },
+  kitten: { sneakSeconds: 5.5, caughtSeconds: 0.9, runSeconds: 1.1, gapSeconds: 9 },
   /** Cost of each level, and how strong the effect is at level 0, 1, 2 and 3. */
   upgrades: {
-    tyres: { costs: [45], power: [0, 1] },
+    tyres: { costs: [40], power: [0, 1] },
     grill: { costs: [75], power: [0, 1] },
     soba: { costs: [100], power: [0, 1] },
     cake: { costs: [130], power: [0, 1] },
@@ -158,11 +193,11 @@ export const TUNING = {
     teaJar: { costs: [450], power: [0, 2] },
     /** A party lasts this much longer. */
     drum: { costs: [600], power: [1, 1.4] },
-    whisk: { costs: [50, 140, 460], power: [1, 1.25, 1.5, 1.8] },
+    whisk: { costs: [30, 130, 460], power: [1, 1.25, 1.5, 1.8] },
     /** Extra coins for every drink. */
-    bowls: { costs: [50, 140, 460], power: [0, 1, 2, 4] },
-    shoes: { costs: [50, 140, 460], power: [1, 1.25, 1.5, 1.8] },
-    cushions: { costs: [50, 140, 460], power: [1, 1.3, 1.6, 2] },
+    bowls: { costs: [30, 130, 460], power: [0, 1, 2, 4] },
+    shoes: { costs: [30, 130, 460], power: [1, 1.25, 1.5, 1.8] },
+    cushions: { costs: [30, 130, 460], power: [1, 1.3, 1.6, 2] },
   },
   /** How cats who help keep pace. Quick enough to be useful, slow enough to watch. */
   staff: {
@@ -320,22 +355,24 @@ export const TUNING = {
     stepLean: 0.05,
     sipNod: 0.8,
     startle: 1.6,
+    /** Heads sink a little once less than this much steam is left. */
+    coolBelow: 0.25,
     /** Hops per walk, and how high. */
-    hops: 5,
+    hops: 7,
     hop: 0.09,
     lean: 0.05,
     /** Share of the walk spent jumping onto the cushion. */
-    jump: 0.22,
+    jump: 0.18,
     jumpHeight: 0.2,
-    lineLag: 0.16,
+    lineLag: 0.55,
     /** Guests who wait long tilt their heads. */
     tilt: 0.05,
     tiltSeconds: 2.4,
-    happyHops: 5,
+    happyHops: 6,
     happyHop: 0.08,
 /** From this height on the cup is in both paws. */
     sipFrom: 0.35,
-        sipSeconds: 0.45,
+        sipSeconds: 0.68,
     slipSpeed: 6,
     /** The slip the paw button is aimed at. */
     aimPulse: 3.2,
@@ -357,7 +394,7 @@ export const TUNING = {
   /** How Chasen looks while he works. */
   chasen: {
     /** One of the four drawn steps. */
-    stepSeconds: 0.085,
+    stepSeconds: 0.105,
     bob: 0.045,
     lean: 0.07,
     leanLag: 0.07,
