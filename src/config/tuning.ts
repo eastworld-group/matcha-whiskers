@@ -123,7 +123,7 @@ export const TUNING = {
     /** How long these stay with their tea. */
     eating: { hurry: 0.75, nap: 1.25 },
     /** The steam at which a sleepy guest nods off, 1 to 0. */
-    napBelow: 0.55,
+    napBelow: 0.75,
     /** Seconds between the two cups that still count as together. */
     twinSeconds: 16,
     /** While somebody hums, foam grows this much faster. */
@@ -157,6 +157,10 @@ export const TUNING = {
     swaySpeed: 1.1,
     pulse: 3,
     popSpeed: 2.6,
+    /** A stroked friend hops this high, in shares of its height, and a heart floats up. */
+    hop: 0.16,
+    hopSeconds: 0.9,
+    heartRise: 34,
     flies: 14,
     flySpeed: 0.7,
   },

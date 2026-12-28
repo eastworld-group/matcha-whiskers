@@ -137,6 +137,7 @@ export class PartyView implements DayView {
       bus.on('collected', ({ table, coins }) => this.collect(table, coins)),
       bus.on('heart', ({ table }) => this.cherish(table)),
       bus.on('pet', ({ table }) => {
+        if (table < 0) return;
         const { x, y, height } = guestPlace(this.room, table, this.tables);
         this.puff(x, y - height * 0.8, happy.pet);
       }),

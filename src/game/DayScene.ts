@@ -6,7 +6,7 @@ import { DAYS } from '../config/content';
 import { computeLayout, inBox, type Layout, lineTouch, onButton, tableTouch } from '../config/layout';
 import { DayRun } from '../logic/DayRun';
 import { EventBus } from '../shared/events';
-import type { BowlPoint, DaySnapshot, GameEvents, Presenter, StationId, UpgradeId } from '../shared/types';
+import type { BowlPoint, DaySnapshot, GameEvents, GuestId, Presenter, StationId, UpgradeId } from '../shared/types';
 import { BookView } from '../view/BookView';
 import { BowlView } from '../view/BowlView';
 import { DayEndView, type EveningButton } from '../view/DayEndView';
@@ -32,7 +32,7 @@ import { loadProgress, saveProgress } from './save';
 /** Longest frame the pictures play through, so nothing jumps after a pause. */
 const LONGEST_FRAME_MS = 100;
 
-type PageButton = 'page-close' | 'plant' | `piece-${string}` | `cat-${string}`;
+type PageButton = 'page-close' | 'plant' | `piece-${string}` | `cat-${string}` | `friend-${string}`;
 type ButtonName = 'mute' | 'next' | 'skip' | `table-${number}` | KitchenButton | EveningButton | PageButton;
 
 /** Connects fingers to the day, and the day to everything that shows or plays it. */
@@ -251,6 +251,9 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       case 'page': return this.turnTo(what!);
       case 'piece': return this.garden.choose(what!);
       case 'cat': return this.book.choose(what!);
+      case 'friend':
+        if (day.cuddle(what as GuestId)) this.garden.cuddle(what!);
+        return;
       case 'plant': return void day.plant(this.garden.piece);
     }
   }

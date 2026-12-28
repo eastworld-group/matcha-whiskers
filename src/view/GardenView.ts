@@ -7,6 +7,7 @@ import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents, GardenId, GuestId } from '../shared/types';
 import { box, drawPaw, ellipse, finish } from './ArtSheet';
+import { drawHeart } from './hearts';
 import { pop } from './motion';
 import { PAINT } from './palette';
 import { fit, loadGarden, picture } from './pictures';
@@ -36,6 +37,10 @@ interface Friend {
   readonly image: Image;
   readonly size: number;
   readonly phase: number;
+  readonly heart: Image;
+  readonly y: number;
+  /** 0 to 1 after a stroke. */
+  joy: number;
 }
 
 /** The garden at home. It fills up with what the player buys, and friends come to sit in it. */
@@ -76,6 +81,7 @@ export class GardenView extends Page {
       finish(pen, PAINT.matcha, '#5b3a26', 1.6);
       drawPaw(pen, 0.5, '#fffdf6');
     });
+    art.add('heart', box(9), (pen) => drawHeart(pen, 6.5, PAINT.heart));
     art.add('fly', box(7), (pen) => {
       pen.globalAlpha = 0.35;
       ellipse(pen, 0, 0, 6.5, 6.5);
@@ -107,6 +113,12 @@ export class GardenView extends Page {
     this.chosen = GARDEN.find((piece) => piece.id === id) ?? this.chosen;
   }
 
+  /** A friend in the garden was stroked. */
+  cuddle(guest: string): void {
+    const friend = this.friends.find((one) => one.guest === guest);
+    if (friend) friend.joy = 0;
+  }
+
   override destroy(): void {
     for (const off of this.offs) off();
     super.destroy();
@@ -115,6 +127,14 @@ export class GardenView extends Page {
   protected touch(x: number, y: number): string | null {
     if (!this.built) return null;
     if (this.plant.visible && onButton(PLANT, x, y)) return 'plant';
+    // The closest friend first: it covers the others.
+    let near: Friend | null = null;
+    for (const friend of this.friends) {
+      const { image } = friend;
+      const inside = image.visible && Math.abs(x - image.x) < image.displayWidth * 0.42 && y < image.y + 3 && y > image.y - image.displayHeight * 0.95;
+      if (inside && (!near || friend.y > near.y)) near = friend;
+    }
+    if (near) return `friend-${near.guest}`;
     for (const [i, { id }] of GARDEN.entries()) if (onButton(slot(i), x, y)) return `piece-${id}`;
     return null;
   }
@@ -135,10 +155,16 @@ export class GardenView extends Page {
       const sways = one.piece.id === 'chime' || one.piece.id === 'maple' || one.piece.id === 'lights';
       one.image.setScale(one.size * pop(one.age)).setRotation(sways ? Math.sin(clock * feel.swaySpeed + one.piece.x * TAU) * feel.sway : 0);
     }
-    for (const { guest, piece, image, size, phase } of this.friends) {
+    for (const friend of this.friends) {
+      const { guest, piece, image, size, phase, heart, y } = friend;
       image.setVisible(day.garden[piece.id] === true && (day.friends[guest] ?? 0) >= TUNING.habits.friend);
       const breath = Math.sin((clock / feel.breathSeconds + phase) * TAU) * feel.breath;
       image.setScale(size * (1 - breath * 0.5), size * (1 + breath)).setRotation(Math.sin((clock / feel.rockSeconds + phase) * TAU) * feel.rock);
+      friend.joy = Math.min(1, friend.joy + dt / feel.hopSeconds);
+      const { joy } = friend;
+      image.y = y - Math.abs(Math.sin(joy * TAU)) * (1 - joy) * feel.hop * image.displayHeight;
+      heart.setVisible(joy < 1);
+      if (joy < 1) heart.setPosition(image.x, y - image.displayHeight - joy * feel.heartRise).setScale(this.art.unit * pop(joy * 4)).setAlpha(Math.min(1, (1 - joy) * 3));
     }
     const full = GARDEN.every(({ id }) => day.garden[id]);
     for (const { image, x, y, phase } of this.flies) {
@@ -197,7 +223,7 @@ export class GardenView extends Page {
         const guest = likers[i];
         if (!guest) return;
         const friend = picture(scene, `${guest}-sit` as ArtName).setPosition(left + x * VIEW.w, top + y * VIEW.h);
-        this.friends.push({ guest, piece, image: friend, size: (feel.catHeight * VIEW.h) / friend.height, phase: (x * 7 + y * 3) % 1 });
+        this.friends.push({ guest, piece, image: friend, size: (feel.catHeight * VIEW.h) / friend.height, phase: (x * 7 + y * 3) % 1, heart: art.image('heart').setVisible(false), y: friend.y, joy: 1 });
       });
     }
     // Whoever stands closer covers what is behind. A friend on a bench or a cushion sits in front of it.
@@ -216,7 +242,7 @@ export class GardenView extends Page {
       const body = scene.add.container(x, y, [art.image('slot'), on, icon, done]);
       this.shop.push({ piece, body, on, done, icon });
     });
-    for (const image of [painting, ...all, ...this.flies.map(({ image: fly }) => fly)]) panel.add(image);
+    for (const image of [painting, ...all, ...this.friends.map(({ heart }) => heart), ...this.flies.map(({ image: fly }) => fly)]) panel.add(image);
     panel.add([art.image('corners').setPosition(VIEW.x, VIEW.y), art.image('frame').setPosition(VIEW.x, VIEW.y), ...this.shop.map(({ body }) => body)]);
     this.chosen = GARDEN.find(({ id }) => !day.garden[id]) ?? GARDEN[0]!;
   }

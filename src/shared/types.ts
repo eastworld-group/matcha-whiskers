@@ -91,7 +91,7 @@ export interface GameEvents {
   guestDone: { readonly id: number; readonly table: number; readonly paws: Paws; readonly coins: number };
   /** A guest's habit was met: a heart in the guest book. */
   heart: { readonly guest: GuestId; readonly table: number; readonly hearts: number };
-  /** The player stroked a guest. */
+  /** The player stroked a guest at this table, or a friend in the garden (-1). */
   pet: { readonly table: number };
   /** Something new stands in the tea garden. */
   planted: { readonly piece: GardenId };

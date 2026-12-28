@@ -111,6 +111,7 @@ export class TerraceView implements DayView {
     this.offs = [
       bus.on('guestServed', ({ table }) => this.served(table)),
       bus.on('pet', ({ table }) => {
+        if (table < 0) return;
         const actor = this.actors.find((one) => one.id && one.seat === table);
         if (actor) actor.petAge = 0;
       }),
@@ -387,6 +388,7 @@ export class TerraceView implements DayView {
   /** What the guest is doing while it sits there, without a word. */
   private showMood(actor: Actor, guest: GuestSnapshot, day: DaySnapshot, dt: number): void {
     const { moods } = actor;
+    const { stage } = this.place;
     const seated = guest.stage === 'waiting' || guest.stage === 'eating';
     const company = guest.habit === 'chat' && day.guests.some((one) => one !== guest && (one.stage === 'waiting' || one.stage === 'eating'));
     const mood = !seated ? '' : guest.asleep ? 'nap' : guest.habit === 'hum' && guest.stage === 'waiting' && guest.paws === 0 ? 'hum' : company ? 'chat' : '';
@@ -403,8 +405,9 @@ export class TerraceView implements DayView {
       const t = age % 1;
       image.setVisible(mood !== '' && age >= 0);
       if (!image.visible) return;
-      const side = i ? 0.62 : 0.5;
-      image.setPosition(actor.x + tall * (side + Math.sin(t * TAU) * motion.moodSway), actor.y - tall * (0.55 + t * motion.moodRise));
+      const side = (i ? 0.62 : 0.5) + Math.sin(t * TAU) * motion.moodSway;
+      // At the edge of the screen the signs rise on the inner side.
+      image.setPosition(actor.x + tall * (actor.x + tall * 0.95 > stage.x + stage.w ? -side : side), actor.y - tall * (0.55 + t * motion.moodRise));
       image.setScale(((tall * motion.moodSize) / 20) * this.art.unit * (0.7 + 0.5 * t)).setAlpha(Math.min(1, t * 5, (1 - t) * 3));
     });
   }

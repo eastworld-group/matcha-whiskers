@@ -104,17 +104,66 @@ describe('habits', () => {
     expect(apart.hearts).toEqual([]);
   });
 
+  it('looks at the tea of the twins, not at the sweet', () => {
+    const table = new Table({ guest: 'kuri', drink: 'usucha' }, { guest: 'goma', drink: 'usucha', sweet: 'cake', after: 0 }).sit('kuri').sit('goma');
+    table.serve('goma', 0.1).serve('kuri', 0.1).eats('kuri').wait(habits.twinSeconds + 4);
+    expect(table.hearts).toEqual([]);
+    const tables: number[] = [];
+    table.robot.bus.on('heart', (heart) => tables.push(heart.table));
+    const seat = table.who('goma').table;
+    table.run.tapCake(table.robot.ms);
+    table.eats('goma');
+    expect([...table.hearts].sort()).toEqual(['goma', 'kuri']);
+    // Kuri has left by now, so nothing rises over that seat.
+    expect(tables).toEqual([seat, seat]);
+  });
+
+  it('keeps the first warm stroke for when it helps', () => {
+    const table = new Table({ guest: 'ohagi', drink: 'usucha' }).sit('ohagi').serve('ohagi').eats('ohagi');
+    table.run.tapTable(table.who('ohagi').table, table.robot.ms);
+    table.until(() => table.who('ohagi').stage === 'waiting').wait(TUNING.day.warmSeconds / 2);
+    const { warmth } = table.who('ohagi');
+    const stroke = () => table.run.tapTable(table.who('ohagi').table, table.robot.ms);
+    stroke();
+    expect(table.who('ohagi').warmth).toBeCloseTo(Math.min(1, warmth + habits.petWarms));
+    const { warmth: warmer } = table.who('ohagi');
+    stroke();
+    expect(table.who('ohagi').warmth).toBe(warmer);
+  });
+
+  it('keeps coins for the next part, also on an old day', () => {
+    const parts = { tyres: 1, grill: 1, soba: 1, cake: 1, icebox: 1, soda: 1 };
+    const best = Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((day) => [day, 3]));
+    const robot = new Robot({ day: 1, evening: true, best, upgrades: parts, coins: TUNING.upgrades.sumi.costs[0] + garden.costs.stones - 1 });
+    expect(robot.now.gardenOpen).toBe(true);
+    expect(robot.run.canPlant('stones')).toBe(false);
+    expect(robot.run.canBuy('sumi')).toBe(true);
+  });
+
+  it('reads old and damaged evenings', () => {
+    const upgrades = { tyres: 1 };
+    const old = new Robot({ day: 2, evening: true, best: { 1: 3, 2: 3 }, upgrades, coins: 0, tonight: { seals: 3, have: 2, earned: 50 } }).now;
+    expect(old.goal.have).toBeGreaterThanOrEqual(old.goal.count);
+    expect(() => new Robot({ day: 2, evening: true, best: { 1: 3, 2: 3 }, upgrades, coins: 0, gold: [{ toString: 0 }] as unknown as number[] })).not.toThrow();
+  });
+
   it('brings a second bowl to whoever never has enough, and pays for both', () => {
     const table = new Table({ guest: 'ohagi', drink: 'usucha', sweet: 'cake' }).sit('ohagi');
+    const paid: number[] = [];
+    table.robot.bus.on('guestDone', ({ coins }) => paid.push(coins));
     table.run.tapCake(table.robot.ms);
     table.serve('ohagi').eats('ohagi');
     expect(table.now.foam.count).toBe(Math.ceil(2 * seals.foam.osaka));
     table.until(() => table.who('ohagi').stage === 'waiting');
     expect(table.now.served).toBe(0);
+    expect(table.now.coins).toBe(0);
     expect(table.who('ohagi').order).toEqual([{ item: 'usucha', sent: false, served: false }]);
     table.serve('ohagi').eats('ohagi').until(() => table.now.served === 1);
     expect(table.hearts).toEqual(['ohagi']);
-    expect(table.now.coins).toBeGreaterThanOrEqual(2 * TUNING.coins.order + TUNING.coins.sweet + habits.tip);
+    const { order, sweet, foamTip, warmTip } = TUNING.coins;
+    const total = 2 * (order + foamTip[1] + warmTip[0]) + sweet + habits.tip;
+    expect(paid).toEqual([total]);
+    expect(table.now.coins).toBe(total);
   });
 
   it('knows who wants dessert first', () => {

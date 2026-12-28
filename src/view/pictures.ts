@@ -34,10 +34,19 @@ export function loadGarden(scene: Phaser.Scene): boolean {
   const missing = (Object.keys(ART) as ArtName[]).filter((name) => isGarden(name) && !scene.textures.exists(name));
   if (missing.length === 0) return true;
   if (scene.load.isLoading()) return false;
-  for (const name of missing) queue(scene, name);
+  for (const name of missing) {
+    const tries = (gardenTries.get(name) ?? 0) + 1;
+    gardenTries.set(name, tries);
+    // A picture that will not come leaves an empty spot. Everything else still shows.
+    if (tries > GARDEN_TRIES) scene.textures.createCanvas(name, 8, 8);
+    else queue(scene, name);
+  }
   scene.load.start();
   return false;
 }
+
+const GARDEN_TRIES = 3;
+const gardenTries = new Map<ArtName, number>();
 
 /** Whether a painting that nobody needs any more has arrived late. */
 export function hasStray(scene: Phaser.Scene, scenes: ReadonlySet<ArtName>): boolean {
