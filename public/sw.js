@@ -25,7 +25,8 @@ const keep = (files, key, answer) => (files ? files.put(key, answer).catch(() =>
 async function keptFirst(request) {
   const files = await open();
   // 'reload' is how the page asks for a picture again that arrived damaged.
-  const kept = request.cache === 'reload' ? undefined : await find(files, request.url);
+  if (request.cache === 'reload') await files?.delete(request.url).catch(() => {});
+  const kept = await find(files, request.url);
   if (kept) return kept;
   const fresh = await fetch(request);
   if (fresh.status === 200) await keep(files, request.url, fresh.clone());
@@ -47,27 +48,40 @@ let work = Promise.resolve();
 self.addEventListener('message', (event) => {
   const { files: wanted, script } = event.data ?? {};
   if (!Array.isArray(wanted) || !script) return;
-  work = work.then(() => keepVersion(wanted, script)).catch(() => {});
+  work = work.then(() => keepVersion(wanted, script, event.source?.id)).catch(() => {});
   event.waitUntil(work);
 });
 
-async function keepVersion(wanted, script) {
+// A download that hangs must not hold up the next version.
+const ask = (url, more) => fetch(url, { ...more, signal: AbortSignal.timeout(30000) });
+
+/** Removes everything but `names`, unless another open tab may still need the files of its own version. */
+async function tidy(files, names, asker) {
+  const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  if (open.some(({ id }) => id !== asker)) return;
+  const stays = new Set(names);
+  for (const { url } of await files.keys()) if (!stays.has(url)) await files.delete(url);
+}
+
+async function keepVersion(wanted, script, asker) {
   const files = await open();
   if (!files) return;
   const { scope } = self.registration;
+  const list = `${scope}complete.json`;
   // An old tab may still be open after an update. Its version is not the one to keep.
-  const page = await fetch(scope, { cache: 'no-store' });
+  const page = await ask(scope, { cache: 'no-store' });
   if (page.status !== 200 || !(await page.clone().text()).includes(script.split('/').pop())) return;
+  // What an interrupted update left behind would only take up room.
+  const complete = await files.match(list).then((kept) => (kept ? kept.json() : []));
+  await tidy(files, [...complete, ...wanted, scope, list], asker);
   // One after another, so this never slows down the game's own pictures.
   for (const url of wanted) {
     if (url.includes('/assets/') && (await files.match(url))) continue;
-    const fresh = await fetch(url);
+    const fresh = await ask(url);
     if (fresh.status !== 200) return;
     await files.put(url, fresh);
   }
   await files.put(scope, page);
-  // Another open tab may still need the files of its own version.
-  if ((await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).length > 1) return;
-  const names = new Set([...wanted, scope]);
-  for (const { url } of await files.keys()) if (!names.has(url)) await files.delete(url);
+  await files.put(list, new Response(JSON.stringify(wanted)));
+  await tidy(files, [...wanted, scope, list], asker);
 }

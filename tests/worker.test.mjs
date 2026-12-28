@@ -8,6 +8,7 @@ const page = (script) => `<script src="./assets/${script}"></script>`;
 function start({ net, windows = 1, broken = false }) {
   const kept = new Map();
   const on = {};
+  const open = Array.from({ length: windows }, (_, id) => ({ id }));
   const asked = [];
   const url = (key) => (typeof key === 'string' ? key : key.url);
   const cache = {
@@ -18,7 +19,7 @@ function start({ net, windows = 1, broken = false }) {
   };
   const self = {
     registration: { scope: HOME }, location: new URL(HOME), skipWaiting: () => {},
-    clients: { claim: async () => {}, matchAll: async () => Array(windows).fill({}) },
+    clients: { claim: async () => {}, matchAll: async () => open },
     addEventListener: (name, run) => (on[name] = run),
   };
   const caches = { open: async () => { if (broken) throw new Error('refused'); return cache; } };
@@ -34,12 +35,12 @@ function start({ net, windows = 1, broken = false }) {
     on.fetch({ request: { url: HOME + path, method: 'GET', cache: 'default', ...more }, respondWith: (one) => (answer = one) });
     return (await answer).text();
   };
-  const tell = async (script, names) => {
+  const tell = async (script, names, id = 0) => {
     let done;
-    on.message({ data: { script: `${HOME}assets/${script}`, files: [script, ...names].map((name) => `${HOME}assets/${name}`) }, waitUntil: (one) => (done = one) });
+    on.message({ source: { id }, data: { script: `${HOME}assets/${script}`, files: [script, ...names].map((name) => `${HOME}assets/${name}`) }, waitUntil: (one) => (done = one) });
     await done;
   };
-  return { kept, asked, get, tell };
+  return { kept, asked, get, tell, open, cache };
 }
 const server = (files) => new Map(Object.entries(files).map(([name, body]) => [HOME + name, body]));
 const first = () => server({ '': page('a.js'), 'assets/a.js': 'A', 'assets/cat.webp': 'cat', 'licenses.txt': 'words' });
@@ -76,17 +77,34 @@ it('moves on to a complete new version, and never back for an old tab', async ()
   net.set(`${HOME}assets/b.js`, 'B');
   await tell('b.js', []);
   await tell('a.js', ['cat.webp']);
-  expect([...kept.keys()].sort()).toEqual([HOME, `${HOME}assets/b.js`]);
+  expect([...kept.keys()].sort()).toEqual([HOME, `${HOME}assets/b.js`, `${HOME}complete.json`]);
 });
 
 it('leaves the files of another open tab alone', async () => {
   const net = first();
-  const { kept, tell } = start({ net, windows: 2 });
+  const { kept, tell, open } = start({ net, windows: 2 });
   await tell('a.js', ['cat.webp']);
   net.set(HOME, page('b.js'));
   net.set(`${HOME}assets/b.js`, 'B');
   await tell('b.js', []);
   expect(kept.has(`${HOME}assets/cat.webp`)).toBe(true);
+  // The new tab may even be gone before its message is worked on.
+  open.pop();
+  await tell('b.js', [], 1);
+  expect(kept.has(`${HOME}assets/cat.webp`)).toBe(true);
+});
+
+it('clears away what an interrupted update left, but not the complete version', async () => {
+  const net = first();
+  const { kept, tell } = start({ net });
+  await tell('a.js', ['cat.webp']);
+  net.set(HOME, page('b.js'));
+  net.set(`${HOME}assets/b.js`, 'B');
+  await tell('b.js', ['missing.webp']);
+  expect(kept.has(`${HOME}assets/b.js`)).toBe(true);
+  net.set(HOME, page('c.js'));
+  await tell('c.js', ['missing.webp']);
+  expect([...kept.keys()].sort()).toEqual([HOME, `${HOME}assets/a.js`, `${HOME}assets/cat.webp`, `${HOME}complete.json`]);
 });
 
 it('goes past a damaged copy when asked to', async () => {
@@ -97,6 +115,17 @@ it('goes past a damaged copy when asked to', async () => {
   net.set(`${HOME}assets/cat.webp`, 'cat');
   expect(await get('assets/cat.webp')).toBe('damaged');
   expect(await get('assets/cat.webp', { cache: 'reload' })).toBe('cat');
+  expect(await get('assets/cat.webp')).toBe('cat');
+});
+
+it('does not hold on to a damaged copy when there is no room for a new one', async () => {
+  const net = first();
+  const { get, cache } = start({ net });
+  net.set(`${HOME}assets/cat.webp`, 'damaged');
+  await get('assets/cat.webp');
+  cache.put = async () => { throw new Error('full'); };
+  net.set(`${HOME}assets/cat.webp`, 'cat');
+  await get('assets/cat.webp', { cache: 'reload' });
   expect(await get('assets/cat.webp')).toBe('cat');
 });
 

@@ -40,8 +40,8 @@ const isPlain = (value: unknown): value is Record<string, unknown> => typeof val
 
 /** Whether this has the shape of a save, of any age. */
 function makesSense(kept: object): boolean {
-  const { day, best = {}, upgrades = {}, gold = [], told = 0 } = kept as Record<string, unknown>;
-  return !Array.isArray(kept) && Number.isInteger(day) && isPlain(best) && isPlain(upgrades) && Array.isArray(gold) && Number.isInteger(told);
+  const { day, coins = 0, best = {}, upgrades = {}, friends = {}, gold = [], garden = [], told = 0 } = kept as Record<string, unknown>;
+  return [day, coins, told].every(Number.isFinite) && [best, upgrades, friends].every(isPlain) && [gold, garden].every(Array.isArray);
 }
 
 /** The last day somebody has been to. They may be visiting an older one right now. */
@@ -91,15 +91,15 @@ function withFuji(kept: Progress): Progress {
 /** Before the fireworks, the last evening was day 20. Now it is day 21, and whoever was there gets the new day first. */
 function withFireworks(kept: Progress): Progress {
   const { day, best, gold, told, unread } = kept;
-  const { 20: seals, ...rest } = best ?? {};
-  // Whoever has not heard the ending yet plays that evening once more, so that it is told.
-  const last = day === 20 && unread ? undefined : seals;
+  const { 20: last, ...rest } = best ?? {};
   return {
     ...kept,
     best: last === undefined ? rest : { ...rest, 21: last },
     ...(Array.isArray(gold) && { gold: gold.map((one) => (one === 20 ? 21 : one)) }),
     ...(told !== undefined && told >= 20 && { told: 19 }),
     ...(day === 20 && { evening: false, unread: false, retell: false }),
+    // Whoever left in the middle of the ending has not heard it yet.
+    ...(day === 20 && unread && last !== undefined && { untold: 21 }),
   };
 }
 
@@ -135,7 +135,8 @@ function testing(): boolean {
 function read(): object | undefined {
   try {
     const kept: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    return kept && typeof kept === 'object' ? kept : undefined;
+    if (kept !== null && typeof kept !== 'object') throw new Error('not a save');
+    return kept ?? undefined;
   } catch {
     putAside();
     return undefined;
@@ -143,7 +144,7 @@ function read(): object | undefined {
 }
 
 function writerOf(kept: object | undefined): string {
-  return kept && 'by' in kept ? String(kept.by) : '';
+  return kept && 'by' in kept && typeof kept.by === 'string' ? kept.by : '';
 }
 
 function countOf(kept: object | undefined): number {

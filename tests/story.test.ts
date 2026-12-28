@@ -76,6 +76,22 @@ describe('the story', () => {
     expect(back.progress.unread).toBeUndefined();
   });
 
+  it('tells the whole last day again when its ending was never heard, and keeps its seals', () => {
+    const robot = new Robot(kept(20, { best: { 19: 3, 21: 3 }, gold: [21], told: 19, untold: 21 }));
+    robot.playDay();
+    robot.run.skipStory();
+    expect(robot.run.openNext()).toBe(true);
+    expect(robot.now).toMatchObject({ day: 21, screen: 'story', ending: false });
+    robot.run.skipStory();
+    const later = new Robot(robot.run.progress);
+    const endings: number[] = [];
+    later.bus.on('storyLine', ({ line }) => later.now.ending && endings.push(line));
+    later.playDay();
+    expect(endings[0]).toBe(0);
+    expect(later.run.progress).toMatchObject({ best: { 21: 3 }, gold: expect.arrayContaining([21]) });
+    expect(later.run.progress.untold).toBeUndefined();
+  });
+
   it('goes on with the story of a visit after a reload, and still has its ending', () => {
     const robot = new Robot(kept(12, { evening: true, best: { 12: 2 }, told: 12 }));
     expect(robot.run.visit(12)).toBe(true);

@@ -72,6 +72,8 @@ export interface Progress {
   readonly unread?: boolean;
   /** This day was opened from the road, so it tells its story once more. */
   readonly retell?: boolean;
+  /** A finished day whose ending was never heard. It tells its whole story the next time it is played. */
+  readonly untold?: number;
 }
 
 /**
@@ -86,6 +88,7 @@ export class DayRun {
   private told = 0;
   /** A day opened from the road tells its story once more. */
   private retell = false;
+  private untold = 0;
   private readonly best: Record<number, number> = {};
   private plan: DayPlan;
   private clock: number | null = null;
@@ -176,7 +179,7 @@ export class DayRun {
       }
     } else {
       this.retell = kept?.retell === true && this.state.best > 0;
-      const known = this.state.best > 0 || this.told === this.plan.day;
+      const known = (this.state.best > 0 && this.untold !== this.plan.day) || this.told === this.plan.day;
       if (this.lines.length === 0 || (known && !(this.retell && kept?.unread))) this.state.screen = 'service';
     }
     this.lookAhead();
@@ -194,7 +197,7 @@ export class DayRun {
     return {
       day, evening, coins: evening ? coins : coins - earned, ...(evening && { tonight: { earned, seals, have: goal.have, foam: foam.have, hearts: hearts.have } }), best: { ...this.best }, upgrades: { ...upgrades }, told: this.told,
       gold: [...this.golden], friends: { ...friends }, garden: Object.keys(garden) as GardenId[],
-      ...(screen === 'story' && { unread: true }), ...(this.retell && { retell: true }),
+      ...(screen === 'story' && { unread: true }), ...(this.retell && { retell: true }), ...(this.untold && { untold: this.untold }),
     };
   }
 
@@ -214,6 +217,7 @@ export class DayRun {
   skipStory(): void {
     if (this.state.screen !== 'story') return;
     if (!this.state.ending) this.told = this.plan.day;
+    else if (this.untold === this.plan.day) this.untold = 0;
     this.show(this.state.ending ? 'dayEnd' : 'service');
   }
 
@@ -239,7 +243,7 @@ export class DayRun {
     if (next.needs && !this.state.upgrades[next.needs]) this.buy(next.needs);
     this.plan = next;
     this.prepare();
-    this.show(this.lines.length > 0 && !this.best[next.day] ? 'story' : 'service');
+    this.show(this.lines.length > 0 && (!this.best[next.day] || this.untold === next.day) ? 'story' : 'service');
     return true;
   }
 
@@ -987,7 +991,7 @@ export class DayRun {
     if (state.gardenOpen && !wasOpen) state.news.garden = true;
     state.ending = true;
     state.storyLine = 0;
-    this.show((first || this.retell) && this.lines.length > 0 ? 'story' : 'dayEnd');
+    this.show((first || this.retell || this.untold === state.day) && this.lines.length > 0 ? 'story' : 'dayEnd');
   }
 
   /** Sets the truck up for `plan`, ready to open. */
@@ -1055,9 +1059,10 @@ export class DayRun {
   }
 
   /** Saved numbers can come from an older version, so each one is checked. Returns whether the shop was open. */
-  private bringBack({ day, evening, coins, best, upgrades, told, gold, friends, garden }: Progress): boolean {
+  private bringBack({ day, evening, coins, best, upgrades, told, gold, friends, garden, untold }: Progress): boolean {
     const { state } = this;
     this.told = whole(told);
+    this.untold = whole(untold);
     state.coins = whole(coins);
     for (const plan of this.days) {
       const seals = Math.min(3, whole(best?.[plan.day]));

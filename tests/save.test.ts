@@ -55,7 +55,7 @@ it('starts fresh from a broken save', async () => {
 });
 
 it.each([
-  '{"upgrades":"bad"}', '{"day":20,"best":{"20":1},"upgrades":7}', '[1,2]', '{"day":"x","upgrades":{},"gold":{}}', '{"day":3,"upgrades":""}', '{oops',
+  '{"upgrades":"bad"}', '{"day":20,"best":{"20":1},"upgrades":7}', '[1,2]', '{"day":"x","upgrades":{},"gold":{}}', '{"day":3,"upgrades":""}', 'true', '{"day":1,"coins":"oops"}', '{"by":{"toString":null}}', '{oops',
 ])('starts, and keeps a copy, when a save makes no sense: %s', async (odd) => {
   kept.set('matcha-whiskers-progress-2', odd);
   const tab = await openTab();
@@ -85,10 +85,11 @@ it('tells the ending to somebody who left in the middle of it', async () => {
   const old = { day: 20, evening: true, unread: true, coins: 5, best: { 19: 3, 20: 3 }, gold: [20], told: 20, upgrades };
   kept.set('matcha-whiskers-progress-2', JSON.stringify(old));
   const progress = (await openTab()).loadProgress()!;
-  expect(progress.best).toEqual({ 19: 3 });
-  expect(progress).toMatchObject({ day: 20, evening: false, unread: false, told: 19 });
+  expect(progress).toMatchObject({ day: 20, evening: false, unread: false, told: 19, untold: 21, best: { 19: 3, 21: 3 }, gold: [21] });
   kept.set('matcha-whiskers-progress-2', JSON.stringify({ ...old, unread: false }));
-  expect((await openTab()).loadProgress()!.best).toEqual({ 19: 3, 21: 3 });
+  const heard = (await openTab()).loadProgress()!;
+  expect(heard.best).toEqual({ 19: 3, 21: 3 });
+  expect(heard.untold).toBeUndefined();
 });
 
 it('keeps day 10 of the road with twelve days', async () => {
