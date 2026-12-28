@@ -1,14 +1,34 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <meta http-equiv="Content-Security-Policy" content="default-src &#39;self&#39;; script-src &#39;self&#39;; style-src &#39;self&#39; &#39;unsafe-inline&#39;; img-src &#39;self&#39; data: blob:; connect-src &#39;self&#39; data: blob:; worker-src &#39;self&#39;; manifest-src &#39;self&#39;; object-src &#39;none&#39;; base-uri &#39;none&#39;; form-action &#39;none&#39;">
+
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#fdeedd" />
     <title>Matcha Whiskers</title>
-    <style>html,body{overscroll-behavior:none;background:#fdeedd;height:100%;margin:0;overflow:hidden}#game{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:fixed;inset:0}canvas{touch-action:none;display:block}</style>
-    <script type="module" crossorigin src="./assets/index-Y75rJqaG.js"></script>
+    <meta name="description" content="A cozy matcha truck tour around Japan, with Chasen the cat and Grandma Hana. Whisk, serve and make friends." />
+    <meta property="og:title" content="Matcha Whiskers" />
+    <meta property="og:description" content="A cozy matcha truck tour around Japan, with Chasen the cat and Grandma Hana." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://eastworld-group.github.io/matcha-whiskers/share.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="./icon-192.png" />
+    <link rel="apple-touch-icon" href="./icon-180.png" />
+    <meta name="apple-mobile-web-app-title" content="Matcha" />
+    <style>html,body{overscroll-behavior:none;background:#fdeedd;height:100%;margin:0;overflow:hidden}body{color:#5b3a26;font-family:ui-rounded,Hiragino Maru Gothic ProN,Arial Rounded MT Bold,Nunito,system-ui,sans-serif;font-weight:700}#game{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:fixed;inset:0}canvas{touch-action:none;display:block}.page{text-align:center;box-sizing:border-box;background:#fdeedd;flex-direction:column;justify-content:center;align-items:center;gap:14px;padding:24px;display:flex;position:fixed;inset:0}#loading{z-index:1;transition:opacity .4s}#loading img{border:3px solid #5b3a26;border-radius:34px;width:132px;height:132px}#loading h1{margin:0;font-size:28px}#track{background:#fff8ec;border:3px solid #5b3a26;border-radius:11px;width:190px;height:16px;overflow:hidden}#bar{transform-origin:0;background:#9ccb6b;width:100%;height:100%;transition:transform .25s;transform:scaleX(.03)}#sorry{flex-direction:column;align-items:center;gap:12px;font-size:16px;display:none}#again{font:inherit;color:inherit;background:#b5d884;border:3px solid #5b3a26;border-radius:24px;min-height:48px;padding:0 28px;font-size:18px}#loading.failed #track{display:none}#loading.failed #sorry{display:flex}#turn{z-index:2;font-size:19px;display:none}#turn i{background:#fff8ec;border:4px solid #5b3a26;border-radius:9px;width:34px;height:58px;animation:2.6s ease-in-out infinite turn}@keyframes turn{0%,20%{transform:rotate(-90deg)}60%,to{transform:rotate(0)}}@media (orientation:landscape) and (height<=430px){#turn{display:flex}}#note{z-index:3;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));opacity:0;text-align:center;pointer-events:none;background:#fff8ec;border:3px solid #5b3a26;border-radius:18px;width:max-content;max-width:84vw;padding:10px 18px;font-size:14px;transition:all .4s;position:fixed;transform:translate(-50%,90px)}#note.shown{opacity:1;transform:translate(-50%)}@media (prefers-reduced-motion:reduce){#turn i{animation:none}#loading,#note{transition:none}}</style>
+    <script type="module" crossorigin src="./assets/index-C7XDQkZm.js"></script>
   </head>
   <body>
     <div id="game"></div>
+    <div id="loading" class="page">
+      <img src="./icon-192.png" alt="" />
+      <h1>Matcha Whiskers</h1>
+      <div id="track" role="progressbar" aria-label="Loading"><div id="bar"></div></div>
+      <div id="sorry"><span>Some pictures got lost on the way.</span><button id="again" type="button">Try again</button></div>
+    </div>
+    <div id="turn" class="page"><i></i><span>Please hold your phone upright</span></div>
+    <div id="note" role="status"></div>
   </body>
 </html>
