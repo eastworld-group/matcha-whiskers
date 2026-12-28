@@ -7,9 +7,11 @@ import { computeLayout, inBox, type Layout, lineTouch, onButton, tableTouch } fr
 import { DayRun } from '../logic/DayRun';
 import { EventBus } from '../shared/events';
 import type { BowlPoint, DaySnapshot, GameEvents, Presenter, StationId, UpgradeId } from '../shared/types';
+import { BookView } from '../view/BookView';
 import { BowlView } from '../view/BowlView';
 import { DayEndView, type EveningButton } from '../view/DayEndView';
 import { EffectsView } from '../view/EffectsView';
+import { GardenView } from '../view/GardenView';
 import { HandHint } from '../view/HandHint';
 import { HudView } from '../view/HudView';
 import { type KitchenButton, KitchenView } from '../view/KitchenView';
@@ -30,7 +32,8 @@ import { loadProgress, saveProgress } from './save';
 /** Longest frame the pictures play through, so nothing jumps after a pause. */
 const LONGEST_FRAME_MS = 100;
 
-type ButtonName = 'mute' | 'next' | 'skip' | `table-${number}` | KitchenButton | EveningButton;
+type PageButton = 'page-close' | 'plant' | `piece-${string}` | `cat-${string}`;
+type ButtonName = 'mute' | 'next' | 'skip' | `table-${number}` | KitchenButton | EveningButton | PageButton;
 
 /** Connects fingers to the day, and the day to everything that shows or plays it. */
 export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName> {
@@ -45,6 +48,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   private story!: StoryView;
   private stations!: StationsView;
   private evening!: DayEndView;
+  private garden!: GardenView;
+  private book!: BookView;
   private kitchen!: KitchenView;
   private bowl!: BowlView;
   private tools!: ToolsView;
@@ -78,7 +83,9 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     this.story = new StoryView(this);
     this.stations = new StationsView(this, bus);
     this.kitchen = new KitchenView(this, bus);
-    this.evening = new DayEndView(this, bus, DAYS, (upgrade) => day.canBuy(upgrade), (one) => day.canVisit(one));
+    this.evening = new DayEndView(this, bus, DAYS, (upgrade) => day.canBuy(upgrade), (one) => day.canVisit(one), (one) => day.wasGold(one));
+    this.garden = new GardenView(this, bus, (piece) => day.canPlant(piece));
+    this.book = new BookView(this);
     this.dayViews = [
       new TruckView(this, bus),
       new AirView(this),
@@ -91,6 +98,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       new HandHint(this),
       this.story,
       this.evening,
+      this.garden,
+      this.book,
     ];
     this.bowl = new BowlView(this, bus);
     this.tools = new ToolsView(this, bus);
@@ -109,6 +118,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       this.save();
     });
     bus.on('upgraded', () => this.save());
+    bus.on('planted', () => this.save());
 
     const parent = this.game.canvas.parentElement!;
     this.pointers = new PointerInput(parent, this);
@@ -197,7 +207,10 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     // The evening may still be closing. A second tap must not skip the next story.
     if (screen === 'story' && this.evening.visible) return null;
     if (screen === 'story') return this.story.onSkip(x, y) ? 'skip' : 'next';
-    if (screen === 'dayEnd') return this.evening.buttonAt(x, y);
+    if (screen === 'dayEnd') {
+      const page = this.garden.visible ? this.garden : this.book.visible ? this.book : null;
+      return page ? (page.buttonAt(x, y) as PageButton | null) : this.evening.buttonAt(x, y);
+    }
     if (!place || this.covered) return null;
     const kitchen = this.kitchen.buttonAt(x, y, snapshot);
     if (kitchen) return kitchen;
@@ -213,6 +226,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     this.hud.setPressed(button === 'mute');
     this.kitchen.setHeld(button);
     this.evening.setHeld(button);
+    this.garden.setHeld(button);
+    this.book.setHeld(button);
   }
 
   buttonTapped(button: ButtonName, timeMs: number): void {
@@ -233,7 +248,23 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       case 'drive': return void day.openNext();
       case 'visit': return void day.visit(Number(what));
       case 'buy': return void day.buy(what as UpgradeId);
+      case 'page': return this.turnTo(what!);
+      case 'piece': return this.garden.choose(what!);
+      case 'cat': return this.book.choose(what!);
+      case 'plant': return void day.plant(this.garden.piece);
     }
+  }
+
+  /** Opens the garden or the guest book over the evening, or goes back to it. */
+  private turnTo(page: string): void {
+    if (page === 'close') {
+      this.garden.close();
+      this.book.close();
+      return;
+    }
+    if (page !== 'garden' && page !== 'book') return;
+    this[page].show();
+    this.day.seen(page);
   }
 
   /** Another screen still lies over the truck, so a tap meant for it must not work the bowl. */

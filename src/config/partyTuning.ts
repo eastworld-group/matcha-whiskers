@@ -15,7 +15,8 @@ export const PARTY_LOOK = {
     lift: 76, spread: 14, height: 17, ring: 0.23, ringGrow: 1.4, rise: 45, life: 0.94 },
   // Paper seals and hearts above a guest or kitten.
   happy: { seals: 9, spacing: 21, gap: 0.12, drop: 0.1, overshoot: 0.6, life: 0.85, tilt: 0.12,
-    above: 12, hearts: 14, guest: 2, kitten: 6, spread: 65, rise: 48, float: 0.78, delay: 0.046 },
+    above: 12, hearts: 14, guest: 2, kitten: 6, spread: 65, rise: 48, float: 1.1, delay: 0.07,
+    cherish: 5, pet: 2, love: 15, loveSeconds: 1.7 },
   // Floating labels and translucency over order slips.
   badge: { pool: 6, font: 16, border: 3, side: 0.36, rise: 27, life: 0.93, pop: 0.2,
     tableTop: 0.76, fade: 0.28, slipAlpha: 0.33, margin: 26 },
@@ -28,6 +29,10 @@ export const DAY_SOUND = {
   // Short pitch sweeps as start Hz, end Hz, gain, attack and decay in seconds.
   seat: [185, 85, 0.12, 0.012, 0.14],
   order: [610, 455, 0.064, 0.003, 0.06],
+  /** A purr is a few very low, soft beats. */
+  purr: [92, 74, 0.13, 0.025, 0.085],
+  purrGap: 0.085,
+  purrs: 9,
   tap: [410, 235, 0.082, 0.005, 0.08],
   wood: [245, 138, 0.096, 0.004, 0.1],
   cup: [760, 745, 0.039, 0.004, 0.19],
@@ -46,6 +51,7 @@ export const DAY_SOUND = {
   happy: { notes: [523, 659, 784], gain: 0.067, decay: 0.35 },
   coins: { notes: [784, 880, 1046, 1175, 1318], gain: 0.044, decay: 0.18 },
   spark: { gain: 0.074, decay: 0.48 },
+  heart: { notes: [659, 880, 1046], gap: 0.13, gain: 0.05, decay: 0.7 },
   flow: { gain: 0.058, decay: 0.28, ratio: 1.5 },
   golden: { notes: [880, 1175], gap: 0.22, gain: 0.09, decay: 0.61 },
   ice: { notes: [1318, 1046], gap: 0.045, gain: 0.042, decay: 0.24 },
@@ -57,7 +63,7 @@ export const DAY_SOUND = {
   beatLag: 0.035, beat: 0.38, drum: [175, 91, 0.046, 0.008, 0.15], rim: [460, 335, 0.027, 0.005, 0.08],
   // Soft ceiling after the compressor and optional pulses in ms.
   ceiling: 0.9, samples: 4097,
-  pulse: { sent: 8, spark: 11, party: 16, golden: 10 },
+  pulse: { pet: 14, sent: 8, spark: 11, party: 16, golden: 10 },
 } as const;
 
 /** Reserve from the last snapshot in event order. The party event resets the cursor. */

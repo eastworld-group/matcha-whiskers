@@ -97,10 +97,10 @@ export class HandHint implements DayView {
     if (free >= 0 && guests.some((guest) => guest.stage === 'line')) return this.at('seat', free);
     const dirty = tables.findIndex((table) => table.state === 'dirty');
     if (dirty >= 0 && (!this.learned.has('clear') || guests.some((guest) => guest.stage === 'line'))) return this.at('clear', dirty);
-    const sweet = guests.some((guest) => guest.stage === 'waiting' && guest.order.some((part) => part.item === 'dango' && !part.sent));
+    const sweet = guests.some((guest) => guest.stage === 'waiting' && !guest.thinking && guest.order.some((part) => part.item === 'dango' && !part.sent));
     if (sweet && grill?.stage === 'empty') return 'grill';
     if (sweet && grill?.stage === 'golden') return 'dango';
-    const asks = guests.some((guest) => guest.stage === 'waiting' && guest.order.some((part) => part.item === 'cake' && !part.sent));
+    const asks = guests.some((guest) => guest.stage === 'waiting' && !guest.thinking && guest.order.some((part) => part.item === 'cake' && !part.sent));
     if (asks && cake && cake.slices > 0) return 'cake';
     if (bowl.phase === 'served' || (bowl.phase === 'sift' && upgrades.soba) || (bowl.phase === 'pour' && upgrades.sumi)) return null;
     const station = neededStation(day);

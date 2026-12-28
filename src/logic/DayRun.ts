@@ -24,6 +24,7 @@ type Guest = Writable<Omit<GuestSnapshot, 'order'>> & {
   sweetFirst: boolean;
   /** Nodded off at some time during this visit. */
   slept: boolean;
+  petted: boolean;
   /** Seconds until this guest has chosen. */
   choosing: number;
   /** One more bowl is still to come, and what the first one paid. */
@@ -317,13 +318,24 @@ export class DayRun {
         this.seat(front, table);
         return true;
       }
-    } else if (this.wants(this.at(table), isAny)) {
-      this.chosen = table;
-      this.aim();
-      return true;
+    } else {
+      const guest = this.state.guests.find((one) => one.table === table && (one.stage === 'waiting' || one.stage === 'eating'));
+      if (guest) {
+        if (this.wants(guest, isAny)) this.chosen = table;
+        this.aim();
+        this.pet(guest);
+        return true;
+      }
     }
     this.bus.emit('notYet', { what: 'table', index: table });
     return false;
+  }
+
+  /** Everybody likes to be stroked. The first time in a visit it also warms the heart, so waiting feels shorter. */
+  private pet(guest: Guest): void {
+    if (guest.stage === 'waiting' && guest.paws === 0 && !guest.petted) guest.warmth = Math.min(1, guest.warmth + TUNING.habits.petWarms);
+    guest.petted = true;
+    this.bus.emit('pet', { table: guest.table });
   }
 
   /**
@@ -899,7 +911,7 @@ export class DayRun {
     const guest: Guest = {
       id: ++this.visits, guest: next.guest, stage: 'line', progress: 0, place: waiting, table: -1, warmth: 1, order, paws: 0, tip: 0, times: 1,
       habit, asleep: false, thinking: habit === 'dreamy', glad: false,
-      steam: 1, sweetFirst: false, slept: false, choosing: TUNING.habits.thinkSeconds, more: habit === 'encore', paid: 0,
+      steam: 1, sweetFirst: false, slept: false, petted: false, choosing: TUNING.habits.thinkSeconds, more: habit === 'encore', paid: 0,
     };
     if (habit && state.friends[guest.guest] === undefined) {
       state.friends[guest.guest] = 0;

@@ -7,6 +7,7 @@ import { PARTY_LOOK, coinCount, lanternTarget, stagger } from '../config/partyTu
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, Feat, GameEvents } from '../shared/types';
 import { ArtSheet, box, drawPaw, ellipse, finish, line, type Pen } from './ArtSheet';
+import { drawHeart } from './hearts';
 import { clamp01, lerp, pop, smooth } from './motion';
 import { COLOUR, INK, PAINT } from './palette';
 import { picture, scaleFor } from './pictures';
@@ -15,7 +16,7 @@ import { DEPTH, type DayView } from './View';
 
 const { lamps, drift, spark, coin, happy, badge, art } = PARTY_LOOK;
 type Image = Phaser.GameObjects.Image;
-const signs = ['silky', 'flow', 'golden', 'art', 'ice', 'fizz', 'berry', 'pair', 'kitten', 'cake'] as const satisfies readonly Feat[];
+const signs = ['heart', 'silky', 'flow', 'golden', 'art', 'ice', 'fizz', 'berry', 'pair', 'kitten', 'cake'] as const satisfies readonly Feat[];
 
 /** One component of a quadratic arc. Positive offset bends right or down. */
 export function arc(from: number, to: number, offset: number, t: number): number {
@@ -59,6 +60,7 @@ export class PartyView implements DayView {
   private readonly coins;
   private readonly seals;
   private readonly hearts;
+  private readonly love;
   private readonly labels;
   private readonly texts: Phaser.GameObjects.Text[] = [];
   private readonly textures = new Map<Feat, string>();
@@ -115,7 +117,8 @@ export class PartyView implements DayView {
       return { ...particle(image), ring: sprite('ring') };
     });
     this.seals = pool(happy.seals, () => particle(sprite('seal')));
-    this.hearts = pool(happy.hearts, () => particle(sprite('heart')));
+    this.hearts = pool(happy.hearts, () => particle(sprite('puff')));
+    this.love = particle(sprite('love'));
     this.labels = pool(badge.pool, () => {
       const ribbon = particle(sprite('ribbon'));
       const text = label(scene, badge.font).setVisible(false);
@@ -132,6 +135,11 @@ export class PartyView implements DayView {
       bus.on('party', ({ on }) => this.party(on)),
       bus.on('guestDone', ({ table, paws }) => this.stamp(table, paws)),
       bus.on('collected', ({ table, coins }) => this.collect(table, coins)),
+      bus.on('heart', ({ table }) => this.cherish(table)),
+      bus.on('pet', ({ table }) => {
+        const { x, y, height } = guestPlace(this.room, table, this.tables);
+        this.puff(x, y - height * 0.8, happy.pet);
+      }),
       bus.on('flow', ({ count }) => {
         if (this.lastTable >= 0) this.floatLabel(this.lastTable, count, true);
       }),
@@ -168,6 +176,7 @@ export class PartyView implements DayView {
     this.lastTable = -1;
     this.cursor = this.nextSpark = this.warmth = 0;
     this.sweep = Infinity;
+    this.love.start = -Infinity;
     for (const lamp of this.lanterns) lamp.pending = lamp.bounce = -Infinity;
     for (const group of [this.stars, this.coins, this.hearts, this.seals, this.labels]) {
       for (const bit of group.items) bit.start = -Infinity;
@@ -347,6 +356,15 @@ export class PartyView implements DayView {
     this.puff(x, y - height / 2, happy.guest);
   }
 
+  /** The guest got it just the way they like it: one big heart, and a few small ones. */
+  private cherish(table: number): void {
+    const { x, y, height } = guestPlace(this.room, table, this.tables);
+    this.love.start = this.now;
+    this.love.x = x;
+    this.love.y = y - height * 0.8;
+    this.puff(x, y - height * 0.6, happy.cherish);
+  }
+
   private puff(x: number, y: number, count: number): void {
     for (let i = 0; i < count; i++) {
       const bend = (i / (count - 1) - 0.5) * happy.spread;
@@ -372,6 +390,13 @@ export class PartyView implements DayView {
       const y = bit.y - happy.rise * t;
       bit.image.setPosition(x, y).setScale(this.sheet.unit * pop(t / badge.pop))
         .setAlpha(this.opacity(x, y) * (1 - t * t));
+    }
+    const { love } = this;
+    const t = (this.now - love.start) / happy.loveSeconds;
+    love.image.setVisible(t >= 0 && t < 1);
+    if (love.image.visible) {
+      const beat = 1 + 0.08 * Math.sin(t * Math.PI * 6);
+      love.image.setPosition(love.x, love.y - happy.rise * smooth(t) * 1.2).setScale(this.sheet.unit * pop(t * 4) * beat).setAlpha(smooth((1 - t) / badge.fade));
     }
     for (const bit of this.labels.items) {
       const t = (this.now - bit.start) / (bit.flow ? badge.life : coin.life);
@@ -414,7 +439,8 @@ function paintRewards(sheet: ArtSheet): void {
     disc(p, 0, 0, seal, PAINT.paper, PAINT.seal);
     drawPaw(p, print, PAINT.seal);
   });
-  sheet.add('heart', box(heart + edge), p => drawHeart(p, heart, PAINT.heart));
+  sheet.add('love', box(happy.love * 1.4), p => drawHeart(p, happy.love, PAINT.heart));
+  sheet.add('puff', box(heart * 1.4), p => drawHeart(p, heart, PAINT.heart));
   sheet.add('ribbon', box(ribbon + edge, band + edge), p => {
     p.beginPath();
     p.moveTo(-ribbon, -band);
@@ -427,14 +453,6 @@ function paintRewards(sheet: ArtSheet): void {
     finish(p, PAINT.blush, INK, edge);
   });
   for (const name of signs) sheet.add(name, box(spark.size + edge), p => drawStar(p, name));
-}
-
-function drawHeart(p: Pen, r: number, fill: string): void {
-  p.beginPath();
-  p.moveTo(0, r);
-  p.bezierCurveTo(-2 * r, -r / 2, -r / 2, -r, 0, -r / 2);
-  p.bezierCurveTo(r / 2, -r, 2 * r, -r / 2, 0, r);
-  finish(p, fill, INK, art.edge);
 }
 
 function drawStar(p: Pen, name: Feat): void {
@@ -453,6 +471,7 @@ function drawStar(p: Pen, name: Feat): void {
       drawPaw(p, art.print, INK);
       break;
     case 'art':
+    case 'heart':
       drawHeart(p, r, PAINT.seal);
       break;
     case 'ice':

@@ -130,6 +130,8 @@ export const TUNING = {
     hum: 1.3,
     /** While somebody tells stories, everybody else's tea cools this much slower. */
     chat: 0.5,
+    /** Steam that the first stroke of a visit brings back. */
+    petWarms: 0.3,
     /** Seconds a dreamy guest needs to choose. */
     thinkSeconds: 5,
   },
@@ -145,6 +147,18 @@ export const TUNING = {
     costs: {
       stones: 60, cushion: 80, tea: 110, chime: 140, lantern: 180, fountain: 230, bench: 280, swing: 340, pond: 420, maple: 500, bath: 600, lights: 750,
     },
+    /** How the garden moves. Seconds, radians, and shares of the painting's height. */
+    catHeight: 0.165,
+    breathSeconds: 3.2,
+    breath: 0.022,
+    rockSeconds: 5.3,
+    rock: 0.02,
+    sway: 0.018,
+    swaySpeed: 1.1,
+    pulse: 3,
+    popSpeed: 2.6,
+    flies: 14,
+    flySpeed: 0.7,
   },
   /** Milk that must be on the tea to count as a picture. */
   art: { least: 0.3 },
@@ -295,6 +309,7 @@ export const TUNING = {
     pressLag: 0.04,
     glowLag: 0.1,
     glowPulse: 4,
+    goldPulse: 2.4,
     countLag: 0.12,
     /** How the sifter shakes, and how the tools come and go. */
     siftSpeed: 3,
@@ -355,6 +370,15 @@ export const TUNING = {
     stepLean: 0.05,
     sipNod: 0.8,
     startle: 1.6,
+    /** A stroked cat closes its eyes and leans into the hand. */
+    petSeconds: 1.1,
+    petLean: 0.16,
+    /** Signs of what a guest is doing drift up from its head: sleep, a tune, a story. */
+    moodSeconds: 2.6,
+    moodRise: 0.55,
+    moodSway: 0.1,
+    moodSize: 0.24,
+    napNod: 0.25,
     /** Heads sink a little once less than this much steam is left. */
     coolBelow: 0.25,
     /** Hops per walk, and how high. */

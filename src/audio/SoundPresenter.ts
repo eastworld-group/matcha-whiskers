@@ -109,6 +109,9 @@ export class SoundPresenter implements Presenter {
       bus.on('berry', () => this.tap(day.berry)),
       bus.on('fizz', () => this.air(day.fizz)),
       bus.on('upgraded', () => this.bells(sound.upgrade)),
+      bus.on('pet', () => this.purr()),
+      bus.on('planted', () => this.bells(sound.upgrade)),
+      bus.on('heart', () => this.sequence(day.heart, day.heart.gap)),
       bus.on('notYet', () => {
         const voices = this.ready();
         const tap = sound.wood;
@@ -151,6 +154,10 @@ export class SoundPresenter implements Presenter {
     document.removeEventListener('visibilitychange', this.onVisibility);
     void this.voices?.context.close().catch(ignore);
     this.voices = null;
+  }
+
+  purr(): void {
+    for (let i = 0; i < day.purrs; i++) this.tap(day.purr, stagger(i, day.purrGap));
   }
 
   /** Runs inside every touch, because iOS can stop the sound at any time and only a touch restarts it. */
