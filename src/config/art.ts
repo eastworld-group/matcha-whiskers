@@ -238,6 +238,9 @@ export const ART = {
   'story-sunrise': { x: 0.5, y: 0.5 },
   'story-teahouse': { x: 0.5, y: 0.5 },
   'story-dance': { x: 0.5, y: 0.5 },
+  'story-river': { x: 0.5, y: 0.5 },
+  'story-under': { x: 0.5, y: 0.5 },
+  'story-sparkler': { x: 0.5, y: 0.5 },
   // The tea garden: its painting, its pieces, and a friend for each piece. A friend is painted on the canvas of
   // its piece with a margin around it (see REST), so the two always fit.
   'garden-back': { x: 0, y: 0 },

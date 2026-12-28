@@ -20,7 +20,7 @@ const PANEL = { w: 354, h: 652 };
 const SEALS = { y: -228, gap: 108 };
 const TRUCK = { y: 14, w: 232, h: 150 };
 /** Six days stand at the full gap. A longer chapter moves closer together. */
-const DAYS_ROW = { y: 43, gap: 36, width: 182, beads: 8 };
+const DAYS_ROW = { y: 43, gap: 36, width: 190, beads: 9 };
 /** Turns the road to the chapter before or after. */
 /** Where the names of the other chapters start, from the middle of the panel. */
 const EDGE = 167;

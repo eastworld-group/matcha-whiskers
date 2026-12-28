@@ -343,6 +343,26 @@ export const TUNING = {
     steamSeconds: 1.7,
   },
   /** How the terrace moves. Seconds, and shares of a cat's height. */
+  /** Summer fireworks. Seconds, and sizes on a screen of usual width. */
+  fireworks: {
+    /** The most in the sky at one time. */
+    most: 6,
+    climb: 1,
+    open: 0.7,
+    hang: 0.9,
+    fall: 1.7,
+    /** How far a flower sinks while it falls asleep. */
+    drop: 16,
+    turn: 0.03,
+    /** Behind the tables: seconds between two, the size after a silky bowl, and how much softer they sound from there. */
+    every: 6.5,
+    silky: 1.5,
+    away: 0.4,
+    viewHeight: 440,
+    /** In the story: seconds between two, and their size. */
+    showEvery: 1.15,
+    showSize: 1.15,
+  },
   /** How soft every cat is. Heads and ears swing on springs behind the body. */
   soft: {
     stiffness: 150,

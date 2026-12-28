@@ -85,7 +85,19 @@ it('makes room for Mt Fuji in a save from before it', async () => {
 it('keeps Kyoto open for somebody who was visiting an older day', async () => {
   const upgrades = { cake: 1, stove: 1, teaJar: 1, drum: 1 };
   kept.set('matcha-whiskers-progress-2', JSON.stringify({ day: 9, evening: true, coins: 5, best: { 9: 3, 18: 2 }, upgrades }));
-  expect((await openTab()).loadProgress()).toMatchObject({ day: 9, best: { 9: 3, 20: 2 }, upgrades: { berry: 1 } });
+  expect((await openTab()).loadProgress()).toMatchObject({ day: 9, best: { 9: 3, 21: 2 }, upgrades: { berry: 1 } });
+});
+
+it('opens the evening of the fireworks for somebody who was at the last day before it', async () => {
+  const upgrades = { cake: 1, stove: 1, berry: 1, teaJar: 1, drum: 1 };
+  kept.set('matcha-whiskers-progress-2', JSON.stringify({ day: 20, evening: true, coins: 80, best: { 19: 2, 20: 3 }, gold: [3, 20], told: 20, upgrades }));
+  const tab = await openTab();
+  const progress = tab.loadProgress()!;
+  expect(progress).toMatchObject({ day: 20, evening: false, coins: 80, best: { 19: 2, 21: 3 }, gold: [3, 21], told: 19 });
+  expect(progress.best).not.toHaveProperty('20');
+  // Only once.
+  tab.saveProgress({ ...progress, best: { ...progress.best, 20: 1 } });
+  expect((await openTab()).loadProgress()).toMatchObject({ best: { 20: 1, 21: 3 }, gold: [3, 21] });
 });
 
 it('turns the sugar of a test version into strawberries and moves no day', async () => {

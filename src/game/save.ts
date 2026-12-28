@@ -2,6 +2,9 @@ import type { Progress } from '../logic/DayRun';
 
 const KEY = 'matcha-whiskers-progress-2';
 
+/** The number of days on the road when this was saved. Lets a longer road move old days. */
+const ROAD = 21;
+
 /** How many times this progress was saved, as far as this page knows. */
 let saves = 0;
 
@@ -10,7 +13,9 @@ export function loadProgress(): Progress | undefined {
   if (testing()) return undefined;
   const kept = read();
   saves = countOf(kept);
-  return kept && withFuji(withOldWhisk(withCakeDay(kept as Progress)));
+  if (!kept) return undefined;
+  const progress = withFuji(withOldWhisk(withCakeDay(kept as Progress)));
+  return 'road' in kept ? progress : withFireworks(progress);
 }
 
 /** Saves from before the cake stand know one day less. Their later days move up, and whoever was past day 4 gets the stand. */
@@ -55,12 +60,25 @@ function withFuji(kept: Progress): Progress {
   };
 }
 
+/** Before the fireworks, the last evening was day 20. Now it is day 21, and whoever was there gets the new day first. */
+function withFireworks(kept: Progress): Progress {
+  const { day, best, gold, told } = kept;
+  const { 20: last, ...rest } = best ?? {};
+  return {
+    ...kept,
+    best: last === undefined ? rest : { ...rest, 21: last },
+    ...(Array.isArray(gold) && { gold: gold.map((one) => (one === 20 ? 21 : one)) }),
+    ...(told !== undefined && told >= 20 && { told: 19 }),
+    ...(day === 20 && { evening: false, unread: false, retell: false }),
+  };
+}
+
 /** Returns false when another tab has saved newer progress. That one is kept, and this page is out of date. */
 export function saveProgress(progress: Progress): boolean {
   if (testing()) return true;
   if (countOf(read()) > saves) return false;
   try {
-    localStorage.setItem(KEY, JSON.stringify({ ...progress, saves: saves + 1 }));
+    localStorage.setItem(KEY, JSON.stringify({ ...progress, saves: saves + 1, road: ROAD }));
     saves += 1;
   } catch {
     // Playing without a save is fine.

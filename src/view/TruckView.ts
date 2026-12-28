@@ -1,6 +1,6 @@
 import type * as Phaser from 'phaser';
 import type { ArtName } from '../config/art';
-import { FOG } from '../config/content';
+import { FIREWORKS, FOG } from '../config/content';
 import { ENDINGS } from '../config/story';
 import type { Layout } from '../config/layout';
 import type { DaySnapshot, GameEvents, StopId } from '../shared/types';
@@ -31,6 +31,7 @@ export class TruckView implements DayView {
   private gust = 0;
   private size = 1;
   private place: Layout | null = null;
+  private late = false;
   private shown: ArtName = 'bg-hills';
 
   constructor(scene: Phaser.Scene, bus: EventBus<GameEvents>) {
@@ -77,6 +78,8 @@ export class TruckView implements DayView {
     const fog = FOG[day];
     const clear = screen === 'dayEnd' || (ending && storyLine >= sunriseOf(day));
     const hidden = fog === 'stays' || (fog === 'lifts' && !clear);
+    const late = FIREWORKS.has(day);
+    if (late !== this.late) this.backdrop.setTint((this.late = late) ? COLOUR.night : 0xffffff);
     const wish = (hidden && FOGGY[stop]) || BACKDROP[stop];
     if (wish === this.shown) return;
     swap(this.backdrop, (this.shown = wish));

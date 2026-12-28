@@ -6,6 +6,7 @@ import { CAST, ENDINGS, STORY } from '../config/story';
 import { TUNING } from '../config/tuning';
 import type { DaySnapshot, Mood, Shot, Speaker, StoryLine } from '../shared/types';
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
+import { Fireworks } from './Fireworks';
 import { follow, pop, smooth } from './motion';
 import { COLOUR, INK, PAINT } from './palette';
 import { blink, hasStray, keepScenes, picture, swap } from './pictures';
@@ -28,6 +29,7 @@ const PAINTED: Partial<Record<Shot, ArtName>> = {
   map: 'story-map', snow: 'story-snow', lodge: 'story-lodge', carver: 'story-carver', whisk: 'story-whisk', festival: 'story-festival',
   together: 'story-together', note: 'story-note', ferry: 'story-ferry',
   storm: 'story-storm', warm: 'story-warm', friends: 'story-friends', song: 'story-song', newphoto: 'story-newphoto',
+  river: 'story-river', under: 'story-under', sparkler: 'story-sparkler',
   fog: 'story-fog', sunrise: 'story-sunrise', teahouse: 'story-teahouse', dance: 'story-dance',
 };
 /** The layers of the shots that are not one painting. */
@@ -49,11 +51,14 @@ export function scenesFor(...days: readonly number[]): Set<ArtName> {
   return scenes;
 }
 
+/** The free part of the sky in the painting of the river, in shares of its height, and the width of a usual phone. */
+const SKY = { top: 0.05, bottom: 0.42, wide: 393 };
+
 type Air = 'petal' | 'drop' | 'light' | 'wisp' | 'snow' | 'maple';
 const AIR: Partial<Record<Shot, Air>> = {
   title: 'petal', cloth: 'petal', gust: 'petal', asleep: 'petal', awake: 'petal', home: 'petal', goodbye: 'petal', reunion: 'petal',
   rain: 'drop', storm: 'drop', warm: 'drop', friends: 'drop', newphoto: 'petal', teahouse: 'petal', dance: 'light', fog: 'wisp', tokyo: 'light', stall: 'light', letter: 'light', bowls: 'wisp',
-  snow: 'snow', carver: 'maple', whisk: 'maple', festival: 'light', together: 'light', ferry: 'petal',
+  snow: 'snow', carver: 'maple', whisk: 'maple', festival: 'light', together: 'light', ferry: 'petal', sparkler: 'light',
 };
 const MOTES = 16;
 /** Phaser's own clear picture. */
@@ -97,6 +102,7 @@ export class StoryView implements DayView {
   private readonly replyText: Text;
   private readonly skipBack: Phaser.GameObjects.Graphics;
   private readonly skip: Text;
+  private readonly fireworks: Fireworks;
   private readonly truckHop = new Spring(story.hopStiffness, story.hopDamping);
   private readonly rise = new Spring(story.riseStiffness, story.riseDamping);
   private place!: Layout;
@@ -120,7 +126,7 @@ export class StoryView implements DayView {
     if (hasStray(this.scene, this.wanted)) this.tidied = 0;
   };
 
-  constructor(private readonly scene: Phaser.Scene) {
+  constructor(private readonly scene: Phaser.Scene, bloomed: (size: number) => void) {
     const art = (this.art = new ArtSheet(scene));
     drawParts(art);
     const { add } = scene;
@@ -144,6 +150,7 @@ export class StoryView implements DayView {
     this.bubble = art.image('snore').setVisible(false);
     this.stage.add(this.bubble);
 
+    this.fireworks = new Fireworks(scene, bloomed);
     this.page = add.graphics();
     this.crest = picture(scene, 'usucha');
     this.title = label(scene, 30);
@@ -162,7 +169,7 @@ export class StoryView implements DayView {
     this.skip = label(scene, 15).setText('Skip');
     this.space = add
       .container(0, 0, [
-        this.back, this.before, this.painting, this.stage, this.inside, this.page, ...this.motes, this.crest, this.title, this.subtitle,
+        this.back, this.before, this.painting, this.stage, this.inside, ...this.fireworks.images, this.page, ...this.motes, this.crest, this.title, this.subtitle,
         this.cat.mesh, this.chat, this.skipBack, this.skip,
       ])
       .setDepth(DEPTH.story)
@@ -173,6 +180,7 @@ export class StoryView implements DayView {
     this.place = layout;
     const { width, height, stage, safe, density, mute } = layout;
     this.art.paint(density);
+    this.fireworks.paint(density);
     sharpen([this.words, this.skip, this.name, this.replyText, this.title, this.subtitle], density);
     this.back.clear().fillStyle(COLOUR.dawn).fillRect(0, 0, width, height);
     this.page.clear().fillStyle(COLOUR.dawn).fillRect(0, 0, width, height);
@@ -261,6 +269,7 @@ export class StoryView implements DayView {
   destroy(): void {
     this.scene.load.off('complete', this.arrived);
     this.cat.destroy();
+    this.fireworks.destroy();
     this.space.destroy();
     this.art.destroy();
   }
@@ -425,6 +434,18 @@ export class StoryView implements DayView {
     if (this.stage.visible) this.playTruck(dt);
     if (this.inside.visible) this.playShutter();
     this.playAir(AIR[shot]);
+    this.playSky(dt);
+  }
+
+  /** The first line of the river is still quiet. Then it blooms for as long as the player wants to look. */
+  private playSky(dt: number): void {
+    const { shot, at, painting } = this;
+    if (shot !== 'river') return this.fireworks.clear();
+    const { width, stage } = this.place;
+    const wide = Math.min(width, stage.w * 1.35);
+    const tall = painting.displayHeight;
+    const sky = { x: (width - wide) / 2, y: tall * SKY.top, w: wide, h: tall * (SKY.bottom - SKY.top) };
+    this.fireworks.update(dt, sky, at > 0 ? TUNING.fireworks.showEvery : 0, (TUNING.fireworks.showSize * wide) / SKY.wide);
   }
 
   private drift(image: Image): void {

@@ -19,6 +19,7 @@ import { PartyView } from '../view/PartyView';
 import { loadPictures } from '../view/pictures';
 import { StationsView } from '../view/StationsView';
 import { scenesFor, StoryView } from '../view/StoryView';
+import { SkyView } from '../view/SkyView';
 import { TerraceView } from '../view/TerraceView';
 import { ToolsView } from '../view/ToolsView';
 import { AirView } from '../view/AirView';
@@ -80,7 +81,9 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   create(): void {
     const { bus, mute, day } = this;
     this.hud = new HudView(this, mute, DAYS);
-    this.story = new StoryView(this);
+    const sound = new SoundPresenter(bus, mute);
+    const boom = (size: number) => sound.boom(size);
+    this.story = new StoryView(this, boom);
     this.stations = new StationsView(this, bus);
     this.kitchen = new KitchenView(this, bus);
     this.evening = new DayEndView(this, bus, DAYS, (upgrade) => day.canBuy(upgrade), (one) => day.canVisit(one), (one) => day.wasGold(one));
@@ -88,6 +91,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     this.book = new BookView(this);
     this.dayViews = [
       new TruckView(this, bus),
+      new SkyView(this, bus, boom),
       new AirView(this),
       new TerraceView(this, bus),
       new WaiterView(this, bus),
@@ -104,7 +108,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     this.bowl = new BowlView(this, bus);
     this.tools = new ToolsView(this, bus);
     this.bowlViews = [this.bowl, this.tools, new EffectsView(this, bus)];
-    this.bowlPresenters = [...this.bowlViews, new SoundPresenter(bus, mute), new VibrationPresenter(bus, mute)];
+    this.bowlPresenters = [...this.bowlViews, sound, new VibrationPresenter(bus, mute)];
     this.fitScreen();
 
     const dropBowl = () => {

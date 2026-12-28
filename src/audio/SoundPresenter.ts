@@ -156,6 +156,15 @@ export class SoundPresenter implements Presenter {
     this.voices = null;
   }
 
+  /** A firework opens. `size` 1 is right above, less is far away. */
+  boom(size: number): void {
+    const [from, to, volume, attack, decay] = day.boom;
+    const [low, high, crackle, ...rest] = day.crackle;
+    const loud = Math.min(1, size);
+    this.tap([from, to, volume * loud, attack, decay]);
+    this.air([low, high, crackle * loud, ...rest]);
+  }
+
   purr(): void {
     for (let i = 0; i < day.purrs; i++) this.tap(day.purr, stagger(i, day.purrGap));
   }

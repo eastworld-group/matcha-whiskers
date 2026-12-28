@@ -214,7 +214,8 @@ export type Shot =
   | 'photo' | 'rain' | 'spill' | 'promise' | 'goodbye' | 'tokyo' | 'stall' | 'letter' | 'reunion' | 'bowls'
   | 'map' | 'snow' | 'lodge' | 'carver' | 'whisk' | 'festival' | 'together' | 'note' | 'ferry'
   | 'storm' | 'warm' | 'friends' | 'song' | 'newphoto'
-  | 'fog' | 'sunrise' | 'teahouse' | 'dance';
+  | 'fog' | 'sunrise' | 'teahouse' | 'dance'
+  | 'river' | 'under' | 'sparkler';
 
 export interface StoryLine {
   readonly shot: Shot;

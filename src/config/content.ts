@@ -353,10 +353,30 @@ export const DAYS: readonly DayPlan[] = [
       { guest: 'tako', drink: 'usucha', after: 2 },
     ],
     goal: { feat: 'golden', count: 5 },
+    goodnight: 'Tako says: bring a blanket tomorrow. And look up.',
+  },
+  {
+    day: 20, stop: 'osaka', title: 'Flowers in the sky', tables: 3, stations: BERRY, lanterns: true, kitten: 2,
+    guests: [
+      { guest: 'sakura', drink: 'float', sweet: 'dango' },
+      { guest: 'kumo', drink: 'usucha', sweet: 'cake', after: 2 },
+      { guest: 'tako', drink: 'iced', sweet: 'dango', after: 2 },
+      { guest: 'kasa', drink: 'latte', after: 9 },
+      { guest: 'yuki', drink: 'strawberry', sweet: 'cake', after: 2 },
+      { guest: 'kuri', drink: 'float', sweet: 'dango', after: 4 },
+      { guest: 'goma', drink: 'float', sweet: 'dango', after: 1 },
+      { guest: 'mochi', drink: 'usucha', sweet: 'cake', after: 6 },
+      { guest: 'yuzu', drink: 'iced', after: 2 },
+      { guest: 'ohagi', drink: 'strawberry', sweet: 'cake', after: 5 },
+      { guest: 'postie', drink: 'float', sweet: 'dango', after: 2 },
+      { guest: 'anko', drink: 'latte', sweet: 'cake', after: 3 },
+    ],
+    // Every silky bowl sends a big one up.
+    goal: { feat: 'silky', count: 7 },
     goodnight: 'Tomorrow there is a stage. And one free place on it.',
   },
   {
-    day: 20, stop: 'osaka', title: 'Four paws, one bowl', tables: 3, stations: BERRY, lanterns: true, kitten: 2,
+    day: 21, stop: 'osaka', title: 'Four paws, one bowl', tables: 3, stations: BERRY, lanterns: true, kitten: 2,
     guests: [
       { guest: 'yuki', drink: 'latte', sweet: 'cake' },
       { guest: 'sakura', drink: 'strawberry', sweet: 'dango', after: 2 },
@@ -427,6 +447,8 @@ export const RIGS: readonly { readonly part: PartId | null; readonly picture: Ar
 ];
 /** Days when the place hides in fog: all day, or until the story after that day has opened the sky. */
 export const FOG: Readonly<Partial<Record<number, 'stays' | 'lifts'>>> = { 15: 'stays', 16: 'lifts' };
+/** Nights with the big fireworks over the river. */
+export const FIREWORKS: ReadonlySet<number> = new Set([20]);
 /** How the places are called on the drive button. */
 export const PLACES: Readonly<Record<StopId, string>> = { hills: 'Home', tokyo: 'Tokyo', hokkaido: 'Hokkaido', fuji: 'Mt Fuji', kyoto: 'Kyoto', osaka: 'Osaka' };
 /** The road is shown one chapter at a time. */

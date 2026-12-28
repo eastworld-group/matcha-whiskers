@@ -45,6 +45,9 @@ export const DAY_SOUND = {
   send: [340, 1550, 0.19, 0.055, 0.14, 0.85],
   sizzle: [2150, 920, 0.115, 0.065, 1.15, 0.62],
   fizz: [950, 2750, 0.14, 0.05, 0.68, 0.75],
+  /** A far firework: one soft, low boom, then a little crackle. */
+  boom: [92, 44, 0.34, 0.012, 0.42],
+  crackle: [1500, 3400, 0.07, 0.09, 0.8, 0.6],
   milk: { hz: 630, q: 1.35, gain: 0.125, lag: 0.045 },
   // Pitched rewards and kitchen signals.
   scale: [392, 440, 523.25, 659.25, 784],
