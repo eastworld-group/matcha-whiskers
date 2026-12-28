@@ -3,7 +3,7 @@ import type { ArtName } from '../config/art';
 import type { Living, LivingScene, Swinging } from '../config/scenes';
 import { TUNING } from '../config/tuning';
 import type { Speaker } from '../shared/types';
-import { follow, smooth } from './motion';
+import { CALM, follow, smooth } from './motion';
 import { grid } from './soft';
 
 const { living } = TUNING;
@@ -69,7 +69,7 @@ export class LivePainting {
   }
 
   private bend(vertices: number[], width: number, height: number, { cats, swings }: LivingScene): void {
-    const strength = smooth(this.strength);
+    const strength = smooth(this.strength) * (CALM ? living.calm : 1);
     let i = 0;
     for (let row = 0; row <= rows; row++) {
       for (let column = 0; column <= columns; column++, i += 4) {

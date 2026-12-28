@@ -1,6 +1,6 @@
 import type * as Phaser from 'phaser';
 import type { ArtName } from '../config/art';
-import { FIREWORKS, FOG } from '../config/content';
+import { DAYS, FIREWORKS, FOG } from '../config/content';
 import { ENDINGS } from '../config/story';
 import type { Layout } from '../config/layout';
 import type { DaySnapshot, GameEvents, StopId } from '../shared/types';
@@ -12,6 +12,17 @@ import type { EventBus } from '../shared/events';
 
 const BACKDROP: Readonly<Record<StopId, ArtName>> = { hills: 'bg-hills', tokyo: 'bg-tokyo', hokkaido: 'bg-hokkaido', fuji: 'bg-fuji', kyoto: 'bg-kyoto', osaka: 'bg-osaka' };
 const FOGGY: Partial<Record<StopId, ArtName>> = { fuji: 'bg-fuji-fog' };
+/** Phaser's own clear picture. */
+const NOTHING = '__DEFAULT';
+
+/** What can lie outside the truck on this day. */
+export function backdropsFor(day: number): readonly ArtName[] {
+  const stop = DAYS.find((plan) => plan.day === day)?.stop;
+  if (!stop) return [];
+  const foggy = FOG[day] ? FOGGY[stop] : undefined;
+  return [BACKDROP[stop], ...(foggy ? [foggy] : [])];
+}
+
 /** Where the terrace floor starts in the painted backdrops, from the top. */
 const HORIZON = 0.55;
 /** The same line in the view through the window. */
@@ -32,10 +43,10 @@ export class TruckView implements DayView {
   private size = 1;
   private place: Layout | null = null;
   private late = false;
-  private shown: ArtName = 'bg-hills';
+  private shown: ArtName | null = null;
 
-  constructor(scene: Phaser.Scene, bus: EventBus<GameEvents>) {
-    this.backdrop = picture(scene, 'bg-hills').setDepth(DEPTH.scenery);
+  constructor(private readonly scene: Phaser.Scene, bus: EventBus<GameEvents>) {
+    this.backdrop = scene.add.image(0, 0, NOTHING).setDepth(DEPTH.scenery).setVisible(false);
     this.hatch = picture(scene, 'hatch').setDepth(DEPTH.hatch);
     this.curtain = (['curtain-1', 'curtain-2', 'curtain-3'] as const).map((name) => picture(scene, name).setDepth(DEPTH.hatch + 0.1));
     this.offs = [bus.on('guestArrived', () => (this.gust = 1)), bus.on('party', () => (this.gust = 1))];
@@ -82,7 +93,12 @@ export class TruckView implements DayView {
     if (late !== this.late) this.backdrop.setTint((this.late = late) ? COLOUR.night : 0xffffff);
     const wish = (hidden && FOGGY[stop]) || BACKDROP[stop];
     if (wish === this.shown) return;
-    swap(this.backdrop, (this.shown = wish));
+    // It may still be on its way, and the one before is about to go.
+    const here = this.scene.textures.exists(wish);
+    this.shown = here ? wish : null;
+    this.backdrop.setVisible(here);
+    if (!here) return void this.backdrop.setTexture(NOTHING);
+    swap(this.backdrop, wish);
     this.fitBackdrop();
   }
 
@@ -96,7 +112,7 @@ export class TruckView implements DayView {
 
   /** Fills the window, with the floor always starting at the same height. */
   private fitBackdrop(): void {
-    if (!this.place) return;
+    if (!this.place || !this.shown) return;
     const { view } = this.place;
     const { width, height } = this.backdrop;
     const scale = Math.max(view.w / width, (view.h * FLOOR) / (height * HORIZON), (view.h * (1 - FLOOR)) / (height * (1 - HORIZON)));

@@ -60,6 +60,8 @@ export const SCENES: Readonly<Partial<Record<Shot, LivingScene>>> = {
       cat('sakura', 0.74, 0.78, 0.56, 0.16), cat('take', 0.91, 0.78, 0.56, 0.16),
     ],
   },
+  under: { cats: [cat(undefined, 0.31, 0.66, 0.44, 0.38), cat('grandma', 0.78, 0.66, 0.26, 0.34)] },
+  sparkler: { cats: [cat('grandma', 0.3, 0.64, 0.1, 0.52), cat('chasen', 0.7, 0.62, 0.32, 0.4)] },
   fog: { cats: [cat('grandma', 0.23, 0.78, 0.53, 0.24), cat('chasen', 0.49, 0.78, 0.53, 0.22), cat('kumo', 0.74, 0.78, 0.53, 0.24)] },
   sunrise: { cats: [cat('grandma', 0.23, 0.78, 0.53, 0.24), cat('chasen', 0.49, 0.78, 0.53, 0.22), cat('kumo', 0.74, 0.78, 0.53, 0.24)] },
   teahouse: { cats: [cat('grandma', 0.28, 0.78, 0.32, 0.38), cat(undefined, 0.71, 0.78, 0.32, 0.4)], swings: [{ x: 0.59, top: 0.02, end: 0.2, w: 0.14 }] },

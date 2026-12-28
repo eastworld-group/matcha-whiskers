@@ -23,8 +23,8 @@ afterEach(() => vi.unstubAllGlobals());
 it('brings back what was saved', async () => {
   const tab = await openTab();
   expect(tab.loadProgress()).toBeUndefined();
-  expect(tab.saveProgress(some(5))).toBe(true);
-  expect(tab.saveProgress(some(6))).toBe(true);
+  expect(tab.saveProgress(some(5))).toBe('saved');
+  expect(tab.saveProgress(some(6))).toBe('saved');
   expect((await openTab()).loadProgress()).toMatchObject(some(6));
 });
 
@@ -32,8 +32,8 @@ it('never lets an older tab undo newer progress', async () => {
   const [first, second] = [await openTab(), await openTab()];
   first.loadProgress();
   second.loadProgress();
-  expect(first.saveProgress(some(50))).toBe(true);
-  expect(second.saveProgress(some(3))).toBe(false);
+  expect(first.saveProgress(some(50))).toBe('saved');
+  expect(second.saveProgress(some(3))).toBe('old');
   expect((await openTab()).loadProgress()).toMatchObject(some(50));
 });
 
@@ -42,7 +42,7 @@ it('leaves the real save alone when testing a new start', async () => {
   vi.stubGlobal('location', { search: '?new' });
   const test = await openTab();
   expect(test.loadProgress()).toBeUndefined();
-  expect(test.saveProgress(some(1))).toBe(true);
+  expect(test.saveProgress(some(1))).toBe('saved');
   vi.stubGlobal('location', { search: '' });
   expect((await openTab()).loadProgress()).toMatchObject(some(50));
 });
@@ -51,7 +51,33 @@ it('starts fresh from a broken save', async () => {
   kept.set('matcha-whiskers-progress-2', '{oops');
   const tab = await openTab();
   expect(tab.loadProgress()).toBeUndefined();
-  expect(tab.saveProgress(some(2))).toBe(true);
+  expect(tab.saveProgress(some(2))).toBe('saved');
+});
+
+it('starts, and keeps a copy, when a save makes no sense inside', async () => {
+  for (const odd of ['{"upgrades":"bad"}', '{"day":20,"best":{"20":1},"upgrades":7}', '[1,2]', '{"day":"x","upgrades":{},"gold":{}}', '{oops']) {
+    kept.set('matcha-whiskers-progress-2', odd);
+    const tab = await openTab();
+    expect(() => tab.loadProgress(), odd).not.toThrow();
+    expect(tab.saveProgress(some(2)), odd).toBe('saved');
+  }
+  expect(kept.get('matcha-whiskers-progress-2-damaged')).toBe('{oops');
+});
+
+it('says so when the browser keeps nothing', async () => {
+  const tab = await openTab();
+  vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => { throw new Error('full'); } });
+  expect(tab.saveProgress(some(2))).toBe('blocked');
+});
+
+it('notices that another tab has played on', async () => {
+  const [first, second] = [await openTab(), await openTab()];
+  first.loadProgress();
+  second.loadProgress();
+  expect(first.isBehind()).toBe(false);
+  second.saveProgress(some(9));
+  expect(first.isBehind()).toBe(true);
+  expect(second.isBehind()).toBe(false);
 });
 
 it('moves the days of a save from before the cake', async () => {

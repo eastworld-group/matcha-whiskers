@@ -26,7 +26,7 @@ export abstract class Page implements DayView {
   protected sharpness = 1;
   private readonly shade: Phaser.GameObjects.Graphics;
   private readonly back: Phaser.GameObjects.Container;
-  private scale = 1;
+  protected scale = 1;
   private centreX = 0;
   private centreY = 0;
 
@@ -74,7 +74,7 @@ export abstract class Page implements DayView {
     if (!this.open || this.shown < 1) return null;
     const px = (x - this.centreX) / this.scale;
     const py = (y - this.centreY) / this.scale;
-    return onButton(BACK, px, py) ? 'page-close' : this.touch(px, py);
+    return onButton(BACK, px, py, this.scale) ? 'page-close' : this.touch(px, py);
   }
 
   update(day: DaySnapshot, dtMs: number): void {

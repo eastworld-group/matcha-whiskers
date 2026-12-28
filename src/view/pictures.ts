@@ -3,10 +3,13 @@ import { ART, type ArtName } from '../config/art';
 import { TUNING } from '../config/tuning';
 import type { ItemId } from '../shared/types';
 
-const FILES = import.meta.glob<string>('../../assets/game/*.png', { eager: true, query: '?url', import: 'default' });
+const FILES = import.meta.glob<string>('../../assets/web/*.webp', { eager: true, query: '?url', import: 'default' });
 
-/** Story paintings fill the screen and need a lot of memory, so they come and go with their day. See `StoryView`. */
-const isScene = (name: ArtName): boolean => name.startsWith('story-') || name.startsWith('intro-');
+/** The files of every picture, for playing without a connection. */
+export const PICTURE_FILES: readonly string[] = Object.values(FILES);
+
+/** Paintings that fill the screen need a lot of memory, so they come and go with their day. See `StoryView`. */
+const isScene = (name: ArtName): boolean => name.startsWith('story-') || name.startsWith('intro-') || name.startsWith('bg-');
 
 /** The garden is only seen in the evening, so its pictures wait until somebody can go there. */
 const isGarden = (name: ArtName): boolean => name.startsWith('garden-') || name.startsWith('rest-');
@@ -29,17 +32,19 @@ export function keepScenes(scene: Phaser.Scene, scenes: ReadonlySet<ArtName>): v
   if (news) scene.load.start();
 }
 
-/** Fetches the garden in the background. Returns true once everything is there. */
+/** The pictures without which nobody can play, and that are not here. */
+export function missingPictures(scene: Phaser.Scene): readonly ArtName[] {
+  return (Object.keys(ART) as ArtName[]).filter((name) => !isScene(name) && !isGarden(name) && !scene.textures.exists(name));
+}
+
+/** Fetches the garden in the background. Returns true once everything is there that will come. */
 export function loadGarden(scene: Phaser.Scene): boolean {
-  const missing = (Object.keys(ART) as ArtName[]).filter((name) => isGarden(name) && !scene.textures.exists(name));
+  const missing = (Object.keys(ART) as ArtName[]).filter((name) => isGarden(name) && !scene.textures.exists(name) && (gardenTries.get(name) ?? 0) < GARDEN_TRIES);
   if (missing.length === 0) return true;
   if (scene.load.isLoading()) return false;
   for (const name of missing) {
-    const tries = (gardenTries.get(name) ?? 0) + 1;
-    gardenTries.set(name, tries);
-    // A picture that will not come leaves an empty spot. Everything else still shows.
-    if (tries > GARDEN_TRIES) scene.textures.createCanvas(name, 8, 8);
-    else queue(scene, name);
+    gardenTries.set(name, (gardenTries.get(name) ?? 0) + 1);
+    queue(scene, name);
   }
   scene.load.start();
   return false;
@@ -54,7 +59,7 @@ export function hasStray(scene: Phaser.Scene, scenes: ReadonlySet<ArtName>): boo
 }
 
 function queue(scene: Phaser.Scene, name: ArtName): boolean {
-  const url = FILES[`../../assets/game/${name}.png`];
+  const url = FILES[`../../assets/web/${name}.webp`];
   if (url) scene.load.image(name, url);
   else console.warn(`Missing picture: ${name}`);
   return !!url;

@@ -3,6 +3,7 @@ import { MuteSwitch } from '../audio/MuteSwitch';
 import { SoundPresenter } from '../audio/SoundPresenter';
 import { VibrationPresenter } from '../audio/VibrationPresenter';
 import { DAYS } from '../config/content';
+import { TUNING } from '../config/tuning';
 import { computeLayout, inBox, type Layout, lineTouch, onButton, tableTouch } from '../config/layout';
 import { DayRun } from '../logic/DayRun';
 import { EventBus } from '../shared/events';
@@ -16,7 +17,7 @@ import { HandHint } from '../view/HandHint';
 import { HudView } from '../view/HudView';
 import { type KitchenButton, KitchenView } from '../view/KitchenView';
 import { PartyView } from '../view/PartyView';
-import { loadPictures } from '../view/pictures';
+import { loadPictures, missingPictures, PICTURE_FILES } from '../view/pictures';
 import { StationsView } from '../view/StationsView';
 import { scenesFor, StoryView } from '../view/StoryView';
 import { SkyView } from '../view/SkyView';
@@ -28,7 +29,8 @@ import type { DayView, View } from '../view/View';
 import { WaiterView } from '../view/WaiterView';
 import { PointerInput, type PointerHandler } from './PointerInput';
 import { readSafeArea } from './safeArea';
-import { loadProgress, saveProgress } from './save';
+import { hideLoading, isCovered, keepOffline, showFailure, showNote, showProgress } from './page';
+import { isBehind, loadProgress, saveProgress } from './save';
 
 /** Longest frame the pictures play through, so nothing jumps after a pause. */
 const LONGEST_FRAME_MS = 100;
@@ -59,6 +61,9 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   private resized = false;
   private touched = false;
   private lastFrame = 0;
+  private boughtAt = -Infinity;
+  /** The player knows that this browser keeps no saves. */
+  private warned = false;
   /** The station button under the finger. Moving there is not whisking. */
   private station: StationId | null = null;
   /** The screen changed under a whisking finger, so its next position starts a new stroke. */
@@ -75,10 +80,14 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   }
 
   preload(): void {
+    this.load.on('progress', showProgress);
     loadPictures(this, scenesFor(this.snapshot.day));
   }
 
   create(): void {
+    this.load.off('progress', showProgress);
+    // Without its bowls and buttons nobody can play. The page then offers to try again.
+    if (missingPictures(this).length > 0) return showFailure();
     const { bus, mute, day } = this;
     this.hud = new HudView(this, mute, DAYS);
     const sound = new SoundPresenter(bus, mute);
@@ -129,7 +138,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     // Only take note here. Resizing the canvas between frames would show a blank one.
     const onResize = () => {
       this.resized = true;
-      if (!this.snapshot.bowl.whisking) return;
+      const { whisking, pouringMilk } = this.snapshot.bowl;
+      if (!whisking && !pouringMilk) return;
       // The bowl is about to move under the finger. That must not count as a stroke.
       this.day.release(performance.now());
       this.regrip = true;
@@ -137,15 +147,25 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     const observer = new ResizeObserver(onResize);
     observer.observe(parent);
     window.addEventListener('resize', onResize);
+    // Another tab has played on: show that game before anybody plays on here.
+    const onReturn = () => {
+      if (!document.hidden && isBehind()) location.reload();
+    };
+    document.addEventListener('visibilitychange', onReturn);
+    window.addEventListener('storage', onReturn);
     this.lastFrame = performance.now();
     this.events.once(Phaser.Scenes.Events.DESTROY, () => {
       observer.disconnect();
       window.removeEventListener('resize', onResize);
+      document.removeEventListener('visibilitychange', onReturn);
+      window.removeEventListener('storage', onReturn);
       this.pointers.destroy();
       for (const view of this.dayViews) view.destroy();
       for (const presenter of this.bowlPresenters) presenter.destroy();
       bus.clear();
     });
+    hideLoading();
+    keepOffline(PICTURE_FILES);
   }
 
   override update(): void {
@@ -153,6 +173,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     // A page can start out with no size at all.
     if (!this.place) return;
     const now = performance.now();
+    if (isCovered()) return void (this.lastFrame = now);
     const dt = Math.min(LONGEST_FRAME_MS, now - this.lastFrame);
     this.lastFrame = now;
     this.day.step(now);
@@ -251,7 +272,11 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       case 'again': return day.playAgain();
       case 'drive': return void day.openNext();
       case 'visit': return void day.visit(Number(what));
-      case 'buy': return void day.buy(what as UpgradeId);
+      case 'buy':
+        // The next price comes up under the same finger.
+        if (timeMs - this.boughtAt < TUNING.ui.buyPause * 1000) return;
+        if (day.buy(what as UpgradeId)) this.boughtAt = timeMs;
+        return;
       case 'page': return this.turnTo(what!);
       case 'piece': return this.garden.choose(what!);
       case 'cat': return this.book.choose(what!);
@@ -281,7 +306,11 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
 
   private save(): void {
     // Another tab is further along: show that game instead of undoing it.
-    if (!saveProgress(this.day.progress)) location.reload();
+    const result = saveProgress(this.day.progress);
+    if (result === 'old') location.reload();
+    if (result !== 'blocked' || this.warned) return;
+    this.warned = true;
+    showNote('This browser does not keep your game. In a private window it is gone when you close it.', 7);
   }
 
   private letGo(): void {

@@ -19,8 +19,8 @@ const { ui } = TUNING;
 const PANEL = { w: 354, h: 652 };
 const SEALS = { y: -228, gap: 108 };
 const TRUCK = { y: 14, w: 232, h: 150 };
-/** Six days stand at the full gap. A longer chapter moves closer together. */
-const DAYS_ROW = { y: 43, gap: 36, width: 190, beads: 9 };
+/** Five days stand at the full gap. A longer chapter moves closer together. */
+const DAYS_ROW = { y: 43, gap: 44, width: 190, beads: 6 };
 /** Turns the road to the chapter before or after. */
 /** Where the names of the other chapters start, from the middle of the panel. */
 const EDGE = 167;
@@ -113,7 +113,7 @@ export class DayEndView implements DayView {
       const x = (i - 1) * SEALS.gap;
       const on = art.image('seal').setPosition(x, SEALS.y);
       const gold = art.image('sealGold').setPosition(x, SEALS.y);
-      const words = this.write(10.5, x, SEALS.y + 31, text).setWordWrapWidth(SEALS.gap - 6);
+      const words = this.write(11.5, x, SEALS.y + 32, text).setWordWrapWidth(SEALS.gap - 6);
       this.seals.push({ on, gold, text: words, age: 0 });
       parts.push(art.image('sealOff').setPosition(x, SEALS.y), on, gold, words);
     });
@@ -129,7 +129,7 @@ export class DayEndView implements DayView {
       const drawn = picture(scene, icon).setOrigin(0.5);
       drawn.setScale(fit(drawn, 34, 34)).setPosition(0, -1);
       const news = art.image('news').setPosition(17, -17);
-      const body = scene.add.container(x, PAGE_Y, [art.image('page'), drawn, news, this.write(10.5, 0, 33, id === 'book' ? 'Guests' : 'Garden')]);
+      const body = scene.add.container(x, PAGE_Y, [art.image('page'), drawn, news, this.write(12, 0, 34, id === 'book' ? 'Guests' : 'Garden')]);
       this.pages.push({ id, body, news });
       parts.push(body);
     }
@@ -187,8 +187,8 @@ export class DayEndView implements DayView {
     if (!this.open || this.shown < 1) return null;
     const px = (x - this.centreX) / this.scale;
     const py = (y - this.centreY) / this.scale;
-    if (onButton(AGAIN, px, py)) return 'again';
-    if (this.drive.visible && onButton(DRIVE, px, py)) return 'drive';
+    if (onButton(AGAIN, px, py, this.scale)) return 'again';
+    if (this.drive.visible && onButton(DRIVE, px, py, this.scale)) return 'drive';
     for (const { id, body } of this.pages) if (body.visible && onButton({ x: body.x, y: PAGE_Y + 6, w: 60, h: 70 }, px, py)) return `page-${id}`;
     if (this.partId && onButton(PART, px, py)) return `buy-${this.partId as UpgradeId}`;
     for (const { place, extra } of this.extras) if (onButton(place, px, py)) return `buy-${extra.id}`;
@@ -196,7 +196,7 @@ export class DayEndView implements DayView {
     if (this.hasChapter(this.chapter + 1) && onButton({ ...FLIP, y: DAYS_ROW.y }, px, py)) return 'flip-1';
     const { gap } = this;
     for (const { x: at, day } of this.beads) {
-      if (day > 0 && this.canVisit(day) && onButton({ x: at, y: DAYS_ROW.y, w: gap, h: 44 }, px, py)) return `visit-${day}`;
+      if (day > 0 && this.canVisit(day) && Math.abs(px - at) <= gap / 2 && Math.abs(py - DAYS_ROW.y) <= 24) return `visit-${day}`;
     }
     return null;
   }
@@ -309,7 +309,7 @@ export class DayEndView implements DayView {
       part.name.setText(next?.name ?? 'The truck is ready!');
       part.effect.setText(next?.effect ?? 'The road goes on soon');
     }
-    if (this.partId) part.price.setAlpha(this.canBuy(this.partId as UpgradeId) ? 1 : 0.45);
+    if (this.partId) part.price.setAlpha(this.canBuy(this.partId as UpgradeId) ? 1 : ui.notYetAlpha);
     this.bounce(part, this.partId ?? '', dt);
   }
 
@@ -322,7 +322,7 @@ export class DayEndView implements DayView {
       card.done.setVisible(next === undefined);
       card.dots.forEach((image, i) => image.setVisible(i < level));
     }
-    card.price.setAlpha(this.canBuy(id) ? 1 : 0.45);
+    card.price.setAlpha(this.canBuy(id) ? 1 : ui.notYetAlpha);
     this.bounce(card, id, dt);
   }
 
@@ -391,7 +391,7 @@ export class DayEndView implements DayView {
     const icon = picture(scene, extra.icon).setOrigin(0.5).setPosition(-59, 0);
     icon.setScale(fit(icon, 32, 38));
     const name = this.write(12, -38, -17, extra.name, 'left');
-    const effect = this.write(9, -38, -2, extra.effect, 'left').setOrigin(0, 0.5);
+    const effect = this.write(10.5, -38, -2, extra.effect, 'left').setOrigin(0, 0.5);
     const { price, cost } = this.makePrice(51, 15.5, 'priceSmall', 12);
     const done = this.write(11, 51, 15, 'Best!').setVisible(false);
     const dots: Image[] = [];
@@ -445,7 +445,18 @@ function drawParts(art: ArtSheet): void {
   bead('dotOn', 4, PAINT.matcha);
   bead('bead', 11, PAINT.cream);
   bead('beadOn', 11, PAINT.foam);
-  bead('beadGold', 11, PAINT.gold);
+  // A golden day also has a little star, so it does not take colour to see it.
+  art.add('beadGold', box(17), (pen) => {
+    ellipse(pen, 0, 0, 11, 11);
+    finish(pen, PAINT.gold, INK, 1.7);
+    pen.beginPath();
+    for (let k = 0; k < 10; k++) {
+      const [angle, away] = [(k / 10) * Math.PI * 2 - Math.PI / 2, k % 2 ? 2.6 : 5.8];
+      pen.lineTo(8 + Math.cos(angle) * away, -10 + Math.sin(angle) * away);
+    }
+    pen.closePath();
+    finish(pen, '#fff6c9', INK, 1.3);
+  });
   bead('here', 16, PAINT.blush, null);
   art.add('ground', box(170, 8), (pen) => {
     ellipse(pen, 0, 0, 166, 6);

@@ -307,6 +307,10 @@ export const TUNING = {
     wiggleTurns: 5,
     wiggleSway: 0.14,
     refuseShift: 6,
+    /** A price the player cannot pay yet. Still easy to read. */
+    notYetAlpha: 0.7,
+    /** Seconds after buying in which a second fast tap buys nothing more. */
+    buyPause: 0.6,
     hopSpeed: 2,
     cardHop: 0.05,
     pressDepth: 0.06,
@@ -350,6 +354,8 @@ export const TUNING = {
     /** The frame stays still: 1 divided by the share of the painting over which the movement starts. */
     edge: 12,
     wakeSpeed: 1.2,
+    /** What is left of the movement for players who asked their phone for less. */
+    calm: 0.3,
     breath: 0.011,
     breathSpeed: 2,
     sway: 0.008,

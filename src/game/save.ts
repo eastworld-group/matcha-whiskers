@@ -14,8 +14,22 @@ export function loadProgress(): Progress | undefined {
   const kept = read();
   saves = countOf(kept);
   if (!kept) return undefined;
-  const progress = withFuji(withOldWhisk(withCakeDay(kept as Progress)));
-  return 'road' in kept ? progress : withFireworks(progress);
+  try {
+    const progress = withFuji(withOldWhisk(withCakeDay(kept as Progress)));
+    return 'road' in kept ? progress : withFireworks(progress);
+  } catch {
+    putAside();
+    return undefined;
+  }
+}
+
+/** A save that nobody can read is not thrown away. It may still help to find out what happened. */
+function putAside(): void {
+  try {
+    localStorage.setItem(`${KEY}-damaged`, localStorage.getItem(KEY) ?? '');
+  } catch {
+    // Then there is no room for it.
+  }
 }
 
 /** Saves from before the cake stand know one day less. Their later days move up, and whoever was past day 4 gets the stand. */
@@ -73,17 +87,23 @@ function withFireworks(kept: Progress): Progress {
   };
 }
 
-/** Returns false when another tab has saved newer progress. That one is kept, and this page is out of date. */
-export function saveProgress(progress: Progress): boolean {
-  if (testing()) return true;
-  if (countOf(read()) > saves) return false;
+/** `old`: another tab has saved newer progress. That one is kept, and this page is out of date. `blocked`: this browser keeps nothing. */
+export function saveProgress(progress: Progress): 'saved' | 'old' | 'blocked' {
+  if (testing()) return 'saved';
+  if (isBehind()) return 'old';
   try {
     localStorage.setItem(KEY, JSON.stringify({ ...progress, saves: saves + 1, road: ROAD }));
     saves += 1;
   } catch {
-    // Playing without a save is fine.
+    // Playing without a save is fine, as long as the player knows.
+    return 'blocked';
   }
-  return true;
+  return 'saved';
+}
+
+/** Whether another tab has played on since this page last saved. */
+export function isBehind(): boolean {
+  return !testing() && countOf(read()) > saves;
 }
 
 /** With ?new in the address the game starts from zero and leaves the real save alone. */
@@ -96,6 +116,7 @@ function read(): object | undefined {
     const kept: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null');
     return kept && typeof kept === 'object' ? kept : undefined;
   } catch {
+    putAside();
     return undefined;
   }
 }

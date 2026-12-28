@@ -1,5 +1,5 @@
 import type * as Phaser from 'phaser';
-import { REST } from '../config/art';
+import { type ArtName, REST } from '../config/art';
 import { GARDEN, type Piece } from '../config/garden';
 import { GUESTS, REGULARS } from '../config/guests';
 import { type Box, onButton } from '../config/layout';
@@ -73,6 +73,7 @@ export class GardenView extends Page {
       ellipse(pen, 0, 0, 50, 50);
       finish(pen, '#b9d98a', null);
     });
+    this.card('lawn', VIEW.w, VIEW.h, 14, '#dbefaf', 0);
     this.card('frame', VIEW.w, VIEW.h, 14, null, 3);
     this.card('slot', SHOP.size, SHOP.size, 12, '#fffdf6', 2);
     this.card('slotOn', SHOP.size, SHOP.size, 12, PAINT.foam, 3.2);
@@ -104,7 +105,7 @@ export class GardenView extends Page {
     this.about = this.write(11.5, -160, 255, '', 'left');
     this.cost = this.write(17, 12, 0, '');
     this.plant = scene.add.container(PLANT.x, PLANT.y, [art.image('plant'), this.coin(-24, 0, 21), this.cost]);
-    this.panel.add([this.coin(-134, -303, 22), this.owned, this.name, this.about, this.plant]);
+    this.panel.add([this.coin(-134, -303, 22), this.owned, this.name, this.about, this.plant.setVisible(false)]);
     this.offs = [
       bus.on('planted', ({ piece }) => {
         const one = this.pieces.find((standing) => standing.piece.id === piece);
@@ -136,7 +137,7 @@ export class GardenView extends Page {
 
   protected touch(x: number, y: number): string | null {
     if (!this.built) return null;
-    if (this.plant.visible && onButton(PLANT, x, y)) return 'plant';
+    if (this.plant.visible && onButton(PLANT, x, y, this.scale)) return 'plant';
     // The closest friend first: it covers the others.
     let near: Friend | null = null;
     for (const friend of this.friends) {
@@ -233,11 +234,14 @@ export class GardenView extends Page {
     const { scene, art, panel } = this;
     const left = VIEW.x - VIEW.w / 2;
     const top = VIEW.y - VIEW.h / 2;
-    const painting = picture(scene, 'garden-back').setPosition(left, top);
-    painting.setScale(VIEW.w / painting.width);
+    // A picture that would not come leaves an empty spot. Everything else still shows.
+    const here = (name: ArtName) => scene.textures.exists(name);
+    const painting = here('garden-back') ? picture(scene, 'garden-back').setPosition(left, top) : art.image('lawn').setPosition(VIEW.x, VIEW.y);
+    if (here('garden-back')) painting.setScale(VIEW.w / painting.width);
+    const pieces = GARDEN.filter(({ picture: name, friend }) => here(name) && here(friend));
     const all: Image[] = [];
     // Whoever stands closer covers what is behind.
-    for (const piece of [...GARDEN].sort((a, b) => a.y - b.y)) {
+    for (const piece of [...pieces].sort((a, b) => a.y - b.y)) {
       const width = piece.w * VIEW.w;
       const image = this.small.image(piece.picture, width);
       const shadow = piece.shadow ? art.image('shadow') : null;
@@ -254,18 +258,18 @@ export class GardenView extends Page {
       const phase = (i * 0.37) % 1;
       this.flies.push({ image: art.image('fly'), x: left + VIEW.w * (0.08 + 0.84 * ((i * 0.618) % 1)), y: top + VIEW.h * (0.42 + 0.5 * phase), phase });
     }
-    GARDEN.forEach((piece, i) => {
-      const { x, y } = slot(i);
+    for (const piece of pieces) {
+      const { x, y } = slot(GARDEN.indexOf(piece));
       const { width, height } = scene.textures.get(piece.picture).getSourceImage();
       const icon = this.small.image(piece.picture, Math.min(38, (36 * width) / height)).setOrigin(0.5);
       const on = art.image('slotOn');
       const done = art.image('planted').setPosition(17, -17);
       const body = scene.add.container(x, y, [art.image('slot'), on, icon, done]);
       this.shop.push({ piece, body, on, done, icon });
-    });
+    }
     for (const image of [painting, ...all, ...this.friends.map(({ heart }) => heart), ...this.flies.map(({ image: fly }) => fly)]) panel.add(image);
     panel.add([art.image('corners').setPosition(VIEW.x, VIEW.y), art.image('frame').setPosition(VIEW.x, VIEW.y), ...this.shop.map(({ body }) => body)]);
-    this.chosen = GARDEN.find(({ id }) => !day.garden[id]) ?? GARDEN[0]!;
+    this.chosen = pieces.find(({ id }) => !day.garden[id]) ?? pieces[0] ?? GARDEN[0]!;
   }
 
   /** Puts everything in its place, once the pictures have their size. */

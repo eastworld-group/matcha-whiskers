@@ -430,9 +430,9 @@ export interface Extra {
 
 export const EXTRAS: readonly Extra[] = [
   { id: 'whisk', icon: 'whisk', name: 'Finer whisk', effect: 'Foam builds faster' },
-  { id: 'bowls', icon: 'usucha', name: 'Lovely bowls', effect: 'Every drink pays more' },
+  { id: 'bowls', icon: 'usucha', name: 'Lovely bowls', effect: 'Drinks pay more' },
   { id: 'shoes', icon: 'chasen-stand', name: 'Quick paws', effect: 'Chasen walks faster' },
-  { id: 'cushions', icon: 'cushion', name: 'Soft cushions', effect: 'Tea stays warm longer' },
+  { id: 'cushions', icon: 'cushion', name: 'Soft cushions', effect: 'Tea stays warm' },
 ];
 
 /** The truck's picture for the parts it has: the last one that is fitted counts. */
@@ -454,8 +454,9 @@ export const PLACES: Readonly<Record<StopId, string>> = { hills: 'Home', tokyo: 
 /** The road is shown one chapter at a time. */
 export const CHAPTERS: readonly { readonly stops: readonly StopId[]; readonly name: string; readonly short: string; readonly next: string }[] = [
   { stops: ['hills'], name: 'The promise', short: 'Home', next: 'Tokyo' },
-  { stops: ['tokyo'], name: 'Chapter 1 · Tokyo', short: 'Tokyo', next: 'Japan' },
-  { stops: ['hokkaido', 'fuji', 'kyoto', 'osaka'], name: 'Chapter 2 · Around Japan', short: 'Japan', next: 'Okinawa' },
+  { stops: ['tokyo'], name: 'Chapter 1 · Tokyo', short: 'Tokyo', next: 'North' },
+  { stops: ['hokkaido', 'fuji'], name: 'Chapter 2 · Snow and clouds', short: 'North', next: 'Kyoto' },
+  { stops: ['kyoto', 'osaka'], name: 'Chapter 2 · Leaves and lights', short: 'Kyoto', next: 'Okinawa' },
 ];
 
 /** What the day's challenge asks for, and its picture. */

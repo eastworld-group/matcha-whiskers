@@ -9,12 +9,13 @@ import type { DaySnapshot, Mood, Shot, Speaker, StoryLine } from '../shared/type
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
 import { Fireworks } from './Fireworks';
 import { LivePainting } from './LivePainting';
-import { follow, pop, smooth } from './motion';
+import { CALM, follow, pop, smooth } from './motion';
 import { COLOUR, INK, PAINT } from './palette';
 import { blink, hasStray, keepScenes, picture, swap } from './pictures';
 import { SoftCat, Spring } from './SoftCat';
 import { drawFlake, drawMaple, drawPetal } from './falling';
 import { label, sharpen } from './text';
+import { backdropsFor } from './TruckView';
 import { DEPTH, type DayView } from './View';
 
 const { story } = TUNING;
@@ -40,15 +41,13 @@ const LAYERS: Partial<Record<Shot, readonly ArtName[]>> = {
   home: ['intro-back'], open: ['intro-back', 'intro-inside', 'intro-shutter', 'intro-nose'],
 };
 
-/** Every scene that these days show. */
-export function scenesFor(...days: readonly number[]): Set<ArtName> {
-  const scenes = new Set<ArtName>();
-  for (const day of days) {
-    for (const { shot } of [...(STORY[day] ?? []), ...(ENDINGS[day] ?? [])]) {
-      const painted = PAINTED[shot];
-      if (painted) scenes.add(painted);
-      for (const layer of LAYERS[shot] ?? []) scenes.add(layer);
-    }
+/** Every painting that this day shows. Once its morning is told, only the place and the ending are left. */
+export function scenesFor(day: number, told = false): Set<ArtName> {
+  const scenes = new Set<ArtName>(backdropsFor(day));
+  for (const { shot } of [...(told ? [] : (STORY[day] ?? [])), ...(ENDINGS[day] ?? [])]) {
+    const painted = PAINTED[shot];
+    if (painted) scenes.add(painted);
+    for (const layer of LAYERS[shot] ?? []) scenes.add(layer);
   }
   return scenes;
 }
@@ -249,11 +248,11 @@ export class StoryView implements DayView {
     const opens = screen === 'story' && !this.open;
     this.open = screen === 'story';
     if (opens) {
-      this.tidy(day);
+      this.tidy(day, ending);
       this.start(upgrades, ending);
     }
     if (!this.open) {
-      if (!this.space.visible) return this.tidy(day);
+      if (!this.space.visible) return this.tidy(day, true);
       this.space.setAlpha(this.space.alpha - dt * story.fade);
       if (this.space.alpha <= 0) this.space.setVisible(false);
       return;
@@ -312,11 +311,12 @@ export class StoryView implements DayView {
     if (!name || !this.scene.textures.exists(name)) image.setTexture(NOTHING);
   }
 
-  /** Between two stories: keeps the scenes of this day and the next, and lets go of the rest. */
-  private tidy(day: number): void {
-    if (this.tidied === day) return;
-    this.tidied = day;
-    const scenes = (this.wanted = scenesFor(day, day + 1));
+  /** Keeps the scenes that are left of this day, and lets go of the rest. Once the morning is told, the next day may come. */
+  private tidy(day: number, told: boolean): void {
+    const now = day * 2 + (told ? 1 : 0);
+    if (this.tidied === now) return;
+    this.tidied = now;
+    const scenes = (this.wanted = new Set([...scenesFor(day, told), ...(told ? scenesFor(day + 1) : [])]));
     for (const { image, name } of this.scenics) if (name && !scenes.has(name)) image.setTexture(NOTHING);
     if (this.alive.name && !scenes.has(this.alive.name)) this.alive.rest();
     keepScenes(this.scene, scenes);
@@ -477,7 +477,7 @@ export class StoryView implements DayView {
 
   private drift(image: Image): void {
     if (!image.visible) return;
-    const { clock } = this;
+    const clock = CALM ? 0 : this.clock;
     const size = image.getData('size') as number;
     image.setScale(size * (story.zoom + Math.sin(clock * story.driftSpeed) * story.breath)).setPosition(this.place.width / 2 + Math.sin(clock * story.driftSpeed * 0.7) * story.drift, 0);
   }
