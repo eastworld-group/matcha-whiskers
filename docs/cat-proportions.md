@@ -10,10 +10,11 @@ Every sitting cat has the same build. The numbers come from the paintings of Mt 
 | Narrowest place under the chin | 0.62 to 0.90 |
 | Body at its widest | 0.99 (0.92 to 1.05), low down, like a soft pear |
 | Body that can be seen under the chin | about 0.68 |
-| Eyes | 0.32 above the chin, 0.38 apart, 0.06 wide |
+| Ears | tips 0.57 apart (0.48 to 0.68), 0.14 above the skull (0.09 to 0.20). Short, with round tips, close together |
+| Eyes | 0.31 above the chin, 0.40 apart, 0.075 wide |
 | Front paw | 0.24 wide, 0.16 high, on the ground, close to the middle |
 
-- `docs/cat-guide.png` is this cat on the canvas of a talking cat: 640 x 760, head 460 wide, ground at 748. New cats are drawn on top of it.
+- `docs/cat-reference-back.png` and `docs/cat-reference-front.png` are two painted cats on the canvas of a talking cat: 640 x 760, head 460 wide, ground at 748, outline 12. New cats are drawn over them, and the outline of the first one is the outline of everybody.
 - `python3 tools/cat-proportions.py <pictures>` measures finished pictures and fails when one is built differently.
 - Clothes follow the body and never make the head look wider: a shawl adds at most 0.04 on each side.
 
