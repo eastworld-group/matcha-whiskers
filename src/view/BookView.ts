@@ -9,7 +9,7 @@ import { box } from './ArtSheet';
 import { drawHabit, HABITS } from './habitSigns';
 import { drawHeart } from './hearts';
 import { PAINT } from './palette';
-import { picture, scaleFor } from './pictures';
+import { Crisp } from './pictures';
 import { Page } from './Page';
 
 /** Pages stand in rows of four. */
@@ -30,12 +30,14 @@ export class BookView extends Page {
   }[] = [];
   private readonly about: Phaser.GameObjects.Text;
   private readonly wish: Phaser.GameObjects.Text;
+  private readonly small: Crisp;
   private chosen: GuestId | null = null;
   private written = '';
 
   constructor(scene: Phaser.Scene) {
     super(scene, 'Guest book');
     const { art, panel } = this;
+    this.small = new Crisp(scene);
     this.card('entry', GRID.w, GRID.h, 13, '#fffdf6', 2.2);
     this.card('entryOn', GRID.w, GRID.h, 13, PAINT.foam, 3);
     this.card('note', NOTE.w, NOTE.h, 14, '#eef6d8', 2.4);
@@ -45,8 +47,8 @@ export class BookView extends Page {
     REGULARS.forEach((guest, i) => {
       const { x, y } = place(i);
       const on = art.image('entryOn');
-      const face = picture(scene, `${guest}-happy` as ArtName).setPosition(0, 21);
-      face.setScale(scaleFor(face, 60) * evenHead(guest));
+      const { width, height } = scene.textures.get(`${guest}-happy`).getSourceImage();
+      const face = this.small.image(`${guest}-happy` as ArtName, ((60 * width) / height) * evenHead(guest)).setPosition(0, 21);
       const name = this.write(11.5, 0, 31, '');
       const sign = art.image(GUESTS[guest].habit).setPosition(-26, -40);
       const hearts = Array.from({ length: friend }, (_, h) => {
@@ -62,6 +64,11 @@ export class BookView extends Page {
     panel.add([art.image('note').setPosition(NOTE.x, NOTE.y), this.about, this.wish]);
   }
 
+  override destroy(): void {
+    this.small.destroy();
+    super.destroy();
+  }
+
   choose(guest: string): void {
     this.chosen = guest as GuestId;
   }
@@ -72,6 +79,7 @@ export class BookView extends Page {
   }
 
   protected animate({ friends }: DaySnapshot, dt: number): void {
+    this.small.paint(this.sharpness);
     // Opens at the newest page.
     this.chosen ??= [...REGULARS].reverse().find((guest) => friends[guest] !== undefined) ?? null;
     const { chosen } = this;

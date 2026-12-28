@@ -148,18 +148,18 @@ export const TUNING = {
       stones: 60, cushion: 80, tea: 110, chime: 140, lantern: 180, fountain: 230, bench: 280, swing: 340, pond: 420, maple: 500, bath: 600, lights: 750,
     },
     /** How the garden moves. Seconds, radians, and shares of the painting's height. */
-    catHeight: 0.138,
     breathSeconds: 3.2,
-    breath: 0.022,
-    rockSeconds: 5.3,
-    rock: 0.02,
+    breath: 0.014,
     sway: 0.018,
     swaySpeed: 1.1,
     pulse: 3,
     popSpeed: 2.6,
-    /** A stroked friend hops this high, in shares of its height, and a heart floats up. */
-    hop: 0.16,
-    hopSeconds: 0.9,
+    /** A stroked friend bounces this much, in shares of its height, and a heart floats up. */
+    bounce: 0.09,
+    bounces: 2.5,
+    joySeconds: 1,
+    /** Shadows on the grass: width and height in shares of what throws them. */
+    shadow: { wide: 1.04, flat: 0.17 },
     heartRise: 34,
     flies: 14,
     flySpeed: 0.7,

@@ -22,6 +22,8 @@ export abstract class Page implements DayView {
   protected held: string | null = null;
   protected shown = 0;
   protected open = false;
+  /** Canvas pixels per unit of the page. */
+  protected sharpness = 1;
   private readonly shade: Phaser.GameObjects.Graphics;
   private readonly back: Phaser.GameObjects.Container;
   private scale = 1;
@@ -61,7 +63,8 @@ export abstract class Page implements DayView {
     this.scale = Math.min((stage.w - 16) / PAGE.w, room / PAGE.h, 1.35);
     this.centreX = stage.x + stage.w / 2;
     this.centreY = top + room / 2;
-    this.art.paint(this.scale * density);
+    this.sharpness = this.scale * density;
+    this.art.paint(this.sharpness);
     sharpen(this.texts, density * this.scale);
     this.shade.clear().fillStyle(COLOUR.wallShade, 0.9).fillRect(0, 0, width, height);
   }

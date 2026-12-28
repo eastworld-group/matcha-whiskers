@@ -1,5 +1,5 @@
 import type * as Phaser from 'phaser';
-import type { ArtName } from '../config/art';
+import { REST } from '../config/art';
 import { GARDEN, type Piece } from '../config/garden';
 import { GUESTS, REGULARS } from '../config/guests';
 import { type Box, onButton } from '../config/layout';
@@ -10,7 +10,7 @@ import { box, drawPaw, ellipse, finish } from './ArtSheet';
 import { drawHeart } from './hearts';
 import { pop } from './motion';
 import { PAINT } from './palette';
-import { fit, loadGarden, picture } from './pictures';
+import { Crisp, loadGarden, type Paint, picture } from './pictures';
 import { Page } from './Page';
 
 const { garden: feel, ui } = TUNING;
@@ -26,19 +26,21 @@ type Image = Phaser.GameObjects.Image;
 interface Standing {
   readonly piece: Piece;
   readonly image: Image;
-  readonly size: number;
+  readonly shadow: Image | null;
   /** 0 to 1 while it pops up. */
   age: number;
 }
 
 interface Friend {
-  readonly guest: GuestId;
+  /** The twins share one piece, and one painting. */
+  readonly guests: readonly GuestId[];
   readonly piece: Piece;
   readonly image: Image;
-  readonly size: number;
-  readonly phase: number;
+  readonly shadow: Image | null;
   readonly heart: Image;
-  readonly y: number;
+  readonly phase: number;
+  /** Where the cat is in its painting. */
+  paint: Paint;
   /** 0 to 1 after a stroke. */
   joy: number;
 }
@@ -55,6 +57,8 @@ export class GardenView extends Page {
   private readonly plant: Phaser.GameObjects.Container;
   private readonly cost: Phaser.GameObjects.Text;
   private readonly offs: (() => void)[];
+  /** Everything here is shown far smaller than it was painted. */
+  private readonly small: Crisp;
   private built = false;
   private chosen: Piece = GARDEN[0]!;
   private clock = 0;
@@ -64,6 +68,11 @@ export class GardenView extends Page {
   constructor(scene: Phaser.Scene, bus: EventBus<GameEvents>, private readonly canPlant: (piece: GardenId) => boolean) {
     super(scene, 'Tea garden');
     const { art } = this;
+    this.small = new Crisp(scene);
+    art.add('shadow', box(50, 50), (pen) => {
+      ellipse(pen, 0, 0, 50, 50);
+      finish(pen, '#b9d98a', null);
+    });
     this.card('frame', VIEW.w, VIEW.h, 14, null, 3);
     this.card('slot', SHOP.size, SHOP.size, 12, '#fffdf6', 2);
     this.card('slotOn', SHOP.size, SHOP.size, 12, PAINT.foam, 3.2);
@@ -115,12 +124,13 @@ export class GardenView extends Page {
 
   /** A friend in the garden was stroked. */
   cuddle(guest: string): void {
-    const friend = this.friends.find((one) => one.guest === guest);
+    const friend = this.friends.find(({ guests }) => guests.some((one) => one === guest));
     if (friend) friend.joy = 0;
   }
 
   override destroy(): void {
     for (const off of this.offs) off();
+    this.small.destroy();
     super.destroy();
   }
 
@@ -130,11 +140,13 @@ export class GardenView extends Page {
     // The closest friend first: it covers the others.
     let near: Friend | null = null;
     for (const friend of this.friends) {
-      const { image } = friend;
-      const inside = image.visible && Math.abs(x - image.x) < image.displayWidth * 0.42 && y < image.y + 3 && y > image.y - image.displayHeight * 0.95;
-      if (inside && (!near || friend.y > near.y)) near = friend;
+      const { image, paint } = friend;
+      const across = image.originX + (x - image.x) / image.displayWidth;
+      const down = image.originY + (y - image.y) / image.displayHeight;
+      const inside = image.visible && across > paint.left && across < paint.right && down > paint.top && down < paint.bottom;
+      if (inside && (!near || friend.piece.y > near.piece.y)) near = friend;
     }
-    if (near) return `friend-${near.guest}`;
+    if (near) return `friend-${near.guests[0]}`;
     for (const [i, { id }] of GARDEN.entries()) if (onButton(slot(i), x, y)) return `piece-${id}`;
     return null;
   }
@@ -144,6 +156,7 @@ export class GardenView extends Page {
       if (!loadGarden(this.scene)) return;
       this.build(day);
     }
+    if (this.small.paint(this.sharpness)) this.settle();
     this.clock += dt;
     const { clock, chosen } = this;
     for (const one of this.pieces) {
@@ -153,18 +166,25 @@ export class GardenView extends Page {
       if (!stands) one.age = 1;
       one.age = Math.min(1, one.age + dt * feel.popSpeed);
       const sways = one.piece.id === 'chime' || one.piece.id === 'maple' || one.piece.id === 'lights';
-      one.image.setScale(one.size * pop(one.age)).setRotation(sways ? Math.sin(clock * feel.swaySpeed + one.piece.x * TAU) * feel.sway : 0);
+      one.image.setScale(this.small.unit * pop(one.age)).setRotation(sways ? Math.sin(clock * feel.swaySpeed + one.piece.x * TAU) * feel.sway : 0);
+      one.shadow?.setVisible(stands);
     }
     for (const friend of this.friends) {
-      const { guest, piece, image, size, phase, heart, y } = friend;
-      image.setVisible(day.garden[piece.id] === true && (day.friends[guest] ?? 0) >= TUNING.habits.friend);
-      const breath = Math.sin((clock / feel.breathSeconds + phase) * TAU) * feel.breath;
-      image.setScale(size * (1 - breath * 0.5), size * (1 + breath)).setRotation(Math.sin((clock / feel.rockSeconds + phase) * TAU) * feel.rock);
-      friend.joy = Math.min(1, friend.joy + dt / feel.hopSeconds);
+      const { guests, piece, image, shadow, phase, heart, paint } = friend;
+      const here = day.garden[piece.id] === true && guests.every((guest) => (day.friends[guest] ?? 0) >= TUNING.habits.friend);
+      image.setVisible(here);
+      shadow?.setVisible(here);
+      friend.joy = Math.min(1, friend.joy + dt / feel.joySeconds);
       const { joy } = friend;
-      image.y = y - Math.abs(Math.sin(joy * TAU)) * (1 - joy) * feel.hop * image.displayHeight;
-      heart.setVisible(joy < 1);
-      if (joy < 1) heart.setPosition(image.x, y - image.displayHeight - joy * feel.heartRise).setScale(this.art.unit * pop(joy * 4)).setAlpha(Math.min(1, (1 - joy) * 3));
+      // It breathes and bounces from its lowest point, so it never leaves the seat.
+      const breath = Math.sin((clock / feel.breathSeconds + phase) * TAU) * feel.breath;
+      const stretch = breath + Math.sin(joy * TAU * feel.bounces) * (1 - joy) * feel.bounce;
+      image.setScale(this.small.unit * (1 - stretch * 0.5), this.small.unit * (1 + stretch));
+      heart.setVisible(here && joy < 1);
+      if (heart.visible) {
+        const head = image.y - (paint.bottom - paint.top) * image.height * this.small.unit;
+        heart.setPosition(image.x, head - joy * feel.heartRise).setScale(this.art.unit * pop(joy * 4)).setAlpha(Math.min(1, (1 - joy) * 3));
+      }
     }
     const full = GARDEN.every(({ id }) => day.garden[id]);
     for (const { image, x, y, phase } of this.flies) {
@@ -215,28 +235,29 @@ export class GardenView extends Page {
     const top = VIEW.y - VIEW.h / 2;
     const painting = picture(scene, 'garden-back').setPosition(left, top);
     painting.setScale(VIEW.w / painting.width);
-    for (const piece of GARDEN) {
-      const image = picture(scene, piece.picture).setPosition(left + piece.x * VIEW.w, top + piece.y * VIEW.h);
-      this.pieces.push({ piece, image, size: (piece.w * VIEW.w) / image.width, age: 1 });
-      const likers = REGULARS.filter((guest) => GUESTS[guest].likes === piece.id);
-      piece.seats.forEach(([x, y], i) => {
-        const guest = likers[i];
-        if (!guest) return;
-        const friend = picture(scene, `${guest}-sit` as ArtName).setPosition(left + x * VIEW.w, top + y * VIEW.h);
-        this.friends.push({ guest, piece, image: friend, size: (feel.catHeight * VIEW.h) / friend.height, phase: (x * 7 + y * 3) % 1, heart: art.image('heart').setVisible(false), y: friend.y, joy: 1 });
-      });
+    const all: Image[] = [];
+    // Whoever stands closer covers what is behind.
+    for (const piece of [...GARDEN].sort((a, b) => a.y - b.y)) {
+      const width = piece.w * VIEW.w;
+      const image = this.small.image(piece.picture, width);
+      const shadow = piece.shadow ? art.image('shadow') : null;
+      this.pieces.push({ piece, image, shadow, age: 1 });
+      const { width: painted } = scene.textures.get(piece.picture).getSourceImage();
+      const cat = this.small.image(piece.friend, (width * (painted + REST.left + REST.right)) / painted);
+      const under = piece.grounded ? art.image('shadow') : null;
+      const heart = art.image('heart').setVisible(false);
+      const guests = REGULARS.filter((guest) => GUESTS[guest].likes === piece.id);
+      this.friends.push({ guests, piece, image: cat, shadow: under, heart, phase: (piece.x * 7 + piece.y * 3) % 1, paint: { left: 0, right: 1, top: 0, bottom: 1, foot: 0.5, footWidth: 0 }, joy: 1 });
+      all.push(...[shadow, image, under, cat].filter((one) => one !== null));
     }
-    // Whoever stands closer covers what is behind. A friend on a bench or a cushion sits in front of it.
-    const near = (one: Standing | Friend) => ('guest' in one ? Math.max(one.image.y, top + one.piece.y * VIEW.h + 0.5) : one.image.y);
-    const all = [...this.pieces, ...this.friends].sort((a, b) => near(a) - near(b)).map(({ image }) => image);
     for (let i = 0; i < feel.flies; i++) {
       const phase = (i * 0.37) % 1;
       this.flies.push({ image: art.image('fly'), x: left + VIEW.w * (0.08 + 0.84 * ((i * 0.618) % 1)), y: top + VIEW.h * (0.42 + 0.5 * phase), phase });
     }
     GARDEN.forEach((piece, i) => {
       const { x, y } = slot(i);
-      const icon = picture(scene, piece.picture).setOrigin(0.5);
-      icon.setScale(fit(icon, 38, 36));
+      const { width, height } = scene.textures.get(piece.picture).getSourceImage();
+      const icon = this.small.image(piece.picture, Math.min(38, (36 * width) / height)).setOrigin(0.5);
       const on = art.image('slotOn');
       const done = art.image('planted').setPosition(17, -17);
       const body = scene.add.container(x, y, [art.image('slot'), on, icon, done]);
@@ -245,6 +266,36 @@ export class GardenView extends Page {
     for (const image of [painting, ...all, ...this.friends.map(({ heart }) => heart), ...this.flies.map(({ image: fly }) => fly)]) panel.add(image);
     panel.add([art.image('corners').setPosition(VIEW.x, VIEW.y), art.image('frame').setPosition(VIEW.x, VIEW.y), ...this.shop.map(({ body }) => body)]);
     this.chosen = GARDEN.find(({ id }) => !day.garden[id]) ?? GARDEN[0]!;
+  }
+
+  /** Puts everything in its place, once the pictures have their size. */
+  private settle(): void {
+    const { small } = this;
+    const { wide, flat } = feel.shadow;
+    const lay = (shadow: Image | null, x: number, y: number, width: number) =>
+      shadow?.setPosition(x, y).setScale((this.art.unit * width * wide) / 100, (this.art.unit * width * flat) / 100);
+    for (const { piece, image, shadow } of this.pieces) {
+      const x = VIEW.x + (piece.x - 0.5) * VIEW.w;
+      const y = VIEW.y + (piece.y - 0.5) * VIEW.h;
+      image.setPosition(x, y);
+      const own = small.measure(image);
+      const width = piece.w * VIEW.w;
+      lay(shadow, x + (own.foot - 0.5) * width, y - width * 0.02, own.footWidth * width);
+    }
+    for (const friend of this.friends) {
+      const { piece, image, shadow } = friend;
+      const paint = (friend.paint = small.measure(image));
+      const width = image.width * small.unit;
+      const height = image.height * small.unit;
+      // The margin of its painting is known, so it lands exactly on its piece. It hangs on its own lowest point.
+      const source = this.scene.textures.get(piece.friend).getSourceImage();
+      const left = VIEW.x + (piece.x - piece.w / 2 - 0.5) * VIEW.w - (REST.left / source.width) * width;
+      const own = this.scene.textures.get(piece.picture).getSourceImage();
+      const top = VIEW.y + (piece.y - 0.5) * VIEW.h - ((REST.top + own.height) / source.height) * height;
+      const middle = (paint.left + paint.right) / 2;
+      image.setOrigin(middle, paint.bottom).setPosition(left + middle * width, top + paint.bottom * height);
+      lay(shadow, left + paint.foot * width, image.y - 1, paint.footWidth * width);
+    }
   }
 }
 

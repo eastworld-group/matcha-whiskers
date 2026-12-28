@@ -66,7 +66,8 @@ describe('habits', () => {
     const seen = new Set(DAYS.flatMap(({ guests }) => guests.map(({ guest }) => guest)));
     expect([...seen].sort()).toEqual([...REGULARS].sort());
     for (const piece of GARDEN) {
-      expect(REGULARS.filter((guest) => GUESTS[guest].likes === piece.id), piece.id).toHaveLength(piece.seats.length);
+      expect(REGULARS.filter((guest) => GUESTS[guest].likes === piece.id), piece.id).not.toHaveLength(0);
+      expect(piece.friend).toBe(`rest-${piece.id}`);
       expect(garden.costs[piece.id]).toBeGreaterThan(0);
     }
   });

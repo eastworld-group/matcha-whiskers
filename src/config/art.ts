@@ -238,7 +238,8 @@ export const ART = {
   'story-sunrise': { x: 0.5, y: 0.5 },
   'story-teahouse': { x: 0.5, y: 0.5 },
   'story-dance': { x: 0.5, y: 0.5 },
-  // The tea garden: its painting, its pieces, and the friends who sit in it.
+  // The tea garden: its painting, its pieces, and a friend for each piece. A friend is painted on the canvas of
+  // its piece with a margin around it (see REST), so the two always fit.
   'garden-back': { x: 0, y: 0 },
   'garden-stones': { x: 0.5, y: 1 },
   'garden-cushion': { x: 0.5, y: 1 },
@@ -252,19 +253,18 @@ export const ART = {
   'garden-maple': { x: 0.5, y: 1 },
   'garden-bath': { x: 0.5, y: 1 },
   'garden-lights': { x: 0.5, y: 1 },
-  'kasa-sit': { x: 0.5, y: 0.985 },
-  'mochi-sit': { x: 0.5, y: 0.985 },
-  'kuri-sit': { x: 0.5, y: 0.985 },
-  'goma-sit': { x: 0.5, y: 0.985 },
-  'postie-sit': { x: 0.5, y: 0.985 },
-  'yuzu-sit': { x: 0.5, y: 0.985 },
-  'anko-sit': { x: 0.5, y: 0.985 },
-  'kabocha-sit': { x: 0.5, y: 0.985 },
-  'ohagi-sit': { x: 0.5, y: 0.985 },
-  'yuki-sit': { x: 0.5, y: 0.985 },
-  'kumo-sit': { x: 0.5, y: 0.985 },
-  'sakura-sit': { x: 0.5, y: 0.985 },
-  'tako-sit': { x: 0.5, y: 0.985 },
+  'rest-stones': { x: 0.5, y: 1 },
+  'rest-cushion': { x: 0.5, y: 1 },
+  'rest-tea': { x: 0.5, y: 1 },
+  'rest-chime': { x: 0.5, y: 1 },
+  'rest-lantern': { x: 0.5, y: 1 },
+  'rest-fountain': { x: 0.5, y: 1 },
+  'rest-bench': { x: 0.5, y: 1 },
+  'rest-swing': { x: 0.5, y: 1 },
+  'rest-pond': { x: 0.5, y: 1 },
+  'rest-maple': { x: 0.5, y: 1 },
+  'rest-bath': { x: 0.5, y: 1 },
+  'rest-lights': { x: 0.5, y: 1 },
   'mochi-nap': { x: 0.5, y: 1 },
 } as const;
 
@@ -290,3 +290,6 @@ export function evenHead(guest: string, standing = false): number {
   const head = HEADS[guest]?.[pose];
   return head ? EVEN[pose] / head : 1;
 }
+
+/** The margin around the piece in a `rest-` painting, in pixels. Below the piece there may be any room. */
+export const REST = { left: 200, right: 200, top: 300 };

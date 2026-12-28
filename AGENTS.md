@@ -31,6 +31,7 @@ Around it: guests with habits, a guest book and a tea garden at home. Cozy comes
 - Clean hand-drawn 2D: even brown outlines, light airy pastel fills, one soft shadow shape, chubby simple shapes, pale and simple backgrounds, little clutter. No neon, no sepia, no heavy grain.
 - Chasen: elderly, round, cream-colored cat with a natural cat build, small dark eyes, a little matcha-foam mustache, a small indigo apron and a plain, slim cat tail. His tail is never a whisk.
 - Cats never look human: big round head, short chubby body, short stubby front legs that end in a round mitten paw. No long arms, elbows, wrists, hands or fingers, also in story paintings. If a paw cannot reach something, move the thing closer.
+- Same cat, same proportions in every scene: the body is plump, 80 to 95 percent as wide as the head, and a sitting cat is about one and a half heads tall. Compare a new drawing with `<guest>-wait.png` before using it.
 - Everything is original. Never copy or trace another game's or artist's characters, props or layout, never use its images as generation input, and never name it in a prompt.
 - Movement is code first: `SoftCat` bends one drawing like something soft. Add a drawn frame only for a pose that bending cannot reach (a turn, a step, a sip). Record prompts in the `docs/art-prompts-*.md` files.
 
