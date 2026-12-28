@@ -123,7 +123,9 @@ export class StoryView implements DayView {
   private shotAge = 0;
   private clock = 0;
   private open = false;
-  /** Seconds this line has waited for its speaker. */
+  /** Whether this line comes with a new picture. */
+  private opening = false;
+  /** Seconds this line has waited for its picture or its speaker. */
   private held = 0;
   private tidied = 0;
   private wanted: ReadonlySet<ArtName> = new Set();
@@ -350,6 +352,7 @@ export class StoryView implements DayView {
   private tell(line: StoryLine): void {
     this.line = line;
     this.lineAge = this.told = this.held = 0;
+    this.opening = this.at === 0 || line.shot !== this.shot;
     if (line.shot !== this.shot) this.cutTo(line.shot);
     const who = line.who ?? null;
     if (who !== this.who) {
@@ -588,10 +591,10 @@ export class StoryView implements DayView {
       cat.mesh.setVisible(false);
       return;
     }
-    // On the first picture of a scene the words wait until there is something to see.
+    // The chat box fades in with a new picture, and after waiting for a speaker.
     const wait = waitOf(line);
     const up = smooth(Math.min(1, Math.max(0, this.lineAge - wait) * story.chatSpeed));
-    const fresh = this.at === 0 || this.shotAge <= this.lineAge + 0.001 ? up : 1;
+    const fresh = this.opening || this.held > 0 ? up : 1;
     chat.setPosition(chatBox.x, chatBox.y + (1 - fresh) * 30).setAlpha(fresh);
     if (this.lineAge > wait) this.told = Math.min(line.text.length, this.told + dt * story.letters);
     const shown = Math.floor(this.told);

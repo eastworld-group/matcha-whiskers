@@ -52,8 +52,8 @@ def measure(path):
     left, right = (left + max(x for x in range(w // 2) if edge[x] == edge[left])) / 2, (right + min(x for x in range(w // 2 + 1, w) if edge[x] == edge[right])) / 2
     between = max(edge[int(left):int(right) + 1])
     lowest = neck + max(y for y, row in enumerate(rows[neck:]) if row >= body * 0.985)
-    placed = canvas != CANVAS or (HEAD[0] <= head <= HEAD[1] and GROUND[0] <= ground <= GROUND[1])
-    return {'placed': placed, 'head px': head, 'ground px': ground, 'tall': h / head, 'head': neck / head, 'neck': rows[neck] / head, 'body': body / head, 'low': (lowest - neck) / (h - neck),
+    placed = canvas == CANVAS and HEAD[0] <= head <= HEAD[1] and GROUND[0] <= ground <= GROUND[1]
+    return {'placed': placed, 'canvas': canvas, 'head px': head, 'ground px': ground, 'tall': h / head, 'head': neck / head, 'neck': rows[neck] / head, 'body': body / head, 'low': (lowest - neck) / (h - neck),
             'ears': (right - left) / head, 'rise': (between - (edge[int(left)] + edge[int(right)]) / 2) / head}
 
 
@@ -65,6 +65,6 @@ if __name__ == '__main__':
         off = [name for name, (least, most, _) in RULES.items() if not least <= found[name] <= most]
         wrong += bool(off) or not found['placed']
         print(f"{path.split('/')[-1][:-4]:26}" + ''.join(f"{found[name]:7.2f}{'!' if name in off else ' '}" for name in RULES)
-              + ('' if found['placed'] else f" head {found['head px']} wide, ground at {found['ground px']}!"))
+              + ('' if found['placed'] else f" canvas {found['canvas'][0]} x {found['canvas'][1]}, head {found['head px']} wide, ground at {found['ground px']}!"))
     print('All built alike.' if not wrong else f'{wrong} of {len(sys.argv) - 1} are built differently (marked !).')
     sys.exit(1 if wrong else 0)
