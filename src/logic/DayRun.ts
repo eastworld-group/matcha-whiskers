@@ -412,7 +412,7 @@ export class DayRun {
       }
       // An older save, or a table that is not there: Pon simply sets out again.
       const { water } = rest;
-      rest.water = water && state.upgrades.pon && water.progress >= 0 && water.progress <= 1 && state.tables[water.table] ? water : null;
+      rest.water = water && state.upgrades.pon && Number.isFinite(water.progress) && water.progress >= 0 && water.progress <= 1 && state.tables[water.table] ? water : null;
       this.ready.water = waterWait !== undefined && Number.isFinite(waterWait) ? Math.max(0, waterWait) : 0;
       Object.assign(state, rest);
       state.confirmPour = 0;
