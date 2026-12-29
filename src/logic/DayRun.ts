@@ -154,7 +154,7 @@ export class DayRun {
   private kittens = 0;
   private kittenWait = 0;
   /** Seconds each helping cat has been ready to act. */
-  private readonly ready = { sift: 0, pour: 0, whisk: 0, add: 0, bake: 0, seat: 0, collect: 0 };
+  private readonly ready = { sift: 0, pour: 0, whisk: 0, add: 0, bake: 0, seat: 0, collect: 0, water: 0 };
   /** Everybody who comes today. More tables bring more guests. */
   private visitors: readonly Visitor[] = [];
   private readonly learned = new Set<ItemId>();
@@ -191,6 +191,7 @@ export class DayRun {
       recipe: null,
       practice: [],
       helper: null,
+      water: null,
       plant: 0,
       target: -1,
       served: 0,
@@ -217,9 +218,9 @@ export class DayRun {
       nextDay: false,
       nextPart: null,
       upgrades: {
-        tyres: 0, grill: 0, soba: 0, cake: 0, icebox: 0, soda: 0, sumi: 0, yoke: 0, iron: 0, longTruck: 0, stove: 0, berry: 0, teaJar: 0, honey: 0, drum: 0, ube: 0, sugar: 0, sail: 0, mill: 0, kiku: 0,
+        tyres: 0, grill: 0, soba: 0, cake: 0, icebox: 0, soda: 0, sumi: 0, yoke: 0, iron: 0, longTruck: 0, stove: 0, berry: 0, teaJar: 0, honey: 0, drum: 0, ube: 0, sugar: 0, sail: 0, mill: 0, lemons: 0, pon: 0, kiku: 0,
         whisk: 0, kettle: 0, sieve: 0, trays: 0, grillUp: 0, ironUp: 0, cakeUp: 0, bowls: 0, dangoTaste: 0, cakeTaste: 0, taiyakiTaste: 0,
-        cushions: 0, tables: 0, lights: 0, flowers: 0, chime: 0, shoes: 0, sobaSkill: 0, sumiSkill: 0, kikuSkill: 0, kitty: 0,
+        cushions: 0, tables: 0, lights: 0, flowers: 0, chime: 0, shoes: 0, sobaSkill: 0, sumiSkill: 0, kikuSkill: 0, ponSkill: 0, kitty: 0,
       },
     };
     const evening = kept ? this.bringBack(kept) : false;
@@ -601,11 +602,11 @@ export class DayRun {
       this.bus.emit('notYet', { what: 'wrong', index: guest.table });
       return false;
     }
-    const { pour } = bowl;
+    const { pour, helped } = bowl;
     const paws = pawsFor(bowl.foamStage);
     if (!this.session.serve(timeMs)) return false;
     this.bowlAway = TUNING.serve.clearSeconds;
-    this.sendDrink(guest, made, paws, pour, 'bowl');
+    this.sendDrink(guest, made, paws, pour, helped, 'bowl');
     return true;
   }
 
@@ -661,7 +662,7 @@ export class DayRun {
       const guest = this.whoTakes(kept.item);
       if (guest) {
         trays[tray] = null;
-        this.sendDrink(guest, kept.item, kept.paws, kept.pour ?? 0, 'tray');
+        this.sendDrink(guest, kept.item, kept.paws, kept.pour ?? 0, kept.helped ?? false, 'tray');
         return true;
       }
     } else if (this.done) {
@@ -811,6 +812,7 @@ export class DayRun {
     this.welcome(dt);
     this.help(dt);
     this.collectForYou(dt);
+    this.bringWater(dt);
     const hums = this.state.guests.some((guest) => guest.habit === 'hum' && guest.stage === 'waiting' && guest.paws === 0);
     this.boost.foam = this.power('whisk') * (party ? TUNING.party.foam : 1) * (hums ? TUNING.habits.hum : 1);
     this.aim();
@@ -885,7 +887,7 @@ export class DayRun {
     return true;
   }
 
-  private sendDrink(guest: Guest, made: DrinkId, paws: Paws, pour: Pour, from: 'bowl' | 'tray'): void {
+  private sendDrink(guest: Guest, made: DrinkId, paws: Paws, pour: Pour, helped: boolean, from: 'bowl' | 'tray'): void {
     this.sure = 0;
     const { foamTip, pourTip, warmTip, handmade } = TUNING.coins;
     const feat = made === 'usucha' ? null : BY_HAND[made];
@@ -893,6 +895,7 @@ export class DayRun {
     const before = guest.paws ? guest.tip + TUNING.coins.order : 0;
     guest.paws = Math.max(guest.paws, paws) as Paws;
     guest.pour = pour;
+    guest.helped = helped;
     guest.tip = before + foamTip[paws - 1]! + pourTip[pour]! + this.power('bowls') + this.power('teaJar') + warmTip[guest.warmth > 0.5 ? 0 : guest.warmth > 0 ? 1 : 2]! + (feat ? handmade : 0) + (RAIN.has(this.state.day) && HOT.has(made) ? TUNING.rain.hot : 0);
     guest.steam = guest.warmth;
     guest.sweetFirst = guest.order.some((part) => !isDrink(part.item) && part.sent);
@@ -994,7 +997,7 @@ export class DayRun {
       bow: guest.petted,
       exact: guest.pour === 2 && guest.paws === 3,
       first: !guest.passed,
-      byHand: guest.helped === false && guest.paws >= 2,
+      byHand: !guest.helped,
       two: this.time - guest.teaAt <= TUNING.habits.twoSeconds,
       chat: this.state.guests.some((other) => other !== guest && (other.stage === 'waiting' || other.stage === 'eating')),
     };
@@ -1188,6 +1191,36 @@ export class DayRun {
     const wanted = nextDrink(this.at(this.state.target));
     const made = kindOf(bowl);
     return made === 'usucha' || (wanted === 'honeylemon' && (made === 'honey' || made === 'lemon')) ? nextTaste(wanted, bowl) : null;
+  }
+
+  /** Pon brings lemon water to whoever has waited longest. The wait feels shorter afterwards. */
+  private bringWater(dt: number): void {
+    const { state, ready } = this;
+    if (!state.upgrades.pon) return;
+    const { every, walk, warms, below } = TUNING.staff.water;
+    const level = state.upgrades.ponSkill;
+    if (state.water) {
+      const { water } = state;
+      const guest = this.at(water.table);
+      const thirsty = guest?.stage === 'waiting' && guest.paws === 0;
+      water.progress = Math.min(1, water.progress + dt / walk[level]!);
+      if (thirsty && water.progress < 1) return;
+      state.water = null;
+      if (!thirsty) return;
+      guest.warmth = Math.min(1, guest.warmth + warms[level]!);
+      this.bus.emit('water', { table: water.table });
+      return;
+    }
+    ready.water += dt;
+    if (ready.water < every[level]!) return;
+    let longest: Guest | null = null;
+    for (const guest of state.guests) {
+      if (guest.stage !== 'waiting' || guest.thinking || guest.asleep || guest.paws > 0 || guest.warmth >= below[level]!) continue;
+      if (!longest || guest.warmth < longest.warmth) longest = guest;
+    }
+    if (!longest) return;
+    ready.water = 0;
+    state.water = { table: longest.table, progress: 0 };
   }
 
   /** The hired kitten runs to a table with coins and brings them. */

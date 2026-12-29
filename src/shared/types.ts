@@ -103,6 +103,8 @@ export interface GameEvents {
   sugar: undefined;
   sesame: undefined;
   lemon: undefined;
+  /** Pon has brought somebody a glass of lemon water. */
+  water: { readonly table: number };
 
   /** A group of friends comes in together, or every one of them has had their tea. */
   rush: { readonly on: boolean; readonly count: number; readonly coins: number };
@@ -177,7 +179,7 @@ export type ToolId =
   | 'whisk' | 'kettle' | 'sieve' | 'trays' | 'grillUp' | 'ironUp' | 'cakeUp'
   | 'bowls' | 'dangoTaste' | 'cakeTaste' | 'taiyakiTaste'
   | 'cushions' | 'tables' | 'lights' | 'flowers' | 'chime'
-  | 'shoes' | 'sobaSkill' | 'sumiSkill' | 'kikuSkill' | 'kitty';
+  | 'shoes' | 'sobaSkill' | 'sumiSkill' | 'kikuSkill' | 'ponSkill' | 'kitty';
 export type UpgradeId = PartId | ToolId;
 export type StopId = 'hills' | 'tokyo' | 'hokkaido' | 'fuji' | 'kyoto' | 'nara' | 'osaka' | 'okinawa' | 'yame' | 'hiroshima' | 'miyajima';
 
@@ -272,7 +274,7 @@ export interface CookSlot {
 /** sneak: reaching for the grill. caught: the player tapped in time. run: off with a crumb, nobody loses anything. */
 export type KittenStage = 'sneak' | 'caught' | 'run';
 
-export type Speaker = 'grandma' | 'chasen' | 'tetsu' | 'take' | 'soba' | 'sumi' | 'kiku' | GuestId;
+export type Speaker = 'grandma' | 'chasen' | 'tetsu' | 'take' | 'soba' | 'sumi' | 'kiku' | 'pon' | GuestId;
 export type Mood = 'idle' | 'happy' | 'sad';
 /** What the story shows. The first ones play around the truck, the others are painted scenes. */
 export type Shot =
@@ -285,7 +287,7 @@ export type Shot =
   | 'aboard' | 'over' | 'along' | 'shopping' | 'shelter' | 'wheel' | 'mend' | 'plank' | 'button'
   | 'winter' | 'nighttrain' | 'coin' | 'tin' | 'gold' | 'maples' | 'nara' | 'pillar' | 'goldcup'
   | 'shade' | 'towelback' | 'sheet' | 'alone' | 'lend' | 'contest' | 'swap' | 'ribbon' | 'farewell'
-  | 'harbour' | 'bag' | 'lemonface' | 'ferrygate' | 'workshop' | 'paddles' | 'mrrp' | 'pier' | 'lantern' | 'kept'
+  | 'harbour' | 'bag' | 'lemonface' | 'ferrygate' | 'workshop' | 'paddles' | 'mrrp' | 'pier' | 'late' | 'lantern' | 'stand' | 'kept'
   | 'sea' | 'beach' | 'gate' | 'boat' | 'paw' | 'cross' | 'sail' | 'towel';
 
 export interface StoryLine {
