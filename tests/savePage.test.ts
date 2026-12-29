@@ -489,7 +489,7 @@ describe('the phone card', () => {
     // A whole code needs no further tap.
     ui.field.value = code;
     ui.field.oninput!();
-    expect(ui.message).toContain('On this phone: Tokyo · Day 3 · 40 coins · 5 stars');
+    expect(ui.message).toContain('Your game now: Tokyo · Day 3 · 40 coins · 5 stars');
     expect(ui.message).toContain('This copy: Osaka · Day 27 · 900 coins · 57 stars');
     expect(ui.actions.map((one) => one.textContent)).toEqual(['No, go back', 'Yes, load it']);
     ui.actions[0]!.onclick!();

@@ -138,9 +138,9 @@ function compare(dialog: Card, phone: Phone, game: object, restore = false): voi
     `${at ? place(at) + ' · ' : ''}Day ${on} · ${purse} coins · ${DAYS.reduce((sum, plan) => sum + (stars[plan.day] ?? 0), 0)} stars`;
   field.hidden = true;
   heading.textContent = restore ? 'Bring back this game?' : 'Load this copy?';
-  message.textContent = `On this phone: ${say(phone.stop, phone.day, phone.coins, phone.record)}\n`
+  message.textContent = `Your game now: ${say(phone.stop, phone.day, phone.coins, phone.record)}\n`
     + `${restore ? 'Before' : 'This copy'}: ${say(stop, day, coins + (now?.earned ?? 0), best)}\n`
-    + 'You can bring back the game on this phone later.';
+    + 'You can still go back to the other one later.';
   back.textContent = 'No, go back';
   use.textContent = 'Yes, load it';
   actions.append(back, use);
