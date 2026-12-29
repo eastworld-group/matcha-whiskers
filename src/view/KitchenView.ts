@@ -1,6 +1,6 @@
 import type * as Phaser from 'phaser';
 import {
-  type Box, type FoodId, foodPlace, foodsOf, guestPlace, kittenPlace, type Layout, menderPlace, onButton, pawPlace, plantPlace, railPlace, staffPlace, trayPlace,
+  type Box, type FoodId, foodPlace, foodsOf, guestPlace, inside, kittenPlace, type Layout, menderPlace, onButton, pawPlace, plantPlace, railPlace, staffPlace, trayPlace,
 } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import { nextDrink, wantedNow } from '../logic/DayRun';
@@ -9,7 +9,7 @@ import type { CookerId, CookSlot, DaySnapshot, GameEvents, ItemId, Parcel, Sourc
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
 import { Drawings } from './drawing';
 import { clamp01, follow, lerp, pop, smooth } from './motion';
-import { PAINT } from './palette';
+import { COLOUR, PAINT } from './palette';
 import { blink, fit, picture, scaleFor, served, swap } from './pictures';
 import { SoftCat } from './SoftCat';
 import { DEPTH, type DayView } from './View';
@@ -24,16 +24,20 @@ type Image = Phaser.GameObjects.Image;
 
 export type KitchenButton = 'paw' | 'pair' | CookerId | 'cake' | 'kitten' | `tray-${number}`;
 
-/** The join sits in the open corner above the paw. The narrow seam down
- * the side of the paw is also tappable, even on a three-tray counter. */
+/** One spot on the ribbon for thumb and hint, whichever tray is lit.
+ * This box includes the outer stroke of the chip. */
 export function pairPlace(place: Layout): Box {
+  const { right } = place;
   const paw = pawPlace(place);
-  const plant = plantPlace(place);
-  const top = plant.y + plant.h / 2;
-  const gap = paw.y - paw.h / 2 - top;
-  const w = Math.min(paw.w, 46);
-  return { x: paw.x - paw.w / 2 + Math.min(w / 2, gap * 0.75), y: top + gap / 2, w, h: gap };
+  const h = Math.max(24, Math.min(28, Math.ceil(right.h / 6)));
+  const end = paw.x - paw.w / 2;
+  const x = Math.min(lerp(right.x, end, 0.72), end - h - 10);
+  return { x, y: right.y + right.h / 2, w: h * 2, h };
 }
+
+const LINK_HEIGHT = 36;
+const LINK_INK = 0x639756;
+const LINK_PAPER = COLOUR.paper;
 
 /** What is made on each cooker, and the picture of it while it is still pale. */
 const COOKS = {
@@ -90,6 +94,7 @@ export class KitchenView implements DayView {
   private readonly pawGlow: Image;
   private readonly link: Phaser.GameObjects.Graphics;
   private linked = -1;
+  private pairDay = false;
   private readonly flyers: Flyer[];
   private readonly kitten: Image;
   private readonly helpers: Helper[];
@@ -137,7 +142,7 @@ export class KitchenView implements DayView {
     this.photo = picture(scene, 'family-photo').setOrigin(0.5).setDepth(DEPTH.trays - 0.1).setVisible(false);
     this.timer = scene.add.graphics().setDepth(DEPTH.kitchen + 0.2);
     this.pawGlow = art.image('glow').setDepth(DEPTH.kitchen);
-    this.link = scene.add.graphics().setDepth(DEPTH.trays - 0.2).setVisible(false);
+    this.link = scene.add.graphics().setDepth(DEPTH.kitchen + 0.05).setVisible(false);
     this.paw = picture(scene, 'paw-button').setDepth(DEPTH.kitchen + 0.1);
     this.flyers = Array.from({ length: PARCELS }, () => ({ image: picture(scene, 'usucha').setVisible(false), id: 0, item: 'usucha' as ItemId, table: -1, age: 0, x: 0, y: 0 }));
     this.kitten = picture(scene, 'kitten-sneak').setDepth(DEPTH.kitchen - 0.5).setVisible(false);
@@ -178,24 +183,27 @@ export class KitchenView implements DayView {
     const { place } = this;
     if (!place) return null;
     const { kitten, trays } = day;
+    const pairDay = day.goal.feat === 'pair';
     const foods = foodsOf(day);
     if (kitten?.stage === 'sneak') {
-      const spot = kittenPlace(place, foods);
-      const grill = foodPlace(place, 'grill', foods);
+      const spot = kittenPlace(place, foods, pairDay);
+      const grill = foodPlace(place, 'grill', foods, pairDay);
       // The part of it that looks over the grill.
       const top = spot.y - spot.height;
       const bottom = Math.max(top + 30, grill.y - grill.h * 0.24);
       if (Math.abs(x - spot.x) < spot.height * 0.6 && y > top - 6 && y < bottom) return 'kitten';
     }
     if (onButton(pawPlace(place), x, y)) return 'paw';
-    for (const food of foods) if (inside(foodPlace(place, food, foods), x, y)) return food;
-    for (let i = 0; i < trays.length; i++) if (inside(trayPlace(place, i, trays.length), x, y)) return `tray-${i}`;
+    for (const food of foods) if (inside(foodPlace(place, food, foods, pairDay), x, y)) return food;
+    for (let i = 0; i < trays.length; i++) if (inside(trayPlace(place, i, trays.length, pairDay), x, y)) return `tray-${i}`;
     const pair = day.pair;
     if (pair && !onButton(plantPlace(place), x, y)) {
-      const tray = trayPlace(place, pair.tray, trays.length);
+      const tray = trayPlace(place, pair.tray, trays.length, pairDay);
       const paw = pawPlace(place);
-      if (onButton(pairPlace(place), x, y) ||
-        (x >= tray.x && x <= paw.x && y >= tray.y - tray.h / 2 - 7 && y <= tray.y + tray.h / 2)) return 'pair';
+      const join = pairPlace(place);
+      // Include the ribbon and the seams between trays, after their own hits.
+      const left = Math.min(tray.x, join.x - join.w / 2 - 4);
+      if (x >= left && x <= paw.x && y >= join.y - LINK_HEIGHT / 2 && y <= tray.y + tray.h / 2) return 'pair';
     }
     return null;
   }
@@ -207,6 +215,11 @@ export class KitchenView implements DayView {
   update(day: DaySnapshot, dtMs: number): void {
     const dt = dtMs / 1000;
     this.clock += dt;
+    const pairDay = day.goal.feat === 'pair';
+    if (pairDay !== this.pairDay) {
+      this.pairDay = pairDay;
+      this.count = 0;
+    }
     this.foods = foodsOf(day);
     this.upgrades = day.upgrades;
     this.timer.clear();
@@ -248,13 +261,13 @@ export class KitchenView implements DayView {
           cup.setVisible(false);
           return;
         }
-        const { x, y, w, h } = trayPlace(this.place, i, this.count);
+        const { x, y, w, h } = trayPlace(this.place, i, this.count, this.pairDay);
         tray.setPosition(x, y + h * 0.16).setScale(fit(tray, w, h * 0.8));
       });
     }
     trays.forEach((kept, i) => {
       const one = this.trays[i]!;
-      const { x, y, w, h } = trayPlace(this.place, i, this.count);
+      const { x, y, w, h } = trayPlace(this.place, i, this.count, this.pairDay);
       one.wiggle = Math.max(0, one.wiggle - dt * ui.wiggleSpeed);
       one.pop = Math.min(1, one.pop + dt * motion.popSpeed);
       const sway = Math.sin(one.wiggle * Math.PI * ui.wiggleTurns) * one.wiggle * ui.wiggleSway * 0.5;
@@ -279,7 +292,7 @@ export class KitchenView implements DayView {
     plates.forEach((image, i) => image.setVisible(id === 'grill' ? many > 0 : i < many));
     foods.forEach((image) => image.setVisible(false));
     if (!slots) return;
-    const cell = foodPlace(this.place, id, this.foods);
+    const cell = foodPlace(this.place, id, this.foods, this.pairDay);
     const { x, y, w, h } = cell;
     cooker.wiggle = Math.max(0, cooker.wiggle - dt * ui.wiggleSpeed);
     const sway = Math.sin(cooker.wiggle * Math.PI * ui.wiggleTurns) * cooker.wiggle * ui.wiggleSway * 0.6;
@@ -318,7 +331,7 @@ export class KitchenView implements DayView {
     this.cakeGlow.setVisible(false);
     this.extra.clear();
     if (!cake) return;
-    const { x, y, w, h } = foodPlace(this.place, 'cake', this.foods);
+    const { x, y, w, h } = foodPlace(this.place, 'cake', this.foods, this.pairDay);
     this.cakeWiggle = Math.max(0, this.cakeWiggle - dt * ui.wiggleSpeed);
     this.cakePop = Math.min(1, this.cakePop + dt * motion.popSpeed * 0.6);
     swap(this.cake, `cake-${Math.min(PAINTED_SLICES, cake.slices) as 0 | 1 | 2 | 3}`);
@@ -348,7 +361,7 @@ export class KitchenView implements DayView {
     const { photo, place } = this;
     photo.setVisible(screen === 'service' && this.foods.length === 0);
     if (!photo.visible) return;
-    const { x, y, w, h } = foodPlace(place, 'cake', []);
+    const { x, y, w, h } = foodPlace(place, 'cake', [], this.pairDay);
     photo.setPosition(x, y).setScale(fit(photo, w, h * 0.98)).setRotation(-0.04);
   }
 
@@ -387,22 +400,33 @@ export class KitchenView implements DayView {
     const key = pair.tray + day.trays.length * TRAYS;
     if (this.linked === key) return;
     this.linked = key;
-    const tray = trayPlace(place, pair.tray, day.trays.length);
+    const tray = trayPlace(place, pair.tray, day.trays.length, true);
     const paw = pawPlace(place);
     const join = pairPlace(place);
     const y = tray.y - tray.h / 2;
     const shoulder = paw.x - paw.w / 2;
+    const rim = paw.w * Math.SQRT1_2 / 2;
     link.clear();
-    for (const [width, colour] of [[6, 0xfff6e6], [3, 0x639756]] as const) {
+    for (const [width, colour] of [[6, LINK_PAPER], [3, LINK_INK]] as const) {
       link.lineStyle(width, colour)
-        .strokeRoundedRect(tray.x - tray.w / 2, y, tray.w, tray.h, tray.w * 0.3)
+        .strokeRoundedRect(tray.x - tray.w / 2, y, tray.w, tray.h, Math.min(tray.w, tray.h) * 0.3)
         .strokeCircle(paw.x, paw.y, paw.w / 2)
-        .beginPath().moveTo(tray.x, y).lineTo(shoulder - 4, y)
-        .lineTo(join.x, join.y).lineTo(paw.x, paw.y - paw.h / 2).strokePath();
+        .beginPath().moveTo(tray.x, y).lineTo(Math.min(tray.x, join.x), join.y)
+        .lineTo(shoulder - 4, join.y).lineTo(paw.x - rim, paw.y - rim).strokePath();
     }
-    link.fillStyle(0xfff6e6).fillRoundedRect(join.x - 15, join.y - 7, 30, 14, 7)
-      .lineStyle(2, 0x639756).strokeRoundedRect(join.x - 15, join.y - 7, 30, 14, 7);
-    for (const dx of [-5, 5]) link.fillStyle(0x639756).fillCircle(join.x + dx, join.y, 3);
+    const left = join.x - join.w / 2 + 1;
+    const top = join.y - join.h / 2 + 1;
+    const radius = join.h / 2 - 1;
+    link.fillStyle(LINK_PAPER).fillRoundedRect(left, top, join.w - 2, join.h - 2, radius)
+      .lineStyle(2, LINK_INK).strokeRoundedRect(left, top, join.w - 2, join.h - 2, radius);
+    // Two matcha bowls seen from above, joined across the middle.
+    const r = join.h / 4;
+    const offset = join.h * 0.39;
+    link.lineStyle(2.5, LINK_INK).beginPath().moveTo(join.x - offset, join.y).lineTo(join.x + offset, join.y).strokePath();
+    for (const x of [join.x - offset, join.x + offset]) {
+      link.fillStyle(LINK_PAPER).fillCircle(x, join.y, r).strokeCircle(x, join.y, r)
+        .fillStyle(COLOUR.teaFine).fillCircle(x, join.y, r - 2.5);
+    }
   }
 
   /** Something new flies from the kitchen to the counter's edge, or straight to the guest through the second window. */
@@ -410,8 +434,8 @@ export class KitchenView implements DayView {
     const { place, foods } = this;
     let at: { readonly x: number; readonly y: number };
     if (from === 'bowl') at = { x: place.bowl.x, y: place.bowl.y - place.bowl.ry };
-    else if (from === 'tray') at = trayPlace(place, Math.max(0, this.trays.findIndex(({ cup }, i) => cup.visible && !this.kept[i])), Math.max(1, this.count));
-    else at = foodPlace(place, from, foods);
+    else if (from === 'tray') at = trayPlace(place, Math.max(0, this.trays.findIndex(({ cup }, i) => cup.visible && !this.kept[i])), Math.max(1, this.count), this.pairDay);
+    else at = foodPlace(place, from, foods, this.pairDay);
     this.take(parcel, at.x, at.y);
   }
 
@@ -466,7 +490,7 @@ export class KitchenView implements DayView {
     this.kittenShown = follow(this.kittenShown, kitten ? 1 : 0, 1 / motion.kittenRise / 2, dt);
     image.setVisible(this.kittenShown > 0.03);
     if (!image.visible) return;
-    const { x, y, height } = kittenPlace(this.place, this.foods);
+    const { x, y, height } = kittenPlace(this.place, this.foods, this.pairDay);
     if (!kitten) {
       image.setPosition(x, y + (1 - this.kittenShown) * height);
       return;
@@ -502,11 +526,6 @@ export class KitchenView implements DayView {
     cat.mesh.setPosition(x, y - hop * height).setAlpha(helper.shown).setScale(scale * (1 - hop * 0.5), scale * (1 + hop * 0.5));
     cat.settle(dt);
   }
-}
-
-/** Is this point in the cell given by its centre? Cells lie close together, so none may reach over its edge. */
-function inside(cell: Box, x: number, y: number): boolean {
-  return Math.abs(x - cell.x) <= cell.w / 2 && Math.abs(y - cell.y) <= cell.h / 2;
 }
 
 /** One place on a cooker, by centre. */
