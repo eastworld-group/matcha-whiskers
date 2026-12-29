@@ -6,12 +6,14 @@ import type { Layout } from '../config/layout';
 import type { DaySnapshot, GameEvents, StopId } from '../shared/types';
 import { picture, swap } from './pictures';
 import { follow } from './motion';
+import { BranchView } from './BranchView';
+import { StreetView } from './StreetView';
 import { COLOUR } from './palette';
 import { DEPTH, type DayView } from './View';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 
-const BACKDROP: Readonly<Record<StopId, ArtName>> = { hills: 'wide-hills', tokyo: 'wide-tokyo', hokkaido: 'wide-hokkaido', fuji: 'wide-fuji', kyoto: 'wide-kyoto', nara: 'wide-nara', osaka: 'wide-osaka', okinawa: 'wide-okinawa', yame: 'wide-yame', hiroshima: 'wide-harbour', miyajima: 'wide-gate', nagano: 'wide-inn' };
+const BACKDROP: Readonly<Record<StopId, ArtName>> = { hills: 'wide-hills', tokyo: 'wide-tokyo', hokkaido: 'wide-hokkaido', fuji: 'wide-fuji', kyoto: 'wide-kyoto', nara: 'wide-nara', osaka: 'wide-osaka', okinawa: 'wide-okinawa', yame: 'wide-yame', hiroshima: 'wide-harbour', miyajima: 'wide-gate', nagano: 'wide-inn', aomori: 'wide-aomori', sendai: 'wide-sendai' };
 const FOGGY: Partial<Record<StopId, ArtName>> = { fuji: 'wide-fuji-fog' };
 /** Painted in the rain. Every other place only gets a cooler light. */
 const RAINY: Partial<Record<StopId, ArtName>> = { okinawa: 'wide-okinawa-rain', yame: 'wide-yame-rain', miyajima: 'wide-gate-rain' };
@@ -19,7 +21,7 @@ const RAINY: Partial<Record<StopId, ArtName>> = { okinawa: 'wide-okinawa-rain', 
 const LOW: Partial<Record<StopId, ArtName>> = { miyajima: 'wide-gate-low' };
 function outside(stop: StopId, day: number): ArtName {
   // The inn already has its own light. Queue only the painting for this day.
-  if (stop === 'nagano' && NIGHT.has(day)) return 'wide-inn-night';
+  if (NIGHT.has(day)) return stop === 'aomori' ? 'wide-aomori-night' : stop === 'sendai' ? 'wide-sendai-night' : 'wide-inn-night';
   if (stop === 'nagano' && SNOW[day] === 'heavy') return 'wide-inn-snow';
   return (TIDE[day] === 'low' && LOW[stop]) || (RAIN.has(day) && RAINY[stop]) || BACKDROP[stop];
 }
@@ -47,6 +49,8 @@ const EDGE = 9;
 
 /** The truck around the player: what lies outside, the short curtain along the top, and the counter. */
 export class TruckView implements DayView {
+  private readonly street;
+  private readonly branch;
   private readonly backdrop: Phaser.GameObjects.Image;
   /** The same place at low tide, coming through while the guests are served. */
   private readonly ebb: Phaser.GameObjects.Image;
@@ -62,6 +66,8 @@ export class TruckView implements DayView {
   private shown: ArtName | null = null;
 
   constructor(private readonly scene: Phaser.Scene, bus: EventBus<GameEvents>) {
+    this.street = new StreetView(scene);
+    this.branch = new BranchView(scene, bus);
     this.backdrop = scene.add.image(0, 0, NOTHING).setDepth(DEPTH.scenery).setVisible(false);
     this.ebb = scene.add.image(0, 0, NOTHING).setDepth(DEPTH.scenery + 0.01).setVisible(false);
     this.curtain = Array.from({ length: PIECES }, () => picture(scene, 'valance').setDepth(DEPTH.hatch));
@@ -71,6 +77,8 @@ export class TruckView implements DayView {
 
   layout(layout: Layout): void {
     this.place = layout;
+    this.street.layout(layout);
+    this.branch.layout(layout);
     this.fitBackdrop();
     const { width, height, view, kitchenY, bowl } = layout;
     const first = this.curtain[0]!;
@@ -89,7 +97,10 @@ export class TruckView implements DayView {
     g.lineStyle(2, COLOUR.wallLight, 0.8).strokeRoundedRect(bowl.x - half + 6, top + 6, half * 2 - 12, height - top + 30, 12);
   }
 
-  update({ stop, day, screen, storyLine, ending, served, totalGuests }: DaySnapshot, dtMs: number): void {
+  update(snapshot: DaySnapshot, dtMs: number): void {
+    this.street.update(snapshot, dtMs);
+    this.branch.update(snapshot, dtMs);
+    const { stop, day, screen, storyLine, ending, served, totalGuests } = snapshot;
     const { curtainSeconds, curtainStretch, gustSeconds, gust } = TUNING.air;
     this.clock += dtMs / 1000;
     this.gust = Math.max(0, this.gust - dtMs / 1000 / gustSeconds);
@@ -116,6 +127,8 @@ export class TruckView implements DayView {
   }
 
   destroy(): void {
+    this.street.destroy();
+    this.branch.destroy();
     this.backdrop.destroy();
     this.ebb.destroy();
     for (const off of this.offs) off();

@@ -86,20 +86,27 @@ export function copyDue(record: DaySnapshot['record'], through?: number): boolea
 
 /** Spread the close neighbours along the coast just enough for a finger. */
 const MOVE: Partial<Record<typeof PLACES_ON_MAP[number]['sign'], readonly [number, number]>> = {
-  'place-home': [22, 31], 'place-tokyo': [11, -5], 'place-north': [-6, 0], 'place-kyoto': [0, -13],
-  'place-osaka': [10, 19], 'place-kyushu': [-2, 9], 'place-miyajima': [7, 3],
-  'place-uji': [22, 22], 'place-sendai': [16, -13],
+  'place-home': [36, 32], 'place-tokyo': [11, -5], 'place-north': [-6, 0], 'place-kyoto': [0, -13],
+  'place-osaka': [14, 19], 'place-kyushu': [0, 9], 'place-miyajima': [9, 3],
+  'place-uji': [30, 22], 'place-sendai': [16, -15],
 };
+// At the smallest page scale (0.8) a finger needs 55 units.
+const TARGET = 55;
 export const SIGNS: readonly Box[] = PLACES_ON_MAP.map(({ x, y, sign }) => {
   const [dx, dy] = MOVE[sign] ?? [0, 0];
-  return { x: JAPAN.left + x * JAPAN.w + dx, y: JAPAN.top + y * JAPAN.h + dy, w: 50, h: 50 };
+  return { x: JAPAN.left + x * JAPAN.w + dx, y: JAPAN.top + y * JAPAN.h + dy, w: TARGET, h: TARGET };
 });
+
+/** Two stops share one chapter and one set of tickets. */
+export const NORTH_ROAD = CHAPTERS.findIndex(({ stops }) => stops.includes('aomori'));
+export const AOMORI: Box = { x: JAPAN.left + JAPAN.w * 0.66, y: -74, w: TARGET, h: TARGET };
+export const stopOf = (day: number) => DAYS.find(plan => plan.day === day)?.stop;
 
 /** Bow the long crossings out to sea, clear of the other signs. */
 export function crossing(i: number) {
-  const a = SIGNS[i - 1]!;
+  const a = i === NORTH_ROAD ? AOMORI : SIGNS[i - 1]!;
   const b = SIGNS[i]!;
-  const bend = [0, 0, 90, 48, 0, -84, 0, 0, 16, 0, 20][i] ?? 0;
+  const bend = [0, 0, 90, 99, 0, -84, 0, 0, 16, 0, 20][i] ?? 0;
   const length = Math.hypot(b.x - a.x, b.y - a.y);
   const x = (a.x + b.x) / 2 - (b.y - a.y) * bend / length;
   const y = (a.y + b.y) / 2 + (b.x - a.x) * bend / length;
@@ -116,10 +123,12 @@ export const WARNING = { x: CARD.x, y: 80, w: 264, size: 12 };
 export const OPEN: Box = { x: CARD.x, y: 127, w: 204, h: 56 };
 
 /** Two short rows. The longer one comes first. */
-export function dayPlace(i: number, count: number): Box {
+export function dayPlace(i: number, count: number, chapter = NORTH_ROAD): Box {
   const first = Math.ceil(count / 2);
   const top = i < first;
   const column = top ? i - (first - 1) / 2 : i - first - (count - first - 1) / 2;
+  if (chapter === NORTH_ROAD && count === CHAPTER_DAYS[NORTH_ROAD]!.length)
+    return { x: CARD.x + column * 56, y: top ? -35 : 20, w: TARGET, h: TARGET };
   return { x: CARD.x + column * 53, y: top ? -33 : 19, w: 50, h: 50 };
 }
 

@@ -11,6 +11,7 @@ import {
   BOWL, CHASEN, COINS, continueAt, copyDue, GO, HANA, type HomeButton, homeButtons, homePlace, MENU, ready, rigOf, SIGN, STARS, starsOf, SUBTITLE, TILE, TRUCK, VERSION_AT,
 } from './homeLayout';
 import { CALM, follow, smooth } from './motion';
+import { lampsLit, TruckParts } from './moments';
 import { COLOUR, INK, PAINT } from './palette';
 import { blink, Crisp, picture, swap } from './pictures';
 import { SoftCat } from './SoftCat';
@@ -36,6 +37,7 @@ export class HomeView implements DayView {
   private readonly backdrop: Image;
   private readonly front: Container;
   private readonly truck: Image;
+  private readonly fittings: TruckParts;
   private readonly shade: Image;
   private readonly chasen: SoftCat;
   private readonly hana: SoftCat;
@@ -80,7 +82,8 @@ export class HomeView implements DayView {
     this.shade = art.image('shade').setPosition(TRUCK.x, TRUCK.y - 6);
     this.chasen = new SoftCat(scene, 'chasen-stand');
     this.hana = new SoftCat(scene, 'hana-sit', feel.phase);
-    front.add([this.shade, this.truck]);
+    this.fittings = new TruckParts(scene);
+    front.add([this.shade, this.truck, ...this.fittings.images]);
     for (const [cat, at] of [[this.chasen, CHASEN], [this.hana, HANA]] as const) {
       const feet = at.y + at.h / 2;
       front.add([art.image('shade').setPosition(at.x, feet - 3), cat.mesh.setPosition(at.x, feet)]);
@@ -205,7 +208,7 @@ export class HomeView implements DayView {
       this.dot.setVisible(ready(day.tasks));
     }
     this.clock += dt;
-    this.idle(dt);
+    this.idle(dt, day, lampsLit(day));
     for (const { id, body } of this.buttons) {
       if (!body.visible) continue;
       if (id === 'home-garden') this.gardenDot.setVisible(day.news.garden);
@@ -257,9 +260,10 @@ export class HomeView implements DayView {
     this.backdrop.setScale(scale).setPosition(width / 2, floor - h * 0.45 * scale);
   }
 
-  private idle(dt: number): void {
+  private idle(dt: number, { upgrades }: DaySnapshot, lit: boolean): void {
     const { clock, truck, chasen, hana } = this;
     truck.scaleY = truck.scaleX * (1 + (CALM ? 0 : feel.idle * Math.sin(clock * TAU / feel.idleSeconds)));
+    this.fittings.follow(truck, upgrades, lit);
     const turn = clock % feel.turnSeconds;
     const together = turn > feel.turnSeconds - feel.together;
     const smile = turn > feel.turnSeconds - feel.smile;

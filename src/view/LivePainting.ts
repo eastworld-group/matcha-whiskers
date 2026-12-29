@@ -7,7 +7,7 @@ import { CALM, follow, smooth } from './motion';
 import { grid } from './soft';
 import { SHEET, type Side } from './storyLayout';
 
-const { living } = TUNING;
+const { living, story9: { stars, cloth } } = TUNING;
 const TAU = Math.PI * 2;
 /** Phaser.CANVAS, without pulling Phaser into this module. */
 const CANVAS = 1;
@@ -28,6 +28,7 @@ export class LivePainting {
   private before = 0;
   private strength = 0;
   private clock = 0;
+  private age = 0;
   /** How much each cat is speaking right now, 0 to 1. */
   private readonly voices: number[] = [];
 
@@ -42,7 +43,7 @@ export class LivePainting {
   wake(host: Phaser.GameObjects.Image, name: ArtName, scene: LivingScene, side: Side): void {
     if (!this.mesh) return;
     this.mesh.setTexture(name).setVisible(true);
-    Object.assign(this, { host, name, scene, strength: 0, before: side === 'left' ? 1 : 0 });
+    Object.assign(this, { host, name, scene, strength: 0, age: 0, before: side === 'left' ? 1 : 0 });
     this.voices.length = 0;
     for (let i = 0; i < scene.cats.length; i++) this.voices.push(0);
   }
@@ -61,8 +62,11 @@ export class LivePainting {
     const { mesh, host, scene } = this;
     if (!mesh || !host || !scene) return;
     this.clock += dt;
+    this.age += dt;
     this.strength = Math.min(1, this.strength + dt * living.wakeSpeed);
-    scene.cats.forEach((cat, i) => (this.voices[i] = follow(this.voices[i]!, talks && cat.who === who ? 1 : 0, living.voiceLag, dt)));
+    for (let i = 0; i < scene.cats.length; i++) {
+      this.voices[i] = follow(this.voices[i]!, talks && scene.cats[i]!.who === who ? 1 : 0, living.voiceLag, dt);
+    }
     mesh.setPosition(host.x, host.y).setScale(host.scaleX, host.scaleY).setAlpha(host.alpha);
     this.bend(mesh.vertices, scene);
   }
@@ -76,13 +80,27 @@ export class LivePainting {
     const { w: whole, part: width, h: height } = SHEET;
     const from = before ? whole - width : 0;
     const strength = smooth(this.strength) * (CALM ? living.calm : 1);
+    // In the last sky give each painted star a column of the same grid.
+    const sky = this.name === 'story-lit';
+    const across = sky ? columns - 2 : columns;
+    const travel = sky ? stars.travel * smooth(this.age / stars.seconds) * strength : 0;
+    const lift = this.name === 'story-covered' ? cloth.lift * (1 - Math.cos(TAU * this.age / cloth.seconds)) / 2 : 0;
     let i = 0;
     for (let row = 0; row <= rows; row++) {
+      const y = row / rows;
+      const approach = sky ? travel * smooth(1 - Math.abs(y * height - stars.y) / stars.height) : 0;
       for (let column = 0; column <= columns + 1; column++, i += 4) {
+        if (sky && column > across && column <= columns) {
+          const left = column === across + 1;
+          const at = left ? stars.left : stars.right;
+          vertices[i] = at - whole / 2 + (left ? approach : -approach);
+          vertices[i + 1] = y * height;
+          vertices[i + 2] = at / whole;
+          continue;
+        }
         // One wide column holds all of the scenery.
         const far = column === (before ? 0 : columns + 1);
-        const x = far ? 1 - before : (column - before) / columns;
-        const y = row / rows;
+        const x = far ? 1 - before : (column - before) / across;
         let dx = 0;
         let dy = 0;
         // The edge around the cats never moves, so the scenery goes on without a break.
@@ -98,6 +116,8 @@ export class LivePainting {
             dy -= share * this.lift(cat, k) * up * tall;
           }
           if (swings) for (let k = 0; k < swings.length; k++) dx += this.swing(swings[k]!, k, x, y) * height;
+          // The fold between the two right-hand knots lifts, leaving the ropes tied.
+          if (lift) dy -= lift * smooth(1 - Math.abs(x - cloth.x) / cloth.width) * smooth(1 - Math.abs(y - cloth.y) / cloth.height);
         }
         const at = far ? x * whole : from + x * width;
         vertices[i] = at - whole / 2 + dx * inside;

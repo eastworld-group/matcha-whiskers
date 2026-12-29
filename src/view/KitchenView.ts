@@ -1,16 +1,18 @@
 import type * as Phaser from 'phaser';
 import {
-  type Box, type FoodId, foodPlace, foodsOf, guestPlace, inside, kittenPlace, type Layout, menderPlace, onButton, pawPlace, plantPlace, railPlace, staffPlace, trayPlace,
+  BOWL_UNITS, type Box, type FoodId, foodPlace, foodsOf, guestPlace, inside, kittenPlace, type Layout, menderPlace, onButton, pawPlace, plantPlace, railPlace, staffPlace, stationPlace, trayPlace,
 } from '../config/layout';
+import { STAND_ART } from '../config/content';
 import { TUNING } from '../config/tuning';
 import { nextDrink, wantedNow } from '../logic/DayRun';
 import type { EventBus } from '../shared/events';
 import type { CookerId, CookSlot, DaySnapshot, GameEvents, ItemId, Parcel, Source } from '../shared/types';
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
+import { brushArt } from './applePeel';
 import { Drawings } from './drawing';
 import { clamp01, follow, lerp, pop, smooth } from './motion';
 import { COLOUR, PAINT } from './palette';
-import { blink, fit, picture, scaleFor, served, swap } from './pictures';
+import { blink, fit, picture, scaleFor, served, swap, toolArt } from './pictures';
 import { SoftCat } from './SoftCat';
 import { DEPTH, type DayView } from './View';
 
@@ -20,6 +22,16 @@ const SLOTS = 3;
 const PARCELS = 10;
 /** The most slices that were painted on the stand. More of them lie behind these. */
 const PAINTED_SLICES = 3;
+const { applePeel: apple } = TUNING;
+// Centres of the pastry tops in the shared 420 by 360 stand frame.
+const TOPS = [[210, 145, 0.28], [93, 82, 0.23], [327, 82, 0.23]] as const;
+// Window centres in the 300 by 300 oven frames.
+const WINDOWS = [[113, 191], [135, 196], [124, 137], [124, 137]] as const;
+type Stand = NonNullable<DaySnapshot['cake']>;
+
+export function standArt({ item, slices }: Stand) {
+  return STAND_ART[item].stand[Math.min(PAINTED_SLICES, slices)]!;
+}
 type Image = Phaser.GameObjects.Image;
 
 export type KitchenButton = 'paw' | 'pair' | CookerId | 'cake' | 'kitten' | `tray-${number}`;
@@ -83,6 +95,14 @@ export class KitchenView implements DayView {
   private readonly trays: { readonly tray: Image; readonly cup: Image; pop: number; wiggle: number }[];
   private readonly cookers: readonly Cooker[];
   private readonly cake: Image;
+  private readonly oven: Image;
+  private ovenLevel = -1;
+  private readonly light: Image;
+  private readonly flowers: Image[];
+  private readonly rose: Image;
+  private flight = 1;
+  private readonly brush: Image;
+  private stations?: DaySnapshot['stations'];
   private readonly cakeGlow: Image;
   private readonly extra: Phaser.GameObjects.Graphics;
   /** Grandma and Grandpa's picture keeps the empty shelf company until the first stand comes. */
@@ -137,6 +157,12 @@ export class KitchenView implements DayView {
       wiggle: 0,
     }));
     this.cakeGlow = art.image('glow').setDepth(DEPTH.trays - 0.1).setVisible(false);
+    this.oven = picture(scene, 'oven-1').setDepth(DEPTH.trays - 0.08).setVisible(false);
+    this.light = picture(scene, 'oven-glow').setDepth(DEPTH.trays - 0.04).setVisible(false);
+    this.rose = picture(scene, 'apple-flower').setDepth(DEPTH.effects).setVisible(false);
+    this.flowers = Array.from({ length: Math.max(...TUNING.cake.slices) + 1 },
+      () => picture(scene, 'apple-flower').setDepth(DEPTH.trays + 0.15).setVisible(false));
+    this.brush = picture(scene, 'brush-1').setDepth(DEPTH.ui + 0.1).setVisible(false);
     this.cake = picture(scene, 'cake-3').setDepth(DEPTH.trays).setVisible(false);
     this.extra = scene.add.graphics().setDepth(DEPTH.trays + 0.1);
     this.photo = picture(scene, 'family-photo').setOrigin(0.5).setDepth(DEPTH.trays - 0.1).setVisible(false);
@@ -164,6 +190,8 @@ export class KitchenView implements DayView {
         else if (what === 'cake') this.cakeWiggle = 1;
         else if (what === 'tray' && index !== undefined && this.trays[index]) this.trays[index].wiggle = 1;
       }),
+      bus.on('peeled', ({ whole }) => { if (whole) this.flight = 0; }),
+      bus.on('screen', () => { this.flight = 1; }),
       bus.on('cake', () => (this.cakePop = 0)),
       bus.on('sift', () => (soba.happy = 1)),
       bus.on('pourStart', () => (sumi.happy = 1)),
@@ -174,6 +202,7 @@ export class KitchenView implements DayView {
 
   layout(layout: Layout): void {
     this.place = layout;
+    this.stations = undefined;
     this.art.paint(layout.density);
     this.count = 0;
     this.linked = -1;
@@ -226,6 +255,7 @@ export class KitchenView implements DayView {
     this.showTrays(day, dt);
     for (const cooker of this.cookers) this.showCooker(cooker, day[cooker.id], dt);
     this.showCake(day, dt);
+    this.showBrush(day);
     this.showPhoto(day);
     this.showPaw(day, dt);
     this.showPair(day);
@@ -238,7 +268,7 @@ export class KitchenView implements DayView {
     for (const off of this.offs) off();
     for (const { tray, cup } of this.trays) [tray, cup].forEach((image) => image.destroy());
     for (const { plates, foods, steam, glow } of this.cookers) for (const image of [...plates, ...foods, ...steam, glow]) image.destroy();
-    for (const image of [this.cake, this.cakeGlow, this.paw, this.pawGlow, this.kitten, this.photo]) image.destroy();
+    for (const image of [this.brush, this.oven, this.light, this.rose, ...this.flowers, this.cake, this.cakeGlow, this.paw, this.pawGlow, this.kitten, this.photo]) image.destroy();
     for (const { image } of this.flyers) image.destroy();
     for (const { cat } of this.helpers) cat.destroy();
     this.timer.destroy();
@@ -325,22 +355,85 @@ export class KitchenView implements DayView {
     });
   }
 
+  /** The brush leans against its basket without changing the station's touch area. */
+  private showBrush({ day, stations, upgrades, screen }: DaySnapshot): void {
+    const index = stations.indexOf('chestnut');
+    const name = index >= 0 ? brushArt(day, upgrades) : 'piping-bag';
+    this.brush.setVisible(screen === 'service' && name !== 'piping-bag');
+    if (!this.brush.visible || (stations === this.stations && this.brush.texture.key === name)) return;
+    this.stations = stations;
+    const { x, y, w } = stationPlace(this.place, index, stations.length);
+    const brush = apple.brush;
+    swap(this.brush, name).setPosition(x + brush.x * w, y + brush.y * w)
+      .setScale(w * brush.width / this.brush.width).setRotation(brush.tilt);
+  }
+
+  private showOven({ x, y, w, h }: Box, height: number, progress: number, dt: number): void {
+    const { oven, flower } = apple;
+    const size = Math.min(oven.size * w, (h - height) / (1 - oven.overlap));
+    const foot = y + h / 2 - height + size * oven.overlap;
+    const centre = x + w * oven.offset;
+    if (this.upgrades.oven !== this.ovenLevel) {
+      this.ovenLevel = this.upgrades.oven;
+      swap(this.oven, toolArt('oven', this.upgrades));
+    }
+    this.oven.setVisible(true).setScale(size / this.oven.width).setPosition(centre, foot);
+    const [wx, wy] = WINDOWS[this.upgrades.oven]!;
+    const toX = centre + (wx / 300 - 0.5) * size;
+    const toY = foot + (wy / 300 - 1) * size;
+    const pulse = Math.sin(this.clock * Math.PI * 2 / oven.seconds);
+    this.light.setVisible(progress > 0).setPosition(toX, toY).setScale(size * oven.glow / this.light.width)
+      .setAlpha(oven.light + pulse * oven.pulse);
+    if (this.flight >= 1) return;
+    const { bowl } = this.place;
+    const t = this.flight = clamp01(this.flight + dt / flower.flight);
+    const ease = smooth(t);
+    this.rose.setVisible(t < 1).setPosition(lerp(bowl.x, toX, ease),
+      lerp(bowl.y + bowl.rx * apple.y / BOWL_UNITS, toY, ease) - Math.sin(t * Math.PI) * bowl.rx * flower.lift)
+      .setRotation(ease * Math.PI * 2).setAlpha(smooth((1 - t) / flower.fade))
+      .setScale(lerp(bowl.rx * flower.width, size * flower.land, ease) / this.rose.width);
+  }
+
+  /** Flowers ride the stand through its hop. Additional pieces are counted
+   * along the foot, in the same order as the dots for ordinary cake. */
+  private garnish(count: number): void {
+    const { cake } = this;
+    const c = Math.cos(cake.rotation), s = Math.sin(cake.rotation);
+    for (let i = 0; i < Math.min(count, TOPS.length); i++) {
+      const [x, y, width] = TOPS[i]!;
+      const dx = (x / 420 - 0.5) * cake.displayWidth, dy = (y / 360 - 1) * cake.displayHeight;
+      const image = this.flowers[i]!;
+      image.setVisible(true).setPosition(cake.x + c * dx - s * dy, cake.y + s * dx + c * dy)
+        .setScale(cake.displayWidth * width / image.width, cake.displayHeight * 420 / 360 * width / image.width)
+        .setRotation(cake.rotation);
+    }
+  }
+
   /** The stand glows while somebody waits for cake. An empty one fills its little clock until the next cake lands. */
   private showCake({ cake, guests }: DaySnapshot, dt: number): void {
     this.cake.setVisible(!!cake);
     this.cakeGlow.setVisible(false);
     this.extra.clear();
+    this.oven.setVisible(false);
+    this.light.setVisible(false);
+    this.rose.setVisible(false);
+    for (const image of this.flowers) image.setVisible(false);
     if (!cake) return;
-    const { x, y, w, h } = foodPlace(this.place, 'cake', this.foods, this.pairDay);
+    const cell = foodPlace(this.place, 'cake', this.foods, this.pairDay);
+    const { x, y, w, h } = cell;
+    const local = cake.item !== 'cake';
     this.cakeWiggle = Math.max(0, this.cakeWiggle - dt * ui.wiggleSpeed);
     this.cakePop = Math.min(1, this.cakePop + dt * motion.popSpeed * 0.6);
-    swap(this.cake, `cake-${Math.min(PAINTED_SLICES, cake.slices) as 0 | 1 | 2 | 3}`);
+    swap(this.cake, standArt(cake));
     const land = pop(this.cakePop);
-    const size = fit(this.cake, w, h * 0.96) * (this.held === 'cake' ? 1 - ui.pressDepth : 1);
+    const scale = fit(this.cake, w, h * (local ? apple.oven.stand : 0.96));
+    if (local) this.showOven(cell, this.cake.height * scale, cake.progress, dt);
+    const size = scale * (this.held === 'cake' ? 1 - ui.pressDepth : 1);
     this.cake.setPosition(x, y + h * 0.48).setScale(size * (2 - land), size * land);
     this.cake.setRotation(Math.sin(this.cakeWiggle * Math.PI * ui.wiggleTurns) * this.cakeWiggle * ui.wiggleSway * 0.5);
+    if (cake.flowers) this.garnish(cake.flowers);
     if (cake.slices === 0) {
-      this.pie(x, y - h * 0.1, Math.min(w, h) * 0.17, cake.progress);
+      if (cake.progress > 0) this.pie(x, y + h * (local ? 0.18 : -0.1), Math.min(w, h) * 0.17, cake.progress);
       return;
     }
     // A better stand holds more than three: a row of small dots counts them all.
@@ -348,10 +441,15 @@ export class KitchenView implements DayView {
       const r = Math.min(3, w * 0.05);
       for (let i = 0; i < cake.most; i++) {
         const at = x + (i - (cake.most - 1) / 2) * r * 2.9;
+        if (i >= PAINTED_SLICES && i < cake.flowers) {
+          const flower = this.flowers[i]!;
+          flower.setVisible(true).setPosition(at, y + h * 0.5).setScale(r * 3 / flower.width);
+          continue;
+        }
         this.extra.fillStyle(i < cake.slices ? 0x8cc06a : 0xf3dfc2).fillCircle(at, y + h * 0.5, r).lineStyle(1.2, 0x5b3a26).strokeCircle(at, y + h * 0.5, r);
       }
     }
-    if (guests.some((guest) => guest.stage === 'waiting' && !guest.thinking && guest.order.some((part) => part.item === 'cake' && !part.sent))) {
+    if (guests.some((guest) => guest.stage === 'waiting' && !guest.thinking && guest.order.some((part) => part.item === cake.item && !part.sent))) {
       const beat = 0.5 + 0.5 * Math.sin(this.clock * motion.readyPulse * 1.5);
       this.cakeGlow.setVisible(true).setPosition(x, y).setAlpha(0.35 + 0.35 * beat).setScale((Math.max(w, h) / 96) * this.art.unit * (1 + 0.05 * beat));
     }
@@ -444,7 +542,7 @@ export class KitchenView implements DayView {
     const flyer = this.flyers.find((one) => one.id === 0);
     if (!flyer) return;
     Object.assign(flyer, { id, item, table, x, y, age: 0 });
-    this.drawings.show(flyer.image, parcel, this.upgrades);
+    this.drawings.showParcel(flyer.image, parcel, this.upgrades);
     flyer.image.setRotation(item === 'dango' ? 1.3 : 0).setVisible(true);
   }
 

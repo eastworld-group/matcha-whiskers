@@ -20,7 +20,7 @@ describe('the story', () => {
   it('brings every new ingredient on the day it reaches the counter', () => {
     const words: Readonly<Record<string, RegExp>> = {
       usucha: /matcha/i, dango: /dango/i, latte: /milk/i, cake: /cake/i, iced: /ice\b/i, float: /soda/i, taiyaki: /fish/i, strawberry: /strawberr/i, hojicha: /roasted/i,
-      honey: /honey/i, ube: /purple yam/i, sugar: /brown sugar/i, sesame: /sesame/i, lemon: /lemon/i, honeylemon: /honey.*lemon/i, chestnut: /chestnut/i,
+      honey: /honey/i, ube: /purple yam/i, sugar: /brown sugar/i, sesame: /sesame/i, lemon: /lemon/i, honeylemon: /honey.*lemon/i, chestnut: /chestnut/i, pie: /pie/i, zunda: /zunda/i,
     };
     const known = new Set<string>();
     for (const { day, guests } of DAYS) {

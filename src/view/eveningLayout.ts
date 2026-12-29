@@ -1,6 +1,6 @@
 /** Where everything on the evening page sits, and what its shelves show. Pure maths and choices, so a test can check them. */
 
-import { CHAPTERS, type DayPlan, type Extra, EXTRAS, FEATS, opensOn, type ShelfId, SHELVES } from '../config/content';
+import { CHAPTERS, DAYS, type DayPlan, type Extra, EXTRAS, FEATS, opensOn, type ShelfId, SHELVES } from '../config/content';
 import type { Box } from '../config/layout';
 import type { Feat, PartId, ToolId, UpgradeId } from '../shared/types';
 
@@ -96,6 +96,7 @@ const FLIP = { x: 171, w: 90, h: 42 };
 export const FLIP_FACE = { w: 88, h: 28, size: 13 };
 export const CHAPTER: Line = { x: RIGHT.x, y: 34, w: 244, size: 13.5, lines: 1 };
 export const ROAD = { x: RIGHT.x, y: 82, gap: 50, h: 50, most: 9 };
+export const AOMORI_START = DAYS.find(plan => plan.stop === 'aomori')!.day;
 
 export const AGAIN: Box = { x: -292, y: 140, w: 96, h: 41 };
 export const DRIVE: Box = { x: 223, y: 140, w: 234, h: 42 };
@@ -132,9 +133,11 @@ export function flipPlace(by: -1 | 1): Box {
 }
 
 /** A day on the road. A long chapter moves closer together. */
-export function beadPlace(index: number, count: number): Box {
-  const gap = Math.min(ROAD.gap, RIGHT.w / Math.max(1, count));
-  return { x: ROAD.x + (index - (count - 1) / 2) * gap, y: ROAD.y, w: gap, h: ROAD.h };
+export function beadPlace(index: number, count: number, first = AOMORI_START): Box {
+  const north = first === AOMORI_START && count * 56 <= RIGHT.w;
+  const gap = Math.min(north ? 56 : ROAD.gap, RIGHT.w / Math.max(1, count));
+  // Extend the hit area a little further down, clear of the chapter arrows above.
+  return { x: ROAD.x + (index - (count - 1) / 2) * gap, y: ROAD.y + (north ? 1 : 0), w: gap, h: north ? 55 : ROAD.h };
 }
 
 type Upgrades = Readonly<Partial<Record<UpgradeId, number>>>;
@@ -214,7 +217,7 @@ export function touchAreas(now: Touchable): readonly (readonly [EveningButton, B
     if (now.back) areas.push(['flip--1', flipPlace(-1)]);
     if (now.on) areas.push(['flip-1', flipPlace(1)]);
     now.days.forEach((day, i) => {
-      if (now.canVisit(day)) areas.push([`visit-${day}`, beadPlace(i, now.days.length)]);
+      if (now.canVisit(day)) areas.push([`visit-${day}`, beadPlace(i, now.days.length, now.days[0])]);
     });
     return areas;
   }

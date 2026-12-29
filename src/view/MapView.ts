@@ -1,12 +1,12 @@
 import type * as Phaser from 'phaser';
-import { CHAPTERS, DAYS } from '../config/content';
+import { CHAPTERS, DAYS, PLACES } from '../config/content';
 import type { Box } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { DaySnapshot, UpgradeId } from '../shared/types';
 import { box, drawPaw, ellipse, finish } from './ArtSheet';
 import { ROAD, SMALLEST, within } from './eveningLayout';
 import {
-  actionFor, BADGE, CARD, CHAPTER_DAYS, CHAPTER_NO, crossing, DAY_TITLE, dayPlace, JAPAN, MAP, NAME, OPEN, PLACES_ON_MAP, ROAD_TITLE, SCORE, SIGNS, starsOf, WARNING, warningFor,
+  actionFor, AOMORI, BADGE, CARD, CHAPTER_DAYS, CHAPTER_NO, crossing, DAY_TITLE, dayPlace, JAPAN, MAP, NAME, NORTH_ROAD, OPEN, PLACES_ON_MAP, ROAD_TITLE, SCORE, SIGNS, starsOf, stopOf, WARNING, warningFor,
 } from './homeLayout';
 import { CALM } from './motion';
 import { Page } from './Page';
@@ -52,6 +52,9 @@ interface Ticket {
 export class MapView extends Page {
   private readonly small: Crisp;
   private readonly signs: Sign[];
+  private readonly apple: Container;
+  private readonly north: Image;
+  private readonly appleId = `place-${SIGNS.length}`;
   private readonly ring: Image;
   private readonly paw: Image;
   private readonly score: Text;
@@ -69,6 +72,8 @@ export class MapView extends Page {
   private today = 0;
   private chapter = 0;
   private selected = 0;
+  private atApple = false;
+  private choseApple = false;
   private start = '';
   private arriving = false;
   private changed = false;
@@ -109,7 +114,9 @@ export class MapView extends Page {
       if (road) panel.add(road);
       return { id: `place-${i}`, body, picture, lock, star, large, road };
     });
-    panel.add(this.ring);
+    this.north = art.image('north');
+    this.apple = scene.add.container(AOMORI.x, AOMORI.y, [art.image('paper'), art.image('apple')]);
+    panel.add([this.north, this.ring, this.apple]);
     for (const { body, large } of this.signs) panel.add([body, large]);
     panel.add(this.paw);
 
@@ -134,17 +141,24 @@ export class MapView extends Page {
   }
 
   choose(chapter: number): void {
+    const apple = chapter === SIGNS.length;
+    if (apple) chapter = NORTH_ROAD;
     const days = CHAPTER_DAYS[chapter];
     if (!days) return;
     this.chapter = chapter;
     // Elsewhere, start with the last day the player can get to.
-    this.selected = days.includes(this.today) ? this.today : days.reduce((last, day) => this.road.canOpen(day) ? day : last, 0);
+    const stop = apple ? 'aomori' : 'sendai';
+    const local = chapter === NORTH_ROAD ? days.filter(day => stopOf(day) === stop) : days;
+    const latest = (list: readonly number[]) => list.reduce((last, day) => this.road.canOpen(day) ? day : last, 0);
+    this.selected = local.includes(this.today) ? this.today : latest(local) || latest(days);
+    this.choseApple = this.selected ? stopOf(this.selected) === 'aomori' : apple;
     this.changed = true;
   }
 
   pick(day: number): void {
     if (!CHAPTER_DAYS[this.chapter]!.includes(day) || !this.road.canOpen(day)) return;
     this.selected = day;
+    this.choseApple = stopOf(day) === 'aomori';
     this.changed = true;
   }
 
@@ -154,6 +168,7 @@ export class MapView extends Page {
   }
 
   protected touch(x: number, y: number): string | null {
+    if (within(AOMORI, x, y)) return this.appleId;
     for (let i = 0; i < SIGNS.length; i++) if (within(SIGNS[i]!, x, y)) return this.signs[i]!.id;
     if (this.changed || this.arriving) return null;
     for (const one of this.tickets) if (one.enabled && within(one.at, x, y)) return one.id;
@@ -166,10 +181,11 @@ export class MapView extends Page {
     if (this.changed) this.tell(day);
     this.clock += dt;
     const hop = CALM ? 0 : feel.hop * Math.sin(this.clock * Math.PI * 2 / feel.hopSeconds);
-    const here = SIGNS[this.here]!;
-    this.signs[this.here]!.body.setY(here.y - hop);
+    const here = this.atApple ? AOMORI : SIGNS[this.here]!;
+    (this.atApple ? this.apple : this.signs[this.here]!.body).setY(here.y - hop);
     this.paw.setPosition(here.x, here.y - hop - 28);
-    this.ring.setY(this.signs[this.chapter]!.body.y);
+    this.ring.setY(this.choseApple ? this.apple.y : this.signs[this.chapter]!.body.y);
+    this.press(this.apple, this.appleId, dt);
     for (const sign of this.signs) this.press(sign.body, sign.id, dt);
     for (const one of this.tickets) if (one.enabled) this.press(one.body, one.id, dt);
     if (this.button.visible) this.press(this.button, this.start, dt);
@@ -179,13 +195,16 @@ export class MapView extends Page {
     this.arriving = false;
     this.today = day;
     this.here = CHAPTERS.findIndex(({ stops }) => stops.includes(stop));
-    this.choose(this.here);
+    this.atApple = stop === 'aomori';
+    this.choose(this.atApple ? SIGNS.length : this.here);
+    const openAt = (place: 'aomori' | 'sendai') => CHAPTER_DAYS[NORTH_ROAD]!.some(day => stopOf(day) === place && this.road.canOpen(day));
+    this.apple.setY(AOMORI.y).setAlpha(openAt('aomori') ? 1 : feel.later);
     let far = this.here;
     for (let i = 0; i < this.signs.length; i++) {
       const { body, picture, lock, star } = this.signs[i]!;
       const days = CHAPTER_DAYS[i]!;
       const visited = days.some((d) => record[d]);
-      const open = days.some(this.road.canOpen);
+      const open = i === NORTH_ROAD ? openAt('sendai') : days.some(this.road.canOpen);
       if (visited) far = Math.max(far, i);
       body.setY(SIGNS[i]!.y);
       picture.setAlpha(open ? 1 : feel.later);
@@ -193,6 +212,8 @@ export class MapView extends Page {
       star.setVisible(visited && days.every((d) => record[d]));
     }
     for (let i = 1; i < this.signs.length; i++) this.signs[i]!.road!.setAlpha(i <= far ? 1 : feel.later);
+    this.north.setAlpha(far >= NORTH_ROAD ? 1 : feel.later);
+    this.signs[NORTH_ROAD]!.road!.setAlpha(stop === 'sendai' || CHAPTER_DAYS[NORTH_ROAD]!.some(day => stopOf(day) === 'sendai' && record[day]) ? 1 : feel.later);
   }
 
   private tell({ record }: DaySnapshot): void {
@@ -200,7 +221,7 @@ export class MapView extends Page {
     const { chapter, selected, road } = this;
     const days = CHAPTER_DAYS[chapter]!;
     const active = selected !== 0;
-    this.ring.setX(SIGNS[chapter]!.x);
+    this.ring.setX(this.choseApple ? AOMORI.x : SIGNS[chapter]!.x);
     for (let i = 0; i < this.signs.length; i++) this.signs[i]!.large.setVisible(i === chapter);
     this.signs[chapter]!.large.setPosition(active ? BADGE.x : CARD.x, active ? BADGE.y : 22).setScale(this.small.unit * (active ? BADGE.w / 100 : 1));
     const parts = PLACES_ON_MAP[chapter]!.name.split(' · ');
@@ -220,7 +241,7 @@ export class MapView extends Page {
       one.body.setVisible(active && !!day);
       one.enabled = active && !!day && road.canOpen(day);
       if (!active || !day) continue;
-      one.at = dayPlace(i, days.length);
+      one.at = dayPlace(i, days.length, chapter);
       one.id = `day-${day}`;
       one.body.setPosition(one.at.x, one.at.y).setAlpha(one.enabled ? 1 : feel.later);
       this.art.use(one.face, day === selected ? 'chosen' : 'ticket');
@@ -234,7 +255,8 @@ export class MapView extends Page {
     this.action.setText(actionFor(selected, open, record));
     this.warning.setText(warningFor(selected, open, road.fare(selected)));
     fitWords(this.warning, WARNING);
-    this.title.setText(DAYS.find(({ day }) => day === selected)!.title).setY(this.warning.text ? DAY_TITLE.y : 70);
+    const plan = DAYS.find(({ day }) => day === selected)!;
+    this.title.setText(chapter === NORTH_ROAD ? `${PLACES[plan.stop]} · ${plan.title}` : plan.title).setY(this.warning.text ? DAY_TITLE.y : 70);
     fitWords(this.title, DAY_TITLE);
   }
 
@@ -268,10 +290,17 @@ export class MapView extends Page {
       finish(pen, PAINT.cream, INK, 1.8);
       drawPaw(pen, 0.62, INK);
     });
-    for (let i = 1; i < SIGNS.length; i++) {
-      const { a, b, x, y } = crossing(i);
+    art.add('apple', box(22), pen => {
+      ellipse(pen, 0, 0, 18, 18);
+      finish(pen, PAINT.cream, INK, 2.5);
+      ellipse(pen, 0, 2, 11, 10);
+      finish(pen, PAINT.seal, INK, 2);
+      ellipse(pen, 4, -9, 6, 3, -0.5);
+      finish(pen, PAINT.matcha, INK, 1.6);
+    });
+    const road = (name: string, { a, b, x, y }: ReturnType<typeof crossing>) => {
       const bounds = { left: Math.min(a.x, b.x, x) - 4, right: Math.max(a.x, b.x, x) + 4, top: Math.min(a.y, b.y, y) - 4, bottom: Math.max(a.y, b.y, y) + 4 };
-      art.add(`road-${i}`, bounds, (pen) => {
+      art.add(name, bounds, (pen) => {
         pen.beginPath();
         pen.moveTo(a.x, a.y);
         pen.quadraticCurveTo(x, y, b.x, b.y);
@@ -279,7 +308,10 @@ export class MapView extends Page {
         finish(pen, null, PAINT.cream, 6);
         finish(pen, null, INK, 3.6);
       });
-    }
+    };
+    for (let i = 1; i < SIGNS.length; i++) road(`road-${i}`, crossing(i));
+    const a = SIGNS[NORTH_ROAD - 1]!;
+    road('north', { a, b: AOMORI, x: a.x, y: AOMORI.y });
   }
 }
 

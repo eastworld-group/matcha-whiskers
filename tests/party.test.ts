@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DAY_SOUND, PARTY_LOOK, coinCount, lanternTarget, stagger } from '../src/config/partyTuning';
+import { DAY_SOUND, PARTY_LOOK, coinCount, lanternCount, lanternTarget, stagger } from '../src/config/partyTuning';
 import { arc } from '../src/view/PartyView';
 
 const { lamps, spark, coin, happy } = PARTY_LOOK;
@@ -24,6 +24,14 @@ describe('lantern destinations in event order', () => {
     expect(targets).toEqual([2, 3, 4]);
     expect(stagger(2, spark.gap)).toBeLessThan(spark.seconds);
     expect(DAY_SOUND.scale).toHaveLength(lamps.count);
+  });
+
+  it('ends one shade sooner with the big light on the truck', () => {
+    const count = lanternCount(1);
+    expect([lanternCount(0), count]).toEqual([lamps.count, lamps.count - 1]);
+    expect(lanternTarget(count - 1, false, count)).toBe(count - 1);
+    expect(lanternTarget(count, false, count)).toBe(count - 1);
+    expect(lanternTarget(count, true, count)).toBe(count - 2);
   });
 
   it('keeps the fifth destination while the party banks the next four', () => {

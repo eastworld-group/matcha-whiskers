@@ -3,6 +3,42 @@
  * Speeds are in bowl widths per second, so they match on any screen size.
  */
 export const TUNING = {
+  story9: {
+    call: { type: 21, rest: 0.5 },
+    // Positions on the full 2324 × 1300 sheets. In the reverse shot the light falls on the crowd.
+    lamps: {
+      bones: { x: 883, y: 177, radius: 249 },
+      walk: { x: 1730, y: 405, radius: 575 },
+      calling: { x: 551, y: 581, radius: 840 },
+      lit: { x: 172, y: 703, radius: 336 },
+    },
+    candle: { seconds: 5.8, light: 0.14, breath: 0.055 },
+    drop: { x: 434, y: 1106, ground: 1196, wait: 0.65, seconds: 0.88, radius: 10 },
+    cloth: { x: 0.63, y: 0.43, width: 0.095, height: 0.085, lift: 10, seconds: 5.4 },
+    stars: { left: 1606, right: 1683, y: 280, height: 130, travel: 15, seconds: 9 },
+  },
+  /** Aomori counter. Distances over the bowl in drawing units, times in seconds. */
+  applePeel: {
+    size: 140, y: -7, roll: 0.17, contact: 36, knife: 54, bladeAngle: 0.72,
+    ring: { radius: 74, count: 32, dot: 2.1, alpha: 0.62, until: 0.25 },
+    board: { x: 86, y: 57, edge: 6, leave: 0.16 },
+    ribbon: { width: 11, reach: 104, bottom: 92, curl: 17, sway: 0.26, lag: 0.13, samples: 36,
+      straight: 0.6, loop: 0.85, bend: 0.8, pool: 4, fall: 0.55, stay: 0.26, fade: 0.44, boardX: 58, boardY: 34, squash: 0.23, shrink: 0.64 },
+    flower: { flight: 0.95, lift: 0.92, width: 0.68, land: 0.36, fade: 0.18, garnish: 0.55 },
+    oven: { size: 0.76, overlap: 0.17, offset: -0.1, stand: 0.56, glow: 0.46,
+      seconds: 2.7, light: 0.61, pulse: 0.21 },
+    brush: { width: 0.65, x: 0.21, y: -0.04, tilt: -0.35, hold: -0.56 },
+    guide: { alpha: 0.43, fade: 1 / 3, radius: 0.54, width: 9, space: 0.37 },
+    hint: { seconds: 2.6, breaks: 3 },
+    sound: {
+      speed: 1.45, gain: 0.046, low: 760, high: 1550, lag: 0.035,
+      drop: [370, 245, 0.035, 0.018, 0.12],
+      whole: { notes: [523, 659], gap: 0.15, gain: 0.032, decay: 0.4 },
+      paper: [820, 1740, 0.032, 0.055, 0.19, 0.75],
+      wish: [784, 784, 0.025, 0.026, 0.46], delay: 0.09,
+      baked: [659, 659, 0.038, 0.022, 0.42],
+    },
+  },
   board: {
     /** A little lift for Collect, then a check and the coins in the purse. */
     hopSeconds: 2.6,
@@ -87,6 +123,15 @@ export const TUNING = {
   mix: {
     /** Circles until the honey has melted. Closer to the middle than `inner` no circle can be told. */
     honey: { turns: 2, inner: 0.12 },
+    /** A brief reversal leaves the hanging ribbon intact. */
+    apple: { turns: 2.75, inner: 0.1, wobble: 0.18 },
+    /** Stroke spans in bowl radii and winding in turns. */
+    drawing: {
+      strokes: 3, short: 0.42, long: 0.6, straight: 0.72,
+      // Ignore tiny slips. Allow gaps between arcs and some variation in radius.
+      slip: 0.14, arcs: 3, around: 0.7, wobble: 0.27,
+      helperRadius: 0.72, helpFrom: 2,
+    },
     /** Way of the finger, in half bowls: the pan is rocked sideways, the bottle shaken up and down. */
     roast: { way: 7 },
     soda: { way: 7 },
@@ -120,6 +165,7 @@ export const TUNING = {
     least: 3,
     /** Where in the day, 0 to 1. */
     at: 0.4,
+    street: { extraFrom: 1, paidFrom: 2, roundFrom: 3, coins: 5 },
     /** Seconds between two of them. */
     gap: 1.3,
     /** How much slower their tea cools. */
@@ -202,6 +248,7 @@ export const TUNING = {
     /** For any order, and for dango or cake on top. */
     order: 12,
     sweet: 4,
+    flower: 3,
     /** Extra for 1, 2 and 3 paws. */
     foamTip: [0, 2, 4],
     /** Extra for water far from the line, near it, and just right. */
@@ -222,7 +269,7 @@ export const TUNING = {
     tip: 3,
     friend: 3,
     /** How fast tea cools for guests like these. 1 is normal. */
-    cooling: { first: 1, byHand: 0.5, two: 0.6, exact: 0.7, hurry: 1.3, patient: 0.5, chilly: 1.4, impatient: 1.4, giving: 0.7, rain: 0.4, late: 0.4 },
+    cooling: { room: 0.25, first: 1, byHand: 0.5, two: 0.6, exact: 0.7, hurry: 1.3, patient: 0.5, chilly: 1.4, impatient: 1.4, giving: 0.7, rain: 0.4, late: 0.4 },
     /** How long these stay with their tea. */
     eating: { hurry: 0.75, nap: 1.25, impatient: 0.7, giving: 1.15, rain: 1.4 },
     /** The steam at which a sleepy guest nods off, 1 to 0. */
@@ -233,6 +280,8 @@ export const TUNING = {
     twinSeconds: 16,
     /** The same for the two bowls of one guest. */
     twoSeconds: 24,
+    atOnceSeconds: 5,
+    strips: 12,
     /** Seconds Yone likes to wait from showing her order, and the longest two bowls wait for one another. */
     lateSeconds: 14,
     holdSeconds: 45,
@@ -247,7 +296,7 @@ export const TUNING = {
   },
   stars: {
     /** Share of the drinks that must be good for the second star. The road starts easy. */
-    foam: { hills: 0.4, tokyo: 0.5, hokkaido: 0.55, fuji: 0.55, kyoto: 0.6, nara: 0.6, osaka: 0.6, okinawa: 0.65, yame: 0.65, hiroshima: 0.65, miyajima: 0.68, nagano: 0.68 },
+    foam: { hills: 0.4, tokyo: 0.5, hokkaido: 0.55, fuji: 0.55, kyoto: 0.6, nara: 0.6, osaka: 0.6, okinawa: 0.65, yame: 0.65, hiroshima: 0.65, miyajima: 0.68, nagano: 0.68, aomori: 0.68, sendai: 0.68 },
     /** Share of the hearts of a day that turn three stars gold. */
     hearts: 0.85,
   },
@@ -320,6 +369,8 @@ export const TUNING = {
     /** By level of the stand: slices of one cake, and seconds until the next cake is ready. */
     slices: [3, 4, 5, 6],
     bakeSeconds: [5, 5, 3, 1.2],
+    pies: { batch: 2, bakeSeconds: [2.4, 2, 1.5, 1] },
+    extraFromOven: 2,
   },
   waiter: {
     /** Seconds to cross the whole terrace. */
@@ -394,6 +445,11 @@ export const TUNING = {
     /** The basket opens the piping bag. The lamps bring a few more coins from everyone. */
     chestnuts: { costs: [820], power: [0, 1] },
     lamps: { costs: [900], power: [0, 4] },
+    bigLight: { costs: [790], power: [0, 1] },
+    branch: { costs: [780], power: [0, 1] },
+    oven: { costs: [540, 1000, 1750], power: [0, 3, 3, 8] },
+    brush: { costs: [600, 1250, 2100], power: [0, 3, 3, 8] },
+    street: { costs: [650, 1150, 1900], power: [0, 1, 2, 3] },
     /** Haru and Natsu bring the game. At the last step it earns extra coins once a visit. */
     couple: { costs: [720], power: [0, 1] },
     gameSkill: { costs: [760, 1400, 2300], power: [0, 0, 0, 5] },
@@ -431,6 +487,8 @@ export const TUNING = {
     addSoonerPerWhisk: 0.08,
     /** The same for milk while the foam could still get better. */
     latteDelay: 2.6,
+    /** Sumi waits this long for the player to start a pie. */
+    peelDelay: 2.6,
     milkSeconds: 0.8,
     /** Seconds the coins lie on the table before the kitten sets off. */
     kittyWait: 0.5,
@@ -457,6 +515,8 @@ export const TUNING = {
     chatSpeed: 4,
     /** Letters a second. */
     letters: 42,
+    /** Room for the outline at either edge of a story painting, in pixels. */
+    outline: 3,
     /** A painting drifts and breathes a little. */
     zoom: 1.04,
     breath: 0.01,
@@ -733,6 +793,21 @@ export const TUNING = {
       seconds: 2, glance: 0.85, float: 0.27, melt: 0.34, star: 1.68, minStar: 0.155, fade: 0.13, stare: 1, tilt: 0.09,
       cupSide: 0.29, cupLower: 0.16, cupSize: 0.7,
     },
+  },
+  street9: {
+    yama: { strides: 4, leaving: 3, lift: 0.3, queuePace: 0.55, rock: 0.48, hops: 0.18, gaze: 0.8 },
+    slip: { edge: 2, clearance: 0.58, compact: 30, preview: 0.5, previewMax: 36, badge: 56, minBadge: 18, sign: 1.24, compactSign: 1.45, flower: 0.5, petalY: 0.72,
+      // Where the habit sign sits on a slip of 100, and how far it reaches.
+      seal: { one: 43, two: 75, y: 44, radius: 26 } },
+    garland: { ease: 0.42, gap: 6, smallest: 0.4 },
+    parade: { margin: 4, foot: 0.48, lamp: 0.19, cart: 0.14, travel: 0.13, seconds: 13,
+      pale: 0.66, lit: 0.88, halo: 0.72, warmth: 0.52, ease: 0.7 },
+    call: { seconds: 2.1, fade: 0.28, width: 108, height: 25, terrace: 300 },
+    bamboo: { pot: 0.115, foot: 0.71, height: 0.45, width: 0.355, seconds: 1.1, lift: 0.15, near: 1.75, strip: 1.3,
+      sway: 0.072, period: 4.8, phase: 0.74 },
+    summer: { seeds: 4, seconds: 12, drift: 0.46, wave: 0.038, opacity: 0.82, from: 0.22, fall: 0.42, fade: 0.18, tilt: 0.4 },
+    paper: { positions: [0.18, 0.39, 0.65, 0.81], length: 0.2, period: 6.5, sway: 0.12,
+      stars: [0.08, 0.52, 0.56], above: 0.24, offset: 0.045, twinkle: 0.16, opacity: 0.8, scale: 0.68 },
   },
   terrace: {
     /** Seconds before a greeting, between neighbours and until a guest repeats it. */
@@ -1057,11 +1132,12 @@ export const TUNING = {
     /** Murmurs per line, from and to in Hz, optional share of the usual volume and decay time. */
     voices: {
       grandma: [3, 470, 390], chasen: [2, 520, 830], tetsu: [3, 270, 220], take: [3, 330, 270], sumi: [2, 560, 500], yuki: [2, 350, 310], kumo: [2, 310, 250], tako: [3, 480, 620],
+      yama: [2, 210, 170], ringo: [3, 675, 825], sasa: [2, 525, 720],
       yone: [2, 710, 635, 0.58], haru: [3, 290, 246, 1, 1.35], natsu: [2, 585, 715, 1, 0.62], kisha: [3, 210, 158],
       cat: [2, 520, 460],
     },
     /** How high each guest hums, in Hz. */
-    guests: { kasa: 340, mochi: 560, kuri: 500, goma: 540, postie: 400, yuzu: 620, anko: 460, kabocha: 380, ohagi: 330, yuki: 350, kumo: 300, sakura: 590, tako: 430, umi: 480, goya: 260, nami: 680, tsuyu: 320, shika: 600, gen: 240, fuku: 360, minato: 230, kaede: 310, yone: 660, haru: 270, natsu: 575 },
+    guests: { kasa: 340, mochi: 560, kuri: 500, goma: 540, postie: 400, yuzu: 620, anko: 460, kabocha: 380, ohagi: 330, yuki: 350, kumo: 300, sakura: 590, tako: 430, umi: 480, goya: 260, nami: 680, tsuyu: 320, shika: 600, gen: 240, fuku: 360, minato: 230, kaede: 310, yone: 660, haru: 270, natsu: 575, yama: 220, ringo: 690, sasa: 535 },
     voice: { volume: 0.06, attack: 0.02, decay: 0.09, gap: 0.12, drop: 0.94 },
     /** Overall loudness, 0 to 1. */
     volume: 0.55,

@@ -154,7 +154,7 @@ describe('at home after the climb', () => {
     page.destroy();
   });
 
-  it('centres every row and shares 25 guests evenly between the two leaves', () => {
+  it('centres every row and shares 28 guests evenly between the two leaves', () => {
     const rows = (boxes: readonly Box[], middle: number) => [...new Set(boxes.map(({ y }) => y))].map((y) => {
       const row = boxes.filter((b) => b.y === y);
       expect(row[0]!.x + row.at(-1)!.x).toBeCloseTo(2 * middle);
@@ -164,9 +164,9 @@ describe('at home after the climb', () => {
     expect(rows(slots(true), SHOP.x)).toEqual([4, 3]);
     expect(rows(slots(), SHOP.x)).toEqual([6, 6]);
     expect(leaves()).toBe(2);
-    expect(rows(bookCards(0), GRID.x)).toEqual([5, 4, 4]);
-    expect(rows(bookCards(1), GRID.x)).toEqual([4, 4, 4]);
-    expect(REGULARS.slice(-3)).toEqual(['yone', 'haru', 'natsu']);
+    expect(rows(bookCards(0), GRID.x)).toEqual([5, 5, 4]);
+    expect(rows(bookCards(1), GRID.x)).toEqual([5, 5, 4]);
+    expect(REGULARS.slice(-6)).toEqual(['yone', 'haru', 'natsu', 'yama', 'ringo', 'sasa']);
   });
 
   it('loads task art before the first garden visit, leaving the rest of the painting for later', () => {
@@ -208,7 +208,7 @@ describe('at home after the climb', () => {
         expect(nameOf(extra, level)).toBe(extra.steps![Math.min(3, level + 1)]!.name);
       }
     }
-    expect(PARTS.slice(-3).map(({ icon }) => icon)).toEqual(['chestnut-basket', 'snow-lamps', 'haru-happy']);
+    expect(PARTS.slice(-5, -2).map(({ icon }) => icon)).toEqual(['chestnut-basket', 'snow-lamps', 'haru-happy']);
     expect(served('chestnut')).toBe(RECIPES.chestnut.picture);
     expect(RECIPES.chestnut.steps.map(({ icon }) => icon)).toEqual(['usucha', 'chestnut-basket', 'piping-bag', 'paw-button']);
   });

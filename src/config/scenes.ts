@@ -149,6 +149,87 @@ export const SCENES: Readonly<Partial<Record<Shot, LivingScene>>> = {
   nightstop: { cats: [cat(undefined, 0.156, 0.400, 0.282, 0.157), cat(undefined, 0.343, 0.400, 0.270, 0.157), cat('kisha', 0.721, 0.519, 0.148, 0.306), cat('gen', 0.235, 0.827, 0.442, 0.314), cat('yone', 0.565, 0.844, 0.565, 0.229)] },
   wetslippers: { cats: [cat(undefined, 0.146, 0.531, 0.268, 0.213), cat(undefined, 0.400, 0.523, 0.265, 0.209), cat(undefined, 0.622, 0.536, 0.258, 0.225), cat(undefined, 0.852, 0.618, 0.346, 0.219), cat('gen', 0.243, 0.702, 0.422, 0.227), cat('yone', 0.530, 0.755, 0.515, 0.193)] },
   blank: { cats: [cat('grandma', 0.236, 0.558, 0.159, 0.324), cat('gen', 0.793, 0.497, 0.154, 0.279), cat('yone', 0.230, 0.866, 0.584, 0.230), cat('chasen', 0.587, 0.889, 0.517, 0.298)] },
+  // Aomori. Grandpa on Yama’s shoulder and the crowd have no speaking parts.
+  shed: { cats: [cat('yama', 0.517, 0.798, 0.178, 0.525), cat('ringo', 0.840, 0.883, 0.637, 0.198), cat('grandma', 0.152, 0.869, 0.571, 0.240), cat('chasen', 0.354, 0.921, 0.692, 0.183)] },
+  bones: {
+    cats: [cat('yama', 0.773, 0.765, 0.308, 0.369), cat('grandma', 0.141, 0.865, 0.646, 0.178), cat('chasen', 0.336, 0.910, 0.719, 0.153)],
+    swings: [{ x: 0.862, top: 0, end: 0.215, w: 0.17 }],
+  },
+  peel: {
+    cats: [cat('grandma', 0.220, 0.639, 0.229, 0.331), cat('ringo', 0.822, 0.578, 0.288, 0.232), cat('chasen', 0.499, 0.771, 0.361, 0.334)],
+    swings: [{ x: 0.8, top: 0.683, end: 0.907, w: 0.105 }],
+  },
+  shoulders: {
+    cats: [
+      cat(undefined, 0.106, 0.670, 0.475, 0.156), cat(undefined, 0.875, 0.637, 0.435, 0.162), cat(undefined, 0.173, 0.786, 0.568, 0.174),
+      cat(undefined, 0.879, 0.772, 0.556, 0.173), cat('yama', 0.559, 0.888, 0.278, 0.493), cat(undefined, 0.287, 0.567, 0.157, 0.330),
+      cat(undefined, 0.105, 0.878, 0.678, 0.160), cat(undefined, 0.877, 0.915, 0.698, 0.175), cat(undefined, 0.281, 0.925, 0.668, 0.204),
+      cat(undefined, 0.680, 0.931, 0.666, 0.211), cat(undefined, 0.482, 0.934, 0.718, 0.173),
+    ],
+  },
+  paste: {
+    cats: [
+      cat(undefined, 0.170, 0.186, 0.097, 0.137), cat('yama', 0.757, 0.737, 0.261, 0.383), cat('grandma', 0.148, 0.837, 0.609, 0.185),
+      cat('chasen', 0.413, 0.911, 0.726, 0.151), cat('ringo', 0.631, 0.920, 0.717, 0.167),
+    ],
+  },
+  eleven: {
+    cats: [
+      cat('grandma', 0.463, 0.535, 0.360, 0.142), cat(undefined, 0.671, 0.499, 0.372, 0.103), cat(undefined, 0.910, 0.450, 0.341, 0.088),
+      cat('yama', 0.192, 0.698, 0.327, 0.301), cat(undefined, 0.404, 0.710, 0.582, 0.103), cat(undefined, 0.608, 0.643, 0.522, 0.098),
+      cat(undefined, 0.793, 0.587, 0.477, 0.088), cat('ringo', 0.163, 0.926, 0.739, 0.149), cat('chasen', 0.469, 0.863, 0.704, 0.129),
+      cat('soba', 0.678, 0.794, 0.647, 0.121), cat('sumi', 0.915, 0.709, 0.583, 0.104),
+    ],
+  },
+  colours: {
+    cats: [
+      cat('grandma', 0.756, 0.415, 0.117, 0.241), cat('haru', 0.187, 0.675, 0.336, 0.274), cat('natsu', 0.521, 0.566, 0.278, 0.230),
+      cat('ohagi', 0.841, 0.719, 0.415, 0.240), cat('chasen', 0.383, 0.738, 0.448, 0.236),
+    ],
+  },
+  torn: { cats: [cat('yama', 0.623, 0.886, 0.462, 0.553), cat('chasen', 0.173, 0.883, 0.586, 0.238)] },
+  covered: {
+    cats: [
+      cat('yama', 0.789, 0.845, 0.481, 0.306), dancer('ringo', 0.102, 0.770, 0.602, 0.136),
+      cat('grandma', 0.309, 0.842, 0.632, 0.168), cat('chasen', 0.498, 0.850, 0.655, 0.157),
+    ],
+  },
+  walk: {
+    cats: [
+      cat('yama', 0.814, 0.854, 0.525, 0.263), dancer('ringo', 0.120, 0.852, 0.695, 0.126), cat(undefined, 0.260, 0.911, 0.775, 0.108),
+      cat('grandma', 0.389, 0.932, 0.767, 0.128), cat('chasen', 0.539, 0.931, 0.786, 0.113), cat(undefined, 0.661, 0.918, 0.785, 0.107),
+      cat(undefined, 0.779, 0.932, 0.780, 0.120), cat(undefined, 0.912, 0.915, 0.769, 0.116),
+    ],
+  },
+  calling: {
+    cats: [
+      cat(undefined, 0.068, 0.755, 0.637, 0.095), cat(undefined, 0.930, 0.761, 0.644, 0.094), cat(undefined, 0.161, 0.878, 0.726, 0.122),
+      cat(undefined, 0.834, 0.879, 0.730, 0.120), cat('yama', 0.498, 0.922, 0.256, 0.542), cat('chasen', 0.150, 0.511, 0.246, 0.215),
+      cat('grandma', 0.834, 0.508, 0.192, 0.257),
+    ],
+  },
+  // Sendai. The streamers part around Sasa and the wishes turn on the bamboo.
+  streamers: {
+    cats: [cat('sasa', 0.480, 0.759, 0.392, 0.297), cat('grandma', 0.187, 0.928, 0.532, 0.318), cat('chasen', 0.787, 0.920, 0.583, 0.274)],
+    swings: [
+      { x: 0.065, top: 0.213, end: 0.52, w: 0.11 }, { x: 0.225, top: 0.24, end: 0.497, w: 0.14 }, { x: 0.464, top: 0.235, end: 0.385, w: 0.19 },
+      { x: 0.715, top: 0.216, end: 0.509, w: 0.142 }, { x: 0.949, top: 0.23, end: 0.535, w: 0.115 },
+    ],
+  },
+  wishes: {
+    cats: [cat('grandma', 0.810, 0.749, 0.352, 0.321), cat('sasa', 0.185, 0.719, 0.360, 0.291), cat('chasen', 0.492, 0.783, 0.446, 0.272)],
+    swings: [
+      { x: 0.11, top: 0.039, end: 0.099, w: 0.03 }, { x: 0.306, top: 0.096, end: 0.157, w: 0.03 }, { x: 0.179, top: 0.15, end: 0.21, w: 0.03 },
+      { x: 0.255, top: 0.23, end: 0.29, w: 0.03 }, { x: 0.116, top: 0.295, end: 0.353, w: 0.03 }, { x: 0.503, top: 0, end: 0.265, w: 0.185 },
+    ],
+  },
+  draw: {
+    cats: [cat('grandma', 0.272, 0.756, 0.195, 0.455), cat('chasen', 0.688, 0.795, 0.306, 0.397)],
+  },
+  lit: {
+    cats: [cat('grandma', 0.486, 0.899, 0.435, 0.376), cat('chasen', 0.796, 0.912, 0.544, 0.293)],
+    swings: [{ x: 0.168, top: 0.37, end: 0.633, w: 0.236 }, { x: 0.863, top: 0.335, end: 0.479, w: 0.123 }],
+  },
 };
 
 /** From this width on, as a share of the columns with the cats, a cat is seen from so close that it speaks for itself. */

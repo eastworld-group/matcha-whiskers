@@ -54,6 +54,7 @@ export class EffectsView implements View {
     for (const word of WORDS) this.fill(word, 2);
 
     this.offs = [
+      bus.on('peeled', ({ whole }) => { if (whole) this.sparkle(fx.pourSparkles); }),
       bus.on('sift', () => this.puff()),
       bus.on('pourEnd', ({ pour, helped }) => {
         if (pour > 0) this.sparkle(pour === 2 ? fx.silkySparkles : fx.pourSparkles);

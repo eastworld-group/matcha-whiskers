@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DAYS, EXTRAS, PARTS } from '../src/config/content';
 import { TUNING } from '../src/config/tuning';
-import { DayRun, kindOf, type Progress, spoiled } from '../src/logic/DayRun';
+import { DayRun, kindOf, type Progress, spoiled, tapAgain } from '../src/logic/DayRun';
 import { EventBus } from '../src/shared/events';
 import type { GameEvents, UpgradeId } from '../src/shared/types';
 import { GOOD } from './helpers';
@@ -242,6 +242,38 @@ describe('drinks, grill and kitten', () => {
   });
 });
 
+it('stops even a helper’s running kettle under Recipes and resumes from the same level', () => {
+  const hand = new Hand(on(55));
+  const { run, now } = hand;
+  hand.until(() => now.bowl.phase === 'pour' && now.bowl.water > 0);
+  expect(run.openRecipes(hand.ms)).toBe(true);
+  const { water } = now.bowl;
+  hand.wait(6);
+  expect(now.bowl.water).toBe(water);
+  run.closeRecipe();
+  hand.wait(0.05);
+  expect(now.bowl.water).toBeGreaterThan(water);
+});
+
+it('restores the automatic honey lemon target on day 55 during the lemon step', () => {
+  const hand = new Hand(on(55));
+  const { robot, now } = hand;
+  robot.playDay(() => now.bowl.honey && now.bowl.mix?.what === 'lemon' && now.bowl.mix.progress > 0);
+  const saved = JSON.parse(JSON.stringify(robot.run.progress));
+  expect(saved.now.numbers.chosen).toBe(-1);
+  expect(saved.now.target).toBe(now.target);
+  expect(saved.now.target).toBeGreaterThanOrEqual(0);
+  const back = new Hand(saved);
+  expect(back.run.resumed).toBe(true);
+  back.wait(0.1);
+  expect(back.now.bowl.mix).toMatchObject({ what: 'lemon', progress: now.bowl.mix!.progress });
+  expect(back.now.target).toBe(now.target);
+  const guest = saved.now.guests.find((g: { table: number }) => g.table === now.target);
+  expect(guest.order[0].item).toBe('honeylemon');
+  guest.order[0].sent = true;
+  expect(new Hand(saved).now.target).not.toBe(now.target);
+});
+
 describe('the little tea plant', () => {
   it('has nothing to take while there is no water in the bowl', () => {
     const hand = new Hand().seated();
@@ -249,11 +281,44 @@ describe('the little tea plant', () => {
     expect(hand.log.at(-1)).toEqual({ name: 'notYet', payload: { what: 'out' } });
   });
 
+  it('disarms a good bowl across Recipes, a pause or a change of ingredient', () => {
+    const hand = new Hand(on(6)).seated().tea();
+    const { run } = hand;
+    expect(run.pourOut(hand.ms)).toBe(false);
+    expect(tapAgain(hand.now)).toBe(true);
+    expect(run.openRecipes(hand.ms)).toBe(true);
+    expect(tapAgain(hand.now)).toBe(false);
+    hand.wait(6);
+    run.closeRecipe();
+    expect(run.pourOut(hand.ms)).toBe(false);
+    run.pause(hand.ms);
+    run.resumePlay();
+    expect(run.pourOut(hand.ms)).toBe(false);
+    run.pressStation('ice', hand.ms);
+    expect(tapAgain(hand.now)).toBe(false);
+    expect(run.pourOut(hand.ms)).toBe(false);
+    expect(hand.now.plant).toBe(0);
+    expect(run.pourOut(hand.ms)).toBe(true);
+  });
+
+  it('takes the second tap also while Soba goes on whisking', () => {
+    const { run } = new Hand();
+    const hand = new Hand({ ...run.progress, evening: false, day: 1, upgrades: { ...run.progress.upgrades, soba: 1, sobaSkill: 2 } }).seated().tea(0.1);
+    hand.until(() => hand.now.bowl.phase === 'whisk' && hand.now.bowl.foam > 0.1);
+    expect(hand.run.pourOut(hand.ms)).toBe(false);
+    const { foam } = hand.now.bowl;
+    hand.wait(0.2);
+    expect(hand.now.bowl.foam).toBeGreaterThan(foam);
+    expect(hand.run.pourOut(hand.ms)).toBe(true);
+  });
+
   it('asks once more before a good bowl goes, and only for a moment', () => {
     const hand = new Hand().seated().tea();
     expect(hand.run.pourOut(hand.ms)).toBe(false);
     expect(hand.log.at(-1)).toMatchObject({ name: 'notYet', payload: { what: 'out', index: 1 } });
+    expect(tapAgain(hand.now)).toBe(true);
     hand.wait(TUNING.plant.sure + 0.1);
+    expect(tapAgain(hand.now)).toBe(false);
     expect(hand.run.pourOut(hand.ms)).toBe(false);
     hand.wait(0.3);
     const { coins } = hand.now;

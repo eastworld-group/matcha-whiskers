@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CHAPTERS, COMING, DAYS, EXTRAS, PARTS } from '../src/config/content';
+import { ENDINGS } from '../src/config/story';
 import { TASKS } from '../src/config/tasks';
 import { TUNING } from '../src/config/tuning';
 import type { Progress } from '../src/logic/DayRun';
@@ -106,7 +107,7 @@ describe('the map', () => {
   });
 
   it('tells an evening story again that was left in the middle', () => {
-    const last = DAYS.length;
+    const last = Math.max(...Object.keys(ENDINGS).map(Number));
     const robot = new Robot(at(last), 0.55, 0.2);
     let stopped = false;
     robot.bus.on('screen', ({ screen }) => {

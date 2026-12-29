@@ -6,7 +6,7 @@ import type { ItemId, UpgradeId } from '../shared/types';
 const KEY = 'matcha-whiskers-progress-2';
 
 /** The number of days on the road when this was saved. Lets a longer road move old days. */
-const ROAD = 56;
+const ROAD = DAYS.length;
 /** Which telling of the story this was. The second one has Hana on the trip. */
 const TALE = 2;
 
@@ -85,10 +85,13 @@ export const isNewer = (kept: object): boolean => Number((kept as { road?: numbe
 /** A save of any age, as this version would have written it. */
 function upToDate(kept: object): Progress {
   if (!makesSense(kept)) throw new Error('not a save');
-  const progress = withLadders(withUbe(withTaiyaki(withFuji(withOldWhisk(withCakeDay(kept as Progress))))));
+  // A Nagano save already uses today's numbering and ladders. A sparse
+  // upgrade list in a backup must not move those days a second time.
+  const road = Number((kept as { road?: number }).road ?? 0);
+  const progress = road >= 56 ? kept as Progress : withLadders(withUbe(withTaiyaki(withFuji(withOldWhisk(withCakeDay(kept as Progress))))));
   const lit = 'road' in kept ? progress : withFireworks(progress);
   const along = 'tale' in kept ? lit : withHana(lit);
-  const now = withHouse(withCounts(withNara(along, Number((kept as { road?: number }).road ?? 0))));
+  const now = withHouse(withCounts(withNara(along, road)));
   // Something odd inside may only show after the days have moved.
   if (!makesSense(now)) throw new Error('not a save');
   // Earlier trips have no reserved pairs. Missing cream stays absent (stock art).
@@ -97,9 +100,17 @@ function upToDate(kept: object): Progress {
   // Only a game opened from an older save needs coins set aside on its first visit.
   // An older save or code has no first bowl waiting, even if it owns a better whisk.
   const { oldFoam, ...rest } = now;
+  // The north road only adds days at the end. Keep the current evening or
+  // unfinished service exactly where it was, including all earlier purchases.
   return { ...rest, reserved: now.reserved === true,
     ...(oldFoam !== undefined && Number.isFinite(oldFoam) && oldFoam >= 0 && oldFoam <= 1 && { oldFoam }),
-    ...(oldRail && { now: { ...moment, waiter: { ...moment.waiter, pairs: [] } } }),
+    upgrades: { bigLight: 0, branch: 0, oven: 0, brush: 0, street: 0, ...now.upgrades },
+    // Older bowls know only the player's explicit choice. Let aim choose afresh.
+    ...(moment && { now: { ...moment, target: moment.target ?? -1,
+      // Older stands held only matcha cake.
+      ...(moment.cake && { cake: { ...moment.cake, item: moment.cake.item ?? 'cake', flowers: moment.cake.flowers ?? 0 } }),
+      ...(oldRail && { waiter: { ...moment.waiter, pairs: [] } }),
+    } }),
   };
 }
 

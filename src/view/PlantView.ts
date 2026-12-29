@@ -2,7 +2,7 @@ import type * as Phaser from 'phaser';
 import type { ArtName } from '../config/art';
 import { type Layout, onButton, pawPlace, plantPlace, trayPlace } from '../config/layout';
 import { TUNING } from '../config/tuning';
-import { spoiled } from '../logic/DayRun';
+import { spoiled, tapAgain } from '../logic/DayRun';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, DrinkId, GameEvents } from '../shared/types';
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
@@ -35,8 +35,6 @@ export class PlantView implements DayView {
   private wiggle = 0;
   private hop = 0;
   private press = 0;
-  /** Seconds in which one more tap pours out a good drink. */
-  private asks = 0;
   /** How far the cup is on its way, and where it started. 1 when there is none. */
   private way = 1;
   private readonly from = { x: 0, y: 0 };
@@ -64,21 +62,17 @@ export class PlantView implements DayView {
     this.words = label(scene, 13);
     this.tag = scene.add.container(0, 0, [art.image('tag'), this.words]).setDepth(DEPTH.ui).setVisible(false).setScale(0);
     this.offs = [
-      bus.on('notYet', ({ what, index }) => {
+      bus.on('notYet', ({ what }) => {
         if (what !== 'out') return;
         this.wiggle = 1;
-        this.asks = index === undefined ? 0 : motion.sure;
       }),
       bus.on('pouredOut', (poured) => {
         this.poured = poured;
         this.way = 0;
-        this.asks = 0;
       }),
-      bus.on('sent', () => (this.asks = 0)),
-      bus.on('parked', () => (this.asks = 0)),
       bus.on('screen', () => {
         this.way = 1;
-        this.asks = this.hop = 0;
+        this.hop = 0;
       }),
     ];
   }
@@ -111,7 +105,6 @@ export class PlantView implements DayView {
     }
     const { x, y, w, h } = plantPlace(place);
     const useless = spoiled(day);
-    this.asks = Math.max(0, this.asks - dt);
     this.wiggle = Math.max(0, this.wiggle - dt * ui.wiggleSpeed);
     this.press = follow(this.press, this.held ? 1 : 0, ui.pressLag, dt);
     this.showCup(day, x, y - h * 0.3, h, dt);
@@ -133,7 +126,7 @@ export class PlantView implements DayView {
     glow.setPosition(x, y).setScale((Math.max(w, h) / 88) * this.art.unit * (1 + 0.06 * beat));
     glow.setAlpha(follow(glow.alpha, useless ? 0.6 + 0.3 * beat : 0, ui.glowLag, dt));
 
-    const text = this.asks > 0 ? 'Tap again' : useless ? 'Pour out' : '';
+    const text = tapAgain(day) ? 'Tap again' : useless ? 'Pour out' : '';
     if (text && this.words.text !== text) this.words.setText(text);
     this.open = follow(this.open, text ? 1 : 0, ui.pressLag * 1.5, dt);
     // Between the plant and the paw button, so that it covers no food and never leaves the screen.
