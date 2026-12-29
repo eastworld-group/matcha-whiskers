@@ -630,6 +630,31 @@ export const TUNING = {
     /** Where heads start, as a share of the picture height. */
     neck: { chasen: 0.46, standing: 0.46, seated: 0.36, talking: 0.43 },
   },
+  /** How waiting looks. All times in seconds, distances in guest heights. */
+  moods: {
+    calm: 5,
+    looking: 0.72,
+    impatient: 0.4,
+    early: 0.54,
+    sad: 0.12,
+    rhythm: { phase: 0.618034, spread: 0.24, twins: 0.35 },
+    search: { seconds: 5.6, turn: 0.96, lean: 0.047, glance: 0.17 },
+    tap: {
+      every: 2.45, gap: 0.26, seconds: 0.17, quick: 1.48, gentle: 0.43,
+      size: 0.18, side: 0.18, above: 0.105, up: 0.065,
+      lean: 0.04, tilt: 0.06, give: 0.046, turn: 0.027, sway: 0.043, swaySeconds: 1.85,
+    },
+    droop: { breath: 4.3, lower: 0.048, nod: 0.92, sway: 0.014, every: 6.8, seconds: 1.8, lift: 1.4 },
+    sigh: { every: 8.6, sadEvery: 11.2, seconds: 1.25, mouth: 0.085, drift: 0.55, rise: 0.21, size: 0.16, alpha: 0.85 },
+    humEvery: 3,
+    brighten: { seconds: 0.85, hop: 0.075, ear: 0.32, side: 0.39, above: 0.73, rise: 0.16, size: 0.2 },
+    eggs: { latte: 1 / 20, joy: 1 / 25 },
+    fold: 0.99,
+    delight: {
+      seconds: 2, glance: 0.85, float: 0.27, melt: 0.34, star: 1.68, minStar: 0.155, fade: 0.13, stare: 1, tilt: 0.09,
+      cupSide: 0.29, cupLower: 0.16, cupSize: 0.7,
+    },
+  },
   terrace: {
     breathSeconds: 2.6,
     breath: 0.022,
