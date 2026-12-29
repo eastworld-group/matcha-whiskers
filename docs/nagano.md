@@ -21,13 +21,13 @@ Gen's grandmother keeps an inn that nobody finds any more. The night train has n
 ## The days
 | Day | What happens | In the evening |
 |---|---|---|
-| 50, light snow | The road goes up and up. In front of the last house somebody shovels snow. It is Gen. "You came." That is two words! Yone: "You are late. How nice. So is the tea." | The foot bath. Three wavy lines: "One is the water. One is the steam. And one is for whoever sits beside you." |
-| 51, light snow | Twenty pairs of slippers stand in a row. Not one is wet. Then the bell rings: Haru and Natsu, who only wanted to ask the way | Gen, at the stove: "I write to her from everywhere that guests are coming. There are no guests." The train does not stop here any more |
+| 50, light snow | The road goes up and up. In front of the last house somebody shovels snow. It is Gen. "You came." Yone: "You are late. How nice. So is the tea." | The foot bath. Three wavy lines: "One is the water. One is the steam. And one is for whoever sits beside you." |
+| 51, light snow | Ten pairs of slippers stand in a row. Not one is wet. Then the bell rings: Haru and Natsu, who only wanted to ask the way | Gen, at the stove: "I write to her from everywhere that guests are coming. There are no guests." The train does not stop here any more |
 | 52, sun | Chestnuts from the wood. Drawing with chestnut cream | The old guest book. Names, and what each guest wished for. A wobbly red line: "Warm paws. Not mine." |
 | 53, light snow | Yone remembers him: "Ears like ice. He asked me how one warms the coldest paws in Japan." | Her answer: "Not with hot water. You hold them. And then you say nothing, for a long time." Hana: "And I always thought HIS were cold." |
 | 54, heavy snow | The snow comes down like flour. Haru has carved a game, and Natsu says it is boring. He starts again | Yone's coat is gone. Every evening for nine years she has walked to the station to light one lantern. Gen never knew. Tonight the snow is up to the ears. He runs |
 | 55, clear | He carried her home on his back. Now she has to stay by the stove, and is bored. "Who lights my lantern?" Everybody. Snow lanterns, from the inn down to the station (part `lamps`) | The night train comes. It does not slow down. It is gone. Nobody says anything. And then, far away, it brakes, and very slowly comes back. The driver: "Nine years I saw one light here. Tonight there were forty. So I thought I should ask." |
-| 56, sun on snow | All slippers are wet! The tea is late and nobody minds. Gen talks: three whole sentences | Yone gives Chasen a small paper lantern. There is nothing on it. "The others have a name on theirs. You will know what to paint." On the map: north, where the big lanterns walk through the night |
+| 56, sun on snow | All slippers are wet! The tea is late and nobody minds. Gen talks and talks | Yone gives Chasen a small paper lantern. There is nothing on it. "The others have a name on theirs. You will know what to paint." On the map: north, where the big lanterns walk through the night |
 
 **What comes back:** the towel, the coldest paws in Japan, Sumi's night train, the red pencil, the year away. **The new small piece of the love story:** why he always held her paws. **What stays open:** the empty lantern.
 

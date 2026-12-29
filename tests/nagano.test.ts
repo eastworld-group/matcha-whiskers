@@ -376,7 +376,7 @@ describe('the longer road and the tea house', () => {
   });
 
   it('keeps the new parts in order and opens the lesson with the basket', () => {
-    for (const [day, part, cost] of [[52, 'chestnuts', 820], [55, 'lamps', 900], [56, 'couple', 980]] as const) {
+    for (const [day, part, cost] of [[52, 'chestnuts', 820], [55, 'lamps', 900], [56, 'couple', 720]] as const) {
       const { run, now } = new Robot({ day: day - 1, evening: true, coins: cost, upgrades: parts(day - 1), best: { [day - 1]: 3 }, learned: MENU.filter((item) => item !== 'chestnut') });
       expect(now.nextPart).toBe(part);
       expect(run.openNext()).toBe(true);
@@ -409,6 +409,26 @@ describe('the longer road and the tea house', () => {
     for (const { id } of GARDEN) expect(back.run.plant(id)).toBe(true);
     expect(have('garden-12')).toBe(12);
     expect(have('house-7')).toBe(7);
+  });
+});
+
+describe('hiring the couple', () => {
+  const evening = (kept: object) => new Robot({ day: 55, evening: true, coins: 720, best: { 55: 3 }, upgrades: { ...parts(55), couple: 0 }, ...kept });
+
+  it('makes both of them friends, since they never come as guests again', () => {
+    const { run, now } = evening({ friends: { haru: 1 } });
+    expect(run.buy('couple')).toBe(true);
+    expect(now.friends.haru).toBe(TUNING.habits.friend);
+    expect(now.friends.natsu).toBe(TUNING.habits.friend);
+    expect(evening({ ...run.progress }).now.friends.natsu).toBe(TUNING.habits.friend);
+  });
+
+  it('never takes away hearts', () => {
+    const more = TUNING.habits.friend + 2;
+    const { run, now } = evening({ friends: { haru: more, natsu: more } });
+    const before = { ...now.friends };
+    run.buy('couple');
+    expect(now.friends).toEqual(before);
   });
 });
 
@@ -461,8 +481,7 @@ describe('the road to the inn', () => {
       expect(rush).toEqual([true, false]);
       expect(now.totalGuests).toBe(guests.length + 2 * tables - (hired ? 2 * pairs : 0));
       expect(now.served).toBe(now.totalGuests);
-      if (hired && day === 55) expect(now.goal.count).toBe(tables ? 5 : 4);
-      else expect(now.goal.count).toBe(DAYS[day - 1]!.goal.count);
+      expect(now.goal.count).toBe(DAYS[day - 1]!.goal.count);
       expect(now.stars).toBe(3);
       expect(now.gold, `day ${day}, hired ${hired}`).toBe(true);
     }

@@ -5,7 +5,7 @@ import { TUNING } from '../src/config/tuning';
 import type { BowlPoint } from '../src/shared/types';
 import { snowCount, steaming } from '../src/view/AirView';
 import { drawRope } from '../src/view/BowlView';
-import { boardSpot, gameHop, gameTrip } from '../src/view/GameView';
+import { boardSpot, watchSpot, gameHop, gameTrip } from '../src/view/GameView';
 import { sharedSip, sharedTime } from '../src/view/TerraceView';
 import { moveBag } from '../src/view/ToolsView';
 import { backdropsFor } from '../src/view/TruckView';
@@ -37,7 +37,9 @@ describe('the winter terrace', () => {
   it.each(screens)('keeps the whole path and tub clear at %i by %i', (w, h) => {
     const layout = computeLayout(w, h, safe, 2);
     const tub = bathPlace(layout);
-    expect(tub.y - tub.height).toBeGreaterThan(layout.view.h * 0.83);
+    // Big enough to be seen as something one bought, and still below the feet of the queue.
+    expect(tub.y - tub.height).toBeGreaterThan(layout.view.h * 0.77);
+    expect(tub.height).toBeGreaterThan(layout.view.h * 0.15);
     expect(tub.x - tub.height / 2).toBeGreaterThan(0);
     expect(PATH_LIGHTS).toBeGreaterThanOrEqual(5);
     expect(PATH_LIGHTS).toBeLessThanOrEqual(7);
@@ -81,6 +83,15 @@ describe('Haru and Natsu', () => {
       const progress = trip + (turn * i + hopSeconds / 2) / duration;
       expect(gameHop(progress, level, i % 2)).toBeGreaterThan(0);
       expect(gameHop(progress, level, 1 - i % 2)).toBe(0);
+    }
+  });
+
+  it('never stands behind a guest', () => {
+    for (const count of [2, 3, 4, 5]) for (let a = 0; a < count; a++) for (let b = a + 1; b < count; b++) {
+      const home = gameSpot(count);
+      const { u } = watchSpot(boardSpot([a, b], count, home), count, home);
+      const half = (tableSpot(1, count).u - tableSpot(0, count).u) / 2;
+      for (let i = 0; i < count; i++) expect(Math.abs(u - tableSpot(i, count).u)).toBeGreaterThan(half - 0.001);
     }
   });
 

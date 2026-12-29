@@ -180,7 +180,7 @@ export function pathLight({ view }: Layout, index: number): Standing {
 
 /** The bath is tucked below the queue, outside the path from the gate to any cushion. */
 export function bathPlace({ view }: Layout): Standing {
-  return { x: view.x + view.w * 0.047, y: view.y + view.h * 0.992, height: Math.min(view.h * 0.155, view.w * 0.082) };
+  return { x: view.x + view.w * 0.0525, y: view.y + view.h * 0.992, height: Math.min(view.h * 0.21, view.w * 0.1) };
 }
 
 /** Grandma on her cushion, by the middle of its lower edge. She sits a little further away than the guests. */

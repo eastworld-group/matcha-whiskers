@@ -20,6 +20,16 @@ export function boardSpot(tables: readonly [number, number], count: number, home
   return { u: (a.u + b.u) / 2, v: Math.max(a.v, b.v) };
 }
 
+/** Where the two watch the game: at a board between two tables, or in the gap beside its table, a step in front. Never behind a guest. */
+export function watchSpot(board: Spot, count: number, home: Spot): Spot {
+  for (let i = 0; i < count; i++) {
+    if (tableSpot(i, count).u !== board.u) continue;
+    const half = (tableSpot(1, count).u - tableSpot(0, count).u) / 2;
+    return { u: board.u + (home.u < board.u ? -half : half), v: board.v + motion.before };
+  }
+  return board;
+}
+
 /** Zero at home with the board, one at the players, two back home without it.
  * Reverse from the very same point when tea interrupts any part of the walk. */
 export function gameTrip(progress: number | undefined, before: number, dt: number): number {
@@ -43,6 +53,7 @@ export class GameView implements DayView {
   private clock = 0;
   private trip = 0;
   private goal: Spot | null = null;
+  private stand: Spot | null = null;
   private day = 0;
   private landed = 0;
   private facing = 0;
@@ -63,7 +74,7 @@ export class GameView implements DayView {
     this.natsu.setVisible(here);
     if (!here || day !== this.day) {
       this.trip = 0;
-      this.goal = null;
+      this.goal = this.stand = null;
       this.board.setVisible(false);
       this.day = day;
     }
@@ -74,24 +85,26 @@ export class GameView implements DayView {
     const home = gameSpot(count, CONTEST.has(day));
     if (game && !this.goal) {
       this.goal = boardSpot(game.tables, count, home);
+      this.stand = watchSpot(this.goal, count, home);
       swap(this.board, toolArt('gameSkill', upgrades));
       this.landed = 0;
-      this.facing = this.goal.u < home.u ? -1 : 1;
+      this.facing = this.stand.u < home.u ? -1 : 1;
     }
     const before = this.trip;
     this.trip = gameTrip(game?.progress, before, dt);
-    if (!game && !this.trip) this.goal = null;
+    if (!game && !this.trip) this.goal = this.stand = null;
     const goal = this.goal ?? home;
+    const stand = this.stand ?? home;
     const way = smooth(1 - Math.abs(this.trip - 1));
     const walking = this.trip !== before;
-    const heading = goal.u < home.u ? -1 : 1;
+    const heading = stand.u < home.u ? -1 : 1;
     const side = (this.trip > before) === (this.trip <= 1) ? heading : -heading;
     const { view } = this.place;
     const tall = guestHeight(this.place, count);
     const height = Math.min(tall * motion.size, view.w * (count === 5 ? motion.crowded : motion.maxHeight));
     const apart = Math.min(tall * motion.apart, height * motion.maxApart);
-    const v = lerp(home.v, goal.v, way);
-    const x = view.x + view.w * lerp(home.u, goal.u, way);
+    const v = lerp(home.v, stand.v, way);
+    const x = view.x + view.w * lerp(home.u, stand.u, way);
     const y = view.y + view.h * v;
     const hop = this.walk(this.haru, HARU, x - apart, y, v, height, 0, walking, side);
     this.walk(this.natsu, NATSU, x + apart, y, v, height, motion.phase, walking, side);

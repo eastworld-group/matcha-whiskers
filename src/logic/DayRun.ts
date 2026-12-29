@@ -950,6 +950,8 @@ export class DayRun {
     }
     this.state.coins -= this.costOf(upgrade)!;
     this.state.upgrades[upgrade] += 1;
+    // Whoever travels along is a friend. As crew these two are no guests any more, so they could not become one later.
+    if (upgrade === 'couple') for (const guest of ['haru', 'natsu'] as const) this.state.friends[guest] = Math.max(this.state.friends[guest] ?? 0, TUNING.habits.friend);
     this.lookAhead();
     this.bus.emit('upgraded', { upgrade, level: this.state.upgrades[upgrade] });
     return true;

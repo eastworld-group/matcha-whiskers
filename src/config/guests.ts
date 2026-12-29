@@ -85,7 +85,7 @@ export const GUESTS: Readonly<Record<GuestId, Regular>> = {
   },
   goya: {
     name: 'Goya', habit: 'grumpy', from: 30, likes: 'tea', about: 'Grumbles at everything', wish: 'Water poured just right, to the line',
-    trait: 'Grumpy', says: { hello: ['Hmph. Tea. If I must.', 'Too sunny today.'], waits: ['Slow. Hmph.'], glad: ['…Hmph. Not bad.'], fine: ['Too wet. Hmph.'] },
+    trait: 'Grumpy', says: { hello: ['Hmph. Tea. If I must.', 'Too bright here.'], waits: ['Slow. Hmph.'], glad: ['…Hmph. Not bad.'], fine: ['Too wet. Hmph.'] },
   },
   nami: {
     name: 'Nami', habit: 'impatient', from: 31, likes: 'pond', about: 'Everything has to be now', wish: 'Serve while it steams, or stroke her',

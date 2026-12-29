@@ -389,7 +389,7 @@ export const TUNING = {
     chestnuts: { costs: [820], power: [0, 1] },
     lamps: { costs: [900], power: [0, 4] },
     /** Haru and Natsu bring the game. At the last step it earns extra coins once a visit. */
-    couple: { costs: [980], power: [0, 1] },
+    couple: { costs: [720], power: [0, 1] },
     gameSkill: { costs: [760, 1400, 2300], power: [0, 0, 0, 5] },
     /** Seconds to warm the paws before the tea begins to cool. */
     footbath: { costs: [420, 900, 1600], power: [0, 4, 7, 11] },
@@ -589,9 +589,9 @@ export const TUNING = {
   },
   /** Haru and Natsu: fraction of a round to walk each way, then seconds to fetch the board. */
   gameView: {
-    trip: 0.16, fetch: 1.25, pop: 0.32, grow: 0.16, carried: 0.7, lift: 0.24, size: 0.54, apart: 0.245, steps: 3.1, hop: 0.043,
+    trip: 0.16, fetch: 1.25, pop: 0.32, grow: 0.16, carried: 0.7, lift: 0.24, size: 0.66, apart: 0.245, steps: 3.1, hop: 0.043,
     /** Leave room for the last guest. Walking paw centre measured from the bottom middle. */
-    maxHeight: 0.052, crowded: 0.04, maxApart: 0.43, phase: 0.43, pawX: 0.15, pawY: 0.36, tableY: 0.32, ease: 0.1,
+    maxHeight: 0.085, crowded: 0.06, before: 0.06, maxApart: 0.43, phase: 0.43, pawX: 0.15, pawY: 0.36, tableY: 0.32, ease: 0.1,
     /** Board size beside a guest, largest gap it can bridge, and the two players' turns. */
     width: 0.55, height: 0.38, gap: 0.26, turn: 1.05, hopSeconds: 0.42, bounce: 0.055, lean: 0.065,
   },
