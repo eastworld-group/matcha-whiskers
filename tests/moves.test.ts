@@ -71,6 +71,19 @@ describe('hand moves', () => {
     }
   });
 
+  it('draws brown sugar in three stripes, each with a touch of its own', () => {
+    const bowl = new Bowl();
+    bowl.session.startMix('sugar', bowl.ms);
+    // One long, wild touch is still only one stripe.
+    const down = (at: (t: number) => BowlPoint) => { bowl.session.press(at(0), bowl.ms); bowl.run(0.5, at); bowl.session.release(bowl.ms); };
+    down((t) => ({ x: 0, y: Math.sin(t * 40) * 0.9 }));
+    expect(bowl.now.mix!.progress).toBeCloseTo(1 / 3);
+    down((t) => ({ x: 0.3, y: -0.7 + t * 2.6 }));
+    expect(bowl.now.mix!.progress).toBeCloseTo(2 / 3);
+    down((t) => ({ x: -0.3, y: -0.7 + t * 2.6 }));
+    expect(bowl.now).toMatchObject({ mix: null, sugar: true });
+  });
+
   it('squashes strawberries with a few taps on the bowl', () => {
     const bowl = new Bowl();
     bowl.session.startMix('berry', bowl.ms);

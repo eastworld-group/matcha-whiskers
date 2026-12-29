@@ -4,7 +4,7 @@ import { DAYS } from '../src/config/content';
 import { GARDEN } from '../src/config/garden';
 import { GUESTS, REGULARS } from '../src/config/guests';
 import { TUNING } from '../src/config/tuning';
-import type { Progress } from '../src/logic/DayRun';
+import { type Progress, spoiled } from '../src/logic/DayRun';
 import type { GuestId } from '../src/shared/types';
 import { GOOD } from './helpers';
 import { MENU, Robot } from './robot';
@@ -12,7 +12,7 @@ import { MENU, Robot } from './robot';
 const { habits, seals, garden } = TUNING;
 /** Everybody has a habit here, all seats are free, and the helpers do the chores. */
 const plan = (...guests: Visitor[]): DayPlan => ({
-  day: 19, stop: 'osaka', title: '', tables: 3, stations: ['ice'], guests, goal: { feat: 'silky', count: 1 }, lanterns: true, kitten: 0, goodnight: '',
+  day: 19, stop: 'osaka', title: '', tables: 3, stations: ['ice', 'berry'], guests, goal: { feat: 'silky', count: 1 }, lanterns: true, kitten: 0, goodnight: '',
 });
 const CREW = { soba: 1, sumi: 1, grill: 1, cake: 1 };
 
@@ -165,6 +165,23 @@ describe('habits', () => {
     const total = 2 * (order + foamTip[1] + pourTip[1] + warmTip[0]) + sweet + habits.tip;
     expect(paid).toEqual([total]);
     expect(table.now.coins).toBe(total);
+  });
+
+  it('gives a drink that nobody wants to the plant with one tap, and the next bowl can be right', () => {
+    const table = new Table({ guest: 'kasa', drink: 'usucha' }).sit('kasa');
+    const { run, robot } = table;
+    table.until(() => table.now.bowl.phase === 'whisk');
+    const start = robot.ms;
+    run.press(GOOD(0), start);
+    table.until(() => { robot.wait(1 / 60); run.move(GOOD((robot.ms - start) / 1000), robot.ms); return table.now.bowl.foam >= 0.55; });
+    run.release(robot.ms);
+    expect(spoiled(table.now)).toBe(false);
+    for (let i = 0; i < 1 + TUNING.mix.buttonTaps; i++) run.pressStation('berry', robot.ms);
+    expect(spoiled(table.now)).toBe(true);
+    expect(run.send(robot.ms)).toBe(false);
+    expect(run.pourOut(robot.ms)).toBe(true);
+    expect(table.now).toMatchObject({ plant: 1, coins: 0, bowl: { phase: 'sift', berries: 0 } });
+    expect(table.serve('kasa').eats('kasa').hearts).toEqual(['kasa']);
   });
 
   it('knows who wants dessert first', () => {

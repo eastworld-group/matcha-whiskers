@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DAYS, EXTRAS, PARTS } from '../src/config/content';
 import { TUNING } from '../src/config/tuning';
-import { DayRun, kindOf, type Progress } from '../src/logic/DayRun';
+import { DayRun, kindOf, type Progress, spoiled } from '../src/logic/DayRun';
 import { EventBus } from '../src/shared/events';
 import type { GameEvents, UpgradeId } from '../src/shared/types';
 import { GOOD } from './helpers';
@@ -41,7 +41,7 @@ class Hand {
   tea(strokes = 2.8): this {
     this.until(() => this.now.bowl.phase !== 'served');
     while (this.now.bowl.phase === 'sift') { this.run.pressStation('sifter', this.ms); this.wait(0.05); this.run.release(this.ms); }
-    if (this.now.bowl.phase === 'pour') { this.run.pressStation('kettle', this.ms); while (this.now.bowl.water < TUNING.pour.fillLine) this.wait(1 / 60); this.run.release(this.ms); }
+    if (this.now.bowl.phase === 'pour') { this.run.pressStation('kettle', this.ms); while (this.now.bowl.phase === 'pour' && this.now.bowl.water < TUNING.pour.fillLine) this.wait(1 / 60); this.run.release(this.ms); }
     const start = this.ms;
     this.run.press(GOOD(0), start);
     while (this.ms - start < strokes * 1000) { this.wait(1 / 60); this.run.move(GOOD((this.ms - start) / 1000), this.ms); }
@@ -239,6 +239,45 @@ describe('drinks, grill and kitten', () => {
     const robot = new Robot(on(4), 0.9, 0.2);
     robot.playDay();
     expect(robot.parties).toBeGreaterThan(0);
+  });
+});
+
+describe('the little tea plant', () => {
+  it('has nothing to take while there is no water in the bowl', () => {
+    const hand = new Hand().seated();
+    expect(hand.run.pourOut(hand.ms)).toBe(false);
+    expect(hand.log.at(-1)).toEqual({ name: 'notYet', payload: { what: 'out' } });
+  });
+
+  it('asks once more before a good bowl goes, and only for a moment', () => {
+    const hand = new Hand().seated().tea();
+    expect(hand.run.pourOut(hand.ms)).toBe(false);
+    expect(hand.log.at(-1)).toMatchObject({ name: 'notYet', payload: { what: 'out', index: 1 } });
+    hand.wait(TUNING.plant.sure + 0.1);
+    expect(hand.run.pourOut(hand.ms)).toBe(false);
+    hand.wait(0.3);
+    const { coins } = hand.now;
+    expect(hand.run.pourOut(hand.ms)).toBe(true);
+    expect(hand.now).toMatchObject({ plant: 1, coins, bowl: { phase: 'sift', water: 0, foam: 0 } });
+    expect(hand.now.guests[0]!.stage).toBe('waiting');
+  });
+
+  it('lets a wrong taste be put right as long as a stronger one was asked for', () => {
+    const hand = new Hand(on(6)).seated().tea();
+    expect(spoiled(hand.now)).toBe(false);
+    hand.run.pressStation('milk', hand.ms);
+    hand.run.press({ x: 0, y: 0 }, hand.ms); hand.wait(3).run.release(hand.ms);
+    expect(kindOf(hand.now.bowl)).toBe('latte');
+    // Ice makes an iced matcha of it, so it is not lost yet.
+    expect(spoiled(hand.now)).toBe(false);
+    hand.run.pressStation('ice', hand.ms);
+    expect(hand.run.send(hand.ms)).toBe(true);
+  });
+
+  it('remembers how much it has had', () => {
+    const { run } = new Robot(on(3, { plant: 7 }));
+    expect(run.snapshot.plant).toBe(7);
+    expect(run.progress.plant).toBe(7);
   });
 });
 
