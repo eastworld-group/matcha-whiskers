@@ -75,6 +75,7 @@ export class PartyView implements DayView {
   private readonly occupied: boolean[] = [];
   private waiter?: DaySnapshot['waiter'];
   private foods: readonly FoodId[] = [];
+  private pairDay = false;
   private lastTable = -1;
   private now = 0;
   private nextSpark = 0;
@@ -162,7 +163,7 @@ export class PartyView implements DayView {
       }),
       bus.on('kitten', ({ stage }) => {
         if (stage !== 'caught') return;
-        const { x, y, height } = kittenPlace(this.room, this.foods);
+        const { x, y, height } = kittenPlace(this.room, this.foods, this.pairDay);
         this.puff(x, y - height / 2, happy.kitten);
       }),
     ];
@@ -210,6 +211,7 @@ export class PartyView implements DayView {
     if (!snapshot.home && !snapshot.paused && !snapshot.recipe) this.now += dt;
     this.waiter = snapshot.waiter;
     this.foods = foodsOf(snapshot);
+    this.pairDay = snapshot.goal.feat === 'pair';
     if (snapshot.tables.length !== this.tables) this.cacheSlips(snapshot.tables.length);
     this.occupied.fill(false);
     for (const guest of snapshot.guests) {
@@ -250,7 +252,7 @@ export class PartyView implements DayView {
 
   private fly(why: Feat, table: number): void {
     const source = table >= 0 ? tablePlace(this.room, table, this.tables)
-      : why === 'pair' && this.waiter ? spotPlace(this.room, this.waiter) : foodPlace(this.room, why === 'cake' ? 'cake' : 'grill', this.foods);
+      : why === 'pair' && this.waiter ? spotPlace(this.room, this.waiter) : foodPlace(this.room, why === 'cake' ? 'cake' : 'grill', this.foods, this.pairDay);
     const star = this.stars.take();
     const target = lanternTarget(this.cursor, this.partying);
     const lamp = this.lanterns[target]!;

@@ -1,9 +1,14 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { DAYS, type DayPlan, type Visitor } from '../src/config/content';
-import { computeLayout, foodPlace, foodsOf, onButton, pawPlace, plantPlace, tableTouch, trayPlace } from '../src/config/layout';
+import {
+  type Box, computeLayout, foodPlace, foodsOf, kittenPlace, menderPlace, pawPlace, plantPlace, staffPlace, stationPlace, tableTouch, trayPlace,
+} from '../src/config/layout';
 import { TUNING } from '../src/config/tuning';
 import type { Progress } from '../src/logic/DayRun';
+import type { DaySnapshot } from '../src/shared/types';
 import { KitchenView, pairPlace } from '../src/view/KitchenView';
+import { PlantView } from '../src/view/PlantView';
+import { StationsView } from '../src/view/StationsView';
 import { zigzag } from './helpers';
 import { MENU, Robot } from './robot';
 
@@ -141,19 +146,108 @@ it.each(['paw', 'tray'])('keeps an ordinary %s tap a single delivery', from => {
   expect(run.sendPair(ms)).toBe(false);
 });
 
-it.each([[568, 320], [852, 393], [1024, 768]])('keeps the join clear of the regular controls at %i by %i', (w, h) => {
+function overlaps(a: Box, b: Box) {
+  return Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - b.y) < (a.h + b.h) / 2;
+}
+
+function checkEdges({ x, y, w, h }: Box, check: (x: number, y: number) => void) {
+  for (const u of [x - w / 2, x, x + w / 2]) {
+    for (const v of [y - h / 2, y, y + h / 2]) check(u, v);
+  }
+}
+
+it.each([
+  [568, 320, 48, 24], [667, 375, 52, 26], [852, 393, 56, 28], [932, 430, 56, 28], [1024, 768, 56, 28],
+])('leaves a clear two-cup button with every tray chosen at %i by %i', (w, h, width, height) => {
   const place = computeLayout(w, h, { left: 0, right: 0, top: 0, bottom: 0 }, 3);
-  const view = Object.assign(Object.create(KitchenView.prototype), { place }) as KitchenView;
-  const today: DayPlan = { ...plan, guests: [{ ...two[0]!, sweet: 'cake' }, { ...two[1]!, sweet: 'dango' }, { guest: 'anko', drink: 'iced', sweet: 'taiyaki' }] };
+  const today: DayPlan = {
+    ...plan, stations: ['milk', 'ice', 'soda', 'berry', 'roast', 'honey'],
+    guests: [{ ...two[0]!, sweet: 'cake' }, { ...two[1]!, sweet: 'dango' }, { guest: 'anko', drink: 'iced', sweet: 'taiyaki' }],
+  };
   const { now } = prepare(today, { trays: 1 });
-  const join = pairPlace(place);
-  expect(now.bowl.foamStage).toBeGreaterThanOrEqual(TUNING.serve.done);
-  const hit = ({ x, y }: { x: number; y: number }) => view.buttonAt(x, y, now);
-  expect(hit(join)).toBe('pair');
-  expect(onButton(plantPlace(place), join.x, join.y)).toBe(false);
-  expect(hit(pawPlace(place))).toBe('paw');
   const foods = foodsOf(now);
-  for (const id of foods) expect(hit(foodPlace(place, id, foods))).toBe(id);
-  for (let i = 0; i < now.trays.length; i++) expect(hit(trayPlace(place, i, now.trays.length))).toBe('tray-' + i);
-  for (let i = 0; i < now.tables.length; i++) expect(hit(tableTouch(place, i, now.tables.length))).toBeNull();
+  expect(foods).toEqual(['cake', 'grill', 'iron']);
+  expect(now.pair).toBeTruthy();
+  expect(now.stations).toHaveLength(6);
+  const view = Object.assign(Object.create(KitchenView.prototype), { place }) as KitchenView;
+  const plant = Object.assign(Object.create(PlantView.prototype), { place, shows: true }) as PlantView;
+  const stations = Object.assign(Object.create(StationsView.prototype), { screen: place, stations: now.stations }) as StationsView;
+  const join = pairPlace(place);
+  expect(join).toMatchObject({ w: width, h: height });
+  const touch = { ...join, w: width + 8, h: 36 };
+  const kitten = kittenPlace(place, foods, true);
+  for (const { x, y, height } of [staffPlace(place, 0), staffPlace(place, 1), menderPlace(place), kitten]) {
+    expect(overlaps(join, { x, y: y - height / 2, w: height, h: height })).toBe(false);
+  }
+
+  for (const count of [1, 2, 3]) {
+    const trays = Array.from({ length: count }, (_, i) => ({ ...now.trays[0]!, id: i + 1 }));
+    const cells = trays.map((_, i) => trayPlace(place, i, count, true));
+    for (const [chosen, tray] of cells.entries()) {
+      const day: DaySnapshot = { ...now, trays, pair: { ...now.pair!, tray: chosen } };
+      const sneaking: DaySnapshot = { ...day, kitten: { stage: 'sneak', progress: 0.5 } };
+      expect(view.buttonAt(kitten.x, kitten.y - kitten.height / 2, sneaking)).toBe('kitten');
+      checkEdges(touch, (x, y) => expect(view.buttonAt(x, y, sneaking)).toBe('pair'));
+      const hit = (x: number, y: number) => view.buttonAt(x, y, day);
+      const control = (box: Box, name: string | null) => {
+        expect(overlaps(join, box)).toBe(false);
+        expect(overlaps(touch, box)).toBe(false);
+        checkEdges(box, (x, y) => expect(hit(x, y), `${name} at ${x},${y}`).toBe(name));
+      };
+      const paw = pawPlace(place);
+      control(paw, 'paw');
+      control(plantPlace(place), null);
+      checkEdges(plantPlace(place), (x, y) => expect(plant.at(x, y)).toBe(true));
+      for (const food of foods) control(foodPlace(place, food, foods, true), food);
+      for (const [i, cell] of cells.entries()) {
+        control(cell, 'tray-' + i);
+        // A bottom-anchored cup at maximum nod, even with peak pop and tilt together.
+        const rise = 1.1 * (cell.h * 0.72 + cell.w * 0.35 * Math.sin(TUNING.ui.wiggleSway / 2));
+        const top = cell.y + cell.h * (0.27 - TUNING.kitchen.readySize) - rise;
+        expect(join.y + join.h / 2).toBeLessThan(top);
+      }
+      now.stations.forEach((id, i) => {
+        const spot = stationPlace(place, i, now.stations.length);
+        const station = { ...spot, w: Math.max(44, spot.w), h: Math.max(44, spot.h) };
+        control(station, null);
+        checkEdges(station, (x, y) => expect(stations.stationAt(x, y)).toBe(id));
+      });
+      now.tables.forEach((_, i) => control(tableTouch(place, i, now.tables.length), null));
+
+      // Test the whole thumb target, including its boundary, through the real dispatcher.
+      for (let dx = -touch.w / 2; dx <= touch.w / 2; dx++) {
+        for (let dy = -touch.h / 2; dy <= touch.h / 2; dy++) {
+          const x = join.x + dx, y = join.y + dy;
+          if (plant.at(x, y) || hit(x, y) !== 'pair') throw new Error(`Miss at ${x},${y} with tray ${chosen + 1} of ${count}`);
+        }
+      }
+      for (let x = Math.min(tray.x, join.x); x < paw.x - paw.w / 2; x++) expect(hit(x, join.y)).toBe('pair');
+      expect(hit(tray.x, tray.y - tray.h / 2 - 1)).toBe('pair');
+      expect(view.buttonAt(join.x, join.y, { ...day, pair: null })).toBeNull();
+    }
+  }
+  console.log(`${w}x${h} chip ${join.w}x${join.h}, clear touch ${touch.w}x${touch.h}, all six tray choices`);
+});
+
+it('keeps the same ribbon drawing until its tray, tray count or layout changes', () => {
+  const { now } = prepare(plan, { trays: 1 });
+  const link = Object.fromEntries(['setVisible', 'setAlpha', 'clear', 'lineStyle', 'strokeRoundedRect', 'strokeCircle',
+    'beginPath', 'moveTo', 'lineTo', 'strokePath', 'fillStyle', 'fillRoundedRect', 'fillCircle'].map(key => [key, vi.fn().mockReturnThis()]));
+  const view = Object.assign(Object.create(KitchenView.prototype), { link, art: { paint: vi.fn() } }) as KitchenView;
+  const place = computeLayout(852, 393, { left: 0, right: 0, top: 0, bottom: 0 }, 3);
+  view.layout(place);
+  const { x, y, w, h } = pairPlace(place);
+  view['showPair'](now);
+  expect(link.fillRoundedRect).toHaveBeenCalledWith(x - w / 2 + 1, y - h / 2 + 1, w - 2, h - 2, h / 2 - 1);
+  view['showPair']({ ...now, pair: null });
+  view['showPair'](now);
+  expect(link.clear).toHaveBeenCalledTimes(1);
+  const other = { ...now, pair: { ...now.pair!, tray: 1 } };
+  view['showPair'](other);
+  const longer = { ...other, trays: [...now.trays, null] };
+  view['showPair'](longer);
+  expect(link.clear).toHaveBeenCalledTimes(3);
+  view.layout(place);
+  view['showPair'](longer);
+  expect(link.clear).toHaveBeenCalledTimes(4);
 });

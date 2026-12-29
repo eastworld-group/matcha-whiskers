@@ -178,7 +178,7 @@ export class HandHint implements DayView {
     const { tables, trays, stations } = day;
     const { index, space } = this;
     const food = (id: FoodId) => {
-      const { x, y } = foodPlace(screen, id, foodsOf(day));
+      const { x, y } = foodPlace(screen, id, foodsOf(day), day.goal.feat === 'pair');
       space.setPosition(x, y);
     };
     switch (lesson) {
@@ -216,13 +216,15 @@ export class HandHint implements DayView {
       case 'cake':
         return food('cake');
       case 'kitten': {
-        const { x, y, height } = kittenPlace(screen, foodsOf(day));
+        const { x, y, height } = kittenPlace(screen, foodsOf(day), day.goal.feat === 'pair');
         return void space.setPosition(x, y - height * 0.45);
       }
       case 'park':
       case 'release':
-      case 'tray':
-        return void space.setPosition(trayPlace(screen, index, trays.length).x, trayPlace(screen, index, trays.length).y);
+      case 'tray': {
+        const { x, y } = trayPlace(screen, index, trays.length, day.goal.feat === 'pair');
+        return void space.setPosition(x, y);
+      }
       default: {
         const { x, y } = stationPlace(screen, stations.indexOf(lesson as StationId), stations.length);
         // The hand hangs below the finger, so it points at the upper part of a low button.
