@@ -33,7 +33,7 @@ export class TruckParts {
       const { id, x, y, w } = MOUNTS[i]!;
       const image = this.images[i]!.setVisible(upgrades[id] > 0);
       if (!image.visible) continue;
-      if (id === 'bigLight') swap(image, lit ? 'big-light-on' : 'big-light');
+      if (id === 'bigLight') swap(image, lit ? 'big-light-on' : 'big-light').setOrigin(0.5, 1);
       image.setPosition(truck.x + (x / 900 - truck.originX) * truck.displayWidth, truck.y + (y / 620 - truck.originY) * truck.displayHeight)
         .setScale(w * truck.scaleX / image.width, w * truck.scaleY / image.width);
     }

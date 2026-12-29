@@ -228,7 +228,9 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       const { whisking, pouringMilk, mix } = this.snapshot.bowl;
       if (!whisking && !pouringMilk && !mix?.held) return;
       // The bowl is about to move under the finger. That must not count as a stroke.
-      this.day.release(performance.now());
+      // An apple goes on in the same ribbon.
+      if (mix?.what === 'apple') this.day.cancel(performance.now());
+      else this.day.release(performance.now());
       // Holding on again would squash the berries once more.
       this.regrip = mix?.what !== 'berry';
     };
@@ -376,7 +378,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       this.day.press(this.toBowl(x, y), timeMs);
       return;
     }
-    if (this.regrip && this.snapshot.bowl.phase === 'whisk') this.day.press(this.toBowl(x, y), timeMs);
+    if (this.regrip && (this.snapshot.bowl.phase === 'whisk' || this.snapshot.bowl.peel)) this.day.press(this.toBowl(x, y), timeMs);
     else this.day.move(this.toBowl(x, y), timeMs);
     this.regrip = false;
   }

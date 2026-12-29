@@ -301,6 +301,17 @@ describe('the little tea plant', () => {
     expect(run.pourOut(hand.ms)).toBe(true);
   });
 
+  it('takes the second tap also while Soba goes on whisking', () => {
+    const { run } = new Hand();
+    const hand = new Hand({ ...run.progress, evening: false, day: 1, upgrades: { ...run.progress.upgrades, soba: 1, sobaSkill: 2 } }).seated().tea(0.1);
+    hand.until(() => hand.now.bowl.phase === 'whisk' && hand.now.bowl.foam > 0.1);
+    expect(hand.run.pourOut(hand.ms)).toBe(false);
+    const { foam } = hand.now.bowl;
+    hand.wait(0.2);
+    expect(hand.now.bowl.foam).toBeGreaterThan(foam);
+    expect(hand.run.pourOut(hand.ms)).toBe(true);
+  });
+
   it('asks once more before a good bowl goes, and only for a moment', () => {
     const hand = new Hand().seated().tea();
     expect(hand.run.pourOut(hand.ms)).toBe(false);

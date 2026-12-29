@@ -21,7 +21,7 @@ export const TUNING = {
   applePeel: {
     size: 140, y: -7, roll: 0.17, contact: 36, knife: 54, bladeAngle: 0.72,
     ring: { radius: 74, count: 32, dot: 2.1, alpha: 0.62, until: 0.25 },
-    board: { x: 86, y: 57, edge: 6 },
+    board: { x: 86, y: 57, edge: 6, leave: 0.16 },
     ribbon: { width: 11, reach: 104, bottom: 92, curl: 17, sway: 0.26, lag: 0.13, samples: 36,
       straight: 0.6, loop: 0.85, bend: 0.8, pool: 4, fall: 0.55, stay: 0.26, fade: 0.44, boardX: 58, boardY: 34, squash: 0.23, shrink: 0.64 },
     flower: { flight: 0.95, lift: 0.92, width: 0.68, land: 0.36, fade: 0.18, garnish: 0.55 },
@@ -796,7 +796,9 @@ export const TUNING = {
   },
   street9: {
     yama: { strides: 4, leaving: 3, lift: 0.3, queuePace: 0.55, rock: 0.48, hops: 0.18, gaze: 0.8 },
-    slip: { edge: 2, clearance: 0.58, compact: 30, preview: 0.5, previewMax: 36, badge: 56, minBadge: 18, sign: 1.24, compactSign: 1.45, flower: 0.5, petalY: 0.72 },
+    slip: { edge: 2, clearance: 0.58, compact: 30, preview: 0.5, previewMax: 36, badge: 56, minBadge: 18, sign: 1.24, compactSign: 1.45, flower: 0.5, petalY: 0.72,
+      // Where the habit sign sits on a slip of 100, and how far it reaches.
+      seal: { one: 43, two: 75, y: 44, radius: 26 } },
     garland: { ease: 0.42, gap: 6, smallest: 0.4 },
     parade: { margin: 4, foot: 0.48, lamp: 0.19, cart: 0.14, travel: 0.13, seconds: 13,
       pale: 0.66, lit: 0.88, halo: 0.72, warmth: 0.52, ease: 0.7 },

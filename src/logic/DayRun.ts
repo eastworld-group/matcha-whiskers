@@ -90,12 +90,14 @@ type State = Writable<Omit<DaySnapshot, 'guests' | 'tables' | 'rail' | 'trays' |
 };
 
 /** A day in the middle, exactly as it was left. */
-interface Moment extends Pick<State, 'earned' | 'served' | 'flow' | 'lanterns' | 'guests' | 'tables' | 'trays' | 'grill' | 'iron' | 'cake' | 'kitten' | 'helper' | 'practice' | 'news'>, Partial<Pick<State, 'rush'>> {
+interface Moment extends Pick<State, 'earned' | 'served' | 'flow' | 'lanterns' | 'guests' | 'tables' | 'trays' | 'grill' | 'iron' | 'cake' | 'kitten' | 'helper' | 'practice' | 'news'>, Partial<Pick<State, 'rush' | 'water'>> {
   /** The plan it belongs to. Another plan cannot go on with it. */
   readonly plan: string;
   /** Automatic aim can differ from the table explicitly picked in numbers.chosen. */
   readonly target?: number;
   readonly lastDrink?: DrinkId;
+  /** Seconds since Pon last went out with lemon water. */
+  readonly waterWait?: number;
   /** Good things so far: for the challenge, the foam and the hearts. */
   readonly have: readonly [number, number, number];
   readonly numbers: Readonly<Record<Counter, number>>;
@@ -345,10 +347,10 @@ export class DayRun {
   }
 
   private get moment(): Moment {
-    const { earned, served, flow, lanterns, guests, tables, trays, grill, iron, cake, kitten, helper, practice, news, goal, foam, hearts, rush } = this.state;
+    const { earned, served, flow, lanterns, guests, tables, trays, grill, iron, cake, kitten, helper, practice, news, goal, foam, hearts, rush, water } = this.state;
     const numbers = Object.fromEntries(COUNTERS.map((name) => [name, this[name]])) as Record<Counter, number>;
     return copy({
-      plan: this.signature, target: this.state.target, lastDrink: this.lastDrink, earned, served, flow, lanterns, guests, tables, trays, grill, iron, cake, kitten, helper, practice, news, rush,
+      plan: this.signature, target: this.state.target, lastDrink: this.lastDrink, earned, served, flow, lanterns, guests, tables, trays, grill, iron, cake, kitten, helper, practice, news, rush, water, waterWait: this.ready.water,
       have: [goal.have, foam.have, hearts.have] as const, numbers, twins: this.twins, window: this.window, waiter: this.waiter.kept, bowl: this.session.kept,
     });
   }
@@ -365,7 +367,7 @@ export class DayRun {
     const before = state.coins;
     const counted = COUNTERS.map((name) => this[name]);
     try {
-      const { have, numbers, twins, window, waiter, bowl, plan: _, target, lastDrink, ...rest } = copy(kept);
+      const { have, numbers, twins, window, waiter, bowl, plan: _, target, lastDrink, waterWait, ...rest } = copy(kept);
       if (!COUNTERS.every((name) => Number.isFinite(numbers[name])) || !have.every(Number.isFinite) || rest.tables.length !== state.tables.length) throw new Error('not a day');
       if (!rest.guests.every((guest) => guest.guest in GUESTS && guest.order.length > 0)) throw new Error('not a day');
       if (!Array.isArray(twins) || !rest.tables.every((table) => table && Number.isFinite(table.coins))) throw new Error('not a day');
@@ -408,6 +410,10 @@ export class DayRun {
         const stray = bowl.mixing?.what === 'apple' && !this.canPeel;
         this.session.bringBack(stray ? { ...bowl, mixing: undefined, peel: undefined } : bowl);
       }
+      // An older save, or a table that is not there: Pon simply sets out again.
+      const { water } = rest;
+      rest.water = water && state.upgrades.pon && Number.isFinite(water.progress) && state.tables[water.table] ? water : null;
+      this.ready.water = waterWait !== undefined && Number.isFinite(waterWait) ? Math.max(0, waterWait) : 0;
       Object.assign(state, rest);
       state.confirmPour = 0;
       state.coins = before + whole(rest.earned);
@@ -1253,6 +1259,9 @@ export class DayRun {
     const half = (made === 'honey' || made === 'lemon') && nextDrink(now) === 'honeylemon' && this.wants(now, isDrink);
     const keep = saved && this.wants(saved, item => isDrink(item) && canBecome(item, state.bowl));
     let guest = this.wants(aimed, isDrink) ? aimed : keep ? saved : half ? now : undefined;
+    // The second step has begun, but an older save does not say for whom.
+    const next = state.bowl.mix?.what;
+    if (!guest && ((made === 'honey' && next === 'lemon') || (made === 'lemon' && next === 'honey'))) guest = this.oldest(item => item === 'honeylemon');
     if (!guest && made !== 'usucha') {
       guest = this.oldest(item => item === made) ?? this.oldest(item => isDrink(item) && canBecome(item, state.bowl));
     }
@@ -1313,7 +1322,11 @@ export class DayRun {
     const matches = made === 'chestnut' && cream && starts && wish && fits(cream, starts, wish);
     if (made === 'chestnut' && cream) guest.tip += this.power('brush');
     this.dispatch(guest, (item) => item === made, made, paws, from, cream && { cream, ...(starts && { starts }) });
-    if (matches) this.spark('drawing', guest.table);
+    if (matches) {
+      this.spark('drawing', guest.table);
+      // Just what was wished for: a heart of its own, besides the one for the guest's habit.
+      this.please(guest.id, guest.guest, guest.table);
+    }
     if (feat) this.spark(feat, guest.table);
     if (pour === 2) this.spark('pour', guest.table);
     if (paws === 3) this.spark('silky', guest.table);
@@ -1637,9 +1650,8 @@ export class DayRun {
     const rests = this.power('sobaSkill') > 0 && state.bowl.phase === 'whisk' && !state.bowl.whisking;
     ready.whisk = rests ? ready.whisk + dt : 0;
     if (ready.whisk >= whiskDelay) {
-      const before = state.bowl.foam;
+      // Soba never takes back the first of two taps on the tea plant.
       session.helpWhisk(this.power('sobaSkill') * dt);
-      if (state.bowl.foam !== before) state.confirmPour = 0;
     }
     // Whoever works with their own hands is never interrupted.
     const working = !!mix && (mix.held || mix.progress > 0 || mix.what !== this.mixing);
@@ -1875,9 +1887,10 @@ export class DayRun {
 
   private seat(guest: Guest, table: number): boolean {
     const { guests, tables } = this.state;
-    if (guest.habit === 'room' && table === 0) {
-      const other = tables.findIndex((place, i) => i > 0 && place.state === 'free');
-      if (other >= 0) table = other;
+    // Yama never sits beside the gate. He rather waits for another seat.
+    if (guest.habit === 'room' && table === 0 && tables.length > 1) {
+      table = tables.findIndex((place, i) => i > 0 && place.state === 'free');
+      if (table < 0) return false;
     }
     // On their first visit the twins wait for two seats, then follow one another a second apart.
     if (guest.habit === 'twins' && this.plan.day === GUESTS[guest.guest].from) {

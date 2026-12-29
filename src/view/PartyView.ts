@@ -6,7 +6,7 @@ import {
   type Box, type FoodId, type Layout, type Standing,
 } from '../config/layout';
 import { TUNING } from '../config/tuning';
-import { PARTY_LOOK, coinCount, lanternTarget, stagger } from '../config/partyTuning';
+import { PARTY_LOOK, coinCount, lanternCount, lanternTarget, stagger } from '../config/partyTuning';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, Feat, GameEvents, GuestId } from '../shared/types';
 import { ArtSheet, box, drawPaw, ellipse, finish, line, type Pen } from './ArtSheet';
@@ -74,6 +74,7 @@ export class PartyView implements DayView {
   private readonly offs: (() => void)[];
   private room!: Layout;
   private tables = 0;
+  private count: number = lamps.count;
   private readonly slips: Box[] = [];
   private festival = false;
   private readonly highNotes: Box[] = [];
@@ -180,16 +181,24 @@ export class PartyView implements DayView {
     this.sheet.paint(room.density);
     sharpen(this.texts, room.density);
     this.wash.setPosition(room.view.x, room.view.y).setDisplaySize(room.view.w, room.view.h);
-    for (let i = 0; i < lamps.count; i++) {
-      this.lanterns[i]!.place = lanternPlace(room, i, lamps.count);
-    }
-    const first = this.lanterns[0]!.place!;
-    const last = this.lanterns[lamps.count - 1]!.place!;
-    this.thread.setPosition((first.x + last.x) / 2, first.y).setDisplaySize(last.x - first.x, art.thread);
+    this.hangLanterns();
     this.cacheSlips(this.tables);
     for (const card of this.portraits.items) {
       if (card.start > -Infinity) card.path.layout(room, card.table, this.tables);
     }
+  }
+
+  /** As many as a party needs today. */
+  private hangLanterns(): void {
+    this.lanterns.forEach((lamp, i) => {
+      const hangs = i < this.count;
+      lamp.shade.setVisible(hangs);
+      lamp.glow.setVisible(hangs);
+      if (hangs) lamp.place = lanternPlace(this.room, i, this.count);
+    });
+    const first = this.lanterns[0]!.place!;
+    const last = this.lanterns[this.count - 1]!.place!;
+    this.thread.setPosition((first.x + last.x) / 2, first.y).setDisplaySize(last.x - first.x, art.thread);
   }
 
   private cacheSlips(count: number): void {
@@ -225,6 +234,11 @@ export class PartyView implements DayView {
     if (snapshot.tables.length !== this.tables || festival !== this.festival) {
       this.festival = festival;
       this.cacheSlips(snapshot.tables.length);
+    }
+    const count = lanternCount(snapshot.upgrades.bigLight);
+    if (count !== this.count) {
+      this.count = count;
+      this.hangLanterns();
     }
     this.occupied.fill(false);
     this.builders.fill(false);
@@ -264,7 +278,7 @@ export class PartyView implements DayView {
     this.cursor = 0;
     // Keep the outgoing set lit until its last star arrives. Later sparks
     // can already be travelling to a different set of destinations.
-    this.sweep = Math.max(this.now, this.lanterns[lamps.count - 1]!.pending);
+    this.sweep = Math.max(this.now, this.lanterns[this.count - 1]!.pending);
     for (const lamp of this.lanterns) {
       lamp.previous = lamp.pending;
       lamp.pending = -Infinity;
@@ -275,7 +289,7 @@ export class PartyView implements DayView {
     const source = table >= 0 ? tablePlace(this.room, table, this.tables)
       : why === 'pair' && this.waiter ? spotPlace(this.room, this.waiter) : foodPlace(this.room, why === 'cake' || why === 'peel' ? 'cake' : 'grill', this.foods, this.pairDay);
     const star = this.stars.take();
-    const target = lanternTarget(this.cursor, this.partying);
+    const target = lanternTarget(this.cursor, this.partying, this.count);
     const lamp = this.lanterns[target]!;
     const start = Math.max(this.now, this.nextSpark);
     const targetX = this.header.x + lamp.place!.x * this.header.scaleX;
@@ -292,7 +306,7 @@ export class PartyView implements DayView {
   private makeRoom(dt: number): void {
     const { ease, gap, smallest } = TUNING.street9.garland;
     const first = this.lanterns[0]!.place!;
-    const last = this.lanterns[lamps.count - 1]!.place!;
+    const last = this.lanterns[this.count - 1]!.place!;
     const start = first.x - first.height / 2;
     const end = last.x + last.height / 2;
     let left = start, right = end;
@@ -313,11 +327,11 @@ export class PartyView implements DayView {
   }
 
   private animateLanterns(): void {
-    for (let i = 0; i < lamps.count; i++) {
+    for (let i = 0; i < this.count; i++) {
       const lamp = this.lanterns[i]!;
       const { shade, glow, place } = lamp;
       const { x, y, height } = place!;
-      const wave = this.sweep + stagger(lamps.count - 1 - i, lamps.gap);
+      const wave = this.sweep + stagger(this.count - 1 - i, lamps.gap);
       if (wave <= this.now) lamp.bounce = Math.max(lamp.bounce, wave);
       const pulse = Math.sin(Math.PI * clamp01((this.now - lamp.bounce) / lamps.bounceTime));
       const scale = 1 + lamps.bounce * pulse;

@@ -352,8 +352,11 @@ describe('drawing wishes', () => {
       stroke(r, path);
     }
     expect(r.now.bowl.chestnut).toBe(true);
+    expect(r.now.hearts.have).toBe(0);
     expect(r.run.send(r.ms)).toBe(true);
     expect(r.run.progress.feats?.drawing).toBe(1);
+    expect(r.now.hearts.have).toBe(1);
+    expect(r.now.friends.kasa).toBe(1);
   });
 
   it('waits for release before stopping early, and still judges a ring that empties the bag', () => {
@@ -497,11 +500,27 @@ describe('drawing wishes', () => {
       return r.now.earned;
     }
     const ordinary = pay(0);
-    for (const [level, added] of [0, 3, 3, 8].entries()) expect(pay(level, draw)).toBe(ordinary + added);
+    // What was wished for brings a heart, and a heart its tip.
+    for (const [level, added] of [0, 3, 3, 8].entries()) expect(pay(level, draw)).toBe(ordinary + added + (level >= 2 ? TUNING.habits.tip : 0));
   });
 });
 
 describe('three new friends', () => {
+  it('lets Yama wait at the gate when only the seat beside it is free', () => {
+    const r = open(plan([tea('kasa'), tea('postie'), tea('ringo'), tea('yama')]));
+    until(r, () => r.now.tables.every(table => table.state === 'taken') && r.now.guests.some(g => g.guest === 'yama' && g.stage === 'line'));
+    const first = r.now.guests.find(g => g.table === 0)!.guest;
+    send(r, first);
+    until(r, () => r.now.tables[0].state === 'dirty');
+    r.run.tapTable(0, r.ms);
+    for (let i = 0; i < 100; i++) {
+      r.wait(0.1);
+      expect(r.now.guests.find(g => g.guest === 'yama')!.stage).toBe('line');
+    }
+    r.playDay();
+    expect(r.now.served).toBe(4);
+  });
+
   it('gives Yama room while a neighbour is still enjoying tea', () => {
     const r = open(plan([tea('yama'), tea('kasa')]), { yoke: 1 });
     green(r);

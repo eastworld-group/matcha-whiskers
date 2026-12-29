@@ -172,9 +172,12 @@ export const DAY_SOUND = {
   pulse: { pet: 14, sent: 8, spark: 11, party: 16, golden: 10, mix: 9 },
 } as const;
 
+/** With the big light on the truck a party needs one lantern less. */
+export const lanternCount = (bigLight: number): number => PARTY_LOOK.lamps.count - TUNING.upgrades.bigLight.power[bigLight]!;
+
 /** Reserve from the last snapshot in event order. The party event resets the cursor. */
-export function lanternTarget(cursor: number, partying: boolean): number {
-  return Math.min(cursor, PARTY_LOOK.lamps.count - (partying ? 2 : 1));
+export function lanternTarget(cursor: number, partying: boolean, count: number = PARTY_LOOK.lamps.count): number {
+  return Math.min(cursor, count - (partying ? 2 : 1));
 }
 
 export function coinCount(amount: number): number {

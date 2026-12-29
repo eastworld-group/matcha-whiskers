@@ -1,4 +1,4 @@
-import { DAY_SOUND as day, PARTY_LOOK as look, SURROUNDINGS, coinCount, lanternTarget, stagger } from '../config/partyTuning';
+import { DAY_SOUND as day, PARTY_LOOK as look, SURROUNDINGS, coinCount, lanternCount, lanternTarget, stagger } from '../config/partyTuning';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents, GameSnapshot, MixId, Presenter, Speaker } from '../shared/types';
@@ -41,6 +41,9 @@ interface Voices {
 export class SoundPresenter implements Presenter {
   private resting = false;
   private paused = false;
+  /** Behind the pause, a recipe or the home page. */
+  private covered = false;
+  private lamps: number = look.lamps.count;
   private stand: NonNullable<DaySnapshot['cake']>['item'] | null = null;
   private lastTurn = 0;
   private voices: Voices | null = null;
@@ -133,7 +136,7 @@ export class SoundPresenter implements Presenter {
       bus.on('rewarded', ({ coins }) => this.sequence(day.coins, look.coin.gap, coinCount(coins), look.coin.seconds)),
       bus.on('parked', () => this.tap(day.parked)),
       bus.on('spark', ({ why }) => {
-        const target = lanternTarget(this.cursor, this.partying);
+        const target = lanternTarget(this.cursor, this.partying, this.lamps);
         this.cursor = target + 1;
         // The peel already has its own two rising notes.
         if (why === 'peel') return;
@@ -269,6 +272,8 @@ export class SoundPresenter implements Presenter {
     this.stand = now.cake?.item ?? null;
     this.paused = now.paused;
     const still = now.home || now.paused;
+    this.covered = still || now.recipe !== null;
+    this.lamps = lanternCount(now.upgrades.bigLight);
     const serving = !still && now.screen === 'service';
     this.guests = still ? NOBODY : now.guests;
     if (serving && this.sharing.size) {
@@ -416,8 +421,10 @@ export class SoundPresenter implements Presenter {
   }
 
   private shapePour({ context, pour, pourTone }: Voices, water: number, passed: number): void {
-    glide(context, pour.gain, this.pouring ? sound.pour : 0, 0.05);
-    if (!this.pouring) return;
+    // Behind a page the kettle waits, and so does its sound.
+    const pouring = this.pouring && !this.covered;
+    glide(context, pour.gain, pouring ? sound.pour : 0, 0.05);
+    if (!pouring) return;
     const [empty, full] = sound.pourTone;
     const pitch = empty + (full - empty) * water;
     glide(context, pourTone.frequency, pitch, 0.05);

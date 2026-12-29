@@ -69,6 +69,7 @@ export class ApplePeel {
   private direction = 0;
   private length = 0;
   private lag = 0;
+  private stay = 0;
 
   constructor(private readonly scene: Phaser.Scene, art: ArtSheet, tools: Phaser.GameObjects.Container) {
     art.add('fruit', box(apple.size / 2), pen => this.paint(pen));
@@ -155,7 +156,10 @@ export class ApplePeel {
     this.fruit.setVisible(!!peel);
     this.guide.setVisible(false);
     this.knife.setVisible(!!peel && !!mix?.held);
-    let board = !!peel;
+    // Once the apple is done the tea is wanted: board and peel leave at once.
+    this.stay = peel ? 1 : this.stay - dt / apple.board.leave;
+    if (this.stay <= 0) return this.reset();
+    this.board.setVisible(true).setAlpha(this.stay);
     for (const band of this.bands) {
       if (band.age === Infinity) continue;
       band.age += dt;
@@ -166,12 +170,10 @@ export class ApplePeel {
         band.age = Infinity;
         continue;
       }
-      board = true;
       band.image.setPosition(lerp(band.x, ribbon.boardX, smooth(fall)), lerp(band.y, ribbon.boardY, fall * fall))
         .setScale(lerp(1, ribbon.shrink, fall), lerp(1, ribbon.squash, fall))
-        .setRotation(band.swing * (1 - fall)).setAlpha(1 - fade);
+        .setRotation(band.swing * (1 - fall)).setAlpha((1 - fade) * this.stay);
     }
-    this.board.setVisible(board);
     if (!peel) {
       this.bands[this.next]!.image.setVisible(false);
       this.direction = this.length = 0;

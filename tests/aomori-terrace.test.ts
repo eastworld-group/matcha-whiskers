@@ -82,6 +82,17 @@ describe.each(screens)('summer terrace at %i × %i', (width, height) => {
     }
   });
 
+  it.each([2, 3, 4, 5])('keeps the habit sign of the first of %i seats clear of the goal', count => {
+    const goal = goalPlace(room);
+    const { one, two, y, radius } = TUNING.street9.slip.seal;
+    for (const [items, x] of [[1, one], [2, two]] as const) {
+      const note = festivalSlip(room, 0, count, items);
+      const unit = note.h / 100;
+      const [dx, dy] = [note.x - x * unit - (goal.x + goal.w / 2), note.y - y * unit - (goal.y + goal.h / 2)];
+      expect(Math.hypot(Math.max(0, dx), Math.max(0, dy))).toBeGreaterThan(radius * unit - 0.01);
+    }
+  });
+
   it('keeps the light on the cab inside both pages, clear of page actions', () => {
     for (const [truck, page, controls] of [
       [HOME, homePlace(room), [...homeButtons(false, true).values()]], [SHOP, pagePlace(room), [AGAIN]],

@@ -99,18 +99,30 @@ export function yamaSlip(layout: Layout, table: number, tables: number, items: n
   return { x: Math.max(left + half, Math.min(right - half, seat.x)), y, w, h };
 }
 
+/** The habit sign looks out over the corner of a slip. At the first seat it must not slide under the day's goal. */
+function besideGoal(layout: Layout, box: Box, items: number): Box {
+  const goal = goalPlace(layout);
+  const unit = box.h / 100;
+  const { one, two, y, radius } = slip.seal;
+  const reach = radius * unit;
+  const below = Math.max(0, box.y - y * unit - (goal.y + goal.h / 2));
+  if (below >= reach) return box;
+  const from = goal.x + goal.w / 2 + Math.sqrt(reach * reach - below * below) + (items > 1 ? two : one) * unit;
+  return box.x >= from ? box : { ...box, x: from };
+}
+
 /** On the shortest screens keep a second line clear for ordinary notes.
  * Leave room for a neighbouring two-part order even on a five-table day. */
 export function festivalSlip(layout: Layout, table: number, tables: number, items: number): Box {
   const usual = slipPlace(layout, table, tables, items);
   // The seat beside the buttons decides for all: there his note shrinks, and slides over its neighbour.
   const high = yamaSlip(layout, tables - 1, tables, items);
-  if (tables === 1 || high.h > slip.compact) return usual;
+  if (tables === 1 || high.h > slip.compact) return besideGoal(layout, usual, items);
   const end = slipPlace(layout, tables - 1, tables, 2);
   const start = slipPlace(layout, 0, tables, 2);
-  const step = (end.x - start.x) / (tables - 1);
-  const x = start.x + table * step;
   const y = Math.max(usual.y, high.y + high.h * slip.clearance + usual.h / 2 + slip.edge);
+  const from = besideGoal(layout, { ...start, y }, 2).x;
+  const x = from + table * (end.x - from) / (tables - 1);
   return { x, y, w: usual.w, h: usual.h };
 }
 

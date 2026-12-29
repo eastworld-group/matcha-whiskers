@@ -231,8 +231,8 @@ it('follows the turn speed, goes quiet at rest and suppresses all new cues on mu
   const node = (start = vi.fn()) => ({ start, stop: vi.fn(), gain: param(), frequency: param(), Q: {}, connect: (to: unknown) => to });
   const context = { state: 'running', currentTime: 1, close: async () => {}, createGain: node, createBiquadFilter: node,
     createOscillator: () => node(tone), createBufferSource: () => node(paper) };
-  const master = node(), swish = node();
-  Object.assign(speaker, { voices: { context, master, swish, swishTop: node(), swishTone: node(), pour: node(), milk: node(),
+  const master = node(), swish = node(), pour = node();
+  Object.assign(speaker, { voices: { context, master, swish, swishTop: node(), swishTone: node(), pour, pourTone: node(), milk: node(),
     place: node(), placeTone: node(), music: { listen: vi.fn(), update: vi.fn() } } });
   speaker.follow(now, 16);
   const volume = (turn: number) => {
@@ -264,5 +264,19 @@ it('follows the turn speed, goes quiet at rest and suppresses all new cues on mu
   expect(volume(0.4)).toBe(0);
   expect(tone).not.toHaveBeenCalled();
   expect(paper).not.toHaveBeenCalled();
+  // The kettle is quiet behind every page, and goes on afterwards.
+  const kettle = (day: DaySnapshot) => {
+    speaker.follow(day, 16);
+    speaker.update({ ...day.bowl, peel: null }, 50);
+    return pour.gain.setTargetAtTime.mock.calls.at(-1)![0] as number;
+  };
+  bus.emit('paused', { on: false });
+  bus.emit('pourStart', undefined);
+  const open = { ...now, paused: false, home: false, recipe: null };
+  expect(kettle(open)).toBeGreaterThan(0);
+  for (const page of [{ paused: true }, { home: true }, { recipe: { item: 'pie', fresh: false, more: false } }]) {
+    expect(kettle({ ...open, ...page } as DaySnapshot)).toBe(0);
+  }
+  expect(kettle(open)).toBeGreaterThan(0);
   speaker.destroy();
 });

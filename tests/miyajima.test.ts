@@ -3,7 +3,7 @@ import { DAYS, type DayPlan, PARTS, QUARREL, RAIN, TIDE, type Visitor } from '..
 import { ponSpot, tableSpot } from '../src/config/floor';
 import { ENDINGS, STORY } from '../src/config/story';
 import { TUNING } from '../src/config/tuning';
-import { kindOf, nextTaste, spoiled } from '../src/logic/DayRun';
+import { kindOf, nextTaste, type Progress, spoiled } from '../src/logic/DayRun';
 import type { GuestId, UpgradeId } from '../src/shared/types';
 import { MENU, Robot } from './robot';
 
@@ -76,6 +76,12 @@ describe('honey and lemon in one bowl', () => {
     press(robot, 'honey');
     robot.wait(0.5);
     expect(robot.now.target).toBe(target);
+    // An older save does not say for whom, but lemon on top of honey leaves no doubt.
+    robot.run.pressStation('lemon', robot.ms);
+    const { target: _, ...older } = JSON.parse(JSON.stringify(robot.run.progress.now)) as NonNullable<Progress['now']>;
+    const again = new Robot({ ...robot.run.progress, now: { ...older, target: -1 } }, 0.6, 0.2, [plan({ guest: 'umi', drink: 'honeylemon' }, { guest: 'nami', drink: 'honey' })]);
+    expect(again.run.resumed).toBe(true);
+    expect(again.now.target).toBe(target);
     press(robot, 'lemon');
     expect(robot.run.send(robot.ms)).toBe(true);
   });
@@ -166,6 +172,26 @@ describe('Pon', () => {
     until(robot, () => cups.length > 0);
     expect(cups).toEqual([table]);
     expect(warmth()).toBeGreaterThan(before);
+  });
+
+  it('goes on with the same cup after the game was closed, and an older save lets him set out again', () => {
+    const guests: Visitor[] = [{ guest: 'kasa', drink: 'usucha' }, { guest: 'nami', drink: 'usucha' }];
+    const robot = open({ pon: 1 }, ...guests);
+    until(robot, () => robot.now.water !== null && robot.now.water.progress > 0.8);
+    const saved = JSON.parse(JSON.stringify(robot.run.progress)) as Progress;
+    const reopen = (progress: Progress) => {
+      const again = new Robot(progress, 0.55, 0.35, [plan(...guests)]);
+      expect(again.run.resumed).toBe(true);
+      return again;
+    };
+    const again = reopen(saved);
+    expect(again.now.water).toEqual(robot.now.water);
+    robot.wait(1);
+    again.wait(1);
+    expect(again.now.guests.map(({ warmth }) => warmth.toFixed(3))).toEqual(robot.now.guests.map(({ warmth }) => warmth.toFixed(3)));
+    const { water: _, waterWait: __, ...older } = saved.now!;
+    expect(reopen({ ...saved, now: older }).now.water).toBeNull();
+    expect(reopen({ ...saved, now: { ...saved.now!, water: { table: 9, progress: 0.5 } } }).now.water).toBeNull();
   });
 
   it('stays at home until he is hired, and turns back when the tea was quicker', () => {
