@@ -1,7 +1,8 @@
 import type * as Phaser from 'phaser';
+import type { ArtName } from '../config/art';
 import { type Layout, onButton, stationPlace } from '../config/layout';
 import { TUNING } from '../config/tuning';
-import { kindOf } from '../logic/DayRun';
+import { isDrink, kindOf } from '../logic/DayRun';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, DrinkId, GameEvents, StationId } from '../shared/types';
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
@@ -12,12 +13,14 @@ import { DEPTH, type DayView } from './View';
 
 const { ui } = TUNING;
 const RADIUS = 50;
-const MOST = 4;
+const MOST = 6;
+/** Two drinks are named after what goes in, so the pictures for that are called differently. */
+const iconOf = (station: StationId): ArtName => (station === 'honey' ? 'honey-pot' : station === 'ube' ? 'ube-yam' : station);
 /** What finishes each drink. */
-const FINISH: Partial<Record<DrinkId, StationId>> = { latte: 'milk', iced: 'ice', float: 'soda', strawberry: 'berry' };
+const FINISH: Partial<Record<DrinkId, StationId>> = { latte: 'milk', iced: 'ice', float: 'soda', strawberry: 'berry', honey: 'honey', hojicha: 'roast', ube: 'ube' };
 
 /** From the mildest to the strongest taste. */
-const STRENGTH: readonly DrinkId[] = ['usucha', 'latte', 'iced', 'strawberry', 'float'];
+const STRENGTH: readonly DrinkId[] = ['usucha', 'latte', 'iced', 'honey', 'hojicha', 'ube', 'strawberry', 'float'];
 
 /** Round buttons in thumb reach. The one the drink needs next glows softly. */
 export class StationsView implements DayView {
@@ -63,6 +66,9 @@ export class StationsView implements DayView {
       bus.on('ice', bump('ice')),
       bus.on('fizz', bump('soda')),
       bus.on('berry', bump('berry')),
+      bus.on('honey', bump('honey')),
+      bus.on('roast', bump('roast')),
+      bus.on('ube', bump('ube')),
       bus.on('sift', bump('sifter')),
     ];
   }
@@ -116,7 +122,7 @@ export class StationsView implements DayView {
       const place = stationPlace(this.screen!, i, stations.length);
       this.scale = place.w / (RADIUS * 2);
       body.setPosition(place.x, place.y);
-      icon.setScale(fit(swap(icon, station), 74, 66));
+      icon.setScale(fit(swap(icon, iconOf(station)).setOrigin(0.5), 74, 66));
     });
     this.art.paint(this.scale * this.screen.density);
   }
@@ -127,9 +133,9 @@ export function neededStation({ screen, bowl, guests, target }: DaySnapshot): St
   if (screen !== 'service') return null;
   if (bowl.phase === 'sift') return 'sifter';
   if (bowl.phase === 'pour') return 'kettle';
-  if (bowl.phase !== 'whisk' || bowl.foamStage < 1) return null;
+  if (bowl.phase !== 'whisk' || bowl.foamStage < TUNING.serve.done) return null;
   const drink = guests.find((guest) => guest.table === target)?.order[0]?.item;
-  if (!drink || drink === 'dango' || drink === 'cake') return null;
+  if (!drink || !isDrink(drink)) return null;
   // The strongest taste names the drink (see `kindOf`), so what is already in the bowl may leave nothing to add.
   const made = STRENGTH.indexOf(kindOf(bowl));
   return made >= STRENGTH.indexOf(drink) ? null : (FINISH[drink] ?? null);

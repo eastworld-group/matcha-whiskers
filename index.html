@@ -18,9 +18,12 @@
     <style>
       html, body { margin: 0; height: 100%; overflow: hidden; background: #fdeedd; overscroll-behavior: none; }
       body { color: #5b3a26; font-family: ui-rounded, 'Hiragino Maru Gothic ProN', 'Arial Rounded MT Bold', 'Nunito', system-ui, sans-serif; font-weight: bold; }
-      #game { position: fixed; inset: 0; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+      /* The game is wider than high. An upright phone gets it turned a quarter, so it always fills the screen. */
+      #frame { position: fixed; inset: 0; transform-origin: 0 0; }
+      @media (orientation: portrait) { #frame { inset: 0 auto auto 100%; width: 100vh; width: 100dvh; height: 100vw; transform: rotate(90deg); } }
+      #game { position: absolute; inset: 0; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
       canvas { display: block; touch-action: none; }
-      .page { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #fdeedd; text-align: center; padding: 24px; box-sizing: border-box; }
+      .page { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #fdeedd; text-align: center; padding: 24px; box-sizing: border-box; }
       #loading { z-index: 1; transition: opacity 0.4s; }
       #loading img { width: 132px; height: 132px; border-radius: 34px; border: 3px solid #5b3a26; }
       #loading h1 { margin: 0; font-size: 28px; }
@@ -30,17 +33,13 @@
       #again { font: inherit; font-size: 18px; color: inherit; background: #b5d884; border: 3px solid #5b3a26; border-radius: 24px; min-height: 48px; padding: 0 28px; }
       #loading.failed #track { display: none; }
       #loading.failed #sorry { display: flex; }
-      /* The game is made for a phone held upright. */
-      #turn { display: none; z-index: 2; font-size: 19px; }
-      #turn i { width: 34px; height: 58px; border: 4px solid #5b3a26; border-radius: 9px; background: #fff8ec; animation: turn 2.6s ease-in-out infinite; }
-      @keyframes turn { 0%, 20% { transform: rotate(-90deg); } 60%, 100% { transform: rotate(0); } }
-      @media (orientation: landscape) and (max-height: 430px) { #turn { display: flex; } }
-      #note { position: fixed; z-index: 3; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); width: max-content; max-width: 84vw; transform: translate(-50%, 90px); opacity: 0; transition: all 0.4s; background: #fff8ec; border: 3px solid #5b3a26; border-radius: 18px; padding: 10px 18px; font-size: 14px; text-align: center; pointer-events: none; }
+      #note { position: absolute; z-index: 3; left: 50%; bottom: 20px; width: max-content; max-width: 84%; transform: translate(-50%, 90px); opacity: 0; transition: all 0.4s; background: #fff8ec; border: 3px solid #5b3a26; border-radius: 18px; padding: 10px 18px; font-size: 14px; text-align: center; pointer-events: none; }
       #note.shown { transform: translate(-50%, 0); opacity: 1; }
-      @media (prefers-reduced-motion: reduce) { #turn i { animation: none; } #loading, #note { transition: none; } }
+      @media (prefers-reduced-motion: reduce) { #loading, #note { transition: none; } }
     </style>
   </head>
   <body>
+    <div id="frame">
     <div id="game"></div>
     <div id="loading" class="page">
       <img src="./icon-192.png" alt="" />
@@ -48,8 +47,8 @@
       <div id="track" role="progressbar" aria-label="Loading"><div id="bar"></div></div>
       <div id="sorry"><span>Some pictures got lost on the way.</span><button id="again" type="button">Try again</button></div>
     </div>
-    <div id="turn" class="page"><i></i><span>Please hold your phone upright</span></div>
     <div id="note" role="status"></div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

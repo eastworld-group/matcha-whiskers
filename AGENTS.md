@@ -3,15 +3,19 @@
 CLAUDE.md and AGENTS.md hold the same text. Change both together.
 
 ## What we are building
-A cozy, portrait, touch-first matcha truck game: guests queue, the player whisks by hand, cats help.
+A cozy, landscape, touch-first matcha truck game: guests queue, the player whisks by hand, cats help.
 Scope: the opening at home, Chapter 1 in Tokyo and Chapter 2 around Japan, 21 days in all, as described in `docs/world-tour.md`. No ads, energy or paid currency.
 Around it: guests with habits, a guest book and a tea garden at home. Cozy comes first: slow walks, long patience, goals that reward care and not speed. Next are more stops of the tour. Keep places, drinks, guests and days as data, so a new stop needs no new game code.
 
 ## Game rules
 - Guests have patience, and waiting only lowers the tip. No fail screen, no energy limit, no guest storms out. Foam never goes down.
-- Teach with one small hand hint, never with text.
+- Everything new is shown once on a picture page (`RecipeView`, words from `RECIPES`), and the "?" button opens it again. Besides that, teach with one small hand hint.
+- Guests sit down by themselves. A tap on a table collects its coins and clears it, and the next guest takes the seat.
+- The game saves by itself, also in the middle of a day, and goes on where it was left. A new field in the save needs a step in `src/game/save.ts`.
+- The game is wide on every screen. An upright phone gets it turned a quarter by `index.html`.
+- Never more than six tastes on the counter at once.
 - The story is told in short chat boxes, one tap each, always with a Skip button. A scene is told once, and again when its day is opened from the road.
-- Serve works at any time while whisking and always gets a warm reaction with 1 to 3 paw prints.
+- Tea goes out once the green ring around the bowl is full (`TUNING.serve.done`). The reaction is always warm, with 1 to 3 paw prints. The gold ring after it is silky foam.
 - The player can keep whisking after silky foam. Replay takes one tap.
 - Sound starts after the first touch. There is always a mute button.
 - Vibration is a bonus. The game must feel good without it.

@@ -1,4 +1,6 @@
-/** What a finger can do. Positions are CSS pixels, times are performance.now() milliseconds. */
+import { toGame } from './page';
+
+/** What a finger can do. Positions are CSS pixels of the game, also when it is turned, times are performance.now() milliseconds. */
 export interface PointerHandler<Button extends string> {
   /** A finger landed. Return true to follow it, false to leave it alone. */
   down(x: number, y: number, timeMs: number): boolean;
@@ -71,7 +73,8 @@ export class PointerInput<Button extends string> {
 
   private readonly onDown = (event: PointerEvent): void => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
-    const { pointerId, clientX: x, clientY: y } = event;
+    const { pointerId } = event;
+    const [x, y] = toGame(event.clientX, event.clientY);
     if (event.pointerType === 'mouse') this.capture(pointerId);
     const button = this.handler.buttonAt(x, y);
     if (button !== null) {
@@ -81,13 +84,13 @@ export class PointerInput<Button extends string> {
     }
     if (this.bowlFinger !== null || !this.handler.down(x, y, timeOf(event))) return;
     this.bowlFinger = pointerId;
-    this.lastX = x;
-    this.lastY = y;
+    this.lastX = event.clientX;
+    this.lastY = event.clientY;
   };
 
   private readonly onMove = (event: PointerEvent): void => {
     if (event.pointerId === this.buttonFinger) {
-      const over = this.handler.buttonAt(event.clientX, event.clientY) === this.button;
+      const over = this.handler.buttonAt(...toGame(event.clientX, event.clientY)) === this.button;
       this.handler.buttonHeld(over ? this.button : null);
     }
     if (event.pointerId !== this.bowlFinger) return;
@@ -95,14 +98,14 @@ export class PointerInput<Button extends string> {
     this.lastY = event.clientY;
     // Missing on plain http and older Safari. The event itself is then all there is.
     const steps = event.getCoalescedEvents?.() ?? [];
-    for (const step of steps) this.handler.move(step.clientX, step.clientY, timeOf(step));
-    if (steps.length === 0) this.handler.move(event.clientX, event.clientY, timeOf(event));
+    for (const step of steps) this.handler.move(...toGame(step.clientX, step.clientY), timeOf(step));
+    if (steps.length === 0) this.handler.move(...toGame(event.clientX, event.clientY), timeOf(event));
   };
 
   private readonly onUp = (event: PointerEvent): void => {
     if (event.pointerId === this.buttonFinger) {
       const button = this.button!;
-      const over = this.handler.buttonAt(event.clientX, event.clientY) === button;
+      const over = this.handler.buttonAt(...toGame(event.clientX, event.clientY)) === button;
       this.holdButton(null, null);
       if (over) this.handler.buttonTapped(button, timeOf(event));
     }
@@ -110,7 +113,7 @@ export class PointerInput<Button extends string> {
       this.bowlFinger = null;
       // A quick flick can end between two moves. Its last stretch still counts.
       const moved = event.clientX !== this.lastX || event.clientY !== this.lastY;
-      if (moved) this.handler.move(event.clientX, event.clientY, timeOf(event));
+      if (moved) this.handler.move(...toGame(event.clientX, event.clientY), timeOf(event));
       this.handler.up(timeOf(event));
     }
   };

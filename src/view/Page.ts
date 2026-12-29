@@ -1,20 +1,18 @@
 import type * as Phaser from 'phaser';
-import { type Box, type Layout, onButton } from '../config/layout';
+import { type Layout, onButton, PAGE, pagePlace } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { DaySnapshot } from '../shared/types';
 import { ArtSheet, box, finish } from './ArtSheet';
 import { follow, smooth } from './motion';
+import { BACK, BACK_DRAWN, type Line, TITLE } from './pageLayout';
 import { COLOUR, INK, PAINT } from './palette';
 import { picture, scaleFor } from './pictures';
 import { label, sharpen } from './text';
 import { DEPTH, type DayView } from './View';
 
 const { ui } = TUNING;
-/** A page is laid out once in these units and scaled to fit any screen. It covers the evening exactly. */
-export const PAGE = { w: 354, h: 652 };
-const BACK: Box = { x: 0, y: 298, w: 150, h: 44 };
 
-/** A page that lies over the evening until it is closed: the garden and the guest book. */
+/** A page that lies over the evening until it is closed: the garden and the guest book. It is laid out once in units of `PAGE`. */
 export abstract class Page implements DayView {
   protected readonly art: ArtSheet;
   protected readonly panel: Phaser.GameObjects.Container;
@@ -30,12 +28,12 @@ export abstract class Page implements DayView {
   private centreX = 0;
   private centreY = 0;
 
-  constructor(protected readonly scene: Phaser.Scene, title: string) {
+  constructor(protected readonly scene: Phaser.Scene, title: string, at: Line = TITLE) {
     const art = (this.art = new ArtSheet(scene));
     this.card('page', PAGE.w, PAGE.h, 24, PAINT.paper, 3.4);
-    this.card('close', BACK.w, BACK.h, 22, PAINT.cream, 3);
+    this.card('close', BACK_DRAWN.w, BACK_DRAWN.h, BACK_DRAWN.h / 2, PAINT.cream, 3);
     this.shade = scene.add.graphics().setDepth(DEPTH.dayEnd + 2).setVisible(false);
-    this.panel = scene.add.container(0, 0, [art.image('page'), this.write(20, 0, -303, title)]).setDepth(DEPTH.dayEnd + 3).setVisible(false);
+    this.panel = scene.add.container(0, 0, [art.image('page'), this.write(20, at.x, at.y, title, 'left')]).setDepth(DEPTH.dayEnd + 3).setVisible(false);
     this.back = scene.add.container(BACK.x, BACK.y, [art.image('close'), this.write(16, 0, 0, 'Back')]);
     this.panel.add(this.back);
   }
@@ -57,15 +55,15 @@ export abstract class Page implements DayView {
     this.held = button;
   }
 
-  layout({ width, height, stage, density, mute, safe }: Layout): void {
-    const top = mute.y + mute.h / 2 + 2;
-    const room = height - safe.bottom - 8 - top;
-    this.scale = Math.min((stage.w - 16) / PAGE.w, room / PAGE.h, 1.35);
-    this.centreX = stage.x + stage.w / 2;
-    this.centreY = top + room / 2;
-    this.sharpness = this.scale * density;
+  layout(layout: Layout): void {
+    const { width, height, density } = layout;
+    const { x, y, scale } = pagePlace(layout);
+    this.scale = scale;
+    this.centreX = x;
+    this.centreY = y;
+    this.sharpness = scale * density;
     this.art.paint(this.sharpness);
-    sharpen(this.texts, density * this.scale);
+    sharpen(this.texts, this.sharpness);
     this.shade.clear().fillStyle(COLOUR.wallShade, 0.9).fillRect(0, 0, width, height);
   }
 

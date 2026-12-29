@@ -52,7 +52,7 @@ export const PAINT = {
 } as const;
 
 /** Rounded system fonts, because the game loads nothing from the internet. */
-/** What each upgrade level adds, so every purchase can be seen: rose, sky, gold. */
-export const LEVELS = ['#f3a6a2', '#94abe6', '#fbd868'] as const;
+/** What each upgrade level adds, so every purchase can be seen: rose, sky, leaf, lilac, gold. */
+export const LEVELS = ['#f3a6a2', '#94abe6', '#a9d27f', '#c9a9e2', '#fbd868'] as const;
 
 export const FONT = '"Hiragino Maru Gothic ProN", "Arial Rounded MT Bold", "Nunito", "Quicksand", "Trebuchet MS", sans-serif';

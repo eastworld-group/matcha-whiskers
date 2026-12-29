@@ -1,7 +1,7 @@
 /** Where everything sits, in CSS pixels. Pure maths, so any screen size can be checked in a test. */
 
 import type { Spot } from '../shared/types';
-import { lineSpot, tableSpot } from './floor';
+import { tableSpot } from './floor';
 
 export interface Insets {
   readonly top: number;
@@ -23,21 +23,24 @@ export interface Layout {
   /** Canvas pixels per CSS pixel. */
   readonly density: number;
   readonly safe: Insets;
-  /** Portrait area that holds the game. Wider screens only add wall and counter around it. */
+  /** The part of the screen without notches and home bars, wider than high. Everything to see or touch is in it. Floor and counter go on around it. */
   readonly stage: Box;
   /** Surface of a full bowl of tea: bowl space (0,0) is its centre, 1 its rim. */
   readonly bowl: { readonly x: number; readonly y: number; readonly rx: number; readonly ry: number };
-  /** The view through the truck's window, from the open hatch down to the sill. Spots on the terrace are shares of it. */
+  /** The terrace over the counter, from the top of the screen. Spots on the terrace are shares of it. */
   readonly view: Box;
-  /** Front edge of the sill. The kitchen counter starts here. */
+  /** Where the terrace ends and the counter starts. */
   readonly kitchenY: number;
   /** Touches that start here work the bowl. */
   readonly touchArea: Box;
-  /** Top of the buttons' strip. */
-  readonly stripY: number;
+  /** The counter left and right of the bowl, by their top left corners: tools here, food and the paw button there. */
+  readonly left: Box;
+  readonly right: Box;
   /** By centre. */
   readonly mute: Box;
   readonly purse: Box;
+  /** The button that opens the recipes. */
+  readonly help: Box;
 }
 
 /** Something that stands on a spot: its bottom middle, and how tall it is. */
@@ -56,50 +59,70 @@ const BOWL_BODY = 1.16;
 
 const MAX_DENSITY = 2;
 const MAX_CANVAS_PIXELS = 6_000_000;
-const WIDEST_STAGE = 0.64;
-const MARGIN = 10;
-const BAR = 48;
-const STATION_GAP = 11;
+/** Beyond this many heights the screen only shows more floor and counter at its sides. */
+const WIDEST_STAGE = 2.5;
+const MARGIN = 8;
+const BAR = 44;
+/** Share of the height that the terrace gets. */
+const TERRACE = 0.55;
+/** The bowl's body below its middle, and the space above for the rim, in half widths of the tea. */
+const BOWL_BELOW = 1.08;
+const BOWL_ABOVE = 0.84;
+/** Air between the counter's buttons. */
+const GAP = 7;
 
+/** `width` is the long side: whoever holds the phone upright sees the game turned, see `src/game/page.ts`. */
 export function computeLayout(width: number, height: number, safe: Insets, pixelRatio: number): Layout {
   const density = Math.min(pixelRatio, MAX_DENSITY, Math.sqrt(MAX_CANVAS_PIXELS / (width * height)));
   const innerWidth = width - safe.left - safe.right;
   const innerHeight = height - safe.top - safe.bottom;
   const stageWidth = Math.min(innerWidth, innerHeight * WIDEST_STAGE);
   const stage: Box = { x: safe.left + (innerWidth - stageWidth) / 2, y: safe.top, w: stageWidth, h: innerHeight };
-  const barY = safe.top + MARGIN + BAR / 2;
-  const top = barY + BAR / 2 - 4;
-  const sillY = safe.top + innerHeight * 0.53;
-  const kitchenY = sillY + Math.max(46, innerHeight * 0.088);
-  const stripY = height - safe.bottom - stationSize(stage) - 2 * STATION_GAP;
-  const rx = Math.min(stage.w * 0.235, (stripY - kitchenY) * 0.48);
+  const barY = safe.top + MARGIN - 2 + BAR / 2;
+  // On a squarer screen the counter would be higher than its things are wide, so the terrace gets more.
+  const counter = Math.min(innerHeight * (1 - TERRACE), stage.w * 0.36);
+  const kitchenY = safe.top + innerHeight - counter;
+  const rx = Math.min(stage.w * 0.122, (counter - 6) / (BOWL_BELOW + BOWL_ABOVE));
   const side = stage.w / 2 - rx * BOWL_BODY;
+  const bowlY = kitchenY + 4 + rx * BOWL_ABOVE + Math.max(0, counter - 6 - rx * (BOWL_BELOW + BOWL_ABOVE)) / 2;
+  const sides = { y: kitchenY + GAP, w: side - 2 * GAP, h: counter - 2 * GAP };
   return {
     width,
     height,
     density,
     safe,
     stage,
-    bowl: { x: stage.x + stage.w / 2, y: stripY - rx * 1.12, rx, ry: rx * BOWL_TILT },
-    view: { x: stage.x, y: top, w: stage.w, h: sillY - top },
+    bowl: { x: stage.x + stage.w / 2, y: bowlY, rx, ry: rx * BOWL_TILT },
+    view: { x: stage.x, y: safe.top, w: stage.w, h: kitchenY - safe.top },
     kitchenY,
-    touchArea: { x: stage.x + side, y: kitchenY, w: 2 * rx * BOWL_BODY, h: stripY - kitchenY },
-    stripY,
+    touchArea: { x: stage.x + side, y: kitchenY, w: 2 * rx * BOWL_BODY, h: height - kitchenY },
+    left: { x: stage.x + GAP, ...sides },
+    right: { x: stage.x + stage.w - side + GAP, ...sides },
     mute: { x: stage.x + stage.w - MARGIN - BAR / 2, y: barY, w: BAR, h: BAR },
-    purse: { x: stage.x + MARGIN + 44, y: barY, w: 88, h: 38 },
+    help: { x: stage.x + stage.w - MARGIN - BAR * 1.5 - 4, y: barY, w: BAR, h: BAR },
+    purse: { x: stage.x + MARGIN + 44, y: barY, w: 88, h: 36 },
   };
 }
 
-/** Width of a round station button. */
-export function stationSize(stage: Box): number {
-  return Math.max(52, Math.min(80, stage.w * 0.2, stage.h * 0.1));
+/** Station buttons, by centre: up to three in a row, the others below. The helping cats stand between them and the bowl. */
+export function stationPlace({ left }: Layout, index: number, count: number): Box {
+  const rows = count > 3 ? 2 : 1;
+  const columns = Math.ceil(count / rows);
+  const room = left.w - staffWidth(left);
+  const size = Math.min(84, (room - (columns - 1) * GAP) / columns, (left.h - (rows - 1) * GAP) / rows);
+  const row = Math.floor(index / columns);
+  const inRow = Math.min(columns, count - row * columns);
+  return {
+    x: left.x + room / 2 + ((index % columns) - (inRow - 1) / 2) * (size + GAP),
+    y: left.y + left.h / 2 + (row - (rows - 1) / 2) * (size + GAP),
+    w: size,
+    h: size,
+  };
 }
 
-/** Station buttons, by centre, spread evenly in thumb reach. */
-export function stationPlace({ stage, stripY }: Layout, index: number, count: number): Box {
-  const size = stationSize(stage);
-  const step = Math.min(stage.w / count, size * 1.6);
-  return { x: stage.x + stage.w / 2 + (index - (count - 1) / 2) * step, y: stripY + STATION_GAP + size / 2, w: size, h: size };
+/** The column of the helping cats, beside the bowl. */
+function staffWidth(left: Box): number {
+  return Math.min(left.w * 0.27, left.h * 0.52);
 }
 
 /** A spot on the terrace, in pixels. */
@@ -107,14 +130,14 @@ export function spotPlace({ view }: Layout, { u, v }: Spot): { x: number; y: num
   return { x: view.x + u * view.w, y: view.y + v * view.h };
 }
 
-/** Height of a guest sitting at a table. */
+/** Height of a guest sitting at a table. There is always room for the order above it. */
 export function guestHeight({ view }: Layout, tables: number): number {
-  return Math.min(view.w * (tables > 2 ? 0.215 : 0.25), view.h * 0.235);
+  return Math.min((view.w / Math.max(3, tables)) * 0.56, view.h * 0.335);
 }
 
-/** Whoever is closer to the window looks a little bigger. 1 at the tables. */
+/** Whoever is closer to the counter looks a little bigger. 1 at the tables. */
 export function nearness(v: number): number {
-  return 1 + (v - 0.7) * 0.75;
+  return 1 + (v - 0.83) * 0.6;
 }
 
 /** Height of a cat on its feet. Heads are as big as on the guests who sit, so nobody grows or shrinks by standing up. */
@@ -137,86 +160,95 @@ export function guestPlace(layout: Layout, table: number, tables: number): Stand
 /** The order slip above a guest, by centre. */
 export function slipPlace(layout: Layout, table: number, tables: number, items: number): Box {
   const { x, y, height } = guestPlace(layout, table, tables);
-  const h = Math.max(38, height * 0.62);
+  const h = Math.max(36, height * 0.6);
   const w = h * (items > 1 ? 1.62 : 0.98);
   const { stage } = layout;
   const half = w / 2 + 3;
-  return { x: Math.min(stage.x + stage.w - half, x), y: y - height * 0.97 - h / 2, w, h };
+  const at = Math.min(stage.x + stage.w - half, x);
+  // The first and last tables are under the coins and the round buttons, so their orders hang a little lower.
+  const { help } = layout;
+  const goal = goalPlace(layout);
+  const under = at + half > help.x - help.w / 2 ? help.y + help.h / 2 + h / 2 : at - half < goal.x + goal.w / 2 ? goal.y + goal.h / 2 + h / 2 : -Infinity;
+  return { x: at, y: Math.max(under, y - height * 0.95 - h / 2), w, h };
 }
 
 /** Touch area of a table with its guest and slip, by centre. Tables never share a pixel. */
 export function tableTouch(layout: Layout, table: number, tables: number): Box {
   const { x, y } = tablePlace(layout, table, tables);
+  const { view } = layout;
   const slip = slipPlace(layout, table, tables, 1);
   const top = slip.y - slip.h / 2;
-  const bottom = y + layout.view.h * 0.05;
-  return { x, y: (top + bottom) / 2, w: layout.view.w * (tables > 2 ? 0.25 : 0.34), h: bottom - top };
+  const bottom = Math.min(view.y + view.h, y + view.h * 0.06);
+  const step = tables > 1 ? Math.abs(tableSpot(1, tables).u - tableSpot(0, tables).u) : 0.3;
+  return { x, y: (top + bottom) / 2, w: view.w * Math.min(step, 0.2), h: bottom - top };
 }
 
-/** The guests in line, touched to show the free table. */
-export function lineTouch(layout: Layout): Box {
-  const { view } = layout;
-  const { y } = spotPlace(layout, lineSpot(0));
-  const h = walkerHeight(layout, lineSpot(0).v, 2) * 1.1;
-  return { x: view.x + view.w * 0.1, y: y - h / 2 + 8, w: view.w * 0.2, h };
+/** Food and trays share the room in two rows. The paw button has a column of its own at the thumb. */
+function pawWidth({ right }: Layout): number {
+  return Math.max(54, Math.min(right.w * 0.3, right.h * 0.62));
 }
 
-/** A tray on the sill, by centre. */
-export function trayPlace({ stage, view, kitchenY }: Layout, index: number, count: number): Box {
-  const sill = view.y + view.h;
-  const w = Math.min(stage.w * 0.28, 116);
-  const h = Math.max(44, (kitchenY - sill) * 0.86);
-  return { x: stage.x + stage.w * (0.56 + (index - (count - 1) / 2) * 0.31), y: kitchenY - h / 2 - 2, w, h };
+function cell(layout: Layout, column: number, columns: number, row: 0 | 1): Box {
+  const { right } = layout;
+  const room = right.w - pawWidth(layout) - GAP;
+  const w = Math.min((room - (columns - 1) * GAP) / columns, right.h * 0.62);
+  const h = (right.h - GAP) / 2;
+  return { x: right.x + room / 2 + (column - (columns - 1) / 2) * (w + GAP), y: right.y + h / 2 + row * (h + GAP), w, h };
 }
 
-/** The cake stand at the left end of the sill: bottom middle. */
-export function cakePlace({ stage, view, kitchenY }: Layout): Standing & { readonly w: number } {
-  const sill = view.y + view.h;
-  return { x: stage.x + stage.w * 0.13, y: kitchenY - 9, w: Math.min(stage.w * 0.225, 100), height: (kitchenY - sill) * 1.12 };
+/** What stands in the upper row, from the bowl to the paw button: only what the truck has. */
+export type FoodId = 'cake' | 'grill' | 'iron';
+const FOODS: readonly FoodId[] = ['cake', 'grill', 'iron'];
+
+export function foodsOf(has: Readonly<Record<FoodId, unknown>>): readonly FoodId[] {
+  return FOODS.filter((food) => has[food]);
 }
 
-/** Finished things in line for Chasen, on the back edge of the sill: bottom middle. 0 is the next one he takes. */
-export function railPlace({ stage, view }: Layout, index: number): Standing {
-  return { x: stage.x + stage.w * (0.5 - index * 0.085), y: view.y + view.h + 6, height: Math.min(34, view.h * 0.09) };
+/** A cake stand, a grill or an iron, by centre. `foods` are those that are there today. */
+export function foodPlace(layout: Layout, food: FoodId, foods: readonly FoodId[]): Box {
+  return cell(layout, Math.max(0, foods.indexOf(food)), Math.max(1, foods.length), 0);
 }
 
-/** Left of the bowl, by centre. A hired cat finds room below it. */
-export function grillPlace({ stage, bowl, kitchenY, stripY }: Layout): Box {
-  const room = bowl.x - bowl.rx * BOWL_BODY - stage.x;
-  const band = stripY - kitchenY;
-  const size = Math.max(48, Math.min(room - 6, band * 0.5, 92));
-  return { x: stage.x + room / 2, y: kitchenY + Math.max(4, (band - size) * 0.3) + size / 2, w: size, h: size };
+/** A tray in the lower row, by centre. */
+export function trayPlace(layout: Layout, index: number, count: number): Box {
+  return cell(layout, index, count, 1);
 }
 
-/** A hired cat peeks over the button strip: 0 below the grill, 1 below the paw button. */
-export function staffPlace(layout: Layout, side: 0 | 1): Standing {
-  const above = side === 0 ? grillPlace(layout) : pawPlace(layout);
-  return { x: above.x, y: layout.stripY, height: Math.min(66, layout.stripY - above.y - above.h / 2 - 2) };
-}
-
-/** The paw button that sends the drink, right of the bowl, by centre. */
+/** The paw button that sends the drink, by centre. */
 export function pawPlace(layout: Layout): Box {
-  const grill = grillPlace(layout);
-  return { ...grill, x: 2 * layout.stage.x + layout.stage.w - grill.x };
+  const { right } = layout;
+  const size = pawWidth(layout);
+  return { x: right.x + right.w - size / 2, y: right.y + right.h - size / 2 - Math.max(0, right.h - size) * 0.3, w: size, h: size };
+}
+
+/** Finished things in line for Chasen, on the edge of the counter: bottom middle. 0 is the next one he takes. */
+export function railPlace({ stage, view }: Layout, index: number): Standing {
+  return { x: stage.x + stage.w * (0.615 + index * 0.045), y: view.y + view.h + 5, height: Math.min(38, view.h * 0.15) };
+}
+
+/** A hired cat stands between the tools and the bowl: 0 Soba behind, 1 Sumi in front. Bottom middle. */
+export function staffPlace({ left }: Layout, side: 0 | 1): Standing {
+  const w = staffWidth(left);
+  return { x: left.x + left.w - w * (side === 0 ? 0.42 : 0.62), y: left.y + left.h * (side === 0 ? 0.5 : 1.02), height: Math.min(w * 1.25, left.h * 0.52) };
 }
 
 /** The kitten peeks out from behind the grill: bottom middle of the picture. */
-export function kittenPlace(layout: Layout): Standing {
-  const grill = grillPlace(layout);
-  return { x: grill.x, y: grill.y - grill.h * 0.28, height: Math.max(48, grill.h * 0.74) };
+export function kittenPlace(layout: Layout, foods: readonly FoodId[]): Standing {
+  const grill = foodPlace(layout, 'grill', foods);
+  return { x: grill.x, y: grill.y - grill.h * 0.24, height: Math.max(46, grill.h * 0.8) };
 }
 
 /** Lanterns along the top, by the middle of their upper edge. */
-export function lanternPlace({ stage, purse, mute }: Layout, index: number, count: number): Standing {
-  const from = purse.x + purse.w / 2 + 6;
-  const to = mute.x - mute.w / 2 - 6;
-  const step = (to - from) / count;
-  return { x: from + step * (index + 0.5), y: stage.y + 6, height: Math.min(44, step * 1.35) };
+export function lanternPlace(layout: Layout, index: number, count: number): Standing {
+  const from = goalPlace(layout).x + goalPlace(layout).w / 2 + 8;
+  const to = layout.help.x - layout.help.w / 2 - 8;
+  const step = Math.min(58, (to - from) / count);
+  return { x: (from + to) / 2 + step * (index - (count - 1) / 2), y: layout.stage.y + 2, height: Math.min(34, step * 1.1) };
 }
 
-/** The day's little challenge, under the purse, by centre. */
+/** The day's little challenge, beside the purse, by centre. */
 export function goalPlace({ purse }: Layout): Box {
-  return { x: purse.x, y: purse.y + purse.h / 2 + 22, w: purse.w, h: 32 };
+  return { x: purse.x + purse.w + 5, y: purse.y, w: purse.w, h: 32 };
 }
 
 /** Size of the tea surface at a water level, as a share of a full bowl. */
@@ -227,6 +259,16 @@ export function teaSize(water: number): number {
 /** How far the tea surface sits below that of a full bowl, in drawing units. */
 export function teaDepth(water: number): number {
   return 20 * (1 - water);
+}
+
+/** Pages that cover the game (evening, garden, guest book, recipes) are laid out once in these units, around their middle. */
+export const PAGE = { w: 700, h: 340 };
+/** On a phone the mute button lies over this part of a page's top right corner. Nothing else may be there. */
+export const PAGE_CORNER = { w: 64, h: 56 };
+
+/** Where the middle of a page is, and how many pixels one of its units has. */
+export function pagePlace({ stage }: Layout): { readonly x: number; readonly y: number; readonly scale: number } {
+  return { x: stage.x + stage.w / 2, y: stage.y + stage.h / 2, scale: Math.min((stage.w - 8) / PAGE.w, (stage.h - 8) / PAGE.h, 1.7) };
 }
 
 /** Is this point inside a box given by its top left corner? */

@@ -2,24 +2,26 @@ import type * as Phaser from 'phaser';
 import { type ArtName, REST } from '../config/art';
 import { GARDEN, type Piece } from '../config/garden';
 import { GUESTS, REGULARS } from '../config/guests';
-import { type Box, onButton } from '../config/layout';
+import { inBox, onButton } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents, GardenId, GuestId } from '../shared/types';
 import { box, drawPaw, ellipse, finish } from './ArtSheet';
 import { drawHeart } from './hearts';
 import { pop } from './motion';
+import { CHOSEN, CHOSEN_TEXT, GARDEN_TITLE, PLANT, PURSE, SHOP, slot, VIEW } from './pageLayout';
 import { PAINT } from './palette';
 import { Crisp, loadGarden, type Paint, picture } from './pictures';
 import { Page } from './Page';
 
 const { garden: feel, ui } = TUNING;
 const TAU = Math.PI * 2;
-/** The painting on the page: its middle, and its width. It is 1000 by 1150. */
-const VIEW = { x: 0, y: -95, w: 330, h: 379.5 };
-/** The pieces to choose from, in two rows. */
-const SHOP = { y: 128, gap: 54, rows: 52, size: 48 };
-const PLANT: Box = { x: 113, y: 243, w: 100, h: 44 };
+/** The painting by its top left corner, for `inBox`. */
+const LAWN = { ...VIEW, x: VIEW.x - VIEW.w / 2, y: VIEW.y - VIEW.h / 2 };
+/** How large a piece is in its slot, at most, and where its paw print goes. */
+const ICON = { w: 45, h: 43, paw: 21 };
+/** Where the number of coins starts, behind the coin. */
+const COINS = PURSE.x + 16;
 
 type Image = Phaser.GameObjects.Image;
 
@@ -66,7 +68,7 @@ export class GardenView extends Page {
   private written = '';
 
   constructor(scene: Phaser.Scene, bus: EventBus<GameEvents>, private readonly canPlant: (piece: GardenId) => boolean) {
-    super(scene, 'Tea garden');
+    super(scene, 'Tea garden', GARDEN_TITLE);
     const { art } = this;
     this.small = new Crisp(scene);
     art.add('shadow', box(50, 50), (pen) => {
@@ -77,7 +79,8 @@ export class GardenView extends Page {
     this.card('frame', VIEW.w, VIEW.h, 14, null, 3);
     this.card('slot', SHOP.size, SHOP.size, 12, '#fffdf6', 2);
     this.card('slotOn', SHOP.size, SHOP.size, 12, PAINT.foam, 3.2);
-    this.card('plant', PLANT.w, PLANT.h, 22, PAINT.gold, 3);
+    this.card('chosen', CHOSEN.w, CHOSEN.h, 16, '#eef6d8', 2.4);
+    this.card('plant', PLANT.w, PLANT.h, PLANT.h / 2, PAINT.gold, 3);
     // Paper over the four corners, so the painting looks round.
     art.add('corners', box(VIEW.w / 2 + 1, VIEW.h / 2 + 1), (pen) => {
       pen.beginPath();
@@ -100,12 +103,12 @@ export class GardenView extends Page {
       ellipse(pen, 0, 0, 2.6, 2.6);
       finish(pen, '#fff6c9', null);
     });
-    this.owned = this.write(17, -118, -303, '', 'left');
-    this.name = this.write(16, -160, 234, '', 'left');
-    this.about = this.write(11.5, -160, 255, '', 'left');
+    this.owned = this.write(17, COINS, PURSE.y, '', 'left');
+    this.name = this.write(18, CHOSEN_TEXT.x, CHOSEN.y - 21, '', 'left');
+    this.about = this.write(13, CHOSEN_TEXT.x, CHOSEN.y - 2, '', 'left').setOrigin(0).setWordWrapWidth(CHOSEN_TEXT.w).setLineSpacing(3);
     this.cost = this.write(17, 12, 0, '');
     this.plant = scene.add.container(PLANT.x, PLANT.y, [art.image('plant'), this.coin(-24, 0, 21), this.cost]);
-    this.panel.add([this.coin(-134, -303, 22), this.owned, this.name, this.about, this.plant.setVisible(false)]);
+    this.panel.add([art.image('chosen').setPosition(CHOSEN.x, CHOSEN.y), this.coin(PURSE.x, PURSE.y, 22), this.owned, this.name, this.about, this.plant.setVisible(false)]);
     this.offs = [
       bus.on('planted', ({ piece }) => {
         const one = this.pieces.find((standing) => standing.piece.id === piece);
@@ -140,12 +143,14 @@ export class GardenView extends Page {
     if (this.plant.visible && onButton(PLANT, x, y, this.scale)) return 'plant';
     // The closest friend first: it covers the others.
     let near: Friend | null = null;
-    for (const friend of this.friends) {
+    if (inBox(LAWN, x, y)) for (const friend of this.friends) {
       const { image, paint } = friend;
-      const across = image.originX + (x - image.x) / image.displayWidth;
-      const down = image.originY + (y - image.y) / image.displayHeight;
-      const inside = image.visible && across > paint.left && across < paint.right && down > paint.top && down < paint.bottom;
-      if (inside && (!near || friend.piece.y > near.piece.y)) near = friend;
+      const { displayWidth: w, displayHeight: h } = image;
+      const cat = {
+        x: image.x + ((paint.left + paint.right) / 2 - image.originX) * w, y: image.y + ((paint.top + paint.bottom) / 2 - image.originY) * h,
+        w: (paint.right - paint.left) * w, h: (paint.bottom - paint.top) * h,
+      };
+      if (image.visible && onButton(cat, x, y, this.scale) && (!near || friend.piece.y > near.piece.y)) near = friend;
     }
     if (near) return `friend-${near.guests[0]}`;
     for (const { piece } of this.shop) if (onButton(slot(GARDEN.indexOf(piece)), x, y)) return `piece-${piece.id}`;
@@ -223,7 +228,7 @@ export class GardenView extends Page {
       this.plant.setVisible(!has && this.shop.some(({ piece }) => piece === chosen));
     }
     this.refused = Math.max(0, this.refused - dt * ui.wiggleSpeed);
-    this.owned.x = -118 + Math.sin(this.refused * Math.PI * ui.wiggleTurns) * this.refused * ui.refuseShift;
+    this.owned.x = COINS + Math.sin(this.refused * Math.PI * ui.wiggleTurns) * this.refused * ui.refuseShift;
     this.plant.setAlpha(this.canPlant(chosen.id) ? 1 : 0.5);
     this.press(this.plant, 'plant', dt);
   }
@@ -261,9 +266,9 @@ export class GardenView extends Page {
     for (const piece of pieces) {
       const { x, y } = slot(GARDEN.indexOf(piece));
       const { width, height } = scene.textures.get(piece.picture).getSourceImage();
-      const icon = this.small.image(piece.picture, Math.min(38, (36 * width) / height)).setOrigin(0.5);
+      const icon = this.small.image(piece.picture, Math.min(ICON.w, (ICON.h * width) / height)).setOrigin(0.5);
       const on = art.image('slotOn');
-      const done = art.image('planted').setPosition(17, -17);
+      const done = art.image('planted').setPosition(ICON.paw, -ICON.paw);
       const body = scene.add.container(x, y, [art.image('slot'), on, icon, done]);
       this.shop.push({ piece, body, on, done, icon });
     }
@@ -301,8 +306,4 @@ export class GardenView extends Page {
       lay(shadow, left + paint.foot * width, image.y - 1, paint.footWidth * width);
     }
   }
-}
-
-function slot(i: number): Box {
-  return { x: ((i % 6) - 2.5) * SHOP.gap, y: SHOP.y + Math.floor(i / 6) * SHOP.rows, w: SHOP.gap, h: SHOP.rows };
 }

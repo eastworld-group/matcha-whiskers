@@ -2,34 +2,49 @@ import type * as Phaser from 'phaser';
 import type { ArtName } from '../config/art';
 import { evenHead } from '../config/art';
 import { GUESTS, REGULARS } from '../config/guests';
-import { type Box, onButton } from '../config/layout';
+import { onButton } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { DaySnapshot, GuestId } from '../shared/types';
 import { box } from './ArtSheet';
 import { drawHabit, HABITS } from './habitSigns';
 import { drawHeart } from './hearts';
+import { bookCard, GRID, NOTE } from './pageLayout';
 import { PAINT } from './palette';
 import { Crisp } from './pictures';
 import { Page } from './Page';
 
-/** Pages stand in rows of four. */
-const GRID = { top: -225, x: 82, y: 118, columns: 4, w: 76, h: 105 };
-const NOTE: Box = { x: 0, y: 239, w: 326, h: 58 };
 const { friend } = TUNING.habits;
+/** How tall a guest is painted, on its card and in the note. */
+const FACE = { small: 44, large: 106 };
+/** A guest nobody met yet is only a shadow. */
+const UNKNOWN = 0.13;
+/** Down the note card, from its middle. The wish follows the words above it, after `gap`. */
+const DOWN = { sign: -106, feet: -12, name: 7, about: 23, gap: 13, hearts: 112 };
+const NOTE_TEXT = NOTE.w - 30;
+
+type Image = Phaser.GameObjects.Image;
+type Text = Phaser.GameObjects.Text;
 
 /** The guest book: everybody who came by, what they are like, and the hearts they gave. */
 export class BookView extends Page {
   private readonly entries: {
     readonly guest: GuestId;
     readonly body: Phaser.GameObjects.Container;
-    readonly on: Phaser.GameObjects.Image;
-    readonly face: Phaser.GameObjects.Image;
-    readonly name: Phaser.GameObjects.Text;
-    readonly sign: Phaser.GameObjects.Image;
-    readonly hearts: readonly Phaser.GameObjects.Image[];
+    readonly on: Image;
+    readonly face: Image;
+    readonly name: Text;
+    readonly sign: Image;
+    readonly hearts: readonly Image[];
+    /** The same face in the note. Only the chosen one shows. */
+    readonly large: Image;
   }[] = [];
-  private readonly about: Phaser.GameObjects.Text;
-  private readonly wish: Phaser.GameObjects.Text;
+  private readonly sign: Image;
+  private readonly name: Text;
+  private readonly about: Text;
+  private readonly wish: Text;
+  private readonly hearts: readonly Image[];
+  /** The hearts of the note, the empty ones too. */
+  private readonly tally: readonly Image[];
   private readonly small: Crisp;
   private chosen: GuestId | null = null;
   private written = '';
@@ -38,30 +53,40 @@ export class BookView extends Page {
     super(scene, 'Guest book');
     const { art, panel } = this;
     this.small = new Crisp(scene);
-    this.card('entry', GRID.w, GRID.h, 13, '#fffdf6', 2.2);
-    this.card('entryOn', GRID.w, GRID.h, 13, PAINT.foam, 3);
-    this.card('note', NOTE.w, NOTE.h, 14, '#eef6d8', 2.4);
-    for (const habit of HABITS) art.add(habit, box(12), (pen) => drawHabit(pen, habit, 10));
-    art.add('heart', box(8), (pen) => drawHeart(pen, 6, PAINT.heart));
-    art.add('heartOff', box(8), (pen) => drawHeart(pen, 6, PAINT.creamShade));
+    this.card('entry', GRID.cardW, GRID.cardH, 13, '#fffdf6', 2.2);
+    this.card('entryOn', GRID.cardW, GRID.cardH, 13, PAINT.foam, 3);
+    this.card('note', NOTE.w, NOTE.h, 18, '#eef6d8', 2.4);
+    for (const habit of HABITS) {
+      art.add(habit, box(12), (pen) => drawHabit(pen, habit, 10));
+      art.add(`${habit}-large`, box(18), (pen) => drawHabit(pen, habit, 15));
+    }
+    for (const [name, r] of [['heart', 6], ['heart-large', 9]] as const) {
+      art.add(name, box(r * 1.4), (pen) => drawHeart(pen, r, PAINT.heart));
+      art.add(`${name}-off`, box(r * 1.4), (pen) => drawHeart(pen, r, PAINT.creamShade));
+    }
+    panel.add(art.image('note').setPosition(NOTE.x, NOTE.y));
     REGULARS.forEach((guest, i) => {
-      const { x, y } = place(i);
+      const { x, y } = bookCard(i);
       const on = art.image('entryOn');
       const { width, height } = scene.textures.get(`${guest}-happy`).getSourceImage();
-      const face = this.small.image(`${guest}-happy` as ArtName, ((60 * width) / height) * evenHead(guest)).setPosition(0, 21);
-      const name = this.write(11.5, 0, 31, '');
-      const sign = art.image(GUESTS[guest].habit).setPosition(-26, -40);
-      const hearts = Array.from({ length: friend }, (_, h) => {
-        const spot = (h - (friend - 1) / 2) * 15;
-        return [art.image('heartOff').setPosition(spot, 44), art.image('heart').setPosition(spot, 44)] as const;
-      });
-      const body = scene.add.container(x, y, [art.image('entry'), on, face, name, sign, ...hearts.flat()]);
-      panel.add(body);
-      this.entries.push({ guest, body, on, face, name, sign, hearts: hearts.map(([, full]) => full) });
+      const wide = (width / height) * evenHead(guest);
+      const face = this.small.image(`${guest}-happy` as ArtName, FACE.small * wide).setPosition(0, 9);
+      const large = this.small.image(`${guest}-happy` as ArtName, FACE.large * wide).setPosition(NOTE.x, NOTE.y + DOWN.feet);
+      const name = this.write(12, 0, 18, '').setPadding(0, 0, 0, 2);
+      const sign = art.image(GUESTS[guest].habit).setPosition(-28, -33);
+      const hearts = this.row('heart', 15, 0, 35);
+      const body = scene.add.container(x, y, [art.image('entry'), on, face, name, sign, ...hearts.off, ...hearts.on]);
+      panel.add([body, large]);
+      this.entries.push({ guest, body, on, face, name, sign, hearts: hearts.on, large });
     });
-    this.about = this.write(13.5, 0, NOTE.y - 11, '');
-    this.wish = this.write(12, 0, NOTE.y + 12, '');
-    panel.add([art.image('note').setPosition(NOTE.x, NOTE.y), this.about, this.wish]);
+    this.sign = art.image(`${HABITS[0]}-large`).setPosition(NOTE.x - NOTE.w / 2 + 25, NOTE.y + DOWN.sign);
+    this.name = this.write(18, NOTE.x, NOTE.y + DOWN.name, '');
+    this.about = this.words(14, DOWN.about);
+    this.wish = this.words(13, DOWN.about);
+    const hearts = this.row('heart-large', 24, NOTE.x, NOTE.y + DOWN.hearts);
+    this.hearts = hearts.on;
+    this.tally = [...hearts.off, ...hearts.on];
+    panel.add([this.sign, this.name, this.about, this.wish, ...this.tally]);
   }
 
   override destroy(): void {
@@ -74,7 +99,7 @@ export class BookView extends Page {
   }
 
   protected touch(x: number, y: number): string | null {
-    for (const [i, guest] of REGULARS.entries()) if (onButton(place(i), x, y)) return `cat-${guest}`;
+    for (const [i, guest] of REGULARS.entries()) if (onButton(bookCard(i), x, y)) return `cat-${guest}`;
     return null;
   }
 
@@ -83,29 +108,44 @@ export class BookView extends Page {
     // Opens at the newest page.
     this.chosen ??= [...REGULARS].reverse().find((guest) => friends[guest] !== undefined) ?? null;
     const { chosen } = this;
-    for (const { guest, body, on, face, name, sign, hearts } of this.entries) {
+    for (const { guest, body, on, face, name, sign, hearts, large } of this.entries) {
       const count = friends[guest];
       const met = count !== undefined;
       on.setVisible(guest === chosen);
-      face.setAlpha(met ? 1 : 0.13);
+      large.setVisible(guest === chosen).setAlpha(met ? 1 : UNKNOWN);
+      face.setAlpha(met ? 1 : UNKNOWN);
       sign.setVisible(met);
       const text = met ? GUESTS[guest].name : '?';
       if (name.text !== text) name.setText(text);
       hearts.forEach((heart, i) => heart.setVisible((count ?? 0) > i));
       this.press(body, `cat-${guest}`, dt);
     }
-    const met = chosen !== null && friends[chosen] !== undefined;
-    const text = `${chosen}${met}`;
+    this.tell(chosen, chosen ? friends[chosen] : undefined);
+  }
+
+  /** Fills the note. `count` is missing for somebody nobody met yet. */
+  private tell(chosen: GuestId | null, count: number | undefined): void {
+    const met = chosen !== null && count !== undefined;
+    const text = `${chosen}${count}`;
     if (text === this.written) return;
     this.written = text;
+    this.sign.setVisible(met);
+    for (const heart of this.tally) heart.setVisible(met);
+    this.hearts.forEach((heart, i) => heart.setVisible((count ?? 0) > i));
+    if (met) this.art.use(this.sign, `${GUESTS[chosen].habit}-large`);
+    this.name.setText(met ? GUESTS[chosen].name : '?');
     this.about.setText(met ? GUESTS[chosen].about : 'You have not met yet');
-    this.wish.setText(met ? `♥ ${GUESTS[chosen].wish}` : 'Somewhere along the road');
+    this.wish.setText(met ? `♥ ${GUESTS[chosen].wish}` : 'Somewhere along the road').setY(this.about.y + this.about.height + DOWN.gap);
   }
-}
 
-function place(i: number): Box {
-  // The last page stands alone, in the middle of its row.
-  const row = Math.floor(i / GRID.columns);
-  const inRow = Math.min(GRID.columns, REGULARS.length - row * GRID.columns);
-  return { x: ((i % GRID.columns) - (inRow - 1) / 2) * GRID.x, y: GRID.top + row * GRID.y, w: GRID.x, h: GRID.y };
+  /** As many hearts as make a friend, side by side: empty ones, and full ones over them. */
+  private row(name: string, gap: number, x: number, y: number): { readonly on: readonly Image[]; readonly off: readonly Image[] } {
+    const line = (drawing: string) => Array.from({ length: friend }, (_, i) => this.art.image(drawing).setPosition(x + (i - (friend - 1) / 2) * gap, y));
+    return { off: line(`${name}-off`), on: line(name) };
+  }
+
+  /** Words in the note, from their upper edge. Long ones take a second line. */
+  private words(size: number, down: number): Text {
+    return this.write(size, NOTE.x, NOTE.y + down, '').setOrigin(0.5, 0).setWordWrapWidth(NOTE_TEXT).setLineSpacing(3);
+  }
 }

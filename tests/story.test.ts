@@ -62,7 +62,7 @@ describe('the story', () => {
     expect(robot.now).toMatchObject({ screen: 'story', storyLine: 0 });
   });
 
-  it('tells an ending again from its first line when the game closed in the middle, and keeps the evening', () => {
+  it('goes on with an ending where it was when the game closed in the middle, and keeps the evening', () => {
     const bus = new EventBus<GameEvents>();
     let saved: Progress | null = null;
     const robot = new Robot(kept(6));
@@ -112,7 +112,7 @@ describe('the third seal', () => {
   it('can be won on every day with the orders that come', () => {
     for (const { day, guests, goal } of DAYS) {
       const orders = (kind: string) => guests.filter(({ drink, sweet }) => drink === kind || sweet === kind).length;
-      const most = { golden: orders('dango'), cake: orders('cake'), art: orders('latte'), ice: orders('iced'), fizz: orders('float'), berry: orders('strawberry') } as Partial<Record<string, number>>;
+      const most = { golden: orders('dango') + orders('taiyaki'), honey: orders('honey'), cake: orders('cake'), art: orders('latte'), ice: orders('iced'), fizz: orders('float'), berry: orders('strawberry') } as Partial<Record<string, number>>;
       expect(goal.count, `day ${day}`).toBeLessThanOrEqual(most[goal.feat] ?? guests.length);
     }
   });

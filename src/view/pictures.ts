@@ -1,7 +1,7 @@
 import type * as Phaser from 'phaser';
 import { ART, isTalking, type ArtName } from '../config/art';
 import { TUNING } from '../config/tuning';
-import type { ItemId } from '../shared/types';
+import type { DaySnapshot, ItemId } from '../shared/types';
 
 const FILES = import.meta.glob<string>('../../assets/web/*.webp', { eager: true, query: '?url', import: 'default' });
 
@@ -15,7 +15,7 @@ export const fileOf = (name: ArtName): string | undefined => FILES[`../../assets
 const isFace = (name: ArtName): boolean => isTalking(name) && !/^(grandma|chasen)-/.test(name);
 
 /** Large pictures need a lot of memory, so they come and go with their day. See `StoryView`. */
-const isScene = (name: ArtName): boolean => /^(story|intro|bg)-/.test(name) || isFace(name);
+const isScene = (name: ArtName): boolean => /^(story|intro|bg|wide)-/.test(name) || isFace(name);
 
 /** The garden is only seen in the evening, so its pictures wait until somebody can go there. */
 const isGarden = (name: ArtName): boolean => name.startsWith('garden-') || name.startsWith('rest-');
@@ -94,9 +94,19 @@ export function blink(name: ArtName, seconds: number, phase: number): ArtName {
   return (seconds + phase * every) % every < closed && closedEyes in ART ? (closedEyes as ArtName) : name;
 }
 
-/** How something to eat or drink looks once it is ready. */
-export function served(item: ItemId): ArtName {
-  return item === 'dango' ? 'dango-golden' : item === 'cake' ? 'cake-slice' : item;
+/** How something to eat looks once it is ready, by the level of its recipe. */
+const SWEETS: Readonly<Partial<Record<ItemId, readonly ArtName[]>>> = {
+  dango: ['dango-golden', 'dango-2', 'dango-3'],
+  cake: ['cake-slice', 'cake-slice-2', 'cake-slice-3'],
+  taiyaki: ['taiyaki-golden', 'taiyaki-2', 'taiyaki-3'],
+};
+
+/** How something to eat or drink looks once it is ready. A better recipe can be seen. */
+export function served(item: ItemId, upgrades?: DaySnapshot['upgrades']): ArtName {
+  const looks = SWEETS[item];
+  if (!looks) return item as Exclude<ItemId, 'dango' | 'cake' | 'taiyaki'>;
+  const level = item === 'dango' ? upgrades?.dangoTaste : item === 'cake' ? upgrades?.cakeTaste : upgrades?.taiyakiTaste;
+  return looks[Math.min(level ?? 0, looks.length - 1)]!;
 }
 
 /** The scale that shows a picture at this height. */

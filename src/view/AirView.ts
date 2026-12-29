@@ -1,4 +1,5 @@
 import type * as Phaser from 'phaser';
+import { MOST_TABLES } from '../config/floor';
 import { type Layout, tablePlace } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { DaySnapshot, StopId } from '../shared/types';
@@ -9,7 +10,6 @@ import { DEPTH, type DayView } from './View';
 
 const { air } = TUNING;
 const TAU = Math.PI * 2;
-const MAX_TABLES = 3;
 const WISPS = 2;
 /** What falls at a stop. Cities without an entry have warm little lights instead. */
 const FALLS: Partial<Record<StopId, string>> = { hills: 'petal', hokkaido: 'snow', fuji: 'petal', kyoto: 'maple' };
@@ -47,7 +47,7 @@ export class AirView implements DayView {
     const many = (name: string, count: number, depth: number) => Array.from({ length: count }, () => art.image(name).setDepth(depth).setVisible(false));
     this.petals = many('petal', air.petals, DEPTH.hatch - 0.5);
     this.lights = many('light', air.petals, DEPTH.hatch - 0.5);
-    this.steam = many('wisp', MAX_TABLES * WISPS, DEPTH.hatch - 0.4);
+    this.steam = many('wisp', MOST_TABLES * WISPS, DEPTH.hatch - 0.4);
   }
 
   layout(layout: Layout): void {
@@ -64,10 +64,10 @@ export class AirView implements DayView {
     }
     this.petals.forEach((image, i) => this.drift(image, i, !!falls));
     this.lights.forEach((image, i) => this.glow(image, i, !falls));
-    for (let table = 0; table < MAX_TABLES; table++) {
+    for (let table = 0; table < MOST_TABLES; table++) {
       const hot = guests.some((guest) => {
         const cup = guest.table === table && (guest.stage === 'waiting' || guest.stage === 'eating') ? guest.order[0] : undefined;
-        return cup?.served === true && (cup.item === 'usucha' || cup.item === 'latte');
+        return cup?.served === true && (cup.item === 'usucha' || cup.item === 'latte' || cup.item === 'honey' || cup.item === 'hojicha');
       });
       for (let i = 0; i < WISPS; i++) this.rise(this.steam[table * WISPS + i]!, i, hot, table, tables.length);
     }

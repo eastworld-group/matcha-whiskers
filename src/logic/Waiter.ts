@@ -4,6 +4,20 @@ import type { Parcel, Spot, WaiterSnapshot } from '../shared/types';
 
 type Writable<T> = { -readonly [K in keyof T]: T[K] };
 
+type Job = 'rest' | 'take' | 'go' | 'give' | 'back';
+
+/** Where Chasen was and what he was doing, as it is saved. */
+export interface KeptWaiter {
+  readonly u: number;
+  readonly v: number;
+  readonly facing: 1 | -1;
+  readonly walking: boolean;
+  readonly job: Job;
+  readonly busy: number;
+  readonly rail: readonly Parcel[];
+  readonly carrying: readonly Parcel[];
+}
+
 /** Chasen's walk: take from the sill, carry to the tables, come back. He never needs to be told. */
 export class Waiter {
   /** Parcels on the sill, first in line first. */
@@ -19,7 +33,7 @@ export class Waiter {
   private tables = 2;
   /** Seconds left of taking or giving. */
   private busy = 0;
-  private job: 'rest' | 'take' | 'go' | 'give' | 'back' = 'rest';
+  private job: Job = 'rest';
 
   constructor(private readonly give: (parcel: Parcel) => void, private readonly took: (count: number) => void) {}
 
@@ -36,6 +50,19 @@ export class Waiter {
     this.state.u = SILL.u;
     this.state.v = SILL.v;
     this.state.walking = false;
+  }
+
+  get kept(): KeptWaiter {
+    const { u, v, facing, walking } = this.state;
+    return { u, v, facing, walking, job: this.job, busy: this.busy, rail: [...this.rail], carrying: [...this.carrying] };
+  }
+
+  bringBack({ job, busy, rail, carrying, ...place }: KeptWaiter): void {
+    Object.assign(this.state, place);
+    this.job = job;
+    this.busy = busy;
+    this.rail.push(...rail);
+    this.carrying.push(...carrying);
   }
 
   step(dt: number): void {

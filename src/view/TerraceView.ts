@@ -1,9 +1,10 @@
 import type * as Phaser from 'phaser';
-import { GATE, lineSpot, tableSpot } from '../config/floor';
+import { GATE, lineSpot, MOST_TABLES, SILL, tableSpot } from '../config/floor';
 import { guestHeight, guestPlace, type Layout, slipPlace, spotPlace, tablePlace, walkerHeight } from '../config/layout';
 import { TUNING } from '../config/tuning';
+import { isDrink } from '../logic/DayRun';
 import type { EventBus } from '../shared/events';
-import type { DaySnapshot, GameEvents, GuestId, GuestSnapshot, HabitId, OrderPart, TableSnapshot } from '../shared/types';
+import type { DaySnapshot, GameEvents, GuestId, GuestSnapshot, HabitId, ItemId, OrderPart, TableSnapshot } from '../shared/types';
 import { ArtSheet, box, drawPaw, ellipse, finish, line } from './ArtSheet';
 import { drawHabit, drawNote, drawTalk, drawZ, HABITS } from './habitSigns';
 import { follow, lerp, pop, smooth } from './motion';
@@ -15,14 +16,20 @@ import { DEPTH, floorDepth, type DayView } from './View';
 
 const { terrace: motion } = TUNING;
 const TAU = Math.PI * 2;
-const MAX_TABLES = 3;
+/** Where the hired kitten sits: at Chasen's side. */
+const KITTY = { u: SILL.u + 0.11, v: 0.985 };
 /** Guests at the tables, in line, and still on their way out. */
-const MAX_GUESTS = 9;
+const MAX_GUESTS = 14;
+/** Flower pots, from the first level to the third: where they stand, and how tall they are next to a guest. */
+const POTS = [{ u: 0.045, v: 0.63 }, { u: 0.965, v: 0.64 }, { u: 0.5, v: 0.6 }] as const;
+const POT = 0.62;
+/** The strings of lanterns: how far down the first one hangs, and the size of a string next to the terrace. */
+const STRING = { v: 0.21, w: 0.52, more: 0.045 };
+const CHIME = { u: 0.235, v: 0.16, height: 0.4 };
 type Image = Phaser.GameObjects.Image;
 
 interface Table {
   readonly cushion: Image;
-  readonly glow: Image;
   readonly table: Image;
   readonly shadow: Image;
   readonly dishes: Image;
@@ -82,13 +89,18 @@ export class TerraceView implements DayView {
   private place!: Layout;
   private count = 0;
   private clock = 0;
+  private upgrades!: DaySnapshot['upgrades'];
+  private readonly strings: readonly Image[];
+  private readonly pots: readonly Image[];
+  private readonly chime: Image;
+  /** The kitten that was hired: where it is, and how far it still turns. */
+  private readonly helper: { readonly image: Image; readonly shadow: Image; x: number; y: number; v: number; side: number; steps: number };
 
   constructor(private readonly scene: Phaser.Scene, bus: EventBus<GameEvents>) {
     const art = (this.art = new ArtSheet(scene));
     drawParts(art);
-    this.tables = Array.from({ length: MAX_TABLES }, () => ({
+    this.tables = Array.from({ length: MOST_TABLES }, () => ({
       shadow: art.image('shadow'),
-      glow: art.image('glow'),
       cushion: picture(scene, 'cushion-flat'),
       table: picture(scene, 'table'),
       dishes: picture(scene, 'dishes'),
@@ -97,6 +109,10 @@ export class TerraceView implements DayView {
       bump: 0,
       wiggle: 0,
     }));
+    this.strings = [0, 1, 2].map(() => picture(scene, 'decor-lights').setDepth(DEPTH.scenery + 2).setVisible(false));
+    this.pots = POTS.map(({ v }) => picture(scene, 'decor-flowers').setDepth(floorDepth(v, -5)).setVisible(false));
+    this.chime = picture(scene, 'decor-chime').setDepth(DEPTH.scenery + 3).setVisible(false);
+    this.helper = { image: picture(scene, 'helper-sit').setVisible(false), shadow: art.image('shadow').setVisible(false), x: 0, y: 0, v: KITTY.v, side: 1, steps: 0 };
     this.actors = Array.from({ length: MAX_GUESTS }, (_, i) => ({
       id: 0,
       shadow: art.image('shadow').setVisible(false),
@@ -132,14 +148,25 @@ export class TerraceView implements DayView {
     this.place = layout;
     this.art.paint(layout.density);
     this.count = 0;
+    const { view } = layout;
+    this.strings.forEach((image, i) => {
+      const w = view.w * STRING.w;
+      // One in the middle, then a pair over the whole terrace.
+      image.setScale(w / image.width).setPosition(view.x + view.w * [0.26, 0.74, 0.5][i]!, view.y + view.h * (STRING.v + (i === 2 ? STRING.more : 0)));
+    });
+    this.chime.setPosition(view.x + CHIME.u * view.w, view.y + CHIME.v * view.h).setScale((view.h * CHIME.height) / this.chime.height);
+    this.helper.x = view.x + KITTY.u * view.w;
+    this.helper.y = view.y + KITTY.v * view.h;
   }
 
   update(day: DaySnapshot, dtMs: number): void {
     const dt = dtMs / 1000;
     this.clock += dt;
+    this.upgrades = day.upgrades;
     if (this.count !== day.tables.length) this.setTables(day.tables.length);
-    const someoneWaits = day.guests.some((guest) => guest.stage === 'line');
-    day.tables.forEach((table, i) => this.showTable(this.tables[i]!, table, someoneWaits, dt));
+    day.tables.forEach((table, i) => this.showTable(this.tables[i]!, table, dt));
+    this.showDecor(day);
+    this.showHelper(day, dt);
     for (const actor of this.actors) if (actor.id && !day.guests.some(({ id }) => id === actor.id)) this.dismiss(actor);
     for (const guest of day.guests) {
       const actor = this.actors.find(({ id }) => id === guest.id) ?? this.welcome(guest);
@@ -149,9 +176,10 @@ export class TerraceView implements DayView {
 
   destroy(): void {
     for (const off of this.offs) off();
-    for (const { cushion, glow, table, shadow, dishes, coins } of this.tables) {
-      for (const image of [cushion, glow, table, shadow, dishes, coins]) image.destroy();
+    for (const { cushion, table, shadow, dishes, coins } of this.tables) {
+      for (const image of [cushion, table, shadow, dishes, coins]) image.destroy();
     }
+    for (const image of [...this.strings, ...this.pots, this.chime, this.helper.image, this.helper.shadow]) image.destroy();
     for (const { cat, shadow, items, slip, moods } of this.actors) {
       cat.destroy();
       for (const image of [shadow, ...items, ...moods]) image.destroy();
@@ -163,30 +191,25 @@ export class TerraceView implements DayView {
   private setTables(count: number): void {
     this.count = count;
     this.tables.forEach((one, i) => {
-      const { cushion, glow, table, shadow, dishes, coins } = one;
+      const { cushion, table, shadow, dishes, coins } = one;
       for (const image of [cushion, table, shadow]) image.setVisible(i < count);
-      for (const image of [glow, dishes, coins]) image.setVisible(false);
+      for (const image of [dishes, coins]) image.setVisible(false);
       if (i >= count) return;
       const { x, y, w, h } = tablePlace(this.place, i, count);
       const { v } = tableSpot(i, count);
       const { unit } = this.art;
       shadow.setPosition(x, y - 2).setScale((w / 100) * 1.12 * unit, (w / 100) * unit).setDepth(floorDepth(v, -4));
       cushion.setPosition(x, y - h * 1.02).setScale((w * 0.8) / cushion.width).setDepth(floorDepth(v, -3));
-      glow.setPosition(x, y - h * 1.0).setScale((w / 100) * unit).setDepth(floorDepth(v, -3.5));
       table.setPosition(x, y).setScale(w / table.width).setDepth(floorDepth(v, 0));
       dishes.setPosition(x - w * 0.14, y - h * 0.62).setScale((w * 0.32) / dishes.width).setDepth(floorDepth(v, 1));
       coins.setPosition(x + w * 0.2, y - h * 0.66).setScale((w / 100) * unit).setDepth(floorDepth(v, 1.1));
     });
   }
 
-  private showTable(one: Table, { state }: TableSnapshot, someoneWaits: boolean, dt: number): void {
-    const { cushion, glow, dishes, coins, table } = one;
+  private showTable(one: Table, { state }: TableSnapshot, dt: number): void {
+    const { cushion, dishes, coins, table } = one;
     const { unit } = this.art;
     const size = (table.displayWidth || 1) / 100;
-    // A free cushion glows while somebody is in line: tap here.
-    const inviting = state === 'free' && someoneWaits;
-    const beat = 0.5 + 0.5 * Math.sin(this.clock * motion.cushionPulse * 2);
-    glow.setVisible(inviting).setAlpha(0.45 + 0.4 * beat).setScale(size * unit * (1 + 0.05 * beat));
     one.wiggle = Math.max(0, one.wiggle - dt * motion.wiggleSpeed);
     const sway = Math.sin(one.wiggle * Math.PI * motion.wiggleTurns) * one.wiggle * motion.wiggle;
     cushion.setRotation(sway).setVisible(true);
@@ -203,6 +226,49 @@ export class TerraceView implements DayView {
     const hop = Math.max(0, Math.sin((one.dirtyAge / motion.dirtySeconds) * TAU)) * motion.dirtyHop;
     dishes.setScale(((size * 32) / dishes.width) * land);
     coins.setScale(size * unit * land * (1 + hop));
+  }
+
+  /** What was bought for the terrace can be seen on it. */
+  private showDecor({ upgrades }: DaySnapshot): void {
+    const { lights, flowers, chime } = upgrades;
+    this.strings.forEach((image, i) => {
+      image.setVisible(lights === 1 ? i === 2 : lights === 2 ? i < 2 : lights > 2);
+      image.setRotation(Math.sin(this.clock * 0.9 + i * 2) * 0.006);
+    });
+    const size = guestHeight(this.place, this.count) * POT;
+    this.pots.forEach((image, i) => {
+      const { x, y } = spotPlace(this.place, POTS[i]!);
+      image.setVisible(flowers > i).setPosition(x, y).setScale(size / image.height).setRotation(Math.sin(this.clock * 1.1 + i * 2) * 0.012);
+    });
+    this.chime.setVisible(chime > 0).setRotation(Math.sin(this.clock * 1.3) * 0.05 * (1 + chime * 0.3));
+  }
+
+  /** The hired kitten sits by the counter, pads to the coins and comes back. */
+  private showHelper({ helper, upgrades, party }: DaySnapshot, dt: number): void {
+    const one = this.helper;
+    const { image, shadow } = one;
+    const here = upgrades.kitty > 0;
+    image.setVisible(here);
+    shadow.setVisible(here);
+    if (!here) return;
+    const table = helper ? tableSpot(helper.table, this.count) : null;
+    const goal = table ? { u: table.u + 0.045, v: table.v + 0.05 } : KITTY;
+    const { x: goalX, y: goalY } = spotPlace(this.place, goal);
+    const [beforeX, beforeY] = [one.x, one.y];
+    one.x = follow(one.x, goalX, motion.lineLag * 0.7, dt);
+    one.y = follow(one.y, goalY, motion.lineLag * 0.7, dt);
+    one.v = follow(one.v, goal.v, motion.lineLag * 0.7, dt);
+    const pace = Math.hypot(one.x - beforeX, one.y - beforeY) / Math.max(dt, 0.001);
+    const walks = pace > 12;
+    if (Math.abs(one.x - beforeX) > 0.05) one.side = one.x > beforeX ? 1 : -1;
+    one.steps += walks ? dt * 5 : 0;
+    const tall = guestHeight(this.place, this.count) * 1.02;
+    const hop = walks ? Math.abs(Math.sin(one.steps * Math.PI)) * 0.05 : party > 0 ? Math.abs(Math.sin(this.clock * 7)) * 0.12 : 0;
+    const breath = walks ? 0 : Math.sin(this.clock * 2.4) * 0.015;
+    const size = tall / image.height;
+    swap(image, walks ? (Math.floor(one.steps * 2) % 2 ? 'helper-step' : 'helper-walk') : 'helper-sit');
+    image.setPosition(one.x, one.y - hop * tall).setScale(size * (walks ? one.side : 1) * (1 - breath), size * (1 + breath)).setDepth(floorDepth(one.v, 1.5));
+    shadow.setPosition(one.x, one.y).setScale((tall / 150) * this.art.unit).setDepth(floorDepth(one.v, 1.4));
   }
 
   private welcome(guest: GuestSnapshot): Actor | undefined {
@@ -304,7 +370,7 @@ export class TerraceView implements DayView {
       const t = guest.progress * TUNING.day.eatSeconds;
       const sipping = happy && lift(t) > motion.sipFrom;
       // The painted sip has a tea bowl in it. Tall glasses only rise from the table.
-      const bowl = guest.order.some((part) => part.item === 'usucha' || part.item === 'latte');
+      const bowl = guest.order.some((part) => inBowl(part.item));
       cat.show(sipping && bowl ? known(`${guest.guest}-sip`, `${guest.guest}-happy`) : happy || petted ? `${guest.guest}-happy` : guest.asleep ? known(`${guest.guest}-nap`, `${guest.guest}-wait`) : blink(`${guest.guest}-wait`, clock, phase));
       const cheer = happy && !sipping ? Math.abs(Math.sin(guest.progress * Math.PI * motion.happyHops)) * motion.happyHop * (1 - guest.progress * 0.6) : 0;
       const cold = guest.stage === 'waiting' && !guest.asleep && !petted && guest.warmth < motion.coolBelow;
@@ -370,17 +436,17 @@ export class TerraceView implements DayView {
       const { v } = tableSpot(table, this.count);
       image.setData('age', (image.getData('age') as number) + dt);
       const land = pop((image.getData('age') as number) * 4);
-      swap(image, served(part.item));
+      swap(image, served(part.item, this.upgrades));
       const dango = part.item === 'dango';
-      const drink = !dango && part.item !== 'cake';
+      const drink = isDrink(part.item);
       const spread = order.length > 1 ? (drink ? -0.16 : 0.24) : 0;
       // A sip: the cup goes up to the mouth and comes back.
       const t = stage === 'eating' ? progress * TUNING.day.eatSeconds : 0;
       const sip = drink ? lift(t) : 0;
-      const inPaws = sip > motion.sipFrom && (part.item === 'usucha' || part.item === 'latte');
+      const inPaws = sip > motion.sipFrom && inBowl(part.item);
       image.setVisible(!inPaws).setDepth(floorDepth(v, 1)).setRotation(dango ? 1.25 : -sip * 0.12);
       image.setPosition(x + spread * w, y - h * (dango ? 0.78 : 0.55) - sip * h * 0.22);
-      image.setScale(fit(image, dango ? w : w * 0.34, dango ? h * 0.78 : h * 0.74) * land);
+      image.setScale(fit(image, dango ? w : w * (drink ? 0.34 : 0.4), dango ? h * 0.78 : h * 0.74) * land);
       if (age < 0) image.setVisible(false);
     });
   }
@@ -439,7 +505,7 @@ export class TerraceView implements DayView {
       check.setVisible(false);
       if (!part) return;
       const x = two ? (i === 0 ? -36 : 38) : 0;
-      swap(icon, served(part.item)).setOrigin(0.5).setPosition(x, -9);
+      swap(icon, served(part.item, this.upgrades)).setOrigin(0.5).setPosition(x, -9);
       icon.setRotation(part.item === 'dango' ? 0.5 : 0).setScale(fit(icon, 66, 66));
       check.setPosition(x + 20, 12);
     });
@@ -493,12 +559,15 @@ function softCat(scene: Phaser.Scene, phase: number): SoftCat {
   return cat;
 }
 
-/** The special drawing if this cat has one. */
 /** How high the cup is, 0 to 1, after `t` seconds of eating: three sips. */
 function lift(t: number): number {
   return t < motion.sipSeconds * 6 ? Math.max(0, Math.sin((t / motion.sipSeconds / 2) * Math.PI)) : 0;
 }
 
+/** Drinks in a tea bowl, like the one in the painted sip. */
+const inBowl = (item: ItemId): boolean => item === 'usucha' || item === 'latte' || item === 'honey' || item === 'hojicha';
+
+/** The special drawing if this cat has one. */
 function known(name: string, otherwise: ArtName): ArtName {
   return name in ART ? (name as ArtName) : otherwise;
 }
@@ -522,10 +591,6 @@ function drawParts(art: ArtSheet): void {
     ellipse(pen, 0, 0, 50, 9);
     finish(pen, INK, null);
     pen.globalAlpha = 1;
-  });
-  art.add('glow', box(56, 27), (pen) => {
-    ellipse(pen, 0, 0, 53, 24);
-    finish(pen, PAINT.gold, null);
   });
   art.add('coins', box(16, 14), (pen) => {
     for (const [x, y] of [[-6, 5], [6, 6], [0, -2]] as const) {

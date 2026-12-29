@@ -62,6 +62,8 @@ export const TUNING = {
     /** Distance between two dabs of milk, in bowl space. Small enough to look like one line. */
     dabEvery: 0.05,
   },
+  /** Seconds between two saves while a day runs. */
+  save: { every: 1.5 },
   /** Strawberry halves that fit into a bowl. */
   berries: { most: 3 },
   ice: {
@@ -79,6 +81,8 @@ export const TUNING = {
     replayDelay: 0.9,
     /** Seconds the served bowl takes to leave before a clean one is ready. */
     clearSeconds: 0.35,
+    /** Foam stage at which a drink is done. Before that it stays in the bowl. Whisking on makes it silky. */
+    done: 2,
   },
   day: {
     /** Seconds before the first guest, and between two guests when the plan does not say. */
@@ -90,8 +94,10 @@ export const TUNING = {
     emptyGap: 1.2,
     /** Guests who fit in the line. More wait out of sight. */
     line: 3,
+    /** Seconds until the first cat in line walks to a free table by itself. */
+    seatDelay: 0.25,
     /** Seconds a guest pads across the whole width of the terrace. */
-    walkSeconds: 3,
+    walkSeconds: 3.4,
     eatSeconds: 4.4,
     leaveSeconds: 2.2,
     /** Seconds after the last guest before the day is counted. */
@@ -110,6 +116,8 @@ export const TUNING = {
     /** For milk, ice, soda or strawberries added by hand. */
     handmade: 2,
     kitten: 3,
+    /** On top for taiyaki. Cake and dango pay `sweet`. */
+    taiyaki: 7,
     /** Orders finished during the party pay this many times as much. */
     party: 2,
   },
@@ -137,7 +145,7 @@ export const TUNING = {
   },
   seals: {
     /** Share of the drinks that must be good for the second seal. The road starts easy. */
-    foam: { hills: 0.5, tokyo: 0.7, hokkaido: 0.8, fuji: 0.8, kyoto: 0.85, osaka: 0.85 },
+    foam: { hills: 0.4, tokyo: 0.5, hokkaido: 0.55, fuji: 0.55, kyoto: 0.6, osaka: 0.6 },
     /** Share of the hearts of a day that turn three seals gold. */
     hearts: 0.85,
   },
@@ -174,15 +182,19 @@ export const TUNING = {
     seconds: 4,
     /** Seconds after turning golden in which sending it earns a spark. */
     freshSeconds: 9,
+    /** By level of the grill or the iron: how many places, how fast, and from which level it starts by itself. */
+    slots: [1, 2, 2, 3],
+    speed: [1, 1, 1.8, 1.8],
+    selfFrom: 3,
   },
   cake: {
-    /** Slices of one cake, and seconds until the next cake is ready. */
-    slices: 3,
-    bakeSeconds: 5,
+    /** By level of the stand: slices of one cake, and seconds until the next cake is ready. */
+    slices: [3, 4, 5, 6],
+    bakeSeconds: [5, 5, 3, 1.2],
   },
   waiter: {
     /** Seconds to cross the whole terrace. */
-    crossSeconds: 2,
+    crossSeconds: 3.4,
     /** Seconds to take something, and to put it down. */
     takeSeconds: 0.12,
     giveSeconds: 0.22,
@@ -211,17 +223,52 @@ export const TUNING = {
     teaJar: { costs: [450], power: [0, 2] },
     /** A party lasts this much longer. */
     drum: { costs: [600], power: [1, 1.4] },
-    whisk: { costs: [30, 130, 460], power: [1, 1.25, 1.5, 1.8] },
+    iron: { costs: [230], power: [0, 1] },
+    honey: { costs: [480], power: [0, 1] },
+    ube: { costs: [560], power: [0, 1] },
+    whisk: { costs: [30, 110, 280, 560, 950], power: [1, 1.25, 1.5, 1.8, 2, 2.4] },
+    /** How much faster it pours. From the first level on it also stops at the line by itself. */
+    kettle: { costs: [45, 160], power: [1, 1.2, 1.9] },
+    trays: { costs: [260], power: [0, 1] },
+    /** See `grill` and `cake` for what these levels do. */
+    grillUp: { costs: [90, 240, 620], power: [0, 1, 2, 3] },
+    ironUp: { costs: [220, 420, 780], power: [0, 1, 2, 3] },
+    cakeUp: { costs: [110, 280, 600], power: [0, 1, 2, 3] },
     /** Extra coins for every drink. */
-    bowls: { costs: [30, 130, 460], power: [0, 1, 2, 4] },
-    shoes: { costs: [30, 130, 460], power: [1, 1.25, 1.5, 1.8] },
-    cushions: { costs: [30, 130, 460], power: [1, 1.3, 1.6, 2] },
+    bowls: { costs: [30, 110, 280, 560, 950], power: [0, 1, 2, 4, 6, 9] },
+    /** Extra coins for each of these sweets. */
+    dangoTaste: { costs: [120, 420], power: [0, 3, 7] },
+    cakeTaste: { costs: [150, 480], power: [0, 3, 8] },
+    taiyakiTaste: { costs: [260, 620], power: [0, 4, 9] },
+    cushions: { costs: [30, 110, 280, 560, 950], power: [1, 1.3, 1.6, 2, 2.5, 3.2] },
+    /** Tables on top of those the day has. */
+    tables: { costs: [340, 880], power: [0, 1, 2] },
+    /** Extra coins from every guest. */
+    lights: { costs: [70, 250, 640], power: [0, 1, 3, 5] },
+    /** Extra coins for every heart. */
+    flowers: { costs: [80, 230, 520], power: [0, 3, 6, 10] },
+    /** How much longer the next order may take to be in a row. */
+    chime: { costs: [120, 320, 680], power: [1, 1.4, 1.8, 2.4] },
+    shoes: { costs: [30, 110, 280, 560, 950], power: [1, 1.25, 1.5, 1.8, 2.1, 2.6] },
+    /** Foam a second that Soba makes while nobody whisks. */
+    sobaSkill: { costs: [210, 620], power: [0, 0.07, 0.14] },
+    /** How much faster Sumi pours. On the last level she also adds what the drink needs. */
+    sumiSkill: { costs: [190, 760], power: [1, 2, 2] },
+    /** Seconds the kitten needs for one table. */
+    kitty: { costs: [150, 360, 700], power: [0, 3.4, 2.1, 1.1] },
   },
   /** How cats who help keep pace. Quick enough to be useful, slow enough to watch. */
   staff: {
     /** Seconds before Soba sifts a clean bowl. */
     siftDelay: 0.35,
     pourDelay: 0.3,
+    /** Seconds before Sumi adds milk, ice or fruit to a drink that is done, and how fast she pours the milk. */
+    addDelay: 0.7,
+    /** The same for milk while the foam could still get better. */
+    latteDelay: 2.6,
+    milkSeconds: 0.8,
+    /** Seconds the coins lie on the table before the kitten sets off. */
+    kittyWait: 0.5,
     swingSeconds: 3.4,
     tilt: 0.07,
     look: 0.6,
@@ -246,13 +293,7 @@ export const TUNING = {
     breath: 0.02,
     drift: 5,
     driftSpeed: 0.35,
-    /** The most a picture may grow past the width of the screen to fill its height. */
-    crop: 1.1,
     crest: 92,
-    /** How far a painting reaches behind the chat box, in box heights. */
-    overlap: 0.1,
-    /** The cat on the chat box, in screen units on a tall phone. */
-    catHeight: 200,
     /** Size of the words, and the smallest they may get on a tiny screen. */
     type: 18,
     smallType: 13,

@@ -46,6 +46,12 @@ export interface GameSnapshot {
   readonly fizz: boolean;
   /** Strawberry halves in the bowl. */
   readonly berries: number;
+  /** A spoon of honey is in. */
+  readonly honey: boolean;
+  /** Roasted tea from Kyoto is in. */
+  readonly roast: boolean;
+  /** Sweet purple yam is in. */
+  readonly ube: boolean;
 }
 
 export interface GameEvents {
@@ -69,6 +75,9 @@ export interface GameEvents {
   fizz: undefined;
   /** A strawberry fell into the bowl. */
   berry: { readonly count: number };
+  honey: undefined;
+  roast: undefined;
+  ube: undefined;
 
   /** The game moved to another screen. */
   screen: { readonly screen: Screen };
@@ -82,7 +91,7 @@ export interface GameEvents {
   /** A drink was put on a tray for later. */
   parked: { readonly tray: number; readonly item: ItemId };
   /** Something finished is on its way to a guest. `last` when it completes the order. */
-  sent: { readonly parcel: Parcel; readonly from: 'bowl' | 'tray' | 'grill' | 'cake'; readonly last: boolean };
+  sent: { readonly parcel: Parcel; readonly from: Source; readonly last: boolean };
   /** Chasen took parcels in his paws. */
   pickedUp: { readonly count: number };
   /** Something reached the guest. */
@@ -95,37 +104,48 @@ export interface GameEvents {
   pet: { readonly table: number };
   /** Something new stands in the tea garden. */
   planted: { readonly piece: GardenId };
-  /** Table cleared, coins taken. */
+  /** Table cleared, coins taken. The next cat in line sits down by itself. */
   collected: { readonly table: number; readonly coins: number };
   /** An extra good thing happened: it lights a lantern. */
   spark: { readonly why: Feat; readonly table: number };
   /** Orders finished quickly after one another, 2 or more. */
   flow: { readonly count: number };
-  grill: { readonly stage: GrillStage };
+  grill: { readonly stage: GrillStage; readonly slot: number; readonly on: CookerId };
   /** A fresh cake is on the stand. */
   cake: { readonly slices: number };
   kitten: { readonly stage: KittenStage };
   party: { readonly on: boolean };
   /** The player tried something that has to wait. Show a friendly wiggle, never a scolding. */
-  notYet: { readonly what: 'station' | 'paw' | 'tray' | 'grill' | 'cake' | 'table' | 'upgrade'; readonly index?: number };
+  notYet: { readonly what: 'station' | 'paw' | 'tray' | CookerId | 'cake' | 'table' | 'upgrade'; readonly index?: number };
+  /** The page that shows how something is made opened or closed. */
+  recipe: { readonly item: ItemId | null };
   upgraded: { readonly upgrade: UpgradeId; readonly level: number };
 }
 
 export type Screen = 'story' | 'service' | 'dayEnd';
 export type GuestId = 'kasa' | 'mochi' | 'kuri' | 'goma' | 'postie' | 'yuzu' | 'anko' | 'kabocha' | 'ohagi' | 'yuki' | 'kumo' | 'sakura' | 'tako';
-export type DrinkId = 'usucha' | 'latte' | 'iced' | 'float' | 'strawberry';
-export type ItemId = DrinkId | 'dango' | 'cake';
-export type StationId = 'sifter' | 'kettle' | 'milk' | 'ice' | 'soda' | 'berry';
+export type DrinkId = 'usucha' | 'latte' | 'iced' | 'float' | 'strawberry' | 'honey' | 'hojicha' | 'ube';
+export type SweetId = 'dango' | 'cake' | 'taiyaki';
+export type ItemId = DrinkId | SweetId;
+export type StationId = 'sifter' | 'kettle' | 'milk' | 'ice' | 'soda' | 'berry' | 'honey' | 'roast' | 'ube';
+/** Something hot that toasts sweets: the grill for dango, the iron for taiyaki. */
+export type CookerId = 'grill' | 'iron';
+/** Where something for a guest comes from. */
+export type Source = 'bowl' | 'tray' | CookerId | 'cake';
 /** Things done well. The day's third seal asks for some of one kind. */
-export type Feat = 'heart' | 'silky' | 'flow' | 'golden' | 'art' | 'ice' | 'fizz' | 'berry' | 'pair' | 'kitten' | 'cake';
+export type Feat = 'heart' | 'silky' | 'flow' | 'golden' | 'art' | 'ice' | 'fizz' | 'berry' | 'honey' | 'roast' | 'ube' | 'pair' | 'kitten' | 'cake';
 /** What a guest is like. Each one asks for a slightly different way of serving. */
 export type HabitId = 'patient' | 'hurry' | 'nap' | 'twins' | 'encore' | 'sweet' | 'hum' | 'chat' | 'chilly' | 'dreamy' | 'gourmet' | 'cheer';
 /** Pieces of the tea garden at home, bought in any order. */
 export type GardenId = 'stones' | 'cushion' | 'tea' | 'chime' | 'lantern' | 'fountain' | 'bench' | 'swing' | 'pond' | 'maple' | 'bath' | 'lights';
 /** Bought in this order. Each one changes the truck or its crew, and the next day. */
-export type PartId = 'tyres' | 'grill' | 'soba' | 'cake' | 'icebox' | 'soda' | 'sumi' | 'yoke' | 'longTruck' | 'stove' | 'berry' | 'teaJar' | 'drum';
-/** Extras in any order, three levels each. */
-export type ToolId = 'whisk' | 'bowls' | 'shoes' | 'cushions';
+export type PartId = 'tyres' | 'grill' | 'soba' | 'cake' | 'icebox' | 'soda' | 'sumi' | 'yoke' | 'iron' | 'longTruck' | 'stove' | 'berry' | 'teaJar' | 'honey' | 'drum' | 'ube';
+/** Improvements in any order, with several levels. */
+export type ToolId =
+  | 'whisk' | 'kettle' | 'trays' | 'grillUp' | 'ironUp' | 'cakeUp'
+  | 'bowls' | 'dangoTaste' | 'cakeTaste' | 'taiyakiTaste'
+  | 'cushions' | 'tables' | 'lights' | 'flowers' | 'chime'
+  | 'shoes' | 'sobaSkill' | 'sumiSkill' | 'kitty';
 export type UpgradeId = PartId | ToolId;
 export type StopId = 'hills' | 'tokyo' | 'hokkaido' | 'fuji' | 'kyoto' | 'osaka';
 
@@ -203,6 +223,13 @@ export interface WaiterSnapshot extends Spot {
 
 export type GrillStage = 'empty' | 'raw' | 'golden';
 
+/** One place on the grill or in the iron. `progress` runs to golden, `fresh` from 1 to 0 while a quick send earns a spark. */
+export interface CookSlot {
+  readonly stage: GrillStage;
+  readonly progress: number;
+  readonly fresh: number;
+}
+
 /** sneak: reaching for the grill. caught: the player tapped in time. run: off with a crumb, nobody loses anything. */
 export type KittenStage = 'sneak' | 'caught' | 'run';
 
@@ -249,11 +276,18 @@ export interface DaySnapshot {
   readonly rail: readonly Parcel[];
   /** Drinks kept for later. Null is a free tray. */
   readonly trays: readonly (TrayItem | null)[];
-  /** Null until the truck has a grill. `progress` runs to golden, `fresh` from 1 to 0 while a quick send earns a spark. */
-  readonly grill: { readonly stage: GrillStage; readonly progress: number; readonly fresh: number } | null;
+  /** Null until the truck has a grill, or an iron for taiyaki. */
+  readonly grill: readonly CookSlot[] | null;
+  readonly iron: readonly CookSlot[] | null;
   /** Null until the truck has a cake stand. `progress` runs from 0 to 1 while an empty stand waits for the next cake. */
-  readonly cake: { readonly slices: number; readonly progress: number } | null;
+  readonly cake: { readonly slices: number; readonly most: number; readonly progress: number } | null;
   readonly kitten: { readonly stage: KittenStage; readonly progress: number } | null;
+  /** The page that shows how something is made. Time stands still while it is open. `more`: others can be looked at, too. */
+  readonly recipe: { readonly item: ItemId; readonly fresh: boolean; readonly more: boolean } | null;
+  /** New things of today that were never made before. Whoever orders one waits without the tea getting cold. */
+  readonly practice: readonly ItemId[];
+  /** The kitten that collects coins, while it is on its way: the table it goes to and how far it got, 0 to 1. */
+  readonly helper: { readonly table: number; readonly progress: number } | null;
   /** The table the paw button would serve now, or -1. */
   readonly target: number;
   readonly served: number;
@@ -264,7 +298,7 @@ export interface DaySnapshot {
   readonly earned: number;
   /** The day's little challenge, for the third seal. */
   readonly goal: { readonly feat: Feat; readonly count: number; readonly have: number };
-  /** For the second seal: drinks sent with fine or silky foam. */
+  /** For the second seal: drinks sent with silky foam. */
   readonly foam: { readonly count: number; readonly have: number };
   /** Hearts of the day. With all three seals, `count` of them turn the seals gold. */
   readonly hearts: { readonly count: number; readonly have: number };
