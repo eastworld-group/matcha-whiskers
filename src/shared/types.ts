@@ -29,6 +29,10 @@ export interface GameSnapshot {
   /** Foam built, 0 to 1. Never goes down during a bowl. */
   readonly foam: number;
   readonly foamStage: FoamStage;
+  /** Which whisk is in the paw, from 0. Art, effects and sound give each one a character of its own. */
+  readonly whiskLevel: number;
+  /** The foam this bowl would have with the whisk from before. Only in the first bowl with a new one, otherwise null. */
+  readonly oldFoam: number | null;
   /** Follows the finger while whisking. */
   readonly whisk: BowlPoint;
   readonly whisking: boolean;

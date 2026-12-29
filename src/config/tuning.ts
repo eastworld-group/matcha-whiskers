@@ -42,6 +42,7 @@ export const TUNING = {
     goodFrom: 1.6,
     /** Splash limit: strokes above this speed are wild. */
     splashAbove: 6.5,
+    splashPerLevel: 0.1,
     /** Seconds for the speed reading to catch up with the finger. */
     smoothing: 0.12,
     /** Quiet time after a finger reading that is normal between readings, in seconds. */
@@ -54,6 +55,7 @@ export const TUNING = {
     rhythmMemory: 0.3,
     /** Unevenness that still counts as perfectly steady. Hands are not machines. */
     humanWobble: 0.12,
+    wobblePerLevel: 0.015,
     /** Unevenness on top of that which counts as not steady at all. */
     wobbleRange: 0.5,
     /** Steadiness before there is a rhythm to judge. */
@@ -78,7 +80,9 @@ export const TUNING = {
     dabEvery: 0.05,
   },
   /** Seconds between two saves while a day runs. */
-  save: { every: 1.5, remindAfter: 7, /** The word about an older copy stays. */ outdatedSeconds: 600 },
+  save: { every: 1.5, remindAfter: 7, /** The word about an older copy stays. */ outdatedSeconds: 600,
+    /** A word about a game that was just loaded, or one that waits in Safari. */ noteSeconds: 9,
+    /** Taps on the last question count from here on. */ answerAfterMs: 350 },
   /** The hand move for each thing that goes into the tea. Generous on purpose: nearly any movement helps. */
   mix: {
     /** Circles until the honey has melted. Closer to the middle than `inner` no circle can be told. */
@@ -370,7 +374,7 @@ export const TUNING = {
     /** Extra coins from every guest who sits in its shade. */
     sail: { costs: [760], power: [0, 3] },
     /** The ladder of whisks. Each one is a little better, never a different game. */
-    whisk: { costs: [30, 110, 280, 560, 950, 1700], power: [1, 1.1, 1.2, 1.32, 1.45, 1.6, 1.75] },
+    whisk: { costs: [30, 110, 280, 550, 880, 1700], power: [1, 1.25, 1.5, 1.8, 2.1, 2.45, 2.85] },
     /** What the levels do is in `pour` and `sift`. */
     kettle: { costs: [45, 210, 640], power: [0, 1, 2, 3] },
     sieve: { costs: [60, 260], power: [0, 1, 2] },
@@ -397,7 +401,7 @@ export const TUNING = {
     shoes: { costs: [30, 110, 280, 560, 950], power: [1, 1.1, 1.2, 1.32, 1.45, 1.6] },
     /** Foam a second that Soba makes while nobody whisks. How he sifts, and what Sumi does, is in `staff`. */
     sobaSkill: { costs: [140, 420, 820], power: [0, 0, 0.05, 0.1] },
-    sumiSkill: { costs: [150, 420, 980], power: [0, 1, 2, 3] },
+    sumiSkill: { costs: [150, 420, 940], power: [0, 1, 2, 3] },
     kiku: { costs: [260], power: [0, 1] },
     mill: { costs: [720], power: [0, 1] },
     lemons: { costs: [760], power: [0, 1] },
@@ -443,6 +447,8 @@ export const TUNING = {
     addsFrom: 3,
     /** Seconds before Sumi adds milk, ice or fruit to a drink that is done, and how fast she pours the milk. */
     addDelay: 1.2,
+    /** With faster bowls, trained Sumi can follow a resting hand a little sooner. */
+    addSoonerPerWhisk: 0.08,
     /** The same for milk while the foam could still get better. */
     latteDelay: 2.6,
     /** Sumi waits this long for the player to start a pie. */
@@ -959,6 +965,7 @@ export const TUNING = {
     rippleStart: 0.3,
     /** Bowl widths of whisk travel between ripples. */
     rippleEvery: 0.16,
+    closerPerLevel: 0.01,
     /** Seconds a ripple lasts. */
     rippleLife: 0.75,
     /** Faintest ripple, so slow strokes still show. */
@@ -967,6 +974,8 @@ export const TUNING = {
     drag: 0.4,
     /** How far around the whisk foam is dragged, in half bowl widths. */
     dragReach: 0.45,
+    reachPerLevel: 0.04,
+    finerPerLevel: 0.04,
     /** Seconds for dragged foam to drift back. */
     settle: 0.55,
     /** Squash of the bowl on happy moments (share of its size), and its length in seconds. */
@@ -1009,6 +1018,23 @@ export const TUNING = {
     restLean: 1.02,
     /** Seconds for the lean to follow. Only the lean lags, never the position. */
     leanLag: 0.06,
+    quickerPerLevel: 0.005,
+    /** Seconds to hold the purchased pair on its card. */
+    purchaseSeconds: 0.8,
+    /** Keep the pale tick clear of the live tip and the seam, in fractions of a lap. */
+    tickGap: 0.025,
+    tickWidth: 5,
+    tickLength: 10,
+    /** The first turn borrows bubbles or a pair of ripples from the ordinary wake. */
+    flourish: {
+      seconds: 0.72, open: 0.52, fade: 0.35, reach: 0.42,
+      twins: [0.78, 1.24],
+      fan: { count: 5, spread: 2.6, width: 38, height: 28, size: 1 },
+      curl: { count: 30, turns: 1.35, width: 38, height: 26, inner: 0.14 },
+      arcs: { steps: 14, width: 34, height: 20, slope: 0.4 },
+      glints: { count: 3, gap: 25, rise: 11, travel: 14, long: 1.16, short: 0.28 },
+      bead: 0.63, wakeAlpha: 0.4,
+    },
   },
   effects: {
     /** Chance that a stroke shows a word, and shortest gap between words in seconds. */
@@ -1072,6 +1098,8 @@ export const TUNING = {
     pour: 0.16,
     /** Brightness of the swish in Hz: slow, fast. */
     swishTone: [650, 2000],
+    tonePerLevel: 0.06,
+    cutoffPerLevel: 0.045,
     /** Top of the swish in Hz: thin tea, silky foam. */
     swishTop: [4800, 1900],
     /** Share of swish loudness left at silky foam. */

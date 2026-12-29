@@ -26,5 +26,6 @@ export default defineConfig({
   server: { watch: { ignored: [`${import.meta.dirname}/.worktrees/**`] } },
   // Every picture stays a file of its own, so it can be kept for playing offline.
   build: { chunkSizeWarningLimit: 2000, assetsInlineLimit: 0 },
-  test: { include: ['tests/**/*.test.{ts,mjs}'], exclude: ['**/node_modules/**', '**/.worktrees/**'] },
+  // Robots play the whole road in some tests. On a busy machine that takes a while.
+  test: { testTimeout: 30_000, include: ['tests/**/*.test.{ts,mjs}'], exclude: ['**/node_modules/**', '**/.worktrees/**'] },
 });

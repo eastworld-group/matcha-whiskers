@@ -133,7 +133,7 @@ export class SettingsView extends Page {
     const body = this.scene.add.container(row.x, row.y, [
       art.image('row'), icon.setX(-118), this.write(19, -80, available ? 0 : -11, row.word, 'left'), face, word, knob,
     ]);
-    if (!available) body.add(this.write(17, -80, 14, 'Not on this phone', 'left'));
+    if (!available) body.add(this.write(17, -80, 14, 'Not on this device', 'left'));
     return { body, row, available, face, word, knob, on: null as boolean | null };
   }
 

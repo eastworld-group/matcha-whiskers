@@ -1,16 +1,22 @@
 import { TUNING } from '../config/tuning';
 import type { FoamStage, Paws, StrokeQuality } from '../shared/types';
 
-export function qualityOf(speed: number): StrokeQuality {
-  const { idleBelow, goodFrom, splashAbove } = TUNING.stroke;
+export function splashLimit(level: number): number {
+  return TUNING.stroke.splashAbove + level * TUNING.stroke.splashPerLevel;
+}
+
+export function qualityOf(speed: number, level = 0): StrokeQuality {
+  const { idleBelow, goodFrom } = TUNING.stroke;
+  const splashAbove = splashLimit(level);
   if (speed < idleBelow) return 'idle';
   if (speed < goodFrom) return 'slow';
   return speed <= splashAbove ? 'good' : 'wild';
 }
 
 /** Foam per second. Changes smoothly with speed, so there is no hidden edge to fall off. */
-export function foamRate(speed: number, steadiness: number): number {
-  const { idleBelow, goodFrom, splashAbove } = TUNING.stroke;
+export function foamRate(speed: number, steadiness: number, level = 0): number {
+  const { idleBelow, goodFrom } = TUNING.stroke;
+  const splashAbove = splashLimit(level);
   const { rateSlow, rateGood, rateWild, wildEase, unevenShare } = TUNING.foam;
   if (speed < idleBelow) return 0;
   let rate: number = rateGood;

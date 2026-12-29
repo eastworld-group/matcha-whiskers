@@ -43,7 +43,7 @@ const CAT = { h: 212, biggest: 1.5, left: 6, top: 2, name: 134, paw: 0.74 };
 export const HALF = 0.72;
 const SKIP = { w: 72, h: 44, gap: 4 };
 
-export function storyPlace({ width, height, stage, mute, pause }: Layout, side: Side): StoryPlace {
+export function storyPlace({ width, height, stage, mute, pause, ui }: Layout, side: Side): StoryPlace {
   const unit = Math.min(BIGGEST, Math.max(1, stage.h / PHONE));
   const picture: Box = { x: width / 2, y: height / 2, w: width, h: height };
   // The cats of the painting at their biggest, on both sides, so that the box keeps its size when the scene changes sides.
@@ -62,7 +62,7 @@ export function storyPlace({ width, height, stage, mute, pause }: Layout, side: 
     w: boxWidth,
     h: boxHeight,
   };
-  const skip: Box = { x: pause.x - pause.w / 2 - SKIP.gap - SKIP.w / 2, y: mute.y, w: SKIP.w, h: SKIP.h };
+  const skip: Box = { x: pause.x - pause.w / 2 - SKIP.gap - (SKIP.w * ui) / 2, y: mute.y, w: SKIP.w * ui, h: SKIP.h * ui };
   const edge = box.y - boxHeight / 2;
   const catLeft = Math.max(stage.x, box.x - boxWidth / 2 - CAT.left);
   const catTall = Math.min(catHeight, edge - stage.y - CAT.top);
