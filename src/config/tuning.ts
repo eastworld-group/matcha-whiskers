@@ -721,6 +721,14 @@ export const TUNING = {
     danceSpeed: 6,
     /** Little puffs of dust under his feet. */
     dustSeconds: 0.4,
+    /** How he comes to a stop, how far his ears swing with a step, and how flat he walks with a full tray. */
+    stopSeconds: 0.5,
+    stop: 0.07,
+    ear: 0.22,
+    careful: 0.6,
+    /** Two little hops when a guest gives a heart. */
+    joySeconds: 0.9,
+    joy: 0.07,
   },
   /** Trays, grill, paw button and kitten. */
   kitchen: {
