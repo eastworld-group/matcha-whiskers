@@ -101,6 +101,18 @@ describe('hand moves', () => {
     expect(kindOf(bowl.now)).toBe('sesame');
   });
 
+  it('presses a lemon by turning it back and forth, and not by going round and round', () => {
+    const [round, both] = [new Bowl(), new Bowl()];
+    for (const [bowl, move] of [[round, (t: number) => ({ x: Math.min(0.9, t), y: 0 })], [both, sideways]] as const) {
+      bowl.session.startMix('lemon', bowl.ms);
+      bowl.session.press(move(0), bowl.ms);
+      bowl.run(3, move);
+    }
+    expect(round.now.lemon).toBe(false);
+    expect(both.now).toMatchObject({ mix: null, lemon: true });
+    expect(kindOf(both.now)).toBe('lemon');
+  });
+
   it('squashes strawberries with a few taps on the bowl', () => {
     const bowl = new Bowl();
     bowl.session.startMix('berry', bowl.ms);
@@ -113,7 +125,7 @@ describe('hand moves', () => {
   });
 
   it('can also be done by tapping the button, and tells its steps', () => {
-    for (const what of ['honey', 'roast', 'soda', 'ube', 'berry', 'sesame'] as const) {
+    for (const what of ['honey', 'roast', 'soda', 'ube', 'berry', 'sesame', 'lemon'] as const) {
       const bowl = new Bowl();
       const steps: number[] = [];
       bowl.bus.on('mix', ({ progress }) => steps.push(progress));

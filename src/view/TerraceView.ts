@@ -694,7 +694,7 @@ const CALM: Manner = { rock: 1, hops: 1, gaze: 1 };
 const MANNERS: Readonly<Partial<Record<HabitId, Manner>>> = {
   impatient: { rock: 2.6, hops: 3.4, gaze: 1.3 }, hurry: { rock: 1.7, hops: 2, gaze: 1.2 }, grumpy: { rock: 0.6, hops: 0.2, gaze: -0.9 },
   nap: { rock: 0.6, hops: 0.3, gaze: 0.4 }, dreamy: { rock: 0.7, hops: 0.3, gaze: -0.4 }, hum: { rock: 1.6, hops: 1.4, gaze: 0.7 },
-  exact: { rock: 0.35, hops: 0.1, gaze: 0.9 }, two: { rock: 1.3, hops: 0.9, gaze: 0.8 },
+  exact: { rock: 0.35, hops: 0.1, gaze: 0.9 }, two: { rock: 1.3, hops: 0.9, gaze: 0.8 }, first: { rock: 1.9, hops: 1.2, gaze: 1.3 }, byHand: { rock: 0.5, hops: 0.2, gaze: 0.6 },
   cheer: { rock: 1.5, hops: 1.8, gaze: 1 }, giving: { rock: 1, hops: 0.6, gaze: 0.5 }, encore: { rock: 1.1, hops: 1.7, gaze: 1.2 },
 };
 

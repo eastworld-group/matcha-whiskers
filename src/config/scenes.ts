@@ -117,7 +117,7 @@ export const SCENES: Readonly<Partial<Record<Shot, LivingScene>>> = {
   cross: { cats: [cat('grandma', 0.28, 0.6, 0.25, 0.4), cat('chasen', 0.74, 0.6, 0.23, 0.36)], swings: [{ x: 0.23, top: 0.02, end: 0.22, w: 0.28 }] },
   sail: { cats: [cat('goya', 0.16, 0.63, 0.48, 0.18), cat('umi', 0.34, 0.64, 0.5, 0.17), cat('nami', 0.51, 0.64, 0.52, 0.16), cat('chasen', 0.67, 0.62, 0.47, 0.17), cat('grandma', 0.845, 0.62, 0.48, 0.18)] },
   // The harbour and the island.
-  harbour: { cats: [cat('minato', 0.264, 0.634, 0.168, 0.378), cat('grandma', 0.800, 0.766, 0.344, 0.342), cat('chasen', 0.491, 0.919, 0.556, 0.292)] },
+  harbour: { cats: [cat('minato', 0.264, 0.634, 0.168, 0.378), cat('grandma', 0.800, 0.766, 0.344, 0.342), cat('chasen', 0.491, 0.901, 0.538, 0.292)] },
   bag: { cats: [cat('pon', 0.236, 0.638, 0.218, 0.340), cat('chasen', 0.773, 0.802, 0.335, 0.373)] },
   lemonface: { cats: [cat('minato', 0.592, 0.555, 0.132, 0.341), cat('grandma', 0.246, 0.832, 0.381, 0.376), cat('chasen', 0.795, 0.854, 0.484, 0.295)] },
   ferrygate: { cats: [cat('grandma', 0.210, 0.593, 0.175, 0.338), cat('minato', 0.648, 0.742, 0.272, 0.387)] },
