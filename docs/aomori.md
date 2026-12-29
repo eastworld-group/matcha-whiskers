@@ -1,6 +1,6 @@
 # Chapter 9: A light of your own (plan)
 
-Aomori and Sendai, days 57 to 63, high summer. The road grows from 56 to 63 days. Nothing that is already told changes. The rules, the parts and the goals of these days are decided after the big audit; this page holds the story, the cats, the places and the pictures.
+Aomori and Sendai, days 57 to 63, high summer. The road grows from 56 to 63 days. Nothing that is already told changes. This page holds the story, the cats, the places, the pictures and the rules.
 
 ## What it is about
 What is made of paper does not last. One makes it new every year, and so nobody forgets how. The bones are handed on, the paper is always new, and the light is the same. Chasen has the bones already: a truck, a whisk, a map. In this chapter he puts his own paper on them.
@@ -36,6 +36,34 @@ It is not the lesson of the golden cup again. Kiku mends what broke, so that one
 **The new small piece of the love story:** in the year he was away, he called her name at everything beautiful he saw. She was in Kyoto, pouring tea, and never knew.
 **What stays open:** Hana smells of paint, and sits on her red bag.
 
+## The rules
+What the audit of Chapter 8 asks for: a new hand move on the first day, no day without a new wish, shop pieces from the start.
+
+| Day | New | Part it needs (shop, the evening before) | Goal |
+|---|---|---|---|
+| 57 Apples | **Apple matcha**, a hand move of its own. Yama's wish. The crate is a present from Ringo, so nothing has to be bought first | none | `apple` 4 |
+| 58 In one go | Ringo's wish. A whole peel is a feat of its own | none | `peel` 3 |
+| 59 Paper day | Paper lamps along the street, seen from now on. Friends stay for a second round | none | `heart` 9 |
+| 60 Something honest | **Drawing wishes**: a small sign on the slip asks for dots, stripes or a ring of chestnut cream | none | `drawing` 4 |
+| 61 It walks! | The big light on the truck, by night. Two groups of friends in one evening | `bigLight` | `flow` 8 |
+| 62 Paper streets | Sasa's wish. **The wishing branch**: every wish that was met hangs a strip of paper on it | `branch` | `heart` 10 |
+| 63 Two stars | Two cups in one go are two stars who meet | none | `pair` 4 |
+
+- **Apple matcha** (`apple`). The apple sits over the bowl. One pulls the paw around it, in either direction, and the peel comes off in one long ribbon that hangs into the bowl and curls. About three turns. Lifting the paw lets the ribbon fall in, and the next touch starts a new one: nothing is lost, the ribbons only get shorter. All around in one touch is a **whole peel**: a spark, the feat `peel`, and the ribbon floats on the tea as a flower of its own, all the way to the table. Tapping the button works too, but gives short ribbons. Sumi peels in short ones.
+  It differs from honey: honey is circles in the bowl, any number of touches. Here the apple turns with the paw, slowly, and the one long touch is the point.
+- **Drawing wishes** (day 60 on, and again on some days later): `draw: 'dots' | 'stripes' | 'ring'` on an order of chestnut matcha. Dots: three touches or more that stay short. Stripes: three long touches or more. Ring: one touch that comes back to where it began, around the middle. The drawing is read very kindly, and every other drawing is just as welcome: it only brings no extra heart. Ohagi wants a dango (dots), Haru stripes, Natsu "something honest" (a ring).
+- **Yama**, habit `room` (Soft-hearted): "Clear the tables beside him first." He is afraid to knock something over. Met when no table next to his has coins or cups on it as his bowl arrives. He is drawn a third bigger than the others and never sits in the first seat by the gate. His tea cools very slowly.
+- **Ringo**, habit `atOnce` (Unstoppable): "Everything at the same time." Always a drink and a sweet. Met when both reach her within a few seconds, in any order.
+- **Sasa**, habit `other` (Curious): "Not the same as the last one." Met when the drink sent before hers was another one. She watches what the others get.
+- **The big light** (`bigLight`, "Room for the big light", effect "A party starts one guest sooner"): it sits on the truck from day 61 on every road, with Grandpa's face, small enough to leave the whisk its place. In a party it glows, and the street calls "HANA! LOOK!".
+- **The wishing branch** (`branch`, "A branch of bamboo", effect "Every wish hangs a strip. Each brings 1 more coin"): stands beside the truck from day 62 on. A strip in one of five colours for each heart of the day, up to twelve. A new day begins with an empty branch.
+- **Shop pieces**, spread from the first evening, small steps with a picture each:
+  - `peeler`, from 57, later 59 and 61: Old knife, Small peeler, Sharp peeler, Yama's peeler. The peel starts more easily. A short slip of the paw does not break it. Two turns and a half are enough.
+  - `street`, from 58, later 60 and 62: Quiet street, Paper lamps, Little floats, Whole festival. Friends bring one more. A group pays 5 more. The group stays for one more tea.
+  - `brush`, from 60, later 62 and 63: Cream bag, Small brush, Soft brush, Yama's old brush. Drawings pay 3 more. Helpers draw what is asked for. Drawings pay 8 more.
+- Counter in Aomori: milk, ice, soda, honey, lemon, apple. On day 60 and 61: milk, ice, honey, lemon, apple, chestnut. In Sendai: milk, ice, berry, ube, apple, chestnut. Never more than six tastes.
+- Money: three-star days of the three robots must stay as they are for days 1 to 56, and no evening without buying twice in a row.
+
 ## The words
 One line each: picture | who, mood | words. No name means the storyteller. `>` is the button.
 
@@ -47,6 +75,7 @@ One line each: picture | who, mood | words. No name means the storyteller. `>` i
 - shed | | The door opens. And somebody has to duck to come out.
 - shed | yama sad | Oh. Visitors. And one of them is so small. Forgive me, small things always make me cry.
 - shed | grandma happy | Then sit down with us, my dear. We will make you a very big bowl.
+- shed | ringo happy | And I brought you a whole crate! Peel one in one go, and you may think of somebody. That is the rule!
 
 ### 57, evening
 - bones | | In the evening, Yama lights one lamp in the shed. Wire and wood, all the way up to the roof.
@@ -61,7 +90,7 @@ One line each: picture | who, mood | words. No name means the storyteller. `>` i
 - bones | yama sad | Oh, how beautiful. There is still room for everything in it.
 
 ### 58
-- peel | ringo happy | Peel it in one go, all the way around! If it does not break, you may think of somebody. That is the rule!
+- peel | ringo happy | Now you, Grandma! In one go, all the way around!
 - peel | grandma happy | I have peeled apples all my life, my dear.
 - peel | | Snap.
 - peel | grandma | …This was a very short apple.
