@@ -4,7 +4,7 @@ import { RECIPES } from '../config/content';
 import { type Box, type Layout, onButton, pagePlace } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { DaySnapshot, ItemId } from '../shared/types';
-import { ArtSheet, box, finish } from './ArtSheet';
+import { ArtSheet, box, ellipse, finish } from './ArtSheet';
 import { follow, pop, smooth } from './motion';
 import { COLOUR, INK, PAINT } from './palette';
 import { fit, owned, picture, served, swap } from './pictures';
@@ -34,7 +34,7 @@ export class RecipeView implements DayView {
   private readonly name: Text;
   private readonly tag: Phaser.GameObjects.Container;
   private readonly dish: Image;
-  private readonly steps: { readonly body: Phaser.GameObjects.Container; readonly icon: Image; readonly words: Text }[];
+  private readonly steps: { readonly body: Phaser.GameObjects.Container; readonly icon: Image; readonly rings: Image; readonly words: Text }[];
   private readonly arrows: readonly Image[];
   private readonly go: Phaser.GameObjects.Container;
   private readonly goText: Text;
@@ -57,9 +57,10 @@ export class RecipeView implements DayView {
     this.tag = scene.add.container(DISH.x, -112, [art.image('tag'), this.write(scene, 15, 0, 0, 'New!')]);
     this.steps = Array.from({ length: STEPS.most }, (_, i) => {
       const icon = picture(scene, 'sifter');
+      const rings = art.image('rings').setY(9).setVisible(false);
       const words = this.write(scene, 13, 0, 42, '').setWordWrapWidth(STEPS.w - 10);
       const number = this.write(scene, 13, -STEPS.w / 2 + 6, -STEPS.h / 2 + 6, String(i + 1));
-      return { icon, words, body: scene.add.container(0, STEPS.y, [art.image('step'), icon, words, art.image('number').setPosition(number.x, number.y), number]) };
+      return { icon, rings, words, body: scene.add.container(0, STEPS.y, [art.image('step'), icon, rings, words, art.image('number').setPosition(number.x, number.y), number]) };
     });
     this.arrows = Array.from({ length: STEPS.most - 1 }, () => art.image('arrow').setY(STEPS.y - 14));
     this.goText = this.write(scene, 19, 0, 0, '');
@@ -146,13 +147,16 @@ export class RecipeView implements DayView {
     dish.setRotation(item === 'dango' ? 0.5 : 0).setScale(fit(dish, DISH.w * 0.8, DISH.h * 0.84));
     this.many = steps.length;
     const gap = Math.min(STEPS.w + 26, STEPS.room / steps.length);
-    this.steps.forEach(({ body, icon, words }, i) => {
+    this.steps.forEach(({ body, icon, rings, words }, i) => {
       const step = steps[i];
       if (!step) return;
       body.setX(STEPS.x + (i - (steps.length - 1) / 2) * gap);
-      swap(icon, owned(step.icon as ArtName, upgrades)).setOrigin(0.5).setPosition(0, -22).setRotation(step.icon.startsWith('dango') ? 0.5 : 0);
-      icon.setScale(fit(icon, 62, 62));
-      words.setText(step.text);
+      const whisk = item === 'usucha' && step.icon === 'whisk';
+      rings.setVisible(whisk);
+      swap(icon, owned(step.icon as ArtName, upgrades)).setOrigin(0.5).setPosition(0, whisk ? -31 : -22).setRotation(step.icon.startsWith('dango') ? 0.5 : 0);
+      icon.setScale(fit(icon, 62, whisk ? 48 : 62));
+      words.setWordWrapWidth(whisk ? 0 : STEPS.w - 10).setText(whisk ? 'Green: ready.\nGold: silky' : step.text);
+      words.setScale(whisk ? Math.min(1, (STEPS.w - 10) / words.width) : 1, 1);
     });
     this.arrows.forEach((arrow, i) => arrow.setX(STEPS.x + (i + 0.5 - (steps.length - 1) / 2) * gap));
   }
@@ -177,6 +181,13 @@ function drawParts(art: ArtSheet): void {
   card('go', GO.w, GO.h, 24, PAINT.matcha, 3);
   card('tag', 62, 28, 14, PAINT.gold, 2.6);
   card('number', 20, 20, 10, PAINT.foam, 2);
+  art.add('rings', box(37, 14), (pen) => {
+    for (const x of [-19, 19]) {
+      ellipse(pen, x, 0, 13, 9);
+      finish(pen, PAINT.foam, INK, 7);
+      finish(pen, null, x < 0 ? PAINT.matcha : PAINT.gold, 4);
+    }
+  });
   art.add('arrow', box(9), (pen) => {
     pen.beginPath();
     pen.moveTo(-4, -6);

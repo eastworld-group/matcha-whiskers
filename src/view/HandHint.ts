@@ -1,9 +1,10 @@
 import type * as Phaser from 'phaser';
+import { GUESTS } from '../config/guests';
 import {
   BOWL_UNITS, type FoodId, foodPlace, foodsOf, guestPlace, kittenPlace, type Layout, pawPlace, plantPlace, stationPlace, trayPlace,
 } from '../config/layout';
 import { TUNING } from '../config/tuning';
-import { pourMatters, spoiled } from '../logic/DayRun';
+import { kindOf, nextDrink, pourMatters, spoiled } from '../logic/DayRun';
 import type { CookerId, DaySnapshot, GameSnapshot, ItemId, MixId, StationId } from '../shared/types';
 import { ArtSheet, box, ellipse, finish, line, type Pen } from './ArtSheet';
 import { clamp01, lerp, smooth } from './motion';
@@ -11,12 +12,36 @@ import { INK, PAINT } from './palette';
 import { neededStation } from './StationsView';
 import { DEPTH, type DayView } from './View';
 
-type Lesson = StationId | 'clear' | 'whisk' | 'pour' | 'paw' | 'cake' | 'kitten' | 'tray' | 'out' | 'hold' | `mix-${MixId}` | `start-${CookerId}` | `take-${CookerId}`;
+type Lesson = StationId | 'clear' | 'whisk' | 'pour' | 'paw' | 'cake' | 'kitten' | 'tray' | 'park' | 'release' | 'out' | 'hold' | `mix-${MixId}` | `start-${CookerId}` | `take-${CookerId}`;
 const MIX_HINT: Readonly<Record<MixId, Lesson>> = {
   honey: 'mix-honey', roast: 'mix-roast', ube: 'mix-ube', soda: 'mix-soda', berry: 'mix-berry',
   sugar: 'mix-sugar', sesame: 'mix-sesame', lemon: 'mix-lemon', chestnut: 'mix-chestnut',
 };
 const COOKS: readonly (readonly [CookerId, ItemId])[] = [['grill', 'dango'], ['iron', 'taiyaki']];
+
+/** The first tea can wait for a twin. The second can go out in either order. */
+export function twinTray({ day, record, guests, trays, bowl }: DaySnapshot): number {
+  if (day !== 2 || record[day] || bowl.mix || bowl.whisking) return -1;
+  let seated = 0;
+  let coming = 0;
+  let sent = 0;
+  for (const guest of guests) {
+    if (guest.stage === 'leaving' || guest.thinking) continue;
+    if (GUESTS[guest.guest].habit !== 'twins') {
+      if (guest.stage === 'waiting' && nextDrink(guest) === 'usucha') return -1;
+      continue;
+    }
+    if (guest.stage === 'walking' || guest.stage === 'line') coming++;
+    else seated++;
+    if (guest.order.some((part) => part.item === 'usucha' && part.sent)) sent++;
+    else if (nextDrink(guest) !== 'usucha') return -1;
+  }
+  if (!seated || seated + coming !== 2 || sent === 2) return -1;
+  const ready = bowl.phase === 'whisk' && bowl.foamStage >= TUNING.serve.done && kindOf(bowl) === 'usucha';
+  const full = trays.findIndex((tray) => tray?.item === 'usucha');
+  if (full >= 0) return seated === 2 && (ready || sent === 1) ? full : -1;
+  return ready && !sent ? trays.indexOf(null) : -1;
+}
 
 /** One small hand that shows what to do after a quiet moment, and leaves when the player acts. */
 export class HandHint implements DayView {
@@ -32,6 +57,7 @@ export class HandHint implements DayView {
   /** The table, tray or station the lesson points at. */
   private index = 0;
   private progress = 0;
+  private parked = 0;
   private quiet = 0;
   private clock = 0;
   private shown = 0;
@@ -57,8 +83,14 @@ export class HandHint implements DayView {
 
   update(day: DaySnapshot, dtMs: number): void {
     const dt = dtMs / 1000;
-    const { firstDelay, holdDelay, laterDelay, fadeSeconds } = TUNING.hint;
+    const { firstDelay, holdDelay, laterDelay, fadeSeconds, trayDelay } = TUNING.hint;
     const acted = this.playerActed(day.bowl);
+    if (day.day === 2) {
+      const count = day.trays.reduce((n, tray) => n + Number(!!tray), 0);
+      if (count > 0) this.learned.add('park');
+      if (count < this.parked) this.learned.add('release');
+      this.parked = count;
+    }
     const lesson = this.lessonFor(day);
     if (lesson !== this.lesson) {
       // The action that ended a step belongs to that step, not to the new one.
@@ -72,7 +104,9 @@ export class HandHint implements DayView {
     }
     this.quiet += dt;
 
-    const wanted = lesson !== null && this.quiet > (lesson === 'hold' ? holdDelay : this.learned.has(lesson) ? laterDelay : firstDelay);
+    const tray = lesson === 'park' || lesson === 'release';
+    const delay = tray ? trayDelay : lesson === 'hold' ? holdDelay : lesson && this.learned.has(lesson) ? laterDelay : firstDelay;
+    const wanted = lesson !== null && this.quiet > delay;
     if (wanted && this.shown === 0) this.clock = 0;
     this.shown = clamp01(this.shown + (wanted ? dt : -dt) / fadeSeconds);
     this.space.setVisible(this.shown > 0).setAlpha(this.shown);
@@ -80,6 +114,7 @@ export class HandHint implements DayView {
     this.clock += dt;
     this.point(lesson, this.screen, day);
     this.animate(lesson);
+    if (tray && this.clock >= TUNING.hint.tapLoop) this.learned.add(lesson);
   }
 
   destroy(): void {
@@ -101,6 +136,11 @@ export class HandHint implements DayView {
     if (kitten?.stage === 'sneak' && !this.learned.has('kitten')) return 'kitten';
     if (bowl.mix) return MIX_HINT[bowl.mix.what];
     if (spoiled(day)) return 'out';
+    const twin = twinTray(day);
+    if (twin >= 0) {
+      const lesson = trays[twin] ? 'release' : 'park';
+      if (!this.learned.has(lesson)) return this.at(lesson, twin);
+    }
     const dirty = tables.findIndex((table) => table.state === 'dirty');
     if (dirty >= 0 && !upgrades.kitty && (!this.learned.has('clear') || guests.some((guest) => guest.stage === 'line'))) return this.at('clear', dirty);
     const asks = (item: ItemId) => guests.some((guest) => guest.stage === 'waiting' && !guest.thinking && guest.order.some((part) => part.item === item && !part.sent));
@@ -172,6 +212,8 @@ export class HandHint implements DayView {
         const { x, y, height } = kittenPlace(screen, foodsOf(day));
         return void space.setPosition(x, y - height * 0.45);
       }
+      case 'park':
+      case 'release':
       case 'tray':
         return void space.setPosition(trayPlace(screen, index, trays.length).x, trayPlace(screen, index, trays.length).y);
       default: {

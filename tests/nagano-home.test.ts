@@ -22,12 +22,12 @@ import { Robot } from './robot';
 
 describe('at home after the climb', () => {
   const upgrades = Object.fromEntries(DAYS.filter(({ day, needs }) => day <= 50 && needs).map(({ needs }) => [needs!, 1]));
-  it('opens on finishing day 50 and stays open on a replay, including a sparse record', () => {
-    const robot = new Robot({ day: 50, evening: false, coins: 1000, best: { 49: 3 }, upgrades });
+  it('opens on finishing day 39 and stays open on a replay, including a sparse record', () => {
+    const robot = new Robot({ day: 39, evening: false, coins: 1000, best: { 38: 3 }, upgrades });
     const { run, now } = robot;
     expect(houseOpen(now.record)).toBe(false);
     expect(houseOpen({ 56: 2 })).toBe(true);
-    expect(houseOpen({ 50: 0 })).toBe(false);
+    expect(houseOpen({ 39: 0 })).toBe(false);
     run.seen('garden');
     robot.playDay();
     expect(houseOpen(now.record)).toBe(true);
@@ -72,16 +72,18 @@ describe('at home after the climb', () => {
       setRotation() { return this; }
       setDepth() { return this; }
       setY() { return this; }
-      setText() { return this; }
+      text = '';
+      setText(t: string) { this.text = t; return this; }
       setWordWrapWidth() { return this; }
       setLineSpacing() { return this; }
       destroy() {}
     }
     const draw = () => new Drawing();
+    const words: Drawing[] = [];
     const lamps: Drawing[] = [];
     const glows: Drawing[] = [];
     const scene = {
-      add: { graphics: draw, container: draw, text: draw, image: (_x: number, _y: number, name: string) => {
+      add: { graphics: draw, container: draw, text: () => { const label = draw(); words.push(label); return label; }, image: (_x: number, _y: number, name: string) => {
         const image = draw();
         if (name === 'house-lamps') lamps.push(image);
         if (name.endsWith('-glow')) glows.push(image);
@@ -95,7 +97,7 @@ describe('at home after the climb', () => {
     const page = new GardenView(scene, bus, (piece) => run.canPlant(piece));
     const tap = ({ x, y }: Box) => page.buttonAt(x, y);
     page.show();
-    page.update({ ...now, record: { 49: 3 } }, 1000);
+    page.update({ ...now, record: { 38: 3 } }, 1000);
     expect(tap(GARDEN_TABS[1])).toBeNull();
     page.show();
     page.update(now, 1000);
@@ -104,7 +106,12 @@ describe('at home after the climb', () => {
     page.update(now, 16);
     for (const [i, box] of slots(true).entries()) expect(tap(box)).toBe(`piece-${HOUSE[i]!.id}`);
     page.choose('eaves');
+    page.update({ ...now, record: { 39: 3 } }, 16);
+    expect(words.some(({ text }) => text === 'Day 42')).toBe(true);
+    expect(lamps[0]!.visible).toBe(true);
+    page.show();
     page.update(now, 16);
+    expect(words.some(({ text }) => text === 'Day 42')).toBe(false);
     expect(lamps[0]!.alpha).toBeLessThan(0.5);
     expect(glows.every((one) => !one.visible)).toBe(true);
     expect(tap(UNDER_PURSE)).toBe('plant');

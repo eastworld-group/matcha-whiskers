@@ -63,6 +63,7 @@ export class GardenView extends Page {
   private readonly about: Phaser.GameObjects.Text;
   private readonly tonight: Phaser.GameObjects.Text;
   private readonly plant: Phaser.GameObjects.Container;
+  private readonly priceCoin: Image;
   private readonly cost: Phaser.GameObjects.Text;
   private readonly offs: (() => void)[];
   /** Everything here is shown far smaller than it was painted. */
@@ -136,7 +137,8 @@ export class GardenView extends Page {
     this.about = this.write(13, CHOSEN_TEXT.x, CHOSEN.y - 2, '', 'left').setOrigin(0).setWordWrapWidth(CHOSEN_TEXT.w).setLineSpacing(3);
     this.tonight = this.write(13, CHOSEN_TEXT.x, CHOSEN.y + 48, 'You can buy this tonight', 'left').setVisible(false);
     this.cost = this.write(17, 12, 0, '');
-    this.plant = scene.add.container(PLANT.x, PLANT.y, [art.image('plant'), this.coin(-24, 0, 21), this.cost]);
+    this.priceCoin = this.coin(-24, 0, 21);
+    this.plant = scene.add.container(PLANT.x, PLANT.y, [art.image('plant'), this.priceCoin, this.cost]);
     this.panel.add([art.image('chosen').setPosition(CHOSEN.x, CHOSEN.y), this.purse, this.name, this.about, this.tonight, this.plant.setVisible(false)]);
     this.offs = [
       bus.on('planted', ({ piece }) => {
@@ -307,7 +309,8 @@ export class GardenView extends Page {
       body.setVisible(('about' in piece) === house);
       on.setVisible(piece === chosen);
       done.setVisible(has);
-      icon.setAlpha(has || this.canPlant(piece.id) ? 1 : 0.5);
+      const open = !('about' in piece) || houseOpen(day.record, piece.from);
+      icon.setAlpha(has || (open && this.canPlant(piece.id)) ? 1 : 0.5);
     }
     const purse = screen === 'service' ? coins - earned : coins;
     const has = garden[chosen.id] === true;
@@ -318,10 +321,12 @@ export class GardenView extends Page {
     this.owned.setScale(Math.min(1, (unlocked ? 74 : 60) / this.owned.width));
     this.name.setText(chosen.name);
     this.about.setText(house ? chosen.about : lovedBy(chosen, friends));
-    this.tonight.setVisible(!has && purse < cost && coins >= cost);
-    this.cost.setText(String(cost));
+    const waits = !has && house && !houseOpen(day.record, chosen.from);
+    this.tonight.setVisible(!has && !waits && purse < cost && coins >= cost);
+    this.priceCoin.setVisible(!waits);
+    this.cost.setPosition(waits ? 0 : 12, 0).setText(waits ? `Day ${chosen.from}` : String(cost));
     this.plant.setY(unlocked ? UNDER_PURSE.y : PLANT.y);
-    this.plant.setVisible(!has && this.shop.some(({ piece }) => piece === chosen)).setAlpha(this.canPlant(chosen.id) ? 1 : 0.5);
+    this.plant.setVisible(!has && this.shop.some(({ piece }) => piece === chosen)).setAlpha(!waits && this.canPlant(chosen.id) ? 1 : 0.5);
   }
 
   /** Made on the first visit, when the pictures are here. */

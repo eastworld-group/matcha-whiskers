@@ -1,6 +1,6 @@
 /** Where everything on the evening page sits, and what its shelves show. Pure maths and choices, so a test can check them. */
 
-import { CHAPTERS, type DayPlan, type Extra, EXTRAS, type ShelfId, SHELVES } from '../config/content';
+import { CHAPTERS, type DayPlan, type Extra, EXTRAS, opensOn, type ShelfId, SHELVES } from '../config/content';
 import type { Box } from '../config/layout';
 import type { PartId, ToolId, UpgradeId } from '../shared/types';
 
@@ -139,9 +139,15 @@ export function onShelf(shelf: ShelfTab, day: number, upgrades: Upgrades): reado
   return EXTRAS.filter((extra) => extra.shelf === shelf && extra.from <= day && (!extra.with || (upgrades[extra.with] ?? 0) > 0));
 }
 
-/** Came to the shelf this evening, and nobody has bought it yet. */
-export function isNew({ id, from }: Extra, day: number, upgrades: Upgrades): boolean {
-  return from === day && !upgrades[id];
+/** Only dated steps get another New tag after the first purchase. */
+export function isNew(extra: Extra, day: number, upgrades: Upgrades): boolean {
+  const level = upgrades[extra.id] ?? 0;
+  return level < extra.effects.length && (level === 0 || extra.later?.[level - 1] !== undefined) && opensOn(extra, level) === day;
+}
+
+export function waitsUntil(extra: Extra, level: number, day: number): number | null {
+  const opens = opensOn(extra, level);
+  return level < extra.effects.length && day < opens ? opens : null;
 }
 
 /** Will this shelf get something that is not on it yet? */

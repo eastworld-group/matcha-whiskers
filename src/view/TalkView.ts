@@ -2,7 +2,8 @@ import type * as Phaser from 'phaser';
 import { GUESTS, type Lines } from '../config/guests';
 import { HANA_SAYS, hanaOn, type HanaWord } from '../config/hana';
 import { RAIN } from '../config/content';
-import { hanaPlace, type Layout, tablePlace } from '../config/layout';
+import { kittySpot } from '../config/floor';
+import { foodsOf, guestHeight, hanaPlace, kittenPlace, type Layout, menderPlace, staffPlace, tablePlace } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import { isDrink } from '../logic/DayRun';
 import type { EventBus } from '../shared/events';
@@ -15,11 +16,51 @@ import { DEPTH, type DayView } from './View';
 
 const { hana, talk } = TUNING;
 const SIZE = 13;
-const PAD = { x: 11, h: 27, tail: 8, radius: 13 };
+const PAD = { x: 11, h: 21, tail: 6, radius: 10 };
 /** The speaker who is no guest. */
 const HANA = -1;
 /** Said by anybody who gets another drink than the one on the slip. */
 const NOT_MINE = ['Hm? Not mine.', 'That is not mine.', 'Mine is on the note.'] as const;
+
+/** Space for the whole bubble, including the pointer and ink. Measured only when a line changes. */
+export function bubblePlace(layout: Layout, table: number, count: number, width: number,
+  crew: Pick<DaySnapshot['upgrades'], 'kiku' | 'soba' | 'kitty'>, kitten = Infinity) {
+  const { view, kitchenY } = layout;
+  const speaker = table === HANA ? hanaPlace(layout, count).x : tablePlace(layout, table, count).x;
+  const left = view.x + 4;
+  let right = Math.min(view.x + view.w - 4, kitten);
+  if (crew.kiku) {
+    const cat = menderPlace(layout);
+    right = Math.min(right, cat.x - cat.height * 0.6);
+  }
+  // Leave the coins on even the lowest table clear, and room for Soba's happy hop.
+  let bottom = kitchenY;
+  if (crew.soba) {
+    const cat = staffPlace(layout, 0);
+    bottom = Math.min(bottom, cat.y - cat.height * (1 + TUNING.staff.hop * 1.5 + TUNING.staff.breath));
+  }
+  let top = layout.help.y + layout.help.h / 2;
+  for (let i = 0; i < count; i++) {
+    const seat = tablePlace(layout, i, count);
+    top = Math.max(top, seat.y - seat.h * 0.66 + seat.w * 0.18);
+  }
+  const wide = Math.ceil(width) + 2 * PAD.x + 4;
+  const tall = PAD.h + PAD.tail + 4;
+  const kitty = view.x + kittySpot(count).u * view.w;
+  const room = guestHeight(layout, count) * 0.6;
+  const end = crew.kitty ? Math.min(right, kitty - room) : right;
+  const scale = Math.min(textScale(layout), (bottom - top) / tall, (end - left) / wide);
+  const w = wide * scale;
+  const h = tall * scale;
+  let x = Math.max(left + w / 2, Math.min(right - w / 2, speaker));
+  if (crew.kitty) {
+    const gap = room + w / 2;
+    if (Math.abs(x - kitty) < gap) x = x > kitty && kitty + gap + w / 2 <= right ? kitty + gap : kitty - gap;
+  }
+  const reach = wide / 2 - PAD.radius - 2;
+  const tail = Math.max(-reach, Math.min(reach, (speaker - x) / scale));
+  return { x, y: bottom - h / 2, w, h, scale, tail };
+}
 
 /** What the guests say, in one small bubble at a time, at the lower edge of the terrace, below the one who speaks. It is only for fun: nothing in it has to be read. */
 export class TalkView implements DayView {
@@ -35,6 +76,9 @@ export class TalkView implements DayView {
   private left = 0;
   private quiet = 0;
   private shown = 0;
+  private ribbon = 0;
+  private position: ReturnType<typeof bubblePlace> | null = null;
+  private kitten = false;
   /** Everybody complains about the time only once. */
   private readonly waited = new Set<number>();
   /** Somebody has everything, and may still give a heart. */
@@ -49,8 +93,9 @@ export class TalkView implements DayView {
     this.paper = scene.textures.createCanvas(KEY, 1, 1)!;
     this.back = scene.add.image(0, 0, KEY);
     this.words = label(scene, SIZE);
-    this.bubble = scene.add.container(0, 0, [this.back, this.words]).setDepth(DEPTH.slips + 0.5).setVisible(false);
+    this.bubble = scene.add.container(0, 0, [this.back, this.words]).setDepth(DEPTH.ui - 1).setVisible(false);
     this.offs = [
+      bus.on('rush', () => (this.ribbon = TUNING.banner.friends)),
       bus.on('ordered', ({ id }) => this.say(id, 'hello')),
       bus.on('heart', ({ table }) => {
         this.because('heart');
@@ -70,7 +115,7 @@ export class TalkView implements DayView {
       bus.on('screen', () => {
         this.rest = hana.quiet / 3;
         this.why = null;
-        this.speaker = this.left = this.quiet = 0;
+        this.speaker = this.left = this.quiet = this.ribbon = 0;
         this.after = null;
         this.waited.clear();
       }),
@@ -80,7 +125,7 @@ export class TalkView implements DayView {
   layout(layout: Layout): void {
     this.place = layout;
     sharpen([this.words], layout.density);
-    if (this.words.text) this.draw();
+    this.position = null;
   }
 
   update(day: DaySnapshot, dtMs: number): void {
@@ -89,6 +134,8 @@ export class TalkView implements DayView {
     const dt = dtMs / 1000;
     const { bubble, place } = this;
     if (!place) return;
+    this.ribbon = Math.max(0, this.ribbon - dt);
+    if (this.ribbon > 0) return void bubble.setVisible(false);
     const open = screen === 'service' && !recipe;
     if (open) {
       this.listen(dt);
@@ -101,15 +148,15 @@ export class TalkView implements DayView {
     this.shown = follow(this.shown, speaks ? 1 : 0, 1 / talk.grow / 2, dt);
     bubble.setVisible(this.shown > 0.04);
     if (!bubble.visible || !(own || (guest && guest.table >= 0))) return void bubble.setVisible(false);
-    const spot = own ? hanaPlace(place, tables.length) : tablePlace(place, guest!.table, tables.length);
-    const { x } = spot;
-    const grown = textScale(place);
-    const half = (this.back.displayWidth / 2) * grown + 4;
-    const { stage, view } = place;
-    const at = Math.max(stage.x + half, Math.min(stage.x + stage.w - half, x));
-    // Along the lower edge, where it hides no coins, no cup and no face.
-    const low = view.y + view.h - PAD.h * 0.55 * grown;
-    bubble.setPosition(at, own ? Math.min(low, spot.y + PAD.h * 0.75 * grown) : low).setScale(this.shown * grown);
+    if (!this.position || this.kitten !== !!day.kitten) {
+      this.kitten = !!day.kitten;
+      const small = this.kitten && kittenPlace(place, foodsOf(day));
+      this.position = bubblePlace(place, own ? HANA : guest!.table, tables.length, this.words.width, day.upgrades,
+        small ? small.x - small.height * 0.6 : Infinity);
+      this.draw(this.position.tail);
+    }
+    const { x, y, scale } = this.position;
+    bubble.setPosition(x, y + PAD.tail * scale / 2).setScale(this.shown * scale);
   }
 
   destroy(): void {
@@ -166,13 +213,12 @@ export class TalkView implements DayView {
     this.speaker = id;
     this.left = talk.shows;
     this.quiet = talk.gap;
-    if (this.words.text === text) return;
     this.words.setText(text);
-    this.draw();
+    this.position = null;
   }
 
   /** The bubble is painted anew for every sentence, so it always fits. */
-  private draw(): void {
+  private draw(tail: number): void {
     const density = this.place?.density ?? 1;
     const w = Math.ceil(this.words.width) + PAD.x * 2;
     const [wide, tall] = [w + 4, PAD.h + PAD.tail + 4];
@@ -183,9 +229,12 @@ export class TalkView implements DayView {
     pen.beginPath();
     pen.roundRect(-w / 2, top, w, PAD.h, PAD.radius);
     finish(pen, '#fffdf6', INK, 2.2);
+    // Lean the tip toward a speaker beyond the edge of the paper.
+    const base = Math.sign(tail) * Math.max(0, Math.abs(tail) - 6);
+    pen.translate(base, 0);
     pen.beginPath();
     pen.moveTo(-6, top + 0.6);
-    pen.lineTo(0, top - PAD.tail);
+    pen.lineTo(tail - base, top - PAD.tail);
     pen.lineTo(6, top + 0.6);
     finish(pen, '#fffdf6', INK, 2.2);
     pen.beginPath();

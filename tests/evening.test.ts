@@ -236,6 +236,8 @@ describe('words', () => {
       for (const effect of effects) fits(effect, CARD_EFFECT);
       for (const cost of TUNING.upgrades[id].costs) expect(13 * 1.75 + width(String(cost), 13)).toBeLessThanOrEqual(CARD_PRICE.w);
     }
+    fits('Comes on day 55', PART_EFFECT);
+    expect(width('Day 56', 13)).toBeLessThan(CARD_PRICE.w);
     for (const { name, effect } of [...PARTS, { name: 'The truck is ready!', effect: 'The road goes on soon' }]) {
       fits(name, PART_NAME);
       fits(effect, PART_EFFECT);

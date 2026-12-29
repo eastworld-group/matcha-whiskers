@@ -544,6 +544,10 @@ export const TUNING = {
     wiggleTurns: 5,
     wiggleSway: 0.14,
     refuseShift: 6,
+    /** The unfinished ring swells once while the tool shakes. */
+    mixPulse: 0.045,
+    /** One reflection across silky foam, in tea drawing units. */
+    crescent: { seconds: 0.85, travel: 58, alpha: 0.85 },
     /** A price the player cannot pay yet. Still easy to read. */
     notYetAlpha: 0.7,
     /** Seconds after buying in which a second fast tap buys nothing more. */
@@ -992,6 +996,8 @@ export const TUNING = {
   hint: {
     /** Seconds of doing nothing before the hand appears, first time and later. */
     firstDelay: 1.1,
+    /** Between lifting the whisk and reaching for the paw. */
+    trayDelay: 0.25,
     /** Before a helper does it herself. */
     holdDelay: 0.5,
     laterDelay: 4.5,
