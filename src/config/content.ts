@@ -660,7 +660,7 @@ export const RECIPES: Readonly<Record<ItemId, Recipe>> = {
     name: 'Matcha', picture: 'usucha',
     steps: [{ icon: 'sifter', text: 'Tap to sift' }, { icon: 'kettle', text: 'Hold, let go at the line' }, { icon: 'whisk', text: 'Whisk until the ring is full' }, SEND],
   },
-  latte: { name: 'Matcha latte', picture: 'latte', steps: [TEA, { icon: 'milk', text: 'Tap the milk' }, { icon: 'latte', text: 'Draw on the tea' }, SEND] },
+  latte: { name: 'Matcha latte', picture: 'latte', steps: [TEA, { icon: 'milk', text: 'Tap the milk' }, { icon: 'latte', text: 'Pour a milk cat' }, SEND] },
   iced: { name: 'Iced matcha', picture: 'iced', steps: [TEA, { icon: 'ice', text: 'Tap to drop in ice' }, SEND] },
   float: { name: 'Matcha soda', picture: 'float', steps: [TEA, { icon: 'soda', text: 'Tap the soda' }, { icon: 'float', text: 'Pump it up and down' }, SEND] },
   strawberry: { name: 'Strawberry matcha', picture: 'strawberry', steps: [TEA, { icon: 'berry', text: 'Tap the berries' }, { icon: 'berry-one', text: 'Tap the bowl to squash' }, SEND] },
@@ -701,8 +701,9 @@ export const CHAPTERS: readonly { readonly stops: readonly StopId[]; readonly na
   { stops: ['hills'], name: 'The promise', short: 'Home', next: 'Tokyo' },
   { stops: ['tokyo'], name: 'Chapter 1 · Tokyo', short: 'Tokyo', next: 'North' },
   { stops: ['hokkaido', 'fuji'], name: 'Chapter 2 · Snow and clouds', short: 'North', next: 'Kyoto' },
-  { stops: ['kyoto', 'osaka'], name: 'Chapter 2 · Leaves and lights', short: 'Kyoto', next: 'Okinawa' },
-  { stops: ['okinawa'], name: 'Chapter 3 · The wide blue sea', short: 'Okinawa', next: 'Kyushu' },
+  { stops: ['kyoto'], name: 'Chapter 3 · Kyoto', short: 'Kyoto', next: 'Osaka' },
+  { stops: ['osaka'], name: 'Chapter 4 · Osaka', short: 'Osaka', next: 'Okinawa' },
+  { stops: ['okinawa'], name: 'Chapter 5 · The wide blue sea', short: 'Okinawa', next: 'Kyushu' },
 ];
 
 /** What the day's challenge asks for, and its picture. */
@@ -711,7 +712,7 @@ export const FEATS: Readonly<Record<Feat, { readonly icon: ArtName; readonly tex
   silky: { icon: 'whisk', text: 'Whisk silky foam' },
   flow: { icon: 'usucha', text: 'Serve one after another' },
   golden: { icon: 'dango-golden', text: 'Send sweets while they are fresh' },
-  art: { icon: 'latte', text: 'Pour milk by hand' },
+  art: { icon: 'latte', text: 'Pour a milk cat' },
   ice: { icon: 'iced', text: 'Add ice by hand' },
   fizz: { icon: 'float', text: 'Add soda by hand' },
   berry: { icon: 'strawberry', text: 'Add strawberries by hand' },

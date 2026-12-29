@@ -90,7 +90,7 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('tokyo', 'chasen', 'Mrrp!', 'happy'),
   ],
   13: [
-    chapter('Chapter 2', 'Around Japan'),
+    chapter('Chapter 2', 'Snow and clouds'),
     say('map', 'grandma', 'Three more crosses. All in Grandpa’s wobbly red pencil.'),
     say('map', 'grandma', 'One summer he was gone for weeks. “Visiting my brother,” he said. He has no brother!', 'happy'),
     tell('snow', 'The first cross lies far in the north. In Hokkaido.'),
@@ -115,6 +115,7 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('fog', 'kumo', 'Not at all. “She is there,” he said. “I only cannot see her.” And then he waved at the fog.', 'happy'),
   ],
   17: [
+    chapter('Chapter 3', 'Every day at four'),
     say('map', 'grandma', 'Kyoto! When I was young, I poured tea here. And every day at four, the same cat came in.', 'happy'),
     say('teahouse', 'grandma', 'Thirty days he ordered matcha. And thirty days he made a face like a lemon!', 'happy'),
     say('teahouse', 'grandma', 'I asked him, “Why do you order it, if it is so bitter?” He turned red and dropped the cup.', 'happy'),
@@ -132,6 +133,7 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
   ],
   // The turn: the promise nearly breaks, and everything they gave away comes back.
   19: [
+    chapter('Chapter 4', 'The road to Osaka'),
     tell('storm', 'On the road to Osaka, the storm comes. One wheel sinks into the mud.'),
     say('storm', 'grandma', 'The photo got wet. Chasen, his face is gone.', 'sad'),
     say('storm', 'grandma', 'I already forget his voice. Now I have lost his smile, too.', 'sad'),
@@ -166,7 +168,7 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('festival', 'chasen', 'Mrrp.'),
   ],
   22: [
-    chapter('Chapter 3', 'The wide blue sea'),
+    chapter('Chapter 5', 'The wide blue sea'),
     tell('ferry', 'The ferry hums all night. In the morning, the whole world is blue.'),
     say('sea', 'grandma', 'So this is the sea. Grandpa said it is like the sky, only it says hello.', 'happy'),
     say('map', 'grandma', 'And look. No cross down here. His pencil stopped before the water. Where do we go now, my dear?', 'sad'),

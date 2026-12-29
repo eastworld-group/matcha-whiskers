@@ -1,0 +1,114 @@
+import type * as Phaser from 'phaser';
+import { TUNING } from '../config/tuning';
+import { type ArtSheet, box, ellipse, finish, type Pen } from './ArtSheet';
+import { clamp01, pop, smooth } from './motion';
+
+const { milkCat: motion } = TUNING;
+const MILK = '#fffdf6';
+const TEA = '#8fb757';
+const EYE = { x: 21, y: -2 };
+
+/** The cat of milk on a latte. It comes by itself while milk is poured, no matter where, and looks like the one on the picture `latte`. */
+export class MilkCat {
+  readonly cat: Phaser.GameObjects.Container;
+  private readonly head: Phaser.GameObjects.Image;
+  private readonly ears: readonly [Phaser.GameObjects.Image, Phaser.GameObjects.Image];
+  /** Dots, smiling arcs, or one of each: another cat for every latte. */
+  private readonly eyes: readonly (readonly [Phaser.GameObjects.Image, Phaser.GameObjects.Image])[];
+  private readonly mouth: Phaser.GameObjects.Image;
+  private readonly cheeks: Phaser.GameObjects.Image;
+  private readonly drops: Phaser.GameObjects.Image;
+  private look = 0;
+  /** Follows the milk, so that a cat that was poured in one go still grows. */
+  private grown = 0;
+  private age = 0;
+
+  constructor(scene: Phaser.Scene, private readonly art: ArtSheet) {
+    art.add('catHead', box(56, 34), (pen) => {
+      ellipse(pen, 0, 0, 53, 30);
+      finish(pen, MILK, null);
+    });
+    art.add('catEar', { left: -17, top: -30, right: 17, bottom: 6 }, drawEar);
+    art.add('catDot', box(8, 7), (pen) => {
+      ellipse(pen, 0, 0, 6, 4.8);
+      finish(pen, TEA, null);
+    });
+    art.add('catArc', box(10, 8), (pen) => {
+      pen.beginPath();
+      pen.ellipse(0, 3, 7, 6, 0, Math.PI, Math.PI * 2);
+      finish(pen, null, TEA, 3.4);
+    });
+    art.add('catMouth', box(14, 9), (pen) => {
+      for (const x of [-5.5, 5.5]) {
+        pen.beginPath();
+        pen.ellipse(x, -2, 5.5, 5.5, 0, 0, Math.PI);
+        finish(pen, null, TEA, 3.2);
+      }
+    });
+    art.add('catCheeks', box(48, 8), (pen) => {
+      for (const x of [-37, 37]) {
+        ellipse(pen, x, 0, 7.5, 4.6);
+        finish(pen, '#ffd3cd', null);
+      }
+    });
+    art.add('catDrops', box(84, 40), (pen) => {
+      for (const [x, y, r] of [[-66, -18, 5], [-55, -28, 4], [68, -6, 5]] as const) {
+        ellipse(pen, x, y, r, r * 0.74);
+        finish(pen, MILK, null);
+      }
+    });
+    const pair = (left: string, right = left) => [art.image(left).setPosition(-EYE.x, EYE.y), art.image(right).setPosition(EYE.x, EYE.y)] as const;
+    this.drops = art.image('catDrops');
+    this.ears = [art.image('catEar').setPosition(-33, -17), art.image('catEar').setPosition(33, -17)];
+    this.head = art.image('catHead');
+    this.eyes = [pair('catDot'), pair('catArc'), pair('catDot', 'catArc')];
+    this.mouth = art.image('catMouth').setPosition(0, 11);
+    this.cheeks = art.image('catCheeks').setPosition(0, 9);
+    this.cat = scene.add.container(0, 3, [this.drops, ...this.ears, this.head, this.cheeks, ...this.eyes.flat(), this.mouth]).setVisible(false);
+  }
+
+  /** `milk` is how much of the jug is in the bowl. */
+  update(milk: number, dt: number): void {
+    const full = clamp01(milk / TUNING.art.least);
+    if (full === 0) {
+      // The next bowl gets another cat.
+      if (this.grown > 0) this.look = (this.look + 1) % this.eyes.length;
+      this.grown = this.age = 0;
+      return void this.cat.setVisible(false);
+    }
+    this.grown = Math.min(full, this.grown + dt / motion.seconds);
+    const { grown, art: { unit } } = this;
+    const { head, ears, eyes, mouth, cheeks, drops, cat } = this;
+    this.age = grown < 1 ? 0 : this.age + dt;
+    const since = (from: number) => pop(clamp01((grown - from) / motion.each));
+
+    // Once it is whole it wiggles its ears and blinks, and does so again now and then.
+    const beat = this.age % motion.every;
+    const joy = this.age > 0 && beat < motion.wiggle ? Math.sin((beat / motion.wiggle) * Math.PI * 6) * (1 - beat / motion.wiggle) : 0;
+    const shut = this.age > 0 && beat > motion.blinkAt && beat < motion.blinkAt + motion.blink;
+
+    cat.setVisible(true).setScale(motion.from + (1 - motion.from) * smooth(grown / motion.whole));
+    head.setScale(unit * (1 + 0.03 * joy), unit * (1 - 0.03 * joy));
+    const ear = since(motion.ears) * unit;
+    ears[0].setScale(ear).setRotation(-0.16 - joy * 0.2);
+    ears[1].setScale(-ear, ear).setRotation(0.16 + joy * 0.2);
+    const open = since(motion.eyes) * unit;
+    eyes.forEach((two, i) => {
+      for (const eye of two) eye.setVisible(i === this.look && open > 0).setScale(open, open * (shut ? 0.2 : 1));
+    });
+    const smiles = since(motion.mouth) * unit;
+    mouth.setVisible(smiles > 0).setScale(smiles);
+    const blush = since(motion.cheeks);
+    for (const image of [cheeks, drops]) image.setVisible(blush > 0).setScale(unit * blush);
+  }
+}
+
+function drawEar(pen: Pen): void {
+  pen.beginPath();
+  pen.moveTo(-15, 5);
+  pen.quadraticCurveTo(-13, -16, -8, -25);
+  pen.quadraticCurveTo(-6, -29, -2, -26);
+  pen.quadraticCurveTo(9, -17, 15, 3);
+  pen.closePath();
+  finish(pen, MILK, null);
+}

@@ -7,6 +7,7 @@ import { ArtSheet, box, drawPaw, ellipse, finish, type Pen } from './ArtSheet';
 import { drawBlend, drawCurl } from './honeyCurl';
 import { along, clamp01, follow, lerp, mixColour, pop, seeded, smooth } from './motion';
 import { BOWLS, drawBowl } from './bowls';
+import { MilkCat } from './MilkCat';
 import { COLOUR, INK, PAINT } from './palette';
 import { fit, picture } from './pictures';
 import { DEPTH, type View } from './View';
@@ -79,8 +80,9 @@ export class BowlView implements View {
   private readonly big: Bubble[];
   private readonly small: Bubble[];
   private readonly ripples: Ripple[] = [];
-  /** Milk drawn by the player, dab by dab. The oldest dab is used again when all are out. */
+  /** Milk that just landed. It runs into the cat of milk, and the oldest dab is used again when all are out. */
   private readonly dabs: Phaser.GameObjects.Image[];
+  private readonly milkCat: MilkCat;
   private readonly cubes: Phaser.GameObjects.Image[];
   private readonly berries: Phaser.GameObjects.Image[];
   private readonly blushes: Phaser.GameObjects.Image[];
@@ -158,6 +160,7 @@ export class BowlView implements View {
     }
     this.big = makeBubbles(art, 'big', LOOK.bigBubbles.count, 11);
     this.small = makeBubbles(art, 'small', LOOK.smallBubbles.count, 23);
+    this.milkCat = new MilkCat(scene, art);
     this.dabs = Array.from({ length: motion.dabs }, () => art.image('dab').setVisible(false));
     this.cubes = CUBES.map(({ turn }) => picture(scene, 'ice-cube').setRotation(turn).setVisible(false));
     this.blushes = BERRIES.map(({ x, y }) => art.image('blush').setPosition(x, y).setVisible(false));
@@ -194,6 +197,7 @@ export class BowlView implements View {
       ...this.stripes,
       ...this.bubbles,
       ...this.dabs,
+      this.milkCat.cat,
       ...this.blushes,
       ...this.cubes,
       ...this.berries,
@@ -269,6 +273,8 @@ export class BowlView implements View {
     this.placeTip(snapshot.whisk, water);
     this.trackWhisk(snapshot, dt);
     this.moveRipples(dt);
+    this.melt(dt);
+    this.milkCat.update(snapshot.milk, dt);
     this.showToppings(snapshot, dt);
   }
 
@@ -300,6 +306,7 @@ export class BowlView implements View {
     this.travel = this.bounce = 0;
     this.tea.setVisible(false);
     this.powder.setVisible(false);
+    this.milkCat.update(0, 0);
     for (const image of [...this.dabs, ...this.cubes, this.scoop, this.curl, ...this.stripes, ...this.berries, ...this.blushes, ...this.bubbles, ...Object.values(this.blends)]) image.setVisible(false);
     this.fizzing = 0;
     for (const ripple of this.ripples) {
@@ -347,7 +354,16 @@ export class BowlView implements View {
     this.nextDab = (this.nextDab + 1) % this.dabs.length;
     const size = teaSize(TUNING.pour.fillLine);
     const out = Math.max(1, Math.hypot(at.x, at.y) / (size * 0.9));
-    image.setPosition((at.x / out / size) * RX, (at.y / out / size) * RY).setScale(this.art.unit * motion.dabSize).setVisible(true);
+    image.setPosition((at.x / out / size) * RX, (at.y / out / size) * RY).setScale(this.art.unit * motion.dabSize).setAlpha(1).setVisible(true);
+  }
+
+  private melt(dt: number): void {
+    const stay = Math.exp(-dt / motion.dabMelts);
+    for (const dab of this.dabs) {
+      if (!dab.visible) continue;
+      dab.setPosition(dab.x * stay, dab.y * stay).setAlpha(dab.alpha - dt / (motion.dabMelts * 2.5));
+      if (dab.alpha <= 0) dab.setVisible(false);
+    }
   }
 
   private showToppings({ ice, fizz, berries, honey, roast, ube, sugar, mix }: GameSnapshot, dt: number): void {

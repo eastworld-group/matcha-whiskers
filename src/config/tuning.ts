@@ -242,6 +242,24 @@ export const TUNING = {
   },
   /** Milk that must be on the tea to count as a picture. */
   art: { least: 0.3 },
+  /** The cat that milk makes on the tea, in shares of the milk a latte needs. */
+  milkCat: {
+    /** Seconds it takes at least, and its size at the first drop. */
+    seconds: 0.6,
+    from: 0.42,
+    /** From when on it is as big as it gets, when each part comes, and how long that takes. */
+    whole: 0.8,
+    ears: 0.08,
+    eyes: 0.3,
+    mouth: 0.5,
+    cheeks: 0.7,
+    each: 0.2,
+    /** Once it is whole: seconds between two happy moments, and what happens in them. */
+    every: 3.6,
+    wiggle: 0.7,
+    blinkAt: 0.8,
+    blink: 0.13,
+  },
   flow: {
     /** Seconds after finishing an order in which the next one keeps the flow going. */
     seconds: 25,
@@ -687,8 +705,10 @@ export const TUNING = {
     blendLag: 0.12,
     mashLag: 0.07,
     /** Dabs of milk that can lie on the tea, and their size. */
-    dabs: 220,
+    dabs: 60,
     dabSize: 1,
+    /** Seconds in which milk runs into the cat. */
+    dabMelts: 0.3,
     rippleCount: 12,
     rippleTipReach: 0.92,
     rippleReach: [0.45, 1.25],

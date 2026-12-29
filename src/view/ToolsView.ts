@@ -5,7 +5,7 @@ import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents, GameSnapshot, MixId, Phase } from '../shared/types';
 import { ArtSheet, finish, line, type Pen } from './ArtSheet';
-import { follow } from './motion';
+import { follow, lerp } from './motion';
 import { picture, scaleFor, swap, toolArt } from './pictures';
 import { INK, PAINT } from './palette';
 import { DEPTH, type View } from './View';
@@ -23,7 +23,7 @@ const KETTLE_WIDTH = 92;
 const WHISK_HEIGHT = 112;
 const STREAM = 100;
 /** Where the milk leaves the jug, as shares of its picture, and how high it is held. */
-const LIP = { x: 0.06, y: 0.16, up: 34, width: 88 };
+const LIP = { x: 0.06, y: 0.16, up: 34, width: 88, aside: { x: 82, y: -74 } };
 /** Top of the whisk handle above its tip, and half its width. */
 const HANDLE = { height: 104, half: 11 };
 /** What is in hand for each move: its picture, its height, the point that touches the tea, how it leans, and how far it goes along. */
@@ -45,6 +45,8 @@ export class ToolsView implements View {
   private readonly stream: Phaser.GameObjects.Image;
   private readonly whisk: Phaser.GameObjects.Image;
   private readonly jug: Phaser.GameObjects.Image;
+  /** 0 at the finger, 1 at its place beside the tea. */
+  private jugAside = 0;
   private readonly milk: Phaser.GameObjects.Image;
   private readonly cream: Phaser.GameObjects.Image;
   /** Whatever is worked into the tea right now. */
@@ -183,14 +185,15 @@ export class ToolsView implements View {
     held.rotation = follow(held.rotation, tip + Math.max(-ui.heldLean, Math.min(ui.heldLean, speed * ui.heldLeanPerSpeed)), ui.kettleLag, dt);
   }
 
-  /** The jug follows the finger and tips while it pours. */
-  private moveJug({ phase, whisk, pouringMilk }: GameSnapshot, dt: number): void {
+  /** The jug follows the finger and tips while it pours. After that it makes room for the cat of milk. */
+  private moveJug({ phase, whisk, milk, pouringMilk }: GameSnapshot, dt: number): void {
     this.showDuring(this.jug, 'milk', phase, dt);
     this.milk.setVisible(pouringMilk);
-    if (phase !== 'milk') return;
-    const x = whisk.x * BOWL_UNITS;
+    if (phase !== 'milk') return void (this.jugAside = 0);
     const y = whisk.y * BOWL_UNITS * BOWL_TILT + teaDepth(TUNING.pour.fillLine);
-    this.jug.setPosition(Math.min(x, this.edge - LIP.width * 0.7), y - LIP.up);
+    this.jugAside = follow(this.jugAside, milk > 0 && !pouringMilk ? 1 : 0, ui.kettleLag, dt);
+    const right = this.edge - LIP.width * 0.7;
+    this.jug.setPosition(lerp(Math.min(whisk.x * BOWL_UNITS, right), Math.min(LIP.aside.x, right), this.jugAside), lerp(y - LIP.up, LIP.aside.y, this.jugAside));
     this.jug.rotation = follow(this.jug.rotation, pouringMilk ? ui.jugPour : ui.jugRest, ui.kettleLag, dt);
     this.milk.setPosition(this.jug.x, y - LIP.up);
   }
