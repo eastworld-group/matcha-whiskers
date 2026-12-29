@@ -207,7 +207,7 @@ export class GardenView extends Page {
     this.tell(day, dt);
   }
 
-  private tell({ coins, garden, friends }: DaySnapshot, dt: number): void {
+  private tell({ coins, earned, screen, ending, garden, friends }: DaySnapshot, dt: number): void {
     const { chosen } = this;
     const has = garden[chosen.id] === true;
     const likers = REGULARS.filter((guest) => GUESTS[guest].likes === chosen.id);
@@ -221,7 +221,9 @@ export class GardenView extends Page {
     const text = `${chosen.id}|${coins}|${has}|${about}`;
     if (text !== this.written) {
       this.written = text;
-      this.owned.setText(String(coins));
+      // What an open day has brought can be spent in its evening.
+      const open = screen !== 'dayEnd' && !ending ? earned : 0;
+      this.owned.setText(open > 0 ? `${coins - open}  (+${open} tonight)` : String(coins));
       this.name.setText(chosen.name);
       this.about.setText(about);
       this.cost.setText(String(feel.costs[chosen.id]));

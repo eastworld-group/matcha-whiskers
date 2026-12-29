@@ -128,7 +128,7 @@ export function askCode(read: (text: string) => object | null): Promise<object |
         return;
       }
       field.hidden = true;
-      message.textContent = `The game on this phone is put away and day ${game.day} comes in its place.`;
+      message.textContent = `Day ${game.day} takes the place of the game on this phone. To keep that one, copy its code first.`;
       back.textContent = 'No';
       use.textContent = 'Yes';
       // A second tap in the same place keeps the game on this phone.
