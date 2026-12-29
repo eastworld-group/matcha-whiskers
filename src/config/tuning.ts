@@ -102,7 +102,7 @@ export const TUNING = {
     /** Turns of the lemon, back and forth, and how far one goes, in half bowls. */
     lemon: { turns: 6, sweep: 0.45 },
     /** Way in half bowls until the bag is empty, dabs along it, and the turns and reach of a helper's spiral. */
-    chestnut: { way: 6, dabs: 120, turns: 2, reach: 0.78 },
+    chestnut: { way: 6, dabs: 120, turns: 2, reach: 0.78, kept: 60 },
     /** Tapping the button again and again does it, too. */
     buttonTaps: 4,
     /** Steps that can be heard. */
@@ -777,6 +777,8 @@ export const TUNING = {
     drumEvery: 0.9,
     drum: 0.5,
     sipNod: 0.8,
+    /** Lower the bowl and take in the drawing within the first sip. */
+    drawing: { land: 0.24, drop: 0.32, look: 0.6, nod: 1.35, lower: 0.055, size: 1.18, forward: 0.16 },
     startle: 1.6,
     /** A stroked cat closes its eyes and leans into the hand. */
     petSeconds: 1.1,

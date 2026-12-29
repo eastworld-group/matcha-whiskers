@@ -12,6 +12,7 @@ import type { BowlPoint, CookerId, DaySnapshot, GameEvents, GuestId, Presenter, 
 import { BookView } from '../view/BookView';
 import { BowlView } from '../view/BowlView';
 import { DayEndView, type EveningButton } from '../view/DayEndView';
+import { Drawings } from '../view/drawing';
 import { EffectsView } from '../view/EffectsView';
 import { GameView } from '../view/GameView';
 import { GardenView } from '../view/GardenView';
@@ -144,7 +145,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     const boom = (size: number) => sound.boom(size);
     this.story = new StoryView(this, boom, this.pictures);
     this.stations = new StationsView(this, bus);
-    this.kitchen = new KitchenView(this, bus);
+    const drawings = new Drawings(this);
+    this.kitchen = new KitchenView(this, bus, drawings);
     this.tea = new PlantView(this, bus);
     this.evening = new DayEndView(this, bus, DAYS, (upgrade) => day.canBuy(upgrade), (one) => day.canVisit(one), (one) => day.wasGold(one));
     this.garden = new GardenView(this, bus, (piece, tonight) => day.canPlant(piece, tonight));
@@ -158,6 +160,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     this.stop = new PauseView(this, mute);
     this.recipe = new RecipeView(this);
     this.dayViews = [
+      drawings,
       new TruckView(this, bus),
       new SkyView(this, bus, boom),
       new AirView(this),
@@ -165,8 +168,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       new HanaView(this, bus),
       new ContestView(this),
       new PonView(this, bus),
-      (this.terrace = new TerraceView(this, bus)),
-      new WaiterView(this, bus),
+      (this.terrace = new TerraceView(this, bus, drawings)),
+      new WaiterView(this, bus, drawings),
       this.kitchen,
       this.tea,
       new TalkView(this, bus),
@@ -457,6 +460,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       case 'table': return void day.tapTable(Number(what), timeMs);
       case 'tray': return void day.tapTray(Number(what), timeMs);
       case 'paw': return void day.send(timeMs);
+      case 'pair': return void day.sendPair(timeMs);
       case 'out': return void day.pourOut(timeMs);
       case 'grill':
       case 'iron': return void day.tapCooker(kind as CookerId, timeMs);

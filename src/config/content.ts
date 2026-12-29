@@ -1260,6 +1260,7 @@ export interface Recipe {
 
 const TEA = { icon: 'usucha', text: 'Whisk a matcha' } as const;
 const SEND = { icon: 'paw-button', text: 'Tap the paw' } as const;
+export const PAIR_STEP = { icon: 'tray', text: 'Park one cup. Make another.\nTap the link for both.' } as const;
 
 /** How everything is made, one picture for each step. */
 export const RECIPES: Readonly<Record<ItemId, Recipe>> = {
