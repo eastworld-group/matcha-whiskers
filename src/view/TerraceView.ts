@@ -45,6 +45,10 @@ interface Table {
   wiggle: number;
 }
 
+/** Widths of an order for one thing and for two, at 100 units high. */
+const NARROW = 98;
+const WIDE = 162;
+
 interface Slip {
   readonly body: Phaser.GameObjects.Container;
   readonly cards: readonly [Image, Image];
@@ -196,6 +200,17 @@ export class TerraceView implements DayView {
       image.setScale(w / image.width).setPosition(view.x + view.w * [0.26, 0.74, 0.5][i]!, view.y + view.h * (STRING.v + (i === 2 ? STRING.more : 0)));
     });
     this.chime.setPosition(view.x + CHIME.u * view.w, view.y + CHIME.v * view.h).setScale((view.h * CHIME.height) / this.chime.height);
+  }
+
+  /** The table whose order is under the finger, or -1. The one drawn last lies on top. */
+  orderAt(x: number, y: number): number {
+    let found = -1;
+    for (const { id, seat, slip: { body, cards } } of this.actors) {
+      if (!id || seat < 0 || !body.visible) continue;
+      const half = (cards[1].visible ? WIDE : NARROW) / 2;
+      if (Math.abs(x - body.x) <= half * body.scaleX && Math.abs(y - body.y) <= 50 * body.scaleY) found = seat;
+    }
+    return found;
   }
 
   update(day: DaySnapshot, dtMs: number): void {
@@ -998,8 +1013,8 @@ function drawParts(art: ArtSheet): void {
     });
   card('aim1', 98, 6, PAINT.matcha, null, 0);
   card('aim2', 162, 6, PAINT.matcha, null, 0);
-  card('slip1', 98, 0, '#fffdf6', INK, 4);
-  card('slip2', 162, 0, '#fffdf6', INK, 4);
+  card('slip1', NARROW, 0, '#fffdf6', INK, 4);
+  card('slip2', WIDE, 0, '#fffdf6', INK, 4);
   art.add('barBack', box(50, 5), (pen) => {
     pen.beginPath();
     pen.roundRect(-50, -4.5, 100, 9, 4.5);

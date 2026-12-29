@@ -133,7 +133,7 @@ function withNara(kept: Progress, road: number): Progress {
     best: Object.fromEntries(Object.entries(best ?? {}).map(([old, stars]) => [moved(Number(old)), stars])),
     ...(Array.isArray(gold) && { gold: gold.map(moved) }),
     ...(told !== undefined && { told: moved(told) }),
-    ...(untold !== undefined && { untold: moved(untold) }),
+    ...(untold !== undefined && { untold: [untold].flat().map((one) => moved(Number(one))) }),
     ...(upgrades && farthestOf(kept) >= 19 && { upgrades: { ...upgrades, kiku: 1 } }),
   };
 }
@@ -190,7 +190,7 @@ function withFireworks(kept: Progress): Progress {
     ...(told !== undefined && told >= 20 && { told: 19 }),
     ...(day === 20 && { evening: false, unread: false, retell: false }),
     // Whoever left in the middle of the ending has not heard it yet.
-    ...(day === 20 && unread && last !== undefined && { untold: 21 }),
+    ...(day === 20 && unread && last !== undefined && { untold: [21] }),
   };
 }
 

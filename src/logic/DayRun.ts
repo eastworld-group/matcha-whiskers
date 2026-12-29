@@ -120,8 +120,8 @@ export interface Progress {
   readonly guests?: number;
   /** Tasks whose coins were collected. */
   readonly rewards?: readonly string[];
-  /** A finished day whose ending was never heard. It tells its whole story the next time it is played. */
-  readonly untold?: number;
+  /** Finished days whose ending was never heard. Each tells its whole story the next time it is played. */
+  readonly untold?: number | readonly number[];
 }
 
 /**
@@ -136,7 +136,7 @@ export class DayRun {
   private told = 0;
   /** A day opened from the road tells its story once more. */
   private retell = false;
-  private untold = 0;
+  private readonly untold = new Set<number>();
   private readonly best: Record<number, number> = {};
   private plan: DayPlan;
   private clock: number | null = null;
@@ -265,7 +265,7 @@ export class DayRun {
       }
     } else {
       this.retell = kept?.retell === true && this.state.best > 0;
-      const known = (this.state.best > 0 && this.untold !== this.plan.day) || this.told === this.plan.day;
+      const known = (this.state.best > 0 && !this.untold.has(this.plan.day)) || this.told === this.plan.day;
       if (this.lines.length === 0 || (known && !(this.retell && kept?.unread))) this.state.screen = 'service';
       if (this.state.screen === 'service') {
         resumed = this.resume(kept?.now);
@@ -293,7 +293,7 @@ export class DayRun {
       made: { ...this.made }, feats: { ...this.feats }, guests: this.looked, rewards: [...this.rewards],
       ...(screen === 'service' && !tasting && { now: this.moment }),
       // The first bowl belongs to its story and starts over with the line before it.
-      ...((screen === 'story' || tasting) && { unread: true, line: this.state.storyLine }), ...(this.retell && { retell: true }), ...(this.untold && { untold: this.untold }), ...(this.state.joins && { joins: true }),
+      ...((screen === 'story' || tasting) && { unread: true, line: this.state.storyLine }), ...(this.retell && { retell: true }), ...(this.untold.size > 0 && { untold: [...this.untold] }), ...(this.state.joins && { joins: true }),
     };
   }
 
@@ -393,7 +393,7 @@ export class DayRun {
     if (!this.state.ending) this.told = this.plan.day;
     if (!this.state.ending && this.plan.day > 7) this.state.joins = false;
     // Only the evening scene was still open, not the one of the morning.
-    if (this.state.ending && this.untold === this.plan.day) this.untold = 0;
+    if (this.state.ending) this.untold.delete(this.plan.day);
     this.show(this.state.ending ? 'dayEnd' : 'service');
   }
 
@@ -425,13 +425,13 @@ export class DayRun {
     this.leave();
     this.plan = plan;
     this.prepare();
-    this.show(this.lines.length > 0 && (!this.best[plan.day] || this.untold === plan.day) ? 'story' : 'service');
+    this.show(this.lines.length > 0 && (!this.best[plan.day] || this.untold.has(plan.day)) ? 'story' : 'service');
   }
 
   /** Before another day opens. An evening story that was not heard to its end comes again when its day is played once more. */
   private leave(): void {
     const { state } = this;
-    if (state.screen === 'story' && state.ending) this.untold = this.plan.day;
+    if (state.screen === 'story' && state.ending) this.untold.add(this.plan.day);
     this.goOn();
   }
 
@@ -468,6 +468,8 @@ export class DayRun {
   goHome(timeMs?: number): void {
     const { state } = this;
     if (state.home) return;
+    // The rest of a pause is over in no time.
+    if (state.paused && timeMs !== undefined) this.session.skip(timeMs);
     this.resumePlay();
     if (timeMs !== undefined && state.screen === 'service') this.session.cancel(timeMs);
     state.fresh = this.farthest === 0 && this.told === 0 && state.screen === 'story' && state.storyLine === 0;
@@ -1617,7 +1619,7 @@ export class DayRun {
     if (state.gardenOpen && !wasOpen) state.news.garden = true;
     state.ending = true;
     state.storyLine = 0;
-    this.show((first || this.retell || this.untold === state.day) && this.lines.length > 0 ? 'story' : 'dayEnd');
+    this.show((first || this.retell || this.untold.has(state.day)) && this.lines.length > 0 ? 'story' : 'dayEnd');
   }
 
   /** Sets the truck up for `plan`, ready to open. */
@@ -1712,7 +1714,7 @@ export class DayRun {
     this.looked = whole(guests);
     if (Array.isArray(rewards)) for (const { id } of TASKS) if (rewards.includes(id)) this.rewards.add(id);
     this.told = whole(told);
-    this.untold = whole(untold);
+    for (const one of Array.isArray(untold) ? untold : [untold]) if (whole(one)) this.untold.add(whole(one));
     this.state.joins = joins === true;
     state.coins = whole(coins);
     state.plant = whole(plant);

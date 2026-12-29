@@ -85,6 +85,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   private pages: readonly Page[] = [];
   private kitchen!: KitchenView;
   private tea!: PlantView;
+  private terrace!: TerraceView;
   private bowl!: BowlView;
   private tools!: ToolsView;
   private pointers!: PointerInput<ButtonName>;
@@ -150,7 +151,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       new HanaView(this, bus),
       new ContestView(this),
       new PonView(this, bus),
-      new TerraceView(this, bus),
+      (this.terrace = new TerraceView(this, bus)),
       new WaiterView(this, bus),
       this.kitchen,
       this.tea,
@@ -337,6 +338,9 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     if (this.tea.at(x, y)) return 'out';
     const kitchen = this.kitchen.buttonAt(x, y, snapshot);
     if (kitchen) return kitchen;
+    // An order can hang over the next table on a small phone.
+    const order = this.terrace.orderAt(x, y);
+    if (order >= 0) return `table-${order}`;
     for (let i = 0; i < tables.length; i++) if (onButton(tableTouch(place, i, tables.length), x, y)) return `table-${i}`;
     return null;
   }

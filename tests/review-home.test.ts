@@ -188,13 +188,21 @@ it('an ending that was not heard waits for its day',()=>{
   const r=new Robot(at(4,{evening:true,best:{...at(5).best},unread:true,line:1}));
   expect(r.now).toMatchObject({ending:true,screen:'story'});
   r.run.goHome();r.run.openDay(3); r.playDay();
-  expect(r.run.progress.untold).toBe(4);
+  expect(r.run.progress.untold).toEqual([4]);
   expect(r.run.openNext()).toBe(true);
   expect(r.now).toMatchObject({day:4,screen:'story'});
   const endings:number[]=[];
   r.bus.on('storyLine',()=>{if(r.now.ending)endings.push(r.now.day)});
   while(r.now.screen==='story')r.run.tellMore();
   r.playDay();expect(endings).toContain(4);
+});
+
+it('two endings that were not heard both wait', () => {
+  const r = new Robot(at(4, { evening: true, best: at(7).best, unread: true, line: 0, untold: 6 }));
+  r.run.goHome();
+  expect(r.run.openDay(3)).toBe(true);
+  expect(r.run.progress.untold).toEqual([6, 4]);
+  expect(new Robot(r.run.progress).run.progress.untold).toEqual([6, 4]);
 });
 
 it('starting a day again keeps its evening scene',()=>{

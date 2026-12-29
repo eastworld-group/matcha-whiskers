@@ -124,7 +124,7 @@ describe('the map', () => {
     expect(robot.now).toMatchObject({ screen: 'story', ending: true });
     robot.run.goHome(robot.ms);
     expect(robot.run.openDay(3)).toBe(true);
-    expect(robot.run.progress.untold).toBe(last);
+    expect(robot.run.progress.untold).toEqual([last]);
   });
 });
 
