@@ -16,6 +16,7 @@ const { ui } = TUNING;
 export abstract class Page implements DayView {
   protected readonly art: ArtSheet;
   protected readonly panel: Phaser.GameObjects.Container;
+  protected readonly heading: Phaser.GameObjects.Text;
   protected readonly texts: Phaser.GameObjects.Text[] = [];
   protected held: string | null = null;
   protected shown = 0;
@@ -33,7 +34,8 @@ export abstract class Page implements DayView {
     this.card('page', PAGE.w, PAGE.h, 24, PAINT.paper, 3.4);
     this.card('close', BACK_DRAWN.w, BACK_DRAWN.h, BACK_DRAWN.h / 2, PAINT.cream, 3);
     this.shade = scene.add.graphics().setDepth(DEPTH.dayEnd + 2).setVisible(false);
-    this.panel = scene.add.container(0, 0, [art.image('page'), this.write(20, at.x, at.y, title, 'left')]).setDepth(DEPTH.dayEnd + 3).setVisible(false);
+    this.heading = this.write(20, at.x, at.y, title, 'left');
+    this.panel = scene.add.container(0, 0, [art.image('page'), this.heading]).setDepth(DEPTH.dayEnd + 3).setVisible(false);
     this.back = scene.add.container(BACK.x, BACK.y, [art.image('close'), this.write(16, 0, 0, 'Back')]);
     this.panel.add(this.back);
   }

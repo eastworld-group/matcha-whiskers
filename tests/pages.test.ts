@@ -3,11 +3,12 @@ import { GARDEN } from '../src/config/garden';
 import { REGULARS } from '../src/config/guests';
 import { type Box, computeLayout, onButton, PAGE, PAGE_CORNER, pagePlace } from '../src/config/layout';
 import {
-  BACK, BACK_DRAWN, bookCards, CHOSEN, CHOSEN_TEXT, GARDEN_TITLE, GRID, leaves, NOTE, PLANT, PURSE, SHOP, slots, TITLE, TURN, VIEW,
+  BACK, BACK_DRAWN, bookCards, CHOSEN, CHOSEN_TEXT, GARDEN_TABS, GARDEN_TITLE, GRID, leaves, NOTE, PLANT, PURSE, SHOP, slots, TITLE, TURN, UNDER_PURSE, VIEW,
 } from '../src/view/pageLayout';
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
 const SCREENS = [
+  ['compact', 640, 360, NONE], ['wide', 844, 390, NONE], ['small tablet', 1024, 600, NONE], ['large tablet', 1366, 1024, NONE],
   ['iPhone SE', 568, 320, NONE], ['small phone', 667, 375, NONE], ['browser bar', 740, 330, NONE], ['browser bar with notches', 740, 330, { ...NONE, left: 59, right: 59, bottom: 21 }],
   ['phone', 852, 393, { ...NONE, left: 59, right: 59, bottom: 21 }], ['tablet', 1180, 820, NONE], ['desktop', 1440, 800, NONE],
 ] as const;
@@ -28,9 +29,12 @@ describe.each(SCREENS)('pages on %s', (_, width, height, safe) => {
   /** The place that really answers a finger: `onButton` makes small buttons larger. */
   const finger = (box: Box): Box => ({ ...box, w: Math.max(box.w, FINGER / scale), h: Math.max(box.h, FINGER / scale) });
   const garden = [finger(BACK), finger(PLANT), ...slots()];
+  const tabs = [finger(BACK), finger(UNDER_PURSE), ...GARDEN_TABS.map(finger)];
+  const both = [...tabs, ...slots()];
+  const house = [...tabs, ...slots(true)];
   const pages = Array.from({ length: leaves() }, (_, leaf) => [finger(BACK), finger(TURN), ...bookCards(leaf)] as const);
 
-  it.each([['garden', garden, VIEW], ...pages.map((book, leaf) => [`guest book, page ${leaf + 1}`, book, NOTE] as const)] as const)('keeps the buttons of the %s apart, on the page and off the corner', (_name, buttons, still) => {
+  it.each([['garden', garden, VIEW], ['garden with tabs', both, VIEW], ['tea house', house, VIEW], ...pages.map((book, leaf) => [`guest book, page ${leaf + 1}`, book, NOTE] as const)] as const)('keeps the buttons of the %s apart, on the page and off the corner', (_name, buttons, still) => {
     for (const [i, one] of buttons.entries()) {
       expect(within(one, SHEET), `button ${i}`).toBe(true);
       expect(apart(one, CORNER), `button ${i} and the corner`).toBe(true);
@@ -41,7 +45,7 @@ describe.each(SCREENS)('pages on %s', (_, width, height, safe) => {
   });
 
   it('answers a finger in the middle of each button with that button only', () => {
-    for (const buttons of [garden, ...pages]) {
+    for (const buttons of [garden, both, house, ...pages]) {
       for (const one of buttons) expect(buttons.filter((other) => onButton(other, one.x, one.y, scale))).toEqual([one]);
     }
   });

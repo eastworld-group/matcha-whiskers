@@ -271,6 +271,11 @@ export const TUNING = {
     heartRise: 34,
     flies: 14,
     flySpeed: 0.7,
+    /** The tea house, in page units, seconds and radians. */
+    curtain: { seconds: 6, turn: 0.045 },
+    smoke: { seconds: 5.6, turn: 0.23, stretch: 0.12 },
+    lamps: { seconds: 5, glow: 0.55, radius: 14 },
+    petals: { count: 6, seconds: 7, fall: 78, drift: 9, flutter: 1.5, alpha: 0.9 },
   },
   /** Milk that must be on the tea to count as a picture. */
   art: { least: 0.3 },
@@ -970,13 +975,14 @@ export const TUNING = {
     zigzagLoop: 0.9,
   },
   sound: {
-    /** A few soft murmurs when a cat speaks: how many, from and to which pitch in Hz. Everyone else uses `cat`. */
+    /** Murmurs per line, from and to in Hz, optional share of the usual volume and decay time. */
     voices: {
       grandma: [3, 470, 390], chasen: [2, 520, 830], tetsu: [3, 270, 220], take: [3, 330, 270], sumi: [2, 560, 500], yuki: [2, 350, 310], kumo: [2, 310, 250], tako: [3, 480, 620],
+      yone: [2, 710, 635, 0.58], haru: [3, 290, 246, 1, 1.35], natsu: [2, 585, 715, 1, 0.62], kisha: [3, 210, 158],
       cat: [2, 520, 460],
     },
     /** How high each guest hums, in Hz. */
-    guests: { kasa: 340, mochi: 560, kuri: 500, goma: 540, postie: 400, yuzu: 620, anko: 460, kabocha: 380, ohagi: 330, yuki: 350, kumo: 300, sakura: 590, tako: 430, umi: 480, goya: 260, nami: 680, tsuyu: 320, shika: 600, gen: 240, fuku: 360, minato: 230, kaede: 310, yone: 330, haru: 340, natsu: 480 }, // Nagano: look still to come
+    guests: { kasa: 340, mochi: 560, kuri: 500, goma: 540, postie: 400, yuzu: 620, anko: 460, kabocha: 380, ohagi: 330, yuki: 350, kumo: 300, sakura: 590, tako: 430, umi: 480, goya: 260, nami: 680, tsuyu: 320, shika: 600, gen: 240, fuku: 360, minato: 230, kaede: 310, yone: 660, haru: 270, natsu: 575 },
     voice: { volume: 0.06, attack: 0.02, decay: 0.09, gap: 0.12, drop: 0.94 },
     /** Overall loudness, 0 to 1. */
     volume: 0.55,
