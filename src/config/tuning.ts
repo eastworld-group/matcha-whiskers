@@ -478,6 +478,15 @@ export const TUNING = {
     nextRise: 2,
     replyPulse: 0.025,
   },
+  home: {
+    inSeconds: 0.18, outSeconds: 0.3, skySeconds: 0.35, veil: 0.22,
+    idleSeconds: 3.8, idle: 0.005, pulseSeconds: 3.2, pulse: 0.013,
+    petSeconds: 1.7, knock: 0.65, breathSeconds: 3.6, breath: 0.022,
+    turnSeconds: 14, together: 3, smile: 1.8, knitting: 5, phase: 0.37,
+    glance: 0.65, glanceLag: 0.35, tilt: 0.05, stitch: 6, nod: 0.12,
+    steamSeconds: 2.3, rise: 19, drift: 2.5, steamAlpha: 0.85,
+    hopSeconds: 2.8, hop: 3, later: 0.48,
+  },
   ui: {
     panelIn: 2.2,
     panelOut: 5,
