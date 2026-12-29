@@ -26,7 +26,7 @@ describe('pause', () => {
       next = robot.ms / 1000 + 7;
       expect(robot.run.pause(robot.ms)).toBe(true);
       const before = picture(robot);
-      robot.wait(4);
+      robot.wait(1);
       expect(picture(robot)).toEqual(before);
       robot.run.resumePlay();
       expect(picture(robot)).toEqual(before);

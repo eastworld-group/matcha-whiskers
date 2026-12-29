@@ -27,6 +27,11 @@ export class Robot {
     this.foam = Math.max(foam, 0.5);
     this.run = new DayRun(this.bus, days, kept);
     this.bus.on('party', ({ on }) => on && (this.parties += 1));
+    // A pause takes every finger off, like in the game.
+    this.bus.on('paused', () => {
+      this.pours = false;
+      this.whiskFrom = null;
+    });
   }
 
   get now(): DaySnapshot {
