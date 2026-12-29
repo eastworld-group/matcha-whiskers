@@ -40,12 +40,24 @@ export function showNote(text: string, seconds: number): void {
   noteTimer = window.setTimeout(() => note.classList.remove('shown'), seconds * 1000);
 }
 
-/** A phone on its side shows only the picture that asks to turn it. The same rule is in `index.html`. */
-const sideways = typeof matchMedia === 'function' ? matchMedia('(orientation: landscape) and (max-height: 430px)') : null;
+/** The game is wider than high. On an upright screen `index.html` turns everything a quarter to the right, by the same rule. */
+const upright = typeof matchMedia === 'function' ? matchMedia('(orientation: portrait)') : null;
+
+export const isTurned = (): boolean => upright?.matches === true;
+
+/** Where a finger on the screen is in the game. */
+export function toGame(x: number, y: number): readonly [number, number] {
+  return isTurned() ? [y, window.innerWidth - x] : [x, y];
+}
 
 /** Nobody can see the game right now, so its time stands still. */
 export function isCovered(): boolean {
-  return document.hidden || sideways?.matches === true;
+  return document.hidden;
+}
+
+/** Asks the browser not to clear away the save when it needs room. It may say no, and nobody has to know. */
+export function keepSave(): void {
+  void navigator.storage?.persist?.().catch(() => undefined);
 }
 
 /** Keeps the files of this version on the phone, so the game also opens on a train. */

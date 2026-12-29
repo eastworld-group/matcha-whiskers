@@ -1,16 +1,17 @@
 import type * as Phaser from 'phaser';
 import {
-  BOWL_UNITS, cakePlace, grillPlace, guestPlace, kittenPlace, type Layout, pawPlace, stationPlace, tablePlace, trayPlace,
+  BOWL_UNITS, type FoodId, foodPlace, foodsOf, guestPlace, kittenPlace, type Layout, pawPlace, stationPlace, trayPlace,
 } from '../config/layout';
 import { TUNING } from '../config/tuning';
-import type { DaySnapshot, GameSnapshot, StationId } from '../shared/types';
+import type { CookerId, DaySnapshot, GameSnapshot, ItemId, StationId } from '../shared/types';
 import { ArtSheet, box, ellipse, finish, line, type Pen } from './ArtSheet';
 import { clamp01, lerp, smooth } from './motion';
 import { INK, PAINT } from './palette';
 import { neededStation } from './StationsView';
 import { DEPTH, type DayView } from './View';
 
-type Lesson = 'seat' | 'clear' | 'sifter' | 'kettle' | 'whisk' | 'milk' | 'pour' | 'ice' | 'soda' | 'berry' | 'paw' | 'grill' | 'dango' | 'cake' | 'kitten' | 'tray';
+type Lesson = StationId | 'clear' | 'whisk' | 'pour' | 'paw' | 'cake' | 'kitten' | 'tray' | `start-${CookerId}` | `take-${CookerId}`;
+const COOKS: readonly (readonly [CookerId, ItemId])[] = [['grill', 'dango'], ['iron', 'taiyaki']];
 
 /** One small hand that shows what to do after a quiet moment, and leaves when the player acts. */
 export class HandHint implements DayView {
@@ -81,8 +82,8 @@ export class HandHint implements DayView {
     this.art.destroy();
   }
 
-  private playerActed({ powder, water, whisking, milk, ice, fizz, berries }: GameSnapshot): boolean {
-    const progress = powder + water + milk + ice + Number(fizz) + berries;
+  private playerActed({ powder, water, whisking, milk, ice, fizz, berries, honey }: GameSnapshot): boolean {
+    const progress = powder + water + milk + ice + Number(fizz) + berries + Number(honey);
     const acted = whisking || progress > this.progress;
     this.progress = progress;
     return acted;
@@ -90,23 +91,24 @@ export class HandHint implements DayView {
 
   /** What the player could do next, or null when there is nothing to teach. New things come before known ones. */
   private lessonFor(day: DaySnapshot): Lesson | null {
-    const { screen, bowl, guests, tables, trays, grill, cake, kitten, target, upgrades } = day;
-    if (screen !== 'service') return null;
+    const { screen, bowl, guests, tables, trays, cake, kitten, target, upgrades } = day;
+    if (screen !== 'service' || day.recipe) return null;
     if (kitten?.stage === 'sneak' && !this.learned.has('kitten')) return 'kitten';
-    const free = tables.findIndex((table) => table.state === 'free');
-    if (free >= 0 && guests.some((guest) => guest.stage === 'line')) return this.at('seat', free);
     const dirty = tables.findIndex((table) => table.state === 'dirty');
-    if (dirty >= 0 && (!this.learned.has('clear') || guests.some((guest) => guest.stage === 'line'))) return this.at('clear', dirty);
-    const sweet = guests.some((guest) => guest.stage === 'waiting' && !guest.thinking && guest.order.some((part) => part.item === 'dango' && !part.sent));
-    if (sweet && grill?.stage === 'empty') return 'grill';
-    if (sweet && grill?.stage === 'golden') return 'dango';
-    const asks = guests.some((guest) => guest.stage === 'waiting' && !guest.thinking && guest.order.some((part) => part.item === 'cake' && !part.sent));
-    if (asks && cake && cake.slices > 0) return 'cake';
+    if (dirty >= 0 && !upgrades.kitty && (!this.learned.has('clear') || guests.some((guest) => guest.stage === 'line'))) return this.at('clear', dirty);
+    const asks = (item: ItemId) => guests.some((guest) => guest.stage === 'waiting' && !guest.thinking && guest.order.some((part) => part.item === item && !part.sent));
+    for (const [id, item] of COOKS) {
+      const slots = day[id];
+      if (!slots || !asks(item)) continue;
+      if (slots.some(({ stage }) => stage === 'golden')) return `take-${id}`;
+      if (slots.every(({ stage }) => stage === 'empty')) return `start-${id}`;
+    }
+    if (cake && cake.slices > 0 && asks('cake')) return 'cake';
     if (bowl.phase === 'served' || (bowl.phase === 'sift' && upgrades.soba) || (bowl.phase === 'pour' && upgrades.sumi)) return null;
     const station = neededStation(day);
     if (station === 'sifter' || station === 'kettle') return this.at(station, day.stations.indexOf(station));
     if (bowl.phase === 'milk') return bowl.milk < TUNING.art.least ? 'pour' : 'paw';
-    if (bowl.foamStage < 2) return 'whisk';
+    if (bowl.foamStage < TUNING.serve.done) return 'whisk';
     if (station) return this.at(station, day.stations.indexOf(station));
     if (target >= 0) return 'paw';
     // Nobody to give it to yet: a tray keeps it warm.
@@ -119,13 +121,14 @@ export class HandHint implements DayView {
     return lesson;
   }
 
-  private point(lesson: Lesson, screen: Layout, { tables, trays, stations }: DaySnapshot): void {
+  private point(lesson: Lesson, screen: Layout, day: DaySnapshot): void {
+    const { tables, trays, stations } = day;
     const { index, space } = this;
+    const food = (id: FoodId) => {
+      const { x, y } = foodPlace(screen, id, foodsOf(day));
+      space.setPosition(x, y);
+    };
     switch (lesson) {
-      case 'seat': {
-        const { x, y, h } = tablePlace(screen, index, tables.length);
-        return void space.setPosition(x, y - h * 0.95);
-      }
       case 'clear': {
         const { x, y } = guestPlace(screen, index, tables.length);
         return void space.setPosition(x, y + 8);
@@ -135,13 +138,16 @@ export class HandHint implements DayView {
         return void space.setPosition(screen.bowl.x, screen.bowl.y);
       case 'paw':
         return void space.setPosition(pawPlace(screen).x, pawPlace(screen).y);
-      case 'grill':
-      case 'dango':
-        return void space.setPosition(grillPlace(screen).x, grillPlace(screen).y);
+      case 'start-grill':
+      case 'take-grill':
+        return food('grill');
+      case 'start-iron':
+      case 'take-iron':
+        return food('iron');
       case 'cake':
-        return void space.setPosition(cakePlace(screen).x, cakePlace(screen).y - cakePlace(screen).height * 0.5);
+        return food('cake');
       case 'kitten': {
-        const { x, y, height } = kittenPlace(screen);
+        const { x, y, height } = kittenPlace(screen, foodsOf(day));
         return void space.setPosition(x, y - height * 0.45);
       }
       case 'tray':

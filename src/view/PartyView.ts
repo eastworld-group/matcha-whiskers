@@ -1,7 +1,7 @@
 import type * as Phaser from 'phaser';
 import {
-  grillPlace, guestPlace, kittenPlace, lanternPlace, slipPlace, spotPlace, tablePlace,
-  type Box, type Layout, type Standing,
+  foodPlace, foodsOf, guestPlace, kittenPlace, lanternPlace, slipPlace, spotPlace, tablePlace,
+  type Box, type FoodId, type Layout, type Standing,
 } from '../config/layout';
 import { PARTY_LOOK, coinCount, lanternTarget, stagger } from '../config/partyTuning';
 import type { EventBus } from '../shared/events';
@@ -16,7 +16,7 @@ import { DEPTH, type DayView } from './View';
 
 const { lamps, drift, spark, coin, happy, badge, art } = PARTY_LOOK;
 type Image = Phaser.GameObjects.Image;
-const signs = ['heart', 'silky', 'flow', 'golden', 'art', 'ice', 'fizz', 'berry', 'pair', 'kitten', 'cake'] as const satisfies readonly Feat[];
+const signs = ['heart', 'silky', 'flow', 'golden', 'art', 'ice', 'fizz', 'berry', 'honey', 'pair', 'kitten', 'cake'] as const satisfies readonly Feat[];
 
 /** One component of a quadratic arc. Positive offset bends right or down. */
 export function arc(from: number, to: number, offset: number, t: number): number {
@@ -70,6 +70,7 @@ export class PartyView implements DayView {
   private readonly slips: Box[] = [];
   private readonly occupied: boolean[] = [];
   private waiter?: DaySnapshot['waiter'];
+  private foods: readonly FoodId[] = [];
   private lastTable = -1;
   private now = 0;
   private nextSpark = 0;
@@ -146,7 +147,7 @@ export class PartyView implements DayView {
       }),
       bus.on('kitten', ({ stage }) => {
         if (stage !== 'caught') return;
-        const { x, y, height } = kittenPlace(this.room);
+        const { x, y, height } = kittenPlace(this.room, this.foods);
         this.puff(x, y - height / 2, happy.kitten);
       }),
     ];
@@ -188,6 +189,7 @@ export class PartyView implements DayView {
     const dt = dtMs / 1000;
     this.now += dt;
     this.waiter = snapshot.waiter;
+    this.foods = foodsOf(snapshot);
     if (snapshot.tables.length !== this.tables) this.cacheSlips(snapshot.tables.length);
     this.occupied.fill(false);
     for (const guest of snapshot.guests) {
@@ -225,7 +227,7 @@ export class PartyView implements DayView {
 
   private fly(why: Feat, table: number): void {
     const source = table >= 0 ? tablePlace(this.room, table, this.tables)
-      : why === 'pair' && this.waiter ? spotPlace(this.room, this.waiter) : grillPlace(this.room);
+      : why === 'pair' && this.waiter ? spotPlace(this.room, this.waiter) : foodPlace(this.room, why === 'cake' ? 'cake' : 'grill', this.foods);
     const star = this.stars.take();
     const target = lanternTarget(this.cursor, this.partying);
     const lamp = this.lanterns[target]!;
@@ -504,6 +506,12 @@ function drawStar(p: Pen, name: Feat): void {
     case 'berry':
       drawHeart(p, r, PAINT.seal);
       line(p, [-half, -r, 0, -half, half, -r], PAINT.matcha, art.edge * 1.4);
+      break;
+    case 'honey':
+      p.beginPath();
+      for (let i = 0; i < 6; i++) p.lineTo(Math.cos((i * Math.PI) / 3) * r, Math.sin((i * Math.PI) / 3) * r);
+      p.closePath();
+      finish(p, PAINT.glaze, INK, art.edge);
       break;
     case 'fizz':
       disc(p, -half, 0, half / 2, PAINT.water, INK);

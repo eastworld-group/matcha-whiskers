@@ -65,7 +65,7 @@ export class WaiterView implements DayView {
     this.art.paint(layout.density);
   }
 
-  update({ waiter, party, tables }: DaySnapshot, dtMs: number): void {
+  update({ waiter, party, tables, upgrades }: DaySnapshot, dtMs: number): void {
     const dt = dtMs / 1000;
     this.clock += dt;
     const { cat } = this;
@@ -115,7 +115,7 @@ export class WaiterView implements DayView {
       cup.setVisible(!!parcel);
       if (!parcel) return;
       const dango = parcel.item === 'dango';
-      swap(cup, served(parcel.item));
+      swap(cup, served(parcel.item, upgrades));
       const width = tall * (cat.width / cat.height);
       const beside = carrying.length > 1 ? (i === 0 ? -0.09 : 0.1) : 0;
       const sway = pose.sway * TRAY.y * TRAY.y * tall * side;

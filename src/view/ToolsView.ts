@@ -24,6 +24,7 @@ const STREAM = 100;
 /** Top of the whisk handle above its tip, and half its width. */
 /** Where the milk leaves the jug, as shares of its picture, and how high it is held. */
 const LIP = { x: 0.06, y: 0.16, up: 34, width: 88 };
+const DIPPER = { height: 118, seconds: 1.1, reach: 34, up: 16 };
 const HANDLE = { height: 124, half: 11 };
 
 /** The things the player holds: sifter, kettle and whisk. */
@@ -38,6 +39,9 @@ export class ToolsView implements View {
   private readonly milk: Phaser.GameObjects.Image;
   /** The cord around the whisk, one colour for each level bought. */
   private readonly cords: Phaser.GameObjects.Image[];
+  /** The dipper that lets a thread of honey run into the tea. */
+  private readonly dipper: Phaser.GameObjects.Image;
+  private sweeten = 0;
   private level = 0;
   private readonly offs: (() => void)[];
 
@@ -66,13 +70,16 @@ export class ToolsView implements View {
     this.milk = art.image('milk').setVisible(false);
     this.jug = picture(scene, 'milk').setOrigin(LIP.x, LIP.y).setAlpha(0);
     this.jug.setScale(LIP.width / this.jug.width);
+    this.dipper = picture(scene, 'honey-dipper').setOrigin(0.5, 1).setVisible(false);
+    this.dipper.setScale(scaleFor(this.dipper, DIPPER.height));
     this.sifter.setScale(SIFTER_WIDTH / this.sifter.width);
     this.kettle.setScale(KETTLE_WIDTH / this.kettle.width);
     this.whisk.setScale(scaleFor(this.whisk, WHISK_HEIGHT));
-    this.tools = scene.add.container(0, 0, [this.stream, this.kettle, this.sifter, this.whisk, ...this.cords, this.milk, this.jug]);
+    this.tools = scene.add.container(0, 0, [this.stream, this.kettle, this.sifter, this.whisk, ...this.cords, this.milk, this.jug, this.dipper]);
     this.tools.setDepth(DEPTH.tools);
     this.offs = [
       bus.on('sift', () => (this.shake = 1)),
+      bus.on('honey', () => (this.sweeten = 1)),
       bus.on('pourStart', () => (this.pouring = true)),
       bus.on('pourEnd', () => (this.pouring = false)),
     ];
@@ -100,6 +107,15 @@ export class ToolsView implements View {
     this.moveKettle(snapshot, dt);
     this.moveWhisk(snapshot, dt);
     this.moveJug(snapshot, dt);
+    this.sweeten = Math.max(0, this.sweeten - dt / DIPPER.seconds);
+    this.dipper.setVisible(this.sweeten > 0);
+    if (this.sweeten > 0) {
+      // It draws the same curl that appears on the tea.
+      const turn = this.sweeten * Math.PI * 3;
+      const away = DIPPER.reach * this.sweeten;
+      this.dipper.setPosition(Math.cos(turn) * away, Math.sin(turn) * away * BOWL_TILT - DIPPER.up).setAlpha(Math.min(1, this.sweeten * 5));
+      this.whisk.setAlpha(0);
+    }
     this.cords.forEach((cord, i) => {
       cord.setVisible(this.whisk.visible && i + 1 === this.level);
       cord.setPosition(this.whisk.x, this.whisk.y).setRotation(this.whisk.rotation).setAlpha(this.whisk.alpha);

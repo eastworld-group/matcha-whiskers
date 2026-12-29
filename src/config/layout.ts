@@ -64,10 +64,10 @@ const WIDEST_STAGE = 2.5;
 const MARGIN = 8;
 const BAR = 44;
 /** Share of the height that the terrace gets. */
-const TERRACE = 0.53;
+const TERRACE = 0.55;
 /** The bowl's body below its middle, and the space above for the rim, in half widths of the tea. */
 const BOWL_BELOW = 1.08;
-const BOWL_ABOVE = 0.74;
+const BOWL_ABOVE = 0.84;
 /** Air between the counter's buttons. */
 const GAP = 7;
 
@@ -109,7 +109,7 @@ export function stationPlace({ left }: Layout, index: number, count: number): Bo
   const rows = count > 3 ? 2 : 1;
   const columns = Math.ceil(count / rows);
   const room = left.w - staffWidth(left);
-  const size = Math.min(84, (room - 2 * GAP) / 3, (left.h - GAP) / 2);
+  const size = Math.min(84, (room - (columns - 1) * GAP) / columns, (left.h - (rows - 1) * GAP) / rows);
   const row = Math.floor(index / columns);
   const inRow = Math.min(columns, count - row * columns);
   return {
@@ -137,7 +137,7 @@ export function guestHeight({ view }: Layout, tables: number): number {
 
 /** Whoever is closer to the counter looks a little bigger. 1 at the tables. */
 export function nearness(v: number): number {
-  return 1 + (v - 0.79) * 0.6;
+  return 1 + (v - 0.83) * 0.6;
 }
 
 /** Height of a cat on its feet. Heads are as big as on the guests who sit, so nobody grows or shrinks by standing up. */
@@ -178,7 +178,7 @@ export function tableTouch(layout: Layout, table: number, tables: number): Box {
   return { x, y: (top + bottom) / 2, w: view.w * Math.min(step, 0.2), h: bottom - top };
 }
 
-/** Food and trays stand in three columns, the paw button in a fourth one at the thumb. */
+/** Food and trays share the room in two rows. The paw button has a column of its own at the thumb. */
 function pawWidth({ right }: Layout): number {
   return Math.max(54, Math.min(right.w * 0.3, right.h * 0.62));
 }
@@ -186,13 +186,18 @@ function pawWidth({ right }: Layout): number {
 function cell(layout: Layout, column: number, columns: number, row: 0 | 1): Box {
   const { right } = layout;
   const room = right.w - pawWidth(layout) - GAP;
-  const w = Math.min((room - 2 * GAP) / 3, right.h * 0.62);
+  const w = Math.min((room - (columns - 1) * GAP) / columns, right.h * 0.62);
   const h = (right.h - GAP) / 2;
   return { x: right.x + room / 2 + (column - (columns - 1) / 2) * (w + GAP), y: right.y + h / 2 + row * (h + GAP), w, h };
 }
 
 /** What stands in the upper row, from the bowl to the paw button: only what the truck has. */
 export type FoodId = 'cake' | 'grill' | 'iron';
+const FOODS: readonly FoodId[] = ['cake', 'grill', 'iron'];
+
+export function foodsOf(has: Readonly<Record<FoodId, unknown>>): readonly FoodId[] {
+  return FOODS.filter((food) => has[food]);
+}
 
 /** A cake stand, a grill or an iron, by centre. `foods` are those that are there today. */
 export function foodPlace(layout: Layout, food: FoodId, foods: readonly FoodId[]): Box {

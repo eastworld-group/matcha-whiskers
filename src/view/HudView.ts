@@ -28,12 +28,19 @@ export class HudView implements DayView {
   private readonly title: Phaser.GameObjects.Text;
   private readonly task: Phaser.GameObjects.Text;
   private readonly taskIcon: Phaser.GameObjects.Image;
+  private readonly marks: Phaser.GameObjects.Text[];
   private bannerAge = Infinity;
   private bannerSize = 1;
   private goalHop = 0;
   private goalWritten = '';
   private day = 0;
-  private running = false;
+  private readonly help: Phaser.GameObjects.Container;
+  private helpHeld = false;
+  /** The day goes on where it was left, as soon as the player is ready. */
+  private readonly back: Phaser.GameObjects.Container;
+  private readonly backText: Phaser.GameObjects.Text;
+  private backShown = 0;
+  private waits = false;
   private readonly soundOn: Phaser.GameObjects.Image;
   private readonly soundOff: Phaser.GameObjects.Image;
   private screen: Layout | null = null;
@@ -77,6 +84,17 @@ export class HudView implements DayView {
     this.task = label(scene, 14).setPosition(16, 14);
     this.taskIcon = picture(scene, 'whisk').setOrigin(0.5).setPosition(-118, 12);
     this.banner = scene.add.container(0, 0, [art.image('banner'), this.title, this.task, this.taskIcon]).setDepth(DEPTH.ui + 1).setVisible(false);
+    art.add('help', box(24), (pen) => {
+      ellipse(pen, 0, 0, 21, 21);
+      finish(pen, PAINT.cream, INK, 2.6);
+    });
+    const mark = label(scene, 24).setText('?').setPosition(0, 1);
+    this.help = scene.add.container(0, 0, [art.image('help'), mark]).setDepth(DEPTH.ui);
+    this.marks = [mark];
+    this.backText = label(scene, 20).setText('Welcome back!').setPosition(0, -18);
+    const more = label(scene, 14).setText('Tap to go on').setPosition(0, 14);
+    this.marks.push(this.backText, more);
+    this.back = scene.add.container(0, 0, [art.image('banner'), this.backText, more]).setDepth(DEPTH.ui + 2).setVisible(false);
     this.soundOn = art.image('on').setDepth(DEPTH.mute);
     this.soundOff = art.image('off').setDepth(DEPTH.mute);
   }
@@ -84,11 +102,13 @@ export class HudView implements DayView {
   layout(layout: Layout): void {
     this.screen = layout;
     this.art.paint(layout.density);
-    sharpen([this.amount, this.goalCount, this.title, this.task], layout.density);
+    sharpen([this.amount, this.goalCount, this.title, this.task, ...this.marks], layout.density);
+    this.help.setPosition(layout.help.x, layout.help.y);
+    this.back.setPosition(layout.stage.x + layout.stage.w / 2, layout.view.y + layout.view.h * 0.56);
     const chip = goalPlace(layout);
     this.goal.setPosition(chip.x, chip.y);
     this.bannerSize = Math.min(1.15, (layout.stage.w - 40) / 300);
-    this.banner.setPosition(layout.stage.x + layout.stage.w / 2, layout.view.y + layout.view.h - 54);
+    this.banner.setPosition(layout.stage.x + layout.stage.w / 2, layout.view.y + layout.view.h * 0.56);
     this.purse.setPosition(layout.purse.x, layout.purse.y);
     this.coin.setScale(scaleFor(this.coin, 28));
     this.soundOn.setPosition(layout.mute.x, layout.mute.y);
@@ -99,8 +119,18 @@ export class HudView implements DayView {
     return this.screen !== null && onButton(this.screen.mute, x, y);
   }
 
-  setPressed(pressed: boolean): void {
-    this.pressed = pressed;
+  onHelp(x: number, y: number): boolean {
+    return this.screen !== null && onButton(this.screen.help, x, y);
+  }
+
+  /** Shows whether the game waits for a first tap after it was opened again. */
+  wait(on: boolean): void {
+    this.waits = on;
+  }
+
+  setPressed(button: 'mute' | 'help' | null): void {
+    this.pressed = button === 'mute';
+    this.helpHeld = button === 'help';
   }
 
   update(snapshot: DaySnapshot, dtMs: number): void {
@@ -116,6 +146,10 @@ export class HudView implements DayView {
       this.amount.setScale(Math.min(1, AMOUNT_WIDTH / this.amount.width));
     }
     this.purse.setVisible(screen === 'service');
+    this.help.setVisible(screen === 'service');
+    this.help.setScale(follow(this.help.scaleX, this.helpHeld ? 1 - TUNING.ui.pressDepth : 1, TUNING.ui.pressLag, dt));
+    this.backShown = Math.max(0, Math.min(1, this.backShown + (this.waits ? dt : -dt) * TUNING.banner.speed));
+    this.back.setVisible(this.backShown > 0).setScale(this.bannerSize * pop(this.backShown)).setAlpha(this.backShown);
     this.showGoal(snapshot, dt);
     this.showBanner(snapshot, dt);
 
@@ -141,9 +175,11 @@ export class HudView implements DayView {
   }
 
   /** The day's name and challenge, for a moment. It never blocks a tap. */
-  private showBanner({ screen, day, goal }: DaySnapshot, dt: number): void {
-    const running = screen === 'service';
-    if (running && (!this.running || day !== this.day)) {
+  private showBanner({ screen, day, goal, recipe }: DaySnapshot, dt: number): void {
+    // The page with a new recipe goes first.
+    const running = screen === 'service' && !recipe && !this.waits;
+    if (screen !== 'service') this.day = 0;
+    if (running && day !== this.day) {
       this.day = day;
       this.bannerAge = 0;
       const plan = this.days.find((one) => one.day === day);
@@ -152,7 +188,6 @@ export class HudView implements DayView {
       this.task.setScale(1).setScale(Math.min(1, 220 / this.task.width));
       this.taskIcon.setScale(fit(swap(this.taskIcon, FEATS[goal.feat].icon).setOrigin(0.5), 34, 34));
     }
-    this.running = running;
     this.bannerAge += dt;
     const { seconds, speed } = TUNING.banner;
     const shows = running && this.bannerAge < seconds;
@@ -164,6 +199,8 @@ export class HudView implements DayView {
 
   destroy(): void {
     this.goal.destroy();
+    this.help.destroy();
+    this.back.destroy();
     this.banner.destroy();
     this.purse.destroy();
     this.soundOn.destroy();
