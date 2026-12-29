@@ -521,6 +521,8 @@ export const TUNING = {
     panelRise: 40,
     /** How fast the truck drives off the page. */
     driveOff: 9000,
+    /** A third heart turns like a page. Times in seconds. */
+    portrait: { heart: 0.48, fold: 0.2, hold: 1.32, fly: 1.05, across: 0.62, rise: 0.18, tilt: 0.11, shrink: 0.7 },
     starGap: 0.9,
     starSpeed: 3.2,
     /** The purse grows this much with every coin that falls in. */
@@ -727,6 +729,9 @@ export const TUNING = {
     },
   },
   terrace: {
+    /** Seconds before a greeting, between neighbours and until a guest repeats it. */
+    greeting: { settle: 0.58, gap: 0.24, rest: 8.5, lean: 0.075, tilt: 0.19, dip: 1.25,
+      hop: 0.065, lower: 0.052, closed: 0.55, driftOff: 0.4, wake: 0.72 },
     /** A shared glance before the first sip. Waiting partners look back often. */
     couple: { turn: 0.62, every: 3.7, gaze: 2.55, lean: 0.06, tilt: 0.085 },
     late: { rock: 0.32, hops: 0.12, gaze: 0.28 }, pair: { rock: 0.85, hops: 0.7, gaze: 0.85 },
@@ -828,6 +833,9 @@ export const TUNING = {
   },
   /** How Chasen looks while he works. */
   chasen: {
+    /** The tray sinks to the sill, then a single bow as the last guest stands. */
+    farewell: { lower: 0.55, turn: 0.48, seconds: 1.42, lean: 0.105, tilt: 0.13, dip: 1.35,
+      lowerBody: 0.09, closeEyes: 0.25, trayHeight: 0.05 },
     /** One of the four drawn steps. */
     stepSeconds: 0.105,
     bob: 0.045,

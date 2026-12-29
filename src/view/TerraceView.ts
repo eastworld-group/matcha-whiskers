@@ -1,7 +1,7 @@
 import type * as Phaser from 'phaser';
 import { QUARREL, SNOW } from '../config/content';
 import { EYES } from '../config/eyes';
-import { GUESTS } from '../config/guests';
+import { GUESTS, MANNERS } from '../config/guests';
 import { GATE, kittySpot, lineSpot, MOST_TABLES, tableSpot } from '../config/floor';
 import { cupOffset, guestHeight, guestPlace, type Layout, slipPlace, spotPlace, tablePlace, walkerHeight } from '../config/layout';
 import { TUNING } from '../config/tuning';
@@ -14,6 +14,7 @@ import { gameHop } from './GameView';
 import { drawHabit, drawNote, drawTalk, drawZ, HABITS } from './habitSigns';
 import { SHOW_EGGS } from './MilkCat';
 import { follow, lerp, pop, smooth } from './motion';
+import { Greeting, Greetings, sipTime } from './moments';
 import { INK, PAINT } from './palette';
 import { ART, type ArtName, evenHead, STANDS } from '../config/art';
 import { blink, fit, picture, served, swap, toolArt } from './pictures';
@@ -67,6 +68,7 @@ interface Slip {
 }
 
 interface Actor {
+  readonly greeting: Greeting;
   /** The guest on show, or 0. */
   id: number;
   readonly cat: SoftCat;
@@ -113,6 +115,7 @@ export class TerraceView implements DayView {
   private readonly art: ArtSheet;
   private readonly tables: Table[];
   private readonly actors: Actor[];
+  private readonly greetings = new Greetings();
   private readonly offs: (() => void)[];
   private place!: Layout;
   private count = 0;
@@ -153,6 +156,7 @@ export class TerraceView implements DayView {
     this.helper = { image: picture(scene, 'helper-sit').setVisible(false), shadow: art.image('shadow').setVisible(false), x: 0, y: 0, v: this.kitty.v, side: 1, steps: 0 };
     this.grandma = { cat: softCat(scene, 0.4), cup: picture(scene, 'usucha').setVisible(false), burst: art.image('burst').setVisible(false), slip: this.makeSlip(), age: 0 };
     this.actors = Array.from({ length: MAX_GUESTS }, (_, i) => ({
+      greeting: new Greeting(),
       id: 0,
       shadow: art.image('shadow').setVisible(false),
       burst: art.image('burst').setVisible(false),
@@ -366,6 +370,7 @@ export class TerraceView implements DayView {
     actor.look = actor.gameLean = actor.gameHop = 0;
     for (const image of actor.items) image.setData('age', 0);
     actor.cat.calm();
+    actor.greeting.reset();
     actor.slip.shown = 0;
     actor.petAge = actor.joyAge = actor.noAge = Infinity;
     actor.wait = 'happy';
@@ -489,12 +494,27 @@ export class TerraceView implements DayView {
       const together = pair && guest.glad;
       const shared = together ? sharedTime(guest, otherSeat) : Infinity;
       const turning = shared < motion.couple.turn;
-      actor.sip = guest.holds || stars || glancing ? 0 : together ? sharedSip(shared) : happy ? lift(t) : 0;
+      const manner = MANNERS[guest.guest];
+      const friend = (day.friends[guest.guest] ?? 0) >= TUNING.habits.friend;
+      actor.sip = guest.holds || stars || glancing ? 0 : together ? sharedSip(shared) : happy ? lift(sipTime(t, guest.habit ? manner.sip : 0)) : 0;
       const sipping = actor.sip > motion.sipFrom;
       const player = day.game?.tables.indexOf(guest.table) ?? -1;
       const playing = player >= 0 && day.game!.progress >= TUNING.gameView.trip;
       actor.wait = petted || playing || guest.habit === 'late' ? 'happy' : moodOf(guest, day.practice, actor.satAge);
       const sad = actor.wait === 'sad';
+      const coming = !happy && guest.order.some((part) => part.sent && !part.served);
+      const bright = actor.brightAge / waiting.brighten.seconds;
+      const { greeting } = actor;
+      const quiet = friend && !happy && !petted && !playing && !guest.asleep && !guest.holds && !together &&
+        actor.wait === 'happy' && actor.noAge >= motion.noSeconds && bright >= 1 && this.staringAt < 0 &&
+        (guest.habit !== 'bow' || actor.satAge >= motion.bowSeconds);
+      if (quiet && !coming && actor.satAge >= greeting.next && this.greetings.start(guest.table, clock, manner)) {
+        greeting.start = clock;
+        greeting.next = actor.satAge + manner.seconds + motion.greeting.rest;
+      }
+      if (!quiet) greeting.start = -Infinity;
+      const greetingNow = clock - greeting.start < manner.seconds;
+      if (greetingNow) greeting.sample(manner, clock - greeting.start);
       // The painted sip has a tea bowl in it. Tall glasses only rise from the table.
       const bowl = inBowl(guest.order[0]!.item);
       if (sipping && bowl) cat.show(known(`${guest.guest}-sip`, `${guest.guest}-happy`));
@@ -502,19 +522,18 @@ export class TerraceView implements DayView {
       else if (glancing || turning) cat.show(`${guest.guest}-wait`);
       else if (happy || petted || actor.brightAge < waiting.brighten.seconds) cat.show(`${guest.guest}-happy`);
       else if (guest.asleep) cat.show(known(`${guest.guest}-nap`, `${guest.guest}-wait`));
+      else if (greetingNow) cat.show(greeting.blink ? known(`${guest.guest}-wait-blink`, `${guest.guest}-wait`) : `${guest.guest}-wait`);
       else cat.show(blink(`${guest.guest}-wait`, clock, phase));
       const cheer = happy && !sipping && !turning ? Math.abs(Math.sin(guest.progress * Math.PI * motion.happyHops)) * motion.happyHop * (1 - guest.progress * 0.6) : 0;
-      const { rock, hops, gaze } = MANNERS[guest.habit ?? 'patient'] ?? CALM;
+      const { rock, hops, gaze } = RHYTHMS[guest.habit ?? 'patient'] ?? CALM;
       const swing = Math.sin((clock / (motion.rockSeconds / rock) + phase) * TAU);
       // Now and then a little bounce, as if to look for the tea.
       const every = motion.bounceEvery / hops;
       const beat = ((clock + phase * every) % every) / motion.bounceSeconds;
-      const coming = !happy && guest.order.some((part) => part.sent && !part.served);
-      const bright = actor.brightAge / waiting.brighten.seconds;
       let hop = 0;
       if (bright < 1) hop = Math.sin(bright * Math.PI) * waiting.brighten.hop;
       else if (coming && actor.wait === 'happy') hop = Math.abs(Math.sin(clock * motion.eagerSpeed)) * motion.eager;
-      else if (!happy && !guest.asleep && actor.wait === 'happy' && beat < 1) hop = Math.abs(Math.sin(beat * TAU)) * motion.bounce;
+      else if (!friend && !happy && !guest.asleep && actor.wait === 'happy' && beat < 1) hop = Math.abs(Math.sin(beat * TAU)) * motion.bounce;
       pose.sway = swing * motion.rock;
       pose.tilt = swing * motion.headRock + (happy && !sipping ? Math.sin(clock * motion.eagerSpeed) * motion.headRock : 0);
       // After the tea comes the sweet, one small bite after the other.
@@ -535,7 +554,7 @@ export class TerraceView implements DayView {
         // Two who do not speak look the other way.
         const other = day.day < QUARREL.until && QUARREL.cats.includes(guest.guest) && this.actors.find((one) => one !== actor && one.seat >= 0 && one.id && day.guests.some(({ id, guest: who }) => id === one.id && who !== guest.guest && QUARREL.cats.includes(who)));
         // A new place: look around first. And who would not turn to somebody who is so happy?
-        if (actor.satAge < motion.aroundSeconds) look = Math.sin((actor.satAge / motion.aroundSeconds) * TAU) * motion.look;
+        if (!friend && actor.satAge < motion.aroundSeconds) look = Math.sin((actor.satAge / motion.aroundSeconds) * TAU) * motion.look;
         else if (other) look = -Math.sign(other.x - seat.x) * motion.look;
         else if (glad) look = Math.sign(glad.x - seat.x) * motion.look * Math.abs(gaze);
         else look = Math.max(-1, Math.min(1, (spotPlace(place, day.waiter).x - seat.x) / (place.stage.w * 0.3))) * motion.look * gaze;
@@ -559,6 +578,14 @@ export class TerraceView implements DayView {
         pose.tilt *= motion.late.rock;
         pose.sway *= motion.late.rock;
         look *= motion.late.gaze;
+      }
+      if (greetingNow) {
+        look = greeting.look;
+        // Canvas has no head mesh. Let the whole cat lean into a head tilt.
+        pose.sway = greeting.sway || (!mesh.vertices ? greeting.tilt * motion.greeting.lean / motion.greeting.tilt : 0);
+        pose.tilt = greeting.tilt;
+        pose.nod = greeting.nod;
+        hop = greeting.hop;
       }
       const play = TUNING.gameView;
       if (playing) {
@@ -587,7 +614,7 @@ export class TerraceView implements DayView {
         look = pose.sway = pose.tilt = pose.nod = 0;
       } else {
         mesh.setPosition(seat.x, seat.y - hop * seat.height);
-        const lower = sad ? waiting.droop.lower * Math.max(0, pose.nod) : 0;
+        const lower = sad ? waiting.droop.lower * Math.max(0, pose.nod) : greetingNow ? motion.greeting.lower * pose.nod : 0;
         this.size(cat, seat.height * (1 + joy * motion.joy), (1 + cheer + hop - lower) * (1 - bent * motion.bowDeep));
       }
       this.shine(actor.burst, joy, seat.x, seat.y - seat.height * 0.5, seat.height, floorDepth(v, -3.5), guest.glad || guest.paws === 3);
@@ -981,7 +1008,7 @@ function onFace(vertices: readonly number[], x: number, y: number, axis: 0 | 1):
 }
 
 /** How the body tells what a guest is like: how fast it rocks, how often it bounces, and how much it looks at the waiter. Below zero it looks away. */
-interface Manner {
+interface Rhythm {
   readonly rock: number;
   readonly hops: number;
   readonly gaze: number;
@@ -994,8 +1021,8 @@ const PAWS: Readonly<Partial<Record<GuestId, number>>> = {
   yone: 0xfff9ef, haru: 0xfff9ef, natsu: 0xfff9ef,
   goma: 0xffedd3, kuri: 0xffedd3, yuzu: 0xfff0d4,
 };
-const CALM: Manner = { rock: 1, hops: 1, gaze: 1 };
-const MANNERS: Readonly<Partial<Record<HabitId, Manner>>> = {
+const CALM: Rhythm = { rock: 1, hops: 1, gaze: 1 };
+const RHYTHMS: Readonly<Partial<Record<HabitId, Rhythm>>> = {
   impatient: { rock: 2.6, hops: 3.4, gaze: 1.3 }, hurry: { rock: 1.7, hops: 2, gaze: 1.2 }, grumpy: { rock: 0.6, hops: 0.2, gaze: -0.9 },
   nap: { rock: 0.6, hops: 0.3, gaze: 0.4 }, dreamy: { rock: 0.7, hops: 0.3, gaze: -0.4 }, hum: { rock: 1.6, hops: 1.4, gaze: 0.7 },
   late: motion.late, couple: motion.pair,

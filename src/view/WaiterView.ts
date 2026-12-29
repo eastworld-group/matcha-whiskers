@@ -1,17 +1,20 @@
 import type * as Phaser from 'phaser';
 import type { ArtName } from '../config/art';
-import { type Layout, spotPlace, walkerHeight } from '../config/layout';
+import { tableSpot } from '../config/floor';
+import { type Layout, walkerHeight } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents } from '../shared/types';
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
-import { follow } from './motion';
+import { follow, lerp, smooth } from './motion';
+import { bowAt, farewellAge, lastGuest } from './moments';
 import { INK } from './palette';
 import { blink, fit, picture, served, swap } from './pictures';
 import { SoftCat } from './SoftCat';
 import { floorDepth, type DayView } from './View';
 
 const { chasen: motion } = TUNING;
+const { farewell } = motion;
 /** The tray in his paws, as shares of the picture from its bottom middle. */
 const TRAY = { x: 0.29, y: 0.425, lower: 0.03 };
 /** The root of his tail, in pixels of the picture from its bottom middle. */
@@ -19,12 +22,37 @@ const TAIL = { x: -133, y: -160 };
 const PUFFS = 5;
 const STEPS: readonly ArtName[] = ['chasen-walk-1', 'chasen-walk-3', 'chasen-walk-2', 'chasen-walk-4'];
 
+/** All three heads share the standing canvas. Below the chin, mirror the free
+ * mitten from the yawn instead of showing a second tray during the bow. */
+const HEADS = ['chasen-front', 'chasen-stand', 'chasen-stand-blink'] as const;
+function emptyPaws(scene: Phaser.Scene, head: typeof HEADS[number]): void {
+  const face = scene.textures.get(head).getSourceImage() as HTMLImageElement;
+  const body = scene.textures.get('chasen-yawn').getSourceImage() as HTMLImageElement;
+  const { width, height } = face;
+  const chin = 270;
+  const middle = 238;
+  const texture = scene.textures.createCanvas(`empty-${head}`, width, height)!;
+  const pen = texture.context;
+  pen.drawImage(face, 0, 0, width, chin, 0, 0, width, chin);
+  pen.save();
+  for (let i = 0; i < 2; i++) {
+    pen.drawImage(body, 0, chin, middle, height - chin, 0, chin, middle, height - chin);
+    pen.translate(middle * 2, 0);
+    pen.scale(-1, 1);
+  }
+  pen.restore();
+  texture.refresh();
+}
+
 /** Chasen the waiter: he steps, bobs and leans, and the cups on his tray trail a little behind. */
 export class WaiterView implements DayView {
   private readonly art: ArtSheet;
   private readonly cat: SoftCat;
   private readonly shadow: Phaser.GameObjects.Image;
   private readonly tail: Phaser.GameObjects.Image;
+  private readonly tray: Phaser.GameObjects.Image;
+  private lower = 0;
+  private facing = 1;
   private readonly dust: readonly Phaser.GameObjects.Image[];
   private readonly ages: number[] = Array.from({ length: PUFFS }, () => 1);
   private puff = 0;
@@ -44,7 +72,7 @@ export class WaiterView implements DayView {
   private still = Infinity;
   private joy = 0;
 
-  constructor(scene: Phaser.Scene, bus: EventBus<GameEvents>) {
+  constructor(private readonly scene: Phaser.Scene, bus: EventBus<GameEvents>) {
     this.art = new ArtSheet(scene).add('shadow', box(52, 12), (pen) => {
       pen.globalAlpha = 0.16;
       ellipse(pen, 0, 0, 44, 9);
@@ -56,6 +84,14 @@ export class WaiterView implements DayView {
       finish(pen, '#fff6e6', null);
     });
     this.shadow = this.art.image('shadow');
+    for (const head of HEADS) emptyPaws(scene, head);
+    this.art.add('tray', box(24, 6), pen => {
+      ellipse(pen, 0, 0, 22, 5);
+      finish(pen, '#57517c', INK, 1.4);
+      ellipse(pen, 0, 1, 20, 2);
+      finish(pen, '#474163', INK, 0.8);
+    });
+    this.tray = this.art.image('tray').setVisible(false);
     this.dust = Array.from({ length: PUFFS }, () => this.art.image('dust').setVisible(false));
     this.tail = picture(scene, 'chasen-tail-up');
     this.cat = new SoftCat(scene, 'chasen-stand', 0.3);
@@ -68,24 +104,44 @@ export class WaiterView implements DayView {
     this.art.paint(layout.density);
   }
 
-  update({ waiter, party, tables, upgrades }: DaySnapshot, dtMs: number): void {
-    const dt = dtMs / 1000;
+  update(day: DaySnapshot, dtMs: number): void {
+    const { waiter, party, tables, upgrades } = day;
+    const dt = day.paused || day.home || day.recipe ? 0 : dtMs / 1000;
     this.clock += dt;
     const { cat } = this;
     const { mesh, pose } = cat;
     const tall = walkerHeight(this.place, waiter.v, tables.length, true);
-    const { x, y } = spotPlace(this.place, waiter);
+    const { view } = this.place;
+    const x = view.x + waiter.u * view.w;
+    const y = view.y + waiter.v * view.h;
     const { walking, carrying } = waiter;
     const busy = walking || carrying.length > 0;
-    const dancing = party > 0 && !busy;
-    this.quiet = busy || dancing || this.give > 0 ? 0 : this.quiet + dt;
+    const last = lastGuest(day);
+    // Finish the ordinary walk back to the sill, even after a window delivery.
+    const closing = !busy && this.give <= 0 && (last !== undefined || (day.ending && this.lower === 1));
+    const bow = closing ? bowAt(farewellAge(last)) : 0;
+    if (closing && last) this.facing = tableSpot(last.table, tables.length).u < waiter.u ? -1 : 1;
+    // The day may have opened halfway through his bow.
+    if (closing && !this.lower && last?.stage === 'leaving') this.turn = this.facing;
+    this.lower = !closing ? 0 : last?.stage === 'eating' ? Math.min(1, this.lower + dt / farewell.lower) : 1;
+    const dancing = party > 0 && !busy && !closing;
+    this.quiet = busy || dancing || closing || this.give > 0 ? 0 : this.quiet + dt;
     const act = this.act();
     const looks = Math.floor(this.clock / motion.lookSeconds) % 2 ? 1 : -1;
-    const goal = busy || this.give > 0 ? waiter.facing : dancing || act === 'chasen-yawn' ? 0 : act ? Math.sign(this.turn) || 1 : looks;
-    const most = (dt / motion.turnSeconds) * 2;
+    const idle = dancing || act === 'chasen-yawn' ? 0 : act ? Math.sign(this.turn) || 1 : looks;
+    const goal = closing ? (this.lower < 1 ? 0 : this.facing) : busy || this.give > 0 ? waiter.facing : idle;
+    const most = (dt / (closing ? farewell.turn : motion.turnSeconds)) * 2;
     this.turn += Math.max(-most, Math.min(most, goal - this.turn));
     const step = this.clock / motion.stepSeconds;
-    cat.show(this.frame(walking, dancing, act, Math.floor(step)));
+    const frame = closing ? 'chasen-stand' : this.frame(walking, dancing, act, Math.floor(step));
+    cat.show(frame);
+    // SoftCat keeps the standing grid. Only the paint on it changes.
+    let texture: string = frame;
+    if (closing) {
+      const face = Math.abs(this.turn) < 0.5 ? 'chasen-front' : bow > farewell.closeEyes ? 'chasen-stand-blink' : blink('chasen-stand', this.clock, 0.4);
+      texture = `empty-${face}`;
+    }
+    if (mesh.texture.key !== texture) mesh.setTexture(texture);
 
     this.give = Math.max(0, this.give - dt);
     this.joy = Math.max(0, this.joy - dt);
@@ -93,7 +149,7 @@ export class WaiterView implements DayView {
     this.still = walking ? 0 : this.still + dt;
     const stop = Math.min(1, this.still / motion.stopSeconds);
     const sink = walking ? 0 : Math.sin(stop * Math.PI * 2) * (1 - stop) * motion.stop;
-    const glad = this.joy > 0 && !walking ? Math.abs(Math.sin((this.joy / motion.joySeconds) * Math.PI * 2)) * motion.joy : 0;
+    const glad = this.joy > 0 && !walking && !closing ? Math.abs(Math.sin((this.joy / motion.joySeconds) * Math.PI * 2)) * motion.joy : 0;
     this.nod = Math.max(0, this.nod - dt / motion.nodSeconds);
     const breath = Math.sin((this.clock / motion.breathSeconds) * Math.PI * 2) * motion.breath;
     const nod = Math.sin(this.nod * Math.PI) * motion.nod;
@@ -110,21 +166,36 @@ export class WaiterView implements DayView {
     pose.breath = breath;
     // Ears follow his steps, half a beat late.
     pose.ear = walking ? Math.sin(step * Math.PI - 0.9) * motion.ear : -glad * 2;
+    if (closing) {
+      pose.sway = bow * farewell.lean * (mesh.vertices ? 1 : side);
+      pose.tilt = bow * farewell.tilt;
+      pose.nod = bow * farewell.dip;
+      pose.look = motion.look * Math.abs(this.turn);
+    }
 
-    const depth = floorDepth(waiter.v, 2);
+    // Even at five tables his bow and tail must pass behind any uncollected coins.
+    const depth = closing || last !== undefined ? floorDepth(tableSpot(0, tables.length).v, -0.5) : floorDepth(waiter.v, 2);
     const scale = tall / cat.height;
-    mesh.setPosition(x, y - bob * tall).setDepth(depth).setScale(scale * side * (1 + nod + sink), scale * (1 - nod - sink));
+    mesh.setPosition(x, y - bob * tall).setDepth(depth).setScale(scale * side * (1 + nod + sink), scale * (1 - nod - sink - bow * farewell.lowerBody));
+    this.tray.setVisible(closing);
+    if (closing) {
+      const down = smooth(this.lower);
+      this.tray.setScale(tall / 100 * this.art.unit).setDepth(depth + 0.001)
+        .setPosition(x + TRAY.x * this.turn * cat.width * scale * (1 - down),
+          lerp(y - tall * TRAY.y, this.place.kitchenY - tall * farewell.trayHeight, down));
+    }
     cat.settle(dt);
-    this.showTail(busy || party > 0, dt);
+    this.showTail(busy || dancing, dt);
     this.showDust(walking, Math.floor(step / 2), tall, dt);
     this.shadow.setPosition(x, y).setScale((tall / 110) * this.art.unit).setDepth(depth - 0.001);
 
     this.trail = follow(this.trail, bob, motion.cupLag, dt);
     const front = 1 - Math.abs(this.turn);
-    this.cups.forEach((cup, i) => {
+    for (let i = 0; i < this.cups.length; i++) {
+      const cup = this.cups[i]!;
       const parcel = carrying[i];
       cup.setVisible(!!parcel);
-      if (!parcel) return;
+      if (!parcel) continue;
       const dango = parcel.item === 'dango';
       swap(cup, served(parcel.item, upgrades));
       const width = tall * (cat.width / cat.height);
@@ -133,7 +204,7 @@ export class WaiterView implements DayView {
       cup.setPosition(x + (TRAY.x * this.turn + beside) * width + sway, y - (TRAY.y - front * TRAY.lower + this.trail) * tall - (dango ? tall * 0.05 : 0));
       cup.setRotation(dango ? 1.3 : -this.lean * side).setDepth(depth + 0.001 * (i + 1));
       cup.setScale(fit(cup, tall * (dango ? 1 : 0.27), tall * (dango ? 0.34 : 0.25)));
-    });
+    }
   }
 
   /** What he does when nobody needs him. */
@@ -185,6 +256,8 @@ export class WaiterView implements DayView {
   destroy(): void {
     for (const off of this.offs) off();
     this.cat.destroy();
+    this.tray.destroy();
+    for (const head of HEADS) this.scene.textures.remove(`empty-${head}`);
     for (const image of [this.tail, this.shadow, ...this.dust, ...this.cups]) image.destroy();
     this.art.destroy();
   }
