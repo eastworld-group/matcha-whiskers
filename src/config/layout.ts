@@ -168,8 +168,8 @@ export function contestPlace(layout: Layout, tables: number): Standing {
   return { ...spotPlace(layout, contestSpot(tables)), height: guestHeight(layout, tables) * 0.8 };
 }
 
-/** The order slip above a guest, by centre. */
-export function slipPlace(layout: Layout, table: number, tables: number, items: number): Box {
+/** The order slip above a guest, by centre. `tall` leaves room for something high on the head, as far as the screen has it. */
+export function slipPlace(layout: Layout, table: number, tables: number, items: number, tall = 0): Box {
   const { x, y, height } = guestPlace(layout, table, tables);
   const h = Math.max(36, height * (tables === 1 ? 0.5 : 0.6));
   const w = h * (items > 1 ? 1.62 : 0.98);
@@ -180,7 +180,7 @@ export function slipPlace(layout: Layout, table: number, tables: number, items: 
   const { help } = layout;
   const goal = goalPlace(layout);
   const under = at + half > help.x - help.w / 2 ? help.y + help.h / 2 + h / 2 : at - half < goal.x + goal.w / 2 ? goal.y + goal.h / 2 + h / 2 : -Infinity;
-  return { x: at, y: Math.max(under, y - height * 0.95 - h / 2), w, h };
+  return { x: at, y: Math.max(under, Math.min(y - height * 0.95 - h / 2, Math.max(layout.view.y + h / 2 + 4, y - height * (0.95 + tall) - h / 2))), w, h };
 }
 
 /** Touch area of a table with its guest and slip, by centre. Tables never share a pixel. */

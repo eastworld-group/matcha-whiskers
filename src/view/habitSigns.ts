@@ -134,7 +134,8 @@ export function drawHabit(pen: Pen, habit: HabitId, r: number): void {
       }
       break;
     case 'bow':
-      // Two little paper antlers.
+      // Two little paper antlers on a headband.
+      line(pen, [-5 * u, 6.2 * u, -2 * u, 5.2 * u, 2 * u, 5.2 * u, 5 * u, 6.2 * u], INK, w);
       for (const side of [-1, 1]) line(pen, [side * 1.2 * u, 5.4 * u, side * 2.6 * u, 0.6 * u, side * 5.6 * u, -4.4 * u], INK, w), line(pen, [side * 2.6 * u, 0.6 * u, side * 1.2 * u, -4.8 * u], INK, w);
       break;
     case 'rain':
