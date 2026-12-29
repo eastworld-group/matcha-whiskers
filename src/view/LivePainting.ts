@@ -5,6 +5,7 @@ import { TUNING } from '../config/tuning';
 import type { Speaker } from '../shared/types';
 import { CALM, follow, smooth } from './motion';
 import { grid } from './soft';
+import { SHEET, type Side } from './storyLayout';
 
 const { living } = TUNING;
 const TAU = Math.PI * 2;
@@ -23,6 +24,8 @@ export class LivePainting {
   name: ArtName | null = null;
   private host: Phaser.GameObjects.Image | null = null;
   private scene: LivingScene | null = null;
+  /** Columns of corners left of the cats: the far edge of the scenery, when it is on that side. */
+  private before = 0;
   private strength = 0;
   private clock = 0;
   /** How much each cat is speaking right now, 0 to 1. */
@@ -30,16 +33,16 @@ export class LivePainting {
 
   constructor(scene: Phaser.Scene) {
     if (scene.sys.renderer.type === CANVAS) return;
-    const { vertices, indices } = grid(columns, rows);
+    const { vertices, indices } = grid(columns + 1, rows);
     this.mesh = scene.add.mesh2d(0, 0, NOTHING, vertices, indices).setVisible(false);
     this.mesh.buildOrderedIndices(1, true);
   }
 
   /** Starts to move the painting that `host` shows. */
-  wake(host: Phaser.GameObjects.Image, name: ArtName, scene: LivingScene): void {
+  wake(host: Phaser.GameObjects.Image, name: ArtName, scene: LivingScene, side: Side): void {
     if (!this.mesh) return;
     this.mesh.setTexture(name).setVisible(true);
-    Object.assign(this, { host, name, scene, strength: 0 });
+    Object.assign(this, { host, name, scene, strength: 0, before: side === 'left' ? 1 : 0 });
     this.voices.length = 0;
     for (let i = 0; i < scene.cats.length; i++) this.voices.push(0);
   }
@@ -61,23 +64,28 @@ export class LivePainting {
     this.strength = Math.min(1, this.strength + dt * living.wakeSpeed);
     scene.cats.forEach((cat, i) => (this.voices[i] = follow(this.voices[i]!, talks && cat.who === who ? 1 : 0, living.voiceLag, dt)));
     mesh.setPosition(host.x, host.y).setScale(host.scaleX, host.scaleY).setAlpha(host.alpha);
-    this.bend(mesh.vertices, host.width, host.height, scene);
+    this.bend(mesh.vertices, scene);
   }
 
   destroy(): void {
     this.mesh?.destroy();
   }
 
-  private bend(vertices: number[], width: number, height: number, { cats, swings }: LivingScene): void {
+  private bend(vertices: number[], { cats, swings }: LivingScene): void {
+    const { before } = this;
+    const { w: whole, part: width, h: height } = SHEET;
+    const from = before ? whole - width : 0;
     const strength = smooth(this.strength) * (CALM ? living.calm : 1);
     let i = 0;
     for (let row = 0; row <= rows; row++) {
-      for (let column = 0; column <= columns; column++, i += 4) {
-        const x = column / columns;
+      for (let column = 0; column <= columns + 1; column++, i += 4) {
+        // One wide column holds all of the scenery.
+        const far = column === (before ? 0 : columns + 1);
+        const x = far ? 1 - before : (column - before) / columns;
         const y = row / rows;
         let dx = 0;
         let dy = 0;
-        // The frame of the painting never moves, so no gap can open at its edges.
+        // The edge around the cats never moves, so the scenery goes on without a break.
         const inside = strength * smooth(Math.min(1, Math.min(x, 1 - x, y, 1 - y) * living.edge));
         if (inside > 0) {
           for (let k = 0; k < cats.length; k++) {
@@ -91,8 +99,10 @@ export class LivePainting {
           }
           if (swings) for (let k = 0; k < swings.length; k++) dx += this.swing(swings[k]!, k, x, y) * height;
         }
-        vertices[i] = (x - 0.5) * width + dx * inside;
+        const at = far ? x * whole : from + x * width;
+        vertices[i] = at - whole / 2 + dx * inside;
         vertices[i + 1] = y * height + dy * inside;
+        vertices[i + 2] = at / whole;
       }
     }
   }

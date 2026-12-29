@@ -1,8 +1,8 @@
 import type * as Phaser from 'phaser';
 import { ART, type ArtName } from '../config/art';
 import { RIGS } from '../config/content';
-import { type Box, type Layout, onButton } from '../config/layout';
-import { SCENES } from '../config/scenes';
+import { type Layout, onButton } from '../config/layout';
+import { SCENES, speaksThere } from '../config/scenes';
 import { CAST, ENDINGS, STORY } from '../config/story';
 import { TUNING } from '../config/tuning';
 import type { DaySnapshot, Mood, Shot, Speaker, StoryLine } from '../shared/types';
@@ -14,7 +14,7 @@ import { COLOUR, INK, PAINT } from './palette';
 import { blink, hasStray, keepScenes, picture, swap } from './pictures';
 import { SoftCat, Spring } from './SoftCat';
 import { drawFlake, drawMaple, drawPetal } from './falling';
-import { CANVAS, CORNER, coverScale, focusOf, layersScale, layersTop, LOOKS, paintingMiddle, paintingTop, type StoryPlace, storyPlace } from './storyLayout';
+import { CANVAS, coverScale, focusOf, layersMiddle, layersScale, layersTop, LOOKS, paintingLeft, paintingTop, SHEET, type Side, sideOf, type StoryPlace, storyPlace } from './storyLayout';
 import { label, sharpen } from './text';
 import { backdropsFor } from './TruckView';
 import { DEPTH, type DayView } from './View';
@@ -52,12 +52,10 @@ export function scenesFor(day: number, told = false): Set<ArtName> {
   return scenes;
 }
 
-/** The free part of the sky in the painting of the river, in shares of its height, and the width of the picture for which the fireworks were made. */
+/** The free part of the sky in the painting of the river, in shares of its height, and the width of its cats for which the fireworks were made. */
 const SKY = { top: 0.05, bottom: 0.34, wide: 393 };
 /** Inside the chat box, on a phone: air at the sides, above and below the words, the room an answer needs, and the name tag. */
-const CHAT = { side: 18, top: 20, bottom: 18, answer: 30, tag: 26, tagSide: 12, tagEnd: 14, radius: 20 };
-/** How far the paper around the picture reaches over the corners, so that no gap shows between its pieces. */
-const LAP = 2;
+const CHAT = { side: 18, top: 20, bottom: 18, answer: 30, tail: { at: 0.3, half: 9, out: 16 }, tag: 26, tagSide: 12, tagEnd: 14, radius: 20 };
 
 type Air = 'petal' | 'drop' | 'light' | 'wisp' | 'snow' | 'maple';
 const AIR: Partial<Record<Shot, Air>> = {
@@ -65,11 +63,15 @@ const AIR: Partial<Record<Shot, Air>> = {
   rain: 'drop', storm: 'drop', warm: 'drop', friends: 'drop', newphoto: 'petal', teahouse: 'petal', dance: 'light', fog: 'wisp', tokyo: 'light', stall: 'light', letter: 'light', bowls: 'wisp',
   snow: 'snow', carver: 'maple', whisk: 'maple', festival: 'light', together: 'light', ferry: 'petal', sparkler: 'light',
 };
-const MOTES = 16;
+/** Petals, rain or lights, and how many of each fly when there is no gust. */
+const MOTES = 34;
+const FEW: Readonly<Partial<Record<Air, number>>> = { petal: 18, maple: 18, light: 20, wisp: 6 };
+/** The middle of the layers, as a share of the scenery that goes on beside them. */
+const WIDE = CANVAS.w / 2 / CANVAS.wide;
 /** Phaser's own clear picture. */
 const NOTHING = '__DEFAULT';
 
-/** Animated scenes like an open picture book: the picture on the left, the cat who speaks on a chat box on the right. A tap anywhere goes on. */
+/** Animated scenes that fill the whole screen. The cat who speaks sits on a chat box on the quiet side of the picture. A tap anywhere goes on. */
 export class StoryView implements DayView {
   private readonly art: ArtSheet;
   private readonly space: Phaser.GameObjects.Container;
@@ -94,8 +96,6 @@ export class StoryView implements DayView {
   private readonly bubble: Image;
   /** The page of a chapter. */
   private readonly page: Phaser.GameObjects.Graphics;
-  /** The paper around the picture. It lies on top, so nothing in the picture can leave its frame. */
-  private readonly book: Phaser.GameObjects.Graphics;
   /** A bowl of matcha above the name of a chapter. */
   private readonly crest: Image;
   private readonly title: Text;
@@ -117,8 +117,8 @@ export class StoryView implements DayView {
   private readonly rise = new Spring(story.riseStiffness, story.riseDamping);
   private place!: Layout;
   private spread!: StoryPlace;
-  /** 0 when a cat sits on the chat box, 1 when the box stands alone in the middle of the page. */
-  private alone = 0;
+  /** The same screen for scenes that open to the left and to the right. */
+  private sides!: Readonly<Record<Side, StoryPlace>>;
   /** Where the inside of the truck hangs while Chasen pushes, and when the window is open. */
   private pushY = 0;
   private openY = 0;
@@ -160,19 +160,18 @@ export class StoryView implements DayView {
     this.flying = this.scenic('intro-cloth-fly');
     this.rig = picture(scene, 'rig-1');
     for (const layer of [this.truck, this.sleepers, this.cloth]) layer.setOrigin(0.5, CANVAS.ground / CANVAS.h).setPosition(0, CANVAS.ground);
-    this.stage = add.container(0, 0, [this.scenic('intro-back').setOrigin(0.5, 0), this.truck, this.sleepers, this.rig, this.cloth, this.flying]);
+    this.stage = add.container(0, 0, [this.scenic('intro-back').setOrigin(WIDE, 0), this.truck, this.sleepers, this.rig, this.cloth, this.flying]);
     this.shutter = this.scenic('intro-shutter').setOrigin(0.5, 0);
     this.nose = this.scenic('intro-nose').setOrigin(0.5, 0);
     this.happy = picture(scene, 'chasen-cheer');
-    const behind = this.scenic('intro-back').setOrigin(0.5, 0).setScale(0.9).setPosition(0, 190);
-    this.inside = add.container(0, 0, [behind, this.shutter, this.scenic('intro-inside').setOrigin(0.5, 0), this.nose, this.happy]);
+    const behind = this.scenic('intro-back').setOrigin(WIDE, 0).setScale(0.9).setPosition(0, 190);
+    this.inside = add.container(0, 0, [behind, this.shutter, this.scenic('intro-inside').setOrigin(WIDE, 0), this.nose, this.happy]);
     this.motes = Array.from({ length: MOTES }, () => art.image('petal').setVisible(false));
     this.bubble = art.image('snore').setVisible(false);
     this.stage.add(this.bubble);
 
     this.fireworks = new Fireworks(scene, bloomed);
     this.page = add.graphics();
-    this.book = add.graphics();
     this.crest = picture(scene, 'usucha');
     this.title = label(scene, 30);
     this.subtitle = label(scene, 19);
@@ -190,7 +189,7 @@ export class StoryView implements DayView {
     this.skip = label(scene, 15).setText('Skip');
     this.space = add
       .container(0, 0, [
-        this.back, this.before, this.painting, ...(this.alive.mesh ? [this.alive.mesh] : []), this.stage, this.inside, ...this.fireworks.images, this.page, ...this.motes, this.book, this.crest, this.title, this.subtitle,
+        this.back, this.before, this.painting, ...(this.alive.mesh ? [this.alive.mesh] : []), this.stage, this.inside, ...this.fireworks.images, this.page, ...this.motes, this.crest, this.title, this.subtitle,
         this.cat.mesh, this.chat, this.skipBack, this.skip,
       ])
       .setDepth(DEPTH.story)
@@ -200,18 +199,18 @@ export class StoryView implements DayView {
   layout(layout: Layout): void {
     this.place = layout;
     const { width, height, density } = layout;
-    const { unit, picture: frame, box: chatBox, skip } = (this.spread = storyPlace(layout));
+    this.sides = { left: storyPlace(layout, 'left'), right: storyPlace(layout, 'right') };
+    const { unit, picture: frame, box: chatBox, skip } = (this.spread = this.sides[this.shot ? sideOf(this.shot) : 'right']);
     this.art.paint(density);
     this.fireworks.paint(density);
     sharpen([this.words, this.skip, this.name, this.replyText, this.title, this.subtitle], density);
     this.page.clear().fillStyle(COLOUR.dawn).fillRect(0, 0, width, height);
-    paperAround(this.book.clear(), width, height, frame);
     this.crest.setPosition(width / 2, height * 0.42 - 34).setScale(story.crest / this.crest.width);
     this.title.setPosition(width / 2, height * 0.42);
     this.subtitle.setPosition(width / 2, height * 0.42 + 38);
 
     this.lookAround();
-    this.inside.setScale(layersScale(frame, LOOKS.open)).setX(frame.x);
+    this.inside.setScale(layersScale(frame, LOOKS.open)).setX(layersMiddle(frame, LOOKS.open));
     this.pushY = layersTop(frame, LOOKS.push);
     this.openY = layersTop(frame, LOOKS.open);
 
@@ -311,8 +310,8 @@ export class StoryView implements DayView {
 
   /** Nobody speaks before they can be seen, but this does not wait for ever either. */
   private get holds(): boolean {
-    const { who, mood = 'idle' } = this.line ?? {};
-    return this.waits || (!!who && !this.faceOf(who, mood) && this.held < story.loadPatience);
+    const { shot, who, mood = 'idle' } = this.line ?? {};
+    return this.waits || (!!shot && !!who && !speaksThere(shot, who) && !this.faceOf(who, mood) && this.held < story.loadPatience);
   }
 
   /** Gives every scenic picture its painting as soon as that is loaded. */
@@ -325,6 +324,7 @@ export class StoryView implements DayView {
         this.frame(one.image);
         this.groundFor(one.name);
         this.shotAge = 0;
+        one.image.setData('born', this.clock);
       } else if (one.name === 'intro-back') this.groundFor(this.shot ? groundOf(this.shot) : null);
     }
   }
@@ -367,8 +367,6 @@ export class StoryView implements DayView {
     this.opening = this.at === 0 || line.shot !== this.shot;
     if (line.shot !== this.shot) this.cutTo(line.shot);
     const who = line.who ?? null;
-    // A new picture brings its box to its place at once. Within a scene the box glides.
-    if (this.opening) this.alone = who ? 0 : 1;
     if (who !== this.who) {
       this.who = who;
       this.rise.reset();
@@ -380,6 +378,8 @@ export class StoryView implements DayView {
   private cutTo(shot: Shot): void {
     this.shot = shot;
     this.shotAge = 0;
+    const side = sideOf(shot);
+    this.spread = this.sides[side];
     const name = PAINTED[shot];
     [this.before, this.painting] = [this.painting, this.before];
     this.space.moveBelow(this.before as never, this.painting as never);
@@ -387,7 +387,7 @@ export class StoryView implements DayView {
     if (this.alive.moves(this.painting)) this.alive.rest();
     if (this.alive.mesh) this.space.moveBelow(this.alive.mesh as never, this.painting as never);
     this.painting.setVisible(!!name).setAlpha(0);
-    this.painting.setData('focus', focusOf(shot));
+    this.painting.setData('focus', focusOf(shot)).setData('side', side).setData('born', this.clock);
     this.show(this.painting, name ?? null);
     this.groundFor(groundOf(shot));
     const around = !name && shot !== 'title' && shot !== 'open';
@@ -422,22 +422,21 @@ export class StoryView implements DayView {
     this.back.clear().fillStyle(colour).fillRect(x - w / 2, y - h / 2, w, h);
   }
 
-  /** Fills the frame on the left page with a painting. */
+  /** Fills the screen with a painting. */
   private frame(image: Image): void {
-    image.setData('size', coverScale(this.spread.picture, image.width, image.height)).setOrigin(0.5, 0);
+    image.setData('size', coverScale(this.spread.picture, SHEET.w, SHEET.h)).setOrigin(0.5, 0);
   }
 
   /** The small truck at home is seen from closer than the big one under its cloth. */
   private lookAround(): void {
     const { picture: frame } = this.spread;
     const look = this.shot === 'home' ? LOOKS.home : LOOKS.around;
-    this.stage.setScale(layersScale(frame, look)).setPosition(frame.x, layersTop(frame, look));
+    this.stage.setScale(layersScale(frame, look)).setPosition(layersMiddle(frame, look), layersTop(frame, look));
   }
 
-  private write({ text, who, title, answer }: StoryLine): void {
+  private write({ shot, text, who, title, answer }: StoryLine): void {
     const page = title !== undefined;
     this.page.setVisible(page);
-    this.book.setVisible(!page);
     this.crest.setVisible(page);
     this.title.setVisible(page).setText(title ?? '');
     this.subtitle.setVisible(page).setText(page ? text : '');
@@ -445,6 +444,14 @@ export class StoryView implements DayView {
     const { unit, box: { w, h } } = this.spread;
     this.tag.clear();
     this.name.setText(who ? CAST[who] : '');
+    if (who && speaksThere(shot, who)) {
+      // The box points at the painting.
+      const { at, half, out } = CHAT.tail;
+      const way = sideOf(shot) === 'right' ? -1 : 1;
+      const [edge, y, tip] = [(way * w) / 2, (at - 0.5) * h, half * unit];
+      this.tag.fillStyle(COLOUR.paper).fillTriangle(edge - way * 3, y - tip, edge - way * 3, y + tip, edge + way * out * unit, y);
+      this.tag.lineStyle(3, COLOUR.ink).beginPath().moveTo(edge, y - tip).lineTo(edge + way * out * unit, y).lineTo(edge, y + tip).strokePath();
+    }
     if (who) {
       const wide = this.name.width + 2 * CHAT.tagSide * unit;
       const left = w / 2 - CHAT.tagEnd * unit - wide;
@@ -490,12 +497,12 @@ export class StoryView implements DayView {
     if (shot !== 'river') return this.fireworks.clear();
     const { sky, spread: { picture: frame } } = this;
     const tall = painting.displayHeight;
-    // The sky of the painting, as far as the frame shows it.
+    // The sky of the painting, as far as the screen shows it.
     sky.x = frame.x - frame.w / 2;
     sky.w = frame.w;
     sky.y = Math.max(frame.y - frame.h / 2, painting.y + tall * SKY.top);
     sky.h = painting.y + tall * SKY.bottom - sky.y;
-    this.fireworks.update(dt, sky, at > 0 ? TUNING.fireworks.showEvery : 0, (TUNING.fireworks.showSize * frame.w) / SKY.wide);
+    this.fireworks.update(dt, sky, at > 0 ? TUNING.fireworks.showEvery : 0, (TUNING.fireworks.showSize * this.catsWide) / SKY.wide);
   }
 
   /** The still painting fades in first. Then its cats start to breathe. */
@@ -507,7 +514,7 @@ export class StoryView implements DayView {
       alive.rest();
       const scene = SCENES[shot];
       if (name && scene && painting.texture.key === name) {
-        alive.wake(painting, name, scene);
+        alive.wake(painting, name, scene, sideOf(shot));
         this.space.moveAbove(alive.mesh as never, painting as never);
       }
     }
@@ -518,9 +525,12 @@ export class StoryView implements DayView {
     if (!image.visible) return;
     const clock = CALM ? 0 : this.clock;
     const { picture: frame } = this.spread;
-    image.setScale((image.getData('size') as number) * (story.zoom + Math.sin(clock * story.driftSpeed) * story.breath));
+    // The camera comes a little closer in the first seconds of a scene, and then it only breathes.
+    const arrives = CALM ? 0 : 1 - smooth(Math.min(1, (this.clock - (image.getData('born') as number)) / story.arriveSeconds));
+    image.setScale((image.getData('size') as number) * (story.zoom - arrives * story.arrive + Math.sin(clock * story.driftSpeed) * story.breath));
+    const sway = story.drift * (1 + Math.sin(clock * story.driftSpeed * 0.7));
     image.setPosition(
-      paintingMiddle(frame, image.displayWidth, Math.sin(clock * story.driftSpeed * 0.7) * story.drift),
+      paintingLeft(frame, image.displayWidth, image.getData('side') as Side, sway) + image.displayWidth / 2,
       paintingTop(frame, image.displayHeight, image.getData('focus') as number),
     );
   }
@@ -578,33 +588,37 @@ export class StoryView implements DayView {
     this.happy.setVisible(true).setPosition(0, 1160 - cheer * 34).setScale(1.02 - cheer * 0.03, 0.97 + cheer * 0.06);
   }
 
+  /** How much of the screen's width the cats of a painting take. The rest is quiet scenery. */
+  private get catsWide(): number {
+    return SHEET.part * coverScale(this.spread.picture, SHEET.w, SHEET.h);
+  }
+
   private playAir(air: Air | undefined): void {
     if (!air) return;
-    const { place, spread: { picture: frame }, clock } = this;
-    // On the page of a chapter it falls everywhere, else only in the picture.
-    const whole = this.shot === 'title';
-    const width = whole ? place.width : frame.w;
-    const height = whole ? place.height : frame.h;
-    const left = whole ? 0 : frame.x - frame.w / 2;
-    const top = whole ? 0 : frame.y - frame.h / 2;
+    const { place, clock } = this;
+    const { width, height } = place;
+    const few = FEW[air] ?? MOTES;
+    // Steam rises where the cats are.
+    const cats = this.catsWide;
+    const from = this.shot && sideOf(this.shot) === 'left' ? width - cats : 0;
     const gust = this.shot === 'gust' ? story.gustAir : 1;
     for (let i = 0; i < MOTES; i++) {
       const mote = this.motes[i]!;
       const own = (i * 0.618) % 1;
       if (air === 'drop') {
         const t = (clock * story.rainSpeed + own) % 1;
-        mote.setPosition(left + (((i * 0.37) % 1) * 1.15 - t * 0.08) * width, top + t * height * 0.94).setRotation(0.12).setAlpha(0.55).setScale(this.art.unit);
+        mote.setPosition((((i * 0.37) % 1) * 1.15 - t * 0.08) * width, t * height * 0.94).setRotation(0.12).setAlpha(0.55).setScale(this.art.unit);
       } else if (air === 'petal' || air === 'maple' || air === 'snow') {
         const t = ((clock * gust) / (story.petalSeconds * (1 + (i % 3) * 0.25)) + own) % 1;
-        mote.setPosition(left + (1.1 - ((i * 0.37) % 0.8) - t * 0.6 * (gust > 1 ? -1.4 : 1) + Math.sin(t * TAU * 2 + i) * 0.04) * width, top + t * height);
-        mote.setRotation(t * TAU * 2 + i).setAlpha(i < 9 || gust > 1 ? Math.min(1, t * 8, (1 - t) * 8) : 0).setScale(this.art.unit * (1 + (i % 3) * 0.25), this.art.unit * (0.5 + 0.6 * Math.abs(Math.cos(t * TAU * 3 + i))));
+        mote.setPosition((1.1 - ((i * 0.37) % 0.8) - t * 0.6 * (gust > 1 ? -1.4 : 1) + Math.sin(t * TAU * 2 + i) * 0.04) * width, t * height);
+        mote.setRotation(t * TAU * 2 + i).setAlpha(i < few || gust > 1 ? Math.min(1, t * 8, (1 - t) * 8) : 0).setScale(this.art.unit * (1 + (i % 3) * 0.25), this.art.unit * (0.5 + 0.6 * Math.abs(Math.cos(t * TAU * 3 + i))));
       } else if (air === 'light') {
         const t = clock / story.petalSeconds + own * 4;
-        mote.setPosition(left + (0.05 + own * 0.9 + Math.sin(t * TAU * 0.5) * 0.03) * width, top + (0.1 + ((i * 0.23) % 0.75) + Math.sin(t * TAU * 0.8) * 0.02) * height);
-        mote.setRotation(0).setAlpha(i < 10 ? 0.3 + 0.5 * Math.max(0, Math.sin(t * TAU)) : 0).setScale(this.art.unit * (0.8 + (i % 3) * 0.25));
+        mote.setPosition((0.05 + own * 0.9 + Math.sin(t * TAU * 0.5) * 0.03) * width, (0.1 + ((i * 0.23) % 0.75) + Math.sin(t * TAU * 0.8) * 0.02) * height);
+        mote.setRotation(0).setAlpha(i < few ? 0.3 + 0.5 * Math.max(0, Math.sin(t * TAU)) : 0).setScale(this.art.unit * (0.8 + (i % 3) * 0.25));
       } else {
         const t = (clock / story.steamSeconds + own) % 1;
-        mote.setPosition(left + (0.3 + (i % 2) * 0.4 + Math.sin(t * TAU + i) * 0.03) * width, top + (0.5 - t * 0.35) * height).setRotation(0).setAlpha(i < 6 ? Math.sin(t * Math.PI) * 0.6 : 0).setScale(this.art.unit * 1.6);
+        mote.setPosition(from + (0.3 + (i % 2) * 0.4 + Math.sin(t * TAU + i) * 0.03) * cats, (0.5 - t * 0.35) * height).setRotation(0).setAlpha(i < few ? Math.sin(t * Math.PI) * 0.6 : 0).setScale(this.art.unit * 1.6);
       }
     }
   }
@@ -621,7 +635,7 @@ export class StoryView implements DayView {
   }
 
   private playChat(dt: number): void {
-    const { line, cat, chat, clock, words, spread: { unit, box: chatBox, alone, cat: seat } } = this;
+    const { line, cat, chat, clock, words, spread: { unit, box: chatBox, cat: seat } } = this;
     if (!line || line.title !== undefined) {
       cat.mesh.setVisible(false);
       return;
@@ -630,9 +644,7 @@ export class StoryView implements DayView {
     const wait = waitOf(line);
     const up = smooth(Math.min(1, Math.max(0, this.lineAge - wait) * story.chatSpeed));
     const fresh = this.opening || this.held > 0 ? up : 1;
-    this.alone = follow(this.alone, line.who ? 0 : 1, story.nextLag, dt);
-    const down = (alone - chatBox.y) * this.alone;
-    chat.setPosition(chatBox.x, chatBox.y + down + (1 - fresh) * 30).setAlpha(fresh);
+    chat.setPosition(chatBox.x, chatBox.y + (1 - fresh) * 30).setAlpha(fresh);
     if (this.lineAge > wait) this.told = Math.min(line.text.length, this.told + dt * story.letters);
     const shown = Math.floor(this.told);
     // Whole words keep their place, because the text wraps once and is only cut short.
@@ -647,7 +659,7 @@ export class StoryView implements DayView {
     if (line.answer) this.reply.setAlpha(follow(this.reply.alpha, done ? 1 : 0, story.nextLag, dt)).setScale(1 + Math.sin(clock * story.nextBob) * story.replyPulse);
     else this.reply.setAlpha(0);
 
-    const face = line.who && this.faceOf(line.who, line.mood ?? 'idle');
+    const face = line.who && !speaksThere(line.shot, line.who) && this.faceOf(line.who, line.mood ?? 'idle');
     cat.mesh.setVisible(!!face);
     if (!face) return;
     const talks = !done && line.who !== 'chasen';
@@ -656,7 +668,7 @@ export class StoryView implements DayView {
     // Never under the skip button, however wide the cat is.
     const size = Math.min((seat.h * cat.even) / cat.height, seat.w / cat.width);
     cat.mesh.setScale(size, size * (0.6 + 0.4 * rise));
-    cat.mesh.setPosition(seat.x + (cat.width * size) / 2, seat.y + down).setAlpha(Math.min(1, rise * 1.5) * fresh);
+    cat.mesh.setPosition(seat.x + (cat.width * size) / 2, seat.y).setAlpha(Math.min(1, rise * 1.5) * fresh);
     const sad = line.mood === 'sad';
     const beat = talks ? Math.sin(clock * story.talkSpeed) : 0;
     cat.pose.nod = (sad ? story.sadNod : 0) + beat * story.talkNod;
@@ -697,22 +709,6 @@ function groundOf(shot: Shot): ArtName | null {
 
 function bubbleBox(pen: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, radius: number): void {
   pen.fillStyle(COLOUR.paper).fillRoundedRect(x, y, w, h, radius).lineStyle(3, COLOUR.ink).strokeRoundedRect(x, y, w, h, radius);
-}
-
-/** Paper everywhere but in the frame, and the brown outline of the frame. */
-function paperAround(pen: Phaser.GameObjects.Graphics, width: number, height: number, { x, y, w, h }: Box): void {
-  const [left, top, right, bottom] = [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
-  pen.fillStyle(COLOUR.wallLight).fillRect(0, 0, width, top).fillRect(0, bottom, width, height - bottom).fillRect(0, top, left, h).fillRect(right, top, width - right, h);
-  for (const [cornerX, cornerY, outX, outY, from] of [[left, top, -1, -1, 2], [right, top, 1, -1, 3], [right, bottom, 1, 1, 0], [left, bottom, -1, 1, 1]] as const) {
-    // The paper between a corner and its curve.
-    const quarter = Math.PI / 2;
-    pen.beginPath();
-    pen.moveTo(cornerX + outX * LAP, cornerY + outY * LAP);
-    pen.arc(cornerX - outX * CORNER, cornerY - outY * CORNER, CORNER, from * quarter, (from + 1) * quarter);
-    pen.closePath();
-    pen.fillPath();
-  }
-  pen.lineStyle(3, COLOUR.ink).strokeRoundedRect(left, top, w, h, CORNER);
 }
 
 function drawParts(art: ArtSheet): void {

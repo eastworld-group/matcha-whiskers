@@ -327,8 +327,11 @@ export const TUNING = {
     letters: 42,
     /** A painting drifts and breathes a little. */
     zoom: 1.04,
-    breath: 0.02,
+    breath: 0.01,
     drift: 5,
+    /** The camera starts this much further away and comes closer. */
+    arrive: 0.03,
+    arriveSeconds: 6,
     driftSpeed: 0.35,
     crest: 92,
     /** Size of the words, and the smallest they may get on a tiny screen. */
@@ -437,6 +440,7 @@ export const TUNING = {
   /** How the terrace moves. Seconds, and shares of a cat's height. */
   /** How story paintings come alive. Sizes are shares of a cat's height. */
   living: {
+    /** The grid over the cats. The scenery beside them stands still. */
     columns: 26,
     rows: 34,
     /** The frame stays still: 1 divided by the share of the painting over which the movement starts. */

@@ -74,3 +74,9 @@ export const SCENES: Readonly<Partial<Record<Shot, LivingScene>>> = {
     swings: row([0.09, 0.22, 0.36, 0.5, 0.64, 0.78, 0.91], 0.1),
   },
 };
+
+/** From this width on, as a share of the painting, a cat is seen from so close that it speaks for itself. */
+const CLOSE = 0.3;
+
+/** Whether the one who speaks is big in the painting. Then the same cat does not sit on the chat box a second time. */
+export const speaksThere = (shot: Shot, who: Speaker): boolean => !!SCENES[shot]?.cats.some((one) => one.who === who && one.w >= CLOSE);
