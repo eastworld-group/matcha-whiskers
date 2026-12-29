@@ -360,10 +360,27 @@ export class DayRun {
     return `${this.plan.day}:${this.state.tables.length}:${this.visitors.map(({ guest, drink, sweet = '', second = '', draw = '' }) => guest + drink + sweet + second + draw).join()}`;
   }
 
+  /** The same guests with the same drinks, saved when cake still stood where the food of the place stands now. */
+  private onlyFoodChanged(plan: string): boolean {
+    if (typeof plan !== 'string' || !specialOn(this.plan)) return false;
+    const start = `${this.plan.day}:${this.state.tables.length}:`;
+    const kept = plan.slice(start.length).split(',');
+    const foods = ['', 'cake', 'dango', 'taiyaki'];
+    return plan.startsWith(start) && kept.length === this.visitors.length && this.visitors.every(({ guest, drink, second = '', draw = '' }, i) =>
+      foods.some((food) => kept[i] === guest + drink + food + second + draw));
+  }
+
   /** Goes on with a day that was left in the middle. Returns false, with the day ready to start over, when that is not possible. */
   private resume(kept: Moment | undefined): boolean {
     const { state } = this;
-    if (!kept || kept.plan !== this.signature) return false;
+    if (!kept) return false;
+    if (kept.plan !== this.signature) {
+      if (!this.onlyFoodChanged(kept.plan)) return false;
+      // Whoever asked for cake now gets what the place is known for. Everything else goes on as it was.
+      const food = specialOn(this.plan)!.item;
+      kept = JSON.parse(JSON.stringify(kept), (key, value) => (key === 'item' && value === 'cake' ? food
+        : key === 'practice' && Array.isArray(value) ? value.map((item) => (item === 'cake' ? food : item)) : value)) as Moment;
+    }
     const before = state.coins;
     const counted = COUNTERS.map((name) => this[name]);
     try {
@@ -1100,7 +1117,7 @@ export class DayRun {
         shortfall -= first;
         if (GUESTS[guest].habit === 'encore' && day >= GUESTS[guest].from) shortfall -= first;
         if (second) shortfall -= cup + (second === 'usucha' ? 0 : handmade);
-        if (sweet) shortfall -= this.sweetPrice(sweet);
+        if (sweet) shortfall -= this.sweetPrice(sweet, day);
       }
     }
     return most;
@@ -1823,9 +1840,9 @@ export class DayRun {
     this.bus.emit('ordered', { id: guest.id, table: guest.table });
   }
 
-  private sweetPrice(item: SweetId): number {
+  private sweetPrice(item: SweetId, day = this.state.day): number {
     // On the road before the oven, the food of a place brings what a slice of cake would bring there.
-    const more = this.power(TASTES[item]) + (TASTES[item] === 'oven' && this.state.day < OVEN_FROM ? this.power('cakeTaste') : 0);
+    const more = this.power(TASTES[item]) + (TASTES[item] === 'oven' && day < OVEN_FROM ? this.power('cakeTaste') : 0);
     return (item === 'taiyaki' ? TUNING.coins.taiyaki : TUNING.coins.sweet) + more;
   }
 

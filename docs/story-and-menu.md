@@ -120,7 +120,7 @@ He had promised Hana snow for their wedding, and it only rained.
 - Hana: “Give me a broken one, dear. I have a cup that would like it.”
 
 And on day 49, when the two old lovers talk again:
-- Minato: “And I always liked the ones with the broken corner best.”
+- Minato: “And I always liked the cakes with the broken corner best.”
 - Kaede: “…You could have said so.”
 
 **Apple pie, from day 51.** The inn has ten pairs of slippers and no guests:

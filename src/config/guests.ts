@@ -51,11 +51,11 @@ export const GUESTS: Readonly<Record<GuestId, Regular>> = {
   },
   ohagi: {
     name: 'Ohagi', habit: 'encore', from: 5, likes: 'chime', about: 'One bowl is never enough', wish: 'Bring the second one warm',
-    trait: 'Always hungry', says: { hello: ['Two bowls, please!', 'I smell cake!'], waits: ['My tummy is singing.'], glad: ['Again! Again!'], fine: ['Is there more?'] },
+    trait: 'Always hungry', says: { hello: ['Two bowls, please!', 'Something smells good!'], waits: ['My tummy is singing.'], glad: ['Again! Again!'], fine: ['Is there more?'] },
   },
   anko: {
-    name: 'Anko', habit: 'sweet', from: 6, likes: 'bench', about: 'Dessert first, please', wish: 'Send the sweet before the tea',
-    trait: 'Playful', says: { hello: ['Dessert first!', 'Life is short!'], waits: ['Psst. The sweet?'], glad: ['Sweet, then tea. Yes!'], fine: ['Hihi, yummy!'] },
+    name: 'Anko', habit: 'sweet', from: 6, likes: 'bench', about: 'Treats first, please', wish: 'Send the treat before the tea',
+    trait: 'Playful', says: { hello: ['Treats first!', 'Life is short!'], waits: ['Psst. The treat?'], glad: ['Treat, then tea. Yes!'], fine: ['Hihi, yummy!'] },
   },
   yuzu: {
     name: 'Yuzu', habit: 'hum', from: 7, likes: 'fountain', about: 'Hums, and foam grows faster', wish: 'Silky foam for a song',

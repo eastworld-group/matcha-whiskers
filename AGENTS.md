@@ -5,13 +5,13 @@ CLAUDE.md and AGENTS.md hold the same text. Change both together.
 ## What we are building
 A cozy, landscape, touch-first matcha truck game: guests queue, the player whisks by hand, cats help.
 Scope: the opening at home, Chapter 1 in Tokyo, Chapter 2 around Japan and Chapter 3 in Okinawa, 28 days in all, as described in `docs/world-tour.md`. No ads, energy or paid currency.
-Around it: guests with habits, a guest book and a tea garden at home. Cozy comes first: slow walks, long patience, goals that reward care and not speed. Next are more stops of the tour. Keep places, drinks, guests and days as data, so a new stop needs no new game code.
+Around it: guests with habits, a guest book and a tea garden at home. Cozy comes first: slow walks, long patience, goals that reward care and not speed. Next are more stops of the tour. Keep places, drinks, guests and days as data, so a new stop needs no new game code. Every place serves the food it is known for, only while the truck is there (`SPECIALS`), and the story of the place introduces it.
 
 ## Game rules
 - Guests have patience, and waiting only lowers the tip. No fail screen, no energy limit, no guest storms out. Foam never goes down.
 - Everything new is shown once on a picture page (`RecipeView`, words from `RECIPES`), and the "?" button opens it again. Besides that, teach with one small hand hint.
 - Guests sit down by themselves. A tap on a table collects its coins and clears it, and the next guest takes the seat.
-- The game saves by itself, also in the middle of a day, and goes on where it was left. A new field in the save needs a step in `src/game/save.ts`. A longer road needs a higher `ROAD` there: an older copy of the game, kept for playing offline, then leaves the save alone. The furthest state lies beside the save and comes back when stars or parts are missing.
+- The game saves by itself, also in the middle of a day, and goes on where it was left. A new field in the save needs a step in `src/game/save.ts`. A longer road needs a higher `ROAD` there: an older copy of the game, kept for playing offline, then leaves the save alone. Changing the guests or orders of an old day needs a higher `TALE`, and a day left in the middle must go on. The furthest state lies beside the save and comes back when stars or parts are missing.
 - The game is wide on every screen. An upright phone gets it turned a quarter by `index.html`.
 - A better tool is a small step, never a shortcut: the kettle does not stop by itself, helpers start slow and learn. Every step has its own name and picture (`steps` in `EXTRAS`), and it is seen in the paw, on the counter and in the shop.
 - Another drink than the one on the slip stays in the bowl, and the guest shakes its head. The little tea plant takes what went wrong (`pourOut`). It costs nothing, and a bowl that is still good for somebody needs a second tap.

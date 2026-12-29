@@ -401,7 +401,7 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('stand', 'minato', 'A bit more to the left.', 'happy'),
     say('stand', 'kaede', 'This IS left!', 'happy'),
     tell('stand', 'They still argue all day. But now they do it side by side.'),
-    say('stand', 'minato', 'And I always liked the ones with the broken corner best.'),
+    say('stand', 'minato', 'And I always liked the cakes with the broken corner best.'),
     say('stand', 'kaede', '…You could have said so.', 'happy'),
     say('stand', 'minato', 'And my ferry sails twice as often! At four, and at five past four!', 'happy'),
   ],

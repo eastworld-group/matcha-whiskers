@@ -649,6 +649,10 @@ function drawStar(p: Pen, name: Feat): void {
       break;
     case 'peel':
     case 'special':
+      // The food of the place: something round and warm on a little plate.
+      disc(p, 0, 0, half, PAINT.glaze, INK);
+      line(p, [-r, half, r, half], INK, art.edge * 1.6);
+      break;
     case 'cake':
       p.beginPath();
       p.moveTo(-r, half);

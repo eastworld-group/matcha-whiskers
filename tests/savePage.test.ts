@@ -152,23 +152,101 @@ describe('a game that never gets lost', () => {
     const progress = tab.loadProgress()!;
     expect(progress).toMatchObject(sparse);
     tab.saveProgress(progress);
-    expect((await reload()).loadProgress()).toMatchObject({ ...sparse, road: 63 });
+    expect((await reload()).loadProgress()).toMatchObject({ ...sparse, road: 63, tale: 3 });
   });
 
-  it('restarts a half-played cake plan on day 56 with the same purse, stars and upgrades', async () => {
+  async function resumeCakePlan(robot: Robot) {
     const db = storage();
-    const day = new Robot({ ...evening(56), evening: false, best: best(55) });
-    day.playDay(() => day.now.served === 8);
-    const saved = day.run.progress;
-    expect(saved.now?.served).toBe(8);
-    // The old orders used cake in place of pie in the plan signature.
-    const now = { ...saved.now, plan: saved.now!.plan.replaceAll('pie', 'cake') };
-    db.set(key, JSON.stringify({ ...saved, now, road: 56, tale: 2, reserved: true }));
+    const saved = robot.run.progress;
+    const { day } = saved;
+    const food = robot.now.cake!.item;
+    // Gen used to have dango on day 52, and the last Osaka order had no sweet.
+    let plan = saved.now!.plan.replaceAll(food, 'cake');
+    if (day === 52) plan = plan.replace('genusuchacake', 'genusuchadango');
+    if (day === 26) plan = plan.replace('takousuchacake', 'takousucha');
+    const old = { ...saved.now, plan, practice: ['cake'] };
+    db.set(key, JSON.stringify({ ...saved, now: old, road: 63, tale: 2, reserved: true },
+      (key, value) => key === 'item' && value === food ? 'cake' : value));
     const back = new Robot((await reload()).loadProgress());
-    expect(back.run.resumed).toBe(false);
-    expect(back.now).toMatchObject({ day: 56, served: 0, earned: 0, coins: saved.coins, cake: { item: 'pie' } });
+    expect(back.run.resumed).toBe(true);
+    return back;
+  }
+
+  it.each([
+    [24, 'ricecake'], [26, 'takoyaki'], [45, 'maplecake'], [52, 'pie'], [56, 'pie'],
+  ] as const)('continues day %i with cake orders now asking for %s', async (day, food) => {
+    const robot = new Robot({ ...evening(day), evening: false, best: best(day - 1) });
+    const { now, run } = robot;
+    robot.playDay(() => now.bowl.foamStage >= TUNING.serve.done);
+    expect(run.tapTray(0, robot.ms)).toBe(true);
+    robot.playDay(() => now.served >= 2 && now.cake!.slices < now.cake!.most &&
+      now.bowl.phase === 'whisk' && now.bowl.foam > 0 &&
+      now.guests.some(g => g.stage === 'waiting' && g.order.some(p => p.item === food && !p.sent)));
+    expect(now.screen).toBe('service');
+    expect(now.trays[0]).toBeTruthy();
+    expect(now.earned).toBeGreaterThan(0);
+    const saved = run.progress;
+    const back = await resumeCakePlan(robot);
+    expect(back.now).toMatchObject({
+      day, served: now.served, earned: now.earned, coins: saved.coins + now.earned,
+      trays: now.trays, bowl: { foam: now.bowl.foam }, cake: { item: food, slices: now.cake!.slices },
+      guests: now.guests, practice: [food], upgrades: saved.upgrades,
+    });
     expect(back.run.progress.best).toEqual(saved.best);
-    expect(back.now.upgrades).toEqual(saved.upgrades);
+    back.playDay();
+    expect(back.now).toMatchObject({ screen: 'dayEnd', served: DAYS[day - 1]!.guests.length });
+  });
+
+  it('delivers the piece already on the rail as a rice cake', async () => {
+    const robot = new Robot({ ...evening(24), evening: false, best: best(23) });
+    robot.playDay(() => robot.now.rail.some(p => p.item === 'ricecake'));
+    expect(robot.now.rail).toContainEqual(expect.objectContaining({ item: 'ricecake' }));
+    const back = await resumeCakePlan(robot);
+    expect(back.now.rail).toEqual(robot.now.rail);
+    back.playDay();
+    expect(back.now.screen).toBe('dayEnd');
+  });
+
+  it.each(['guest', 'drink'])('restarts a cake plan if a %s also changed', (which) => {
+    const robot = new Robot({ ...evening(24), evening: false, best: best(23) });
+    robot.playDay(() => robot.now.served === 2);
+    const saved = robot.run.progress;
+    const plan = saved.now!.plan.replaceAll('ricecake', 'cake')
+      .replace('shikahojichacake', which === 'guest' ? 'kasahojichacake' : 'shikalattecake');
+    const back = new Robot({ ...saved, now: { ...saved.now!, plan } });
+    expect(back.run.resumed).toBe(false);
+    expect(back.now).toMatchObject({ day: 24, served: 0, earned: 0, coins: saved.coins });
+  });
+
+  it('reserves the same coins on evening 58 and a replay of day 26', () => {
+    // An unreserved save with an empty purse exposes the exact amount set aside.
+    const kept = { ...evening(58), coins: 0, reserved: false, upgrades: { ...parts(58), cakeTaste: 2 } };
+    const north = new Robot(kept);
+    const replay = new Robot({ ...kept, day: 26, evening: false });
+    expect(north.run.purse).toBeGreaterThan(0);
+    expect(replay.run.purse).toBe(north.run.purse);
+  });
+
+  it('leaves a game from a newer version where it waits', async () => {
+    const db = storage();
+    const future = JSON.stringify({ ...evening(56), road: 63, tale: 4 });
+    db.set(`${key}-before`, future);
+    const save = await reload();
+    expect(save.previousGame()).toBeUndefined();
+    expect(save.replaceGame(JSON.parse(future))).toBe(false);
+    expect([...db]).toEqual([[`${key}-before`, future]]);
+  });
+
+  it.each([key, safe])('leaves tale 4 alone on the same road in %s', async (slot) => {
+    const db = storage();
+    const future = JSON.stringify({ ...evening(56), road: 63, tale: 4 });
+    db.set(slot, future);
+    const save = await reload();
+    expect(save.loadProgress()).toBeUndefined();
+    expect(save.outdated).toBe(true);
+    save.saveProgress(new Robot().run.progress);
+    expect(save.replaceGame()).toBe(false);
+    expect([...db]).toEqual([[slot, future]]);
   });
 
   it.each([50, 56])('keeps a matching day %i bowl ahead of the safe copy and opens the next day', async (dayNumber) => {
@@ -335,7 +413,7 @@ describe('the copy kept on this phone', () => {
     tab.rememberCopy(progress.day, progress.best);
     expect(progress).toEqual(original);
     expect(db.get(key)).toBe(before);
-    expect(fromCode(text)).toEqual({ ...progress, road: 63, tale: 2, reserved: true });
+    expect(fromCode(text)).toEqual({ ...progress, road: 63, tale: 3, reserved: true });
     const again = await reload();
     expect(again.lastCopy()).toEqual({ day: 3, through: 12 });
     expect(copyDue(progress.best, again.lastCopy()?.through)).toBe(false);
@@ -705,10 +783,10 @@ describe('the phone card', () => {
     expect(await result).toBeNull();
   });
 
-  it('does not take a copy from a newer version, which this one would only hide', async () => {
+  it.each([{ road: 999, tale: 2 }, { road: 63, tale: 4 }])('rejects a newer copy %o', async (version) => {
     const ui = browser();
     const result = askCode(phone);
-    ui.field.value = toCode({ ...game, road: 999, tale: 2 });
+    ui.field.value = toCode({ ...game, ...version });
     ui.field.oninput!();
     expect(ui.message).toContain('newer version');
     expect(ui.field.hidden).toBe(false);

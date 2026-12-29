@@ -1435,7 +1435,7 @@ export const EXTRAS: readonly Extra[] = [
   {
     id: 'oven', shelf: 'food', icon: ovens[0]!, name: 'Oven', from: OVEN_FROM, later: [59, 61],
     steps: ['Small oven', 'Stone oven', 'Big oven', "Grandma's oven"].map((name, i) => ({ name, icon: ovens[i]! })),
-    effects: ['The sweet of the place pays 3 more', 'One more on the stand', 'The sweet of the place pays 8 more'],
+    effects: ['The food of the place pays 3 more', 'One more on the stand', 'The food of the place pays 8 more'],
   },
   {
     id: 'street', shelf: 'room', icon: 'street-1', name: 'Street', from: 58, later: [60, 62],
