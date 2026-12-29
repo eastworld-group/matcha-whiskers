@@ -63,7 +63,6 @@ export class EffectsView implements View {
         this.say(speed > fx.fwipAbove ? 'fwip' : 'swish', at);
       }),
       bus.on('splash', ({ at, strength }) => this.splash(at, strength)),
-      bus.on('foamStage', ({ stage }) => stage === 3 && this.sparkle(fx.silkySparkles)),
       bus.on('replay', () => this.clear()),
     ];
   }

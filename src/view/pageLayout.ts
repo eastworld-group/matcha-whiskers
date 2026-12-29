@@ -70,8 +70,8 @@ export const slots = (house = false): readonly Box[] => (house ? HOUSE : GARDEN)
 export const bookCards = (leaf: number): readonly Box[] => REGULARS.map((_, i) => i).filter((i) => leafOf(i) === leaf).map(bookCard);
 
 /** Finished days, including when playing an earlier day again. */
-export function houseOpen(record: DaySnapshot['record']): boolean {
-  for (const day in record) if (Number(day) >= TUNING.garden.house && record[day]) return true;
+export function houseOpen(record: DaySnapshot['record'], from: number = TUNING.garden.house): boolean {
+  for (const day in record) if (Number(day) >= from && record[day]) return true;
   return false;
 }
 

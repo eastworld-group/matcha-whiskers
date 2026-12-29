@@ -9,7 +9,7 @@ import { ArtSheet, box, ellipse, finish, line } from './ArtSheet';
 import {
   AGAIN, arrowPlace, beadPlace, CARD, CARD_DOTS, CARD_EFFECT, CARD_ICON, CARD_NAME, CARD_NEW, CARD_NEXT, CARD_NOW, CARD_PRICE, CARD_STEP, cardPlace, CHAPTER, daysOf, DRIVE, effectOf, type EveningButton,
   FLIP_FACE, flipPlace, GOODNIGHT, HOUSE, isNew, type Line, moreToCome, nameOf, onShelf, PAGE_DOTS, PAGE_FACE, PAGES, pagesFor, PART, PART_EFFECT, PART_ICON, PART_NAME, PART_PRICE, PURSE,
-  CREW, reachedDay, ROAD, STAR_WORDS, STAR_Y, type ShelfTab, SMALLEST, TAB_FACE, tabPlace, TABS, TITLE, touchAreas, TRUCK, within,
+  CREW, reachedDay, ROAD, STAR_WORDS, STAR_Y, type ShelfTab, SMALLEST, TAB_FACE, tabPlace, TABS, TITLE, touchAreas, TRUCK, waitsUntil, within,
 } from './eveningLayout';
 import { drawHeart } from './hearts';
 import { follow, pop, smooth } from './motion';
@@ -55,6 +55,8 @@ interface ExtraCard extends Card {
   readonly done: Text;
   readonly fresh: Container;
   level: number;
+  waits: number | null;
+  wiggle: number;
 }
 
 interface Tab {
@@ -131,8 +133,9 @@ export class DayEndView implements DayView {
   private rig: ArtName | null = null;
   private wroteOwned = -1;
   private clock = 0;
-  /** Undefined before the first evening, null when every part is fitted. */
+  /** Only a part for sale can be touched. */
   private partId: PartId | null | undefined;
+  private preview: PartId | null = null;
   private leaving = 0;
 
   constructor(
@@ -221,6 +224,11 @@ export class DayEndView implements DayView {
       }),
       bus.on('notYet', ({ what }) => {
         if (what !== 'upgrade') return;
+        const card = this.extras.find(({ button }) => button === this.touched);
+        if (card?.waits) {
+          card.wiggle = 1;
+          return;
+        }
         this.refused = 1;
         if (!this.partId || this.held !== null) return;
         // The road waits for this part.
@@ -422,7 +430,15 @@ export class DayEndView implements DayView {
       tab.cards = this.extras.filter(({ extra }) => now.includes(extra));
       tab.more = moreToCome(tab.id, this.reached, upgrades);
     }
-    for (const { extra, fresh } of this.extras) fresh.setVisible(isNew(extra, this.reached, upgrades));
+    for (const card of this.extras) {
+      const { extra, fresh, done, price } = card;
+      const level = upgrades[extra.id];
+      const best = level === extra.effects.length;
+      card.waits = waitsUntil(extra, level, this.reached);
+      fresh.setVisible(isNew(extra, this.reached, upgrades));
+      price.setVisible(!best && !card.waits);
+      done.setVisible(best || !!card.waits).setAlpha(best ? 1 : ui.notYetAlpha).setText(card.waits ? `Day ${card.waits}` : 'Best!');
+    }
     this.arrange();
   }
 
@@ -455,8 +471,8 @@ export class DayEndView implements DayView {
     this.part.price.setAlpha(truck ? 1 : ui.notYetAlpha);
     for (const { id, news, cards } of this.tabs) {
       let ready = id === 'truck' && truck;
-      for (const { extra, price } of cards) {
-        const can = this.canBuy(extra.id);
+      for (const { extra, price, waits } of cards) {
+        const can = !waits && this.canBuy(extra.id);
         price.setAlpha(can ? 1 : ui.notYetAlpha);
         if (can) ready = true;
       }
@@ -472,11 +488,16 @@ export class DayEndView implements DayView {
 
   private showPart(day: DaySnapshot, dt: number): void {
     const { part } = this;
-    if (day.nextPart !== this.partId && part.hop < 0.4) {
+    const later = day.nextPart ? null : day.laterPart;
+    const preview = later?.id ?? null;
+    if ((day.nextPart !== this.partId || preview !== this.preview) && part.hop < 0.4) {
+      this.preview = preview;
       this.partId = day.nextPart;
       part.button = `buy-${this.partId}`;
-      const next = PARTS.find(({ id }) => id === day.nextPart);
-      part.price.setVisible(!!next);
+      const next = PARTS.find(({ id }) => id === (day.nextPart ?? preview));
+      part.price.setVisible(!!day.nextPart);
+      part.icon.setAlpha(later ? LATER : 1);
+      part.partner.setAlpha(later ? LATER : 1);
       // A finished truck shows itself.
       const pair = next?.id === 'couple';
       const width = pair ? PART_ICON.w / 2 : PART_ICON.w;
@@ -487,7 +508,7 @@ export class DayEndView implements DayView {
         part.cost.setText(String(TUNING.upgrades[next.id].costs[0]));
       }
       this.put(part.name, PART_NAME, next?.name ?? 'The truck is ready!');
-      part.effect.setText(next?.effect ?? 'The road goes on soon');
+      part.effect.setText(later ? `Comes on day ${later.day}` : next?.effect ?? 'The road goes on soon');
     }
     this.bounce(part, dt);
   }
@@ -498,13 +519,13 @@ export class DayEndView implements DayView {
       card.level = level;
       const next = TUNING.upgrades[id].costs[level];
       card.cost.setText(next === undefined ? '' : String(next));
-      card.price.setVisible(next !== undefined);
-      card.done.setVisible(next === undefined);
       card.effect.setText(effectOf(card.extra, level));
       this.showSteps(card, level);
       card.dots.forEach((image, i) => image.setVisible(i < level));
     }
     if (!card.body.visible) return;
+    card.wiggle = Math.max(0, card.wiggle - dt * ui.wiggleSpeed);
+    card.body.setRotation(Math.sin(card.wiggle * Math.PI * ui.wiggleTurns) * card.wiggle * ui.wiggleSway);
     this.bounce(card, dt);
   }
 
@@ -605,7 +626,7 @@ export class DayEndView implements DayView {
       dots.push(on);
       parts.push(art.image('dot').setPosition(x, CARD_DOTS.y), on);
     }
-    return { extra, button: `buy-${extra.id}`, name, icon, now, step, body: scene.add.container(0, 0, [...parts, fresh]).setVisible(false), price, cost, effect, dots, done, fresh, level: -1, hop: 0 };
+    return { extra, button: `buy-${extra.id}`, name, icon, now, step, body: scene.add.container(0, 0, [...parts, fresh]).setVisible(false), price, cost, effect, dots, done, fresh, level: -1, waits: null, wiggle: 0, hop: 0 };
   }
 
   private makePrice({ x, y }: Box, back: string, size: number): { price: Container; cost: Text } {
