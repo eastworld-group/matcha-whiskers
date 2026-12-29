@@ -50,6 +50,8 @@ export class GameView implements DayView {
   private readonly haru;
   private readonly natsu;
   private readonly board;
+  /** Natsu's widest drawing next to its height, so no pose ever leaves the screen. */
+  private readonly widest: number;
   private place!: Layout;
   private clock = 0;
   private trip = 0;
@@ -62,6 +64,10 @@ export class GameView implements DayView {
   constructor(scene: Phaser.Scene) {
     this.haru = picture(scene, HARU[0]).setVisible(false);
     this.natsu = picture(scene, NATSU[0]).setVisible(false);
+    this.widest = Math.max(...NATSU.map((name) => {
+      const { width, height } = swap(this.natsu, name);
+      return width / height;
+    }));
     this.board = picture(scene, 'wood-game-1').setVisible(false).setDepth(DEPTH.hatch - 1);
   }
 
@@ -105,7 +111,7 @@ export class GameView implements DayView {
     const height = Math.min(tall * motion.size, view.w * (count === 5 ? motion.crowded : motion.maxHeight));
     const apart = Math.min(tall * motion.apart, height * motion.maxApart);
     const v = lerp(home.v, stand.v, way);
-    const room = apart + (this.natsu.width / this.natsu.height) * height / 2;
+    const room = apart + (this.widest * height * (1 + terrace.breath)) / 2;
     const x = Math.min(view.x + view.w * lerp(home.u, stand.u, way), view.x + view.w - room);
     const y = view.y + view.h * v;
     const hop = this.walk(this.haru, HARU, x - apart, y, v, height, 0, walking, side);
