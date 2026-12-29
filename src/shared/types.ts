@@ -154,6 +154,10 @@ export interface GameEvents {
   /** The page that shows how something is made opened or closed. */
   recipe: { readonly item: ItemId | null };
   upgraded: { readonly upgrade: UpgradeId; readonly level: number };
+  /** The home page opened, or the day goes on. */
+  home: { readonly open: boolean };
+  /** The coins of a task were collected. */
+  rewarded: { readonly task: string; readonly coins: number };
 }
 
 export type Screen = 'story' | 'service' | 'dayEnd';
@@ -166,7 +170,7 @@ export type StationId = 'sifter' | 'kettle' | 'milk' | 'ice' | 'soda' | 'berry' 
 export type CookerId = 'grill' | 'iron';
 /** Where something for a guest comes from. */
 export type Source = 'bowl' | 'tray' | CookerId | 'cake';
-/** Things done well. The day's third seal asks for some of one kind. */
+/** Things done well. The day's third star asks for some of one kind. */
 export type Feat = 'heart' | 'silky' | 'flow' | 'golden' | 'art' | 'ice' | 'fizz' | 'berry' | 'honey' | 'roast' | 'ube' | 'sugar' | 'sesame' | 'lemon' | 'pour' | 'pair' | 'kitten' | 'cake' | 'paws';
 /** What a guest is like. Each one asks for a slightly different way of serving. */
 export type HabitId = 'patient' | 'hurry' | 'nap' | 'twins' | 'encore' | 'sweet' | 'hum' | 'chat' | 'chilly' | 'dreamy' | 'gourmet' | 'cheer' | 'giving' | 'grumpy' | 'impatient' | 'rain' | 'bow' | 'exact' | 'two' | 'first' | 'byHand';
@@ -304,8 +308,25 @@ export interface StoryLine {
   readonly bowl?: true;
 }
 
+/** A wish on the board at home. `have` never goes above what is asked for. */
+export interface TaskSnapshot {
+  readonly id: string;
+  readonly have: number;
+  readonly count: number;
+  /** The coins were collected. */
+  readonly got: boolean;
+}
+
 /** Everything about the day around the bowl. */
 export interface DaySnapshot {
+  /** The home page lies over everything, and the day stands still. */
+  readonly home: boolean;
+  /** Nobody has played yet: the big button says Start. */
+  readonly fresh: boolean;
+  /** Most stars of every finished day, by its number. */
+  readonly record: Readonly<Partial<Record<number, number>>>;
+  /** The board at home: what can be worked on now, in the order of the road. Counted again whenever home opens. */
+  readonly tasks: readonly TaskSnapshot[];
   readonly screen: Screen;
   /** From 1. */
   readonly day: number;
@@ -350,11 +371,11 @@ export interface DaySnapshot {
   readonly coins: number;
   /** Coins earned today. */
   readonly earned: number;
-  /** The day's little challenge, for the third seal. */
+  /** The day's little challenge, for the third star. */
   readonly goal: { readonly feat: Feat; readonly count: number; readonly have: number };
-  /** For the second seal: drinks sent with silky foam. */
+  /** For the second star: drinks sent with silky foam. */
   readonly foam: { readonly count: number; readonly have: number };
-  /** Hearts of the day. With all three seals, `count` of them turn the seals gold. */
+  /** Hearts of the day. With all three stars, `count` of them turn the stars gold. */
   readonly hearts: { readonly count: number; readonly have: number };
   readonly gold: boolean;
   /** This day was golden before. */
@@ -365,9 +386,9 @@ export interface DaySnapshot {
   readonly gardenOpen: boolean;
   /** Something new to see in the guest book or in the garden. */
   readonly news: { readonly book: boolean; readonly garden: boolean };
-  /** Seals of the day so far: everybody fed, enough good foam, the challenge. */
-  readonly seals: 0 | Paws;
-  /** Most seals earned on this day before, 0 when there is no earlier try. */
+  /** Stars of the day so far: everybody fed, enough good foam, the challenge. */
+  readonly stars: 0 | Paws;
+  /** Most stars earned on this day before, 0 when there is no earlier try. */
   readonly best: 0 | Paws;
   /** Orders finished quickly after one another. */
   readonly flow: number;

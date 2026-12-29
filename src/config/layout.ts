@@ -39,6 +39,8 @@ export interface Layout {
   /** By centre. */
   readonly mute: Box;
   readonly purse: Box;
+  /** The way home, in the other corner. */
+  readonly house: Box;
   /** The button that opens the recipes. */
   readonly help: Box;
 }
@@ -100,7 +102,8 @@ export function computeLayout(width: number, height: number, safe: Insets, pixel
     right: { x: stage.x + stage.w - side + GAP, ...sides },
     mute: { x: stage.x + stage.w - MARGIN - BAR / 2, y: barY, w: BAR, h: BAR },
     help: { x: stage.x + stage.w - MARGIN - BAR * 1.5 - 4, y: barY, w: BAR, h: BAR },
-    purse: { x: stage.x + MARGIN + 44, y: barY, w: 88, h: 36 },
+    house: { x: stage.x + MARGIN + BAR / 2, y: barY, w: BAR, h: BAR },
+    purse: { x: stage.x + MARGIN + BAR + 48, y: barY, w: 88, h: 36 },
   };
 }
 

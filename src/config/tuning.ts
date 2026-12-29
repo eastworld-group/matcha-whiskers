@@ -223,10 +223,10 @@ export const TUNING = {
     /** Seconds a dreamy guest needs to choose. */
     thinkSeconds: 5,
   },
-  seals: {
-    /** Share of the drinks that must be good for the second seal. The road starts easy. */
+  stars: {
+    /** Share of the drinks that must be good for the second star. The road starts easy. */
     foam: { hills: 0.4, tokyo: 0.5, hokkaido: 0.55, fuji: 0.55, kyoto: 0.6, nara: 0.6, osaka: 0.6, okinawa: 0.65, yame: 0.65, hiroshima: 0.65, miyajima: 0.68 },
-    /** Share of the hearts of a day that turn three seals gold. */
+    /** Share of the hearts of a day that turn three stars gold. */
     hearts: 0.85,
   },
   garden: {
@@ -473,8 +473,8 @@ export const TUNING = {
     panelRise: 40,
     /** How fast the truck drives off the page. */
     driveOff: 9000,
-    sealGap: 0.9,
-    sealSpeed: 3.2,
+    starGap: 0.9,
+    starSpeed: 3.2,
     /** The purse grows this much with every coin that falls in. */
     purseHop: 0.1,
     /** What is in hand bobs a little until somebody takes it, and leans with its speed. */

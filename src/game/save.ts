@@ -1,5 +1,6 @@
+import { DAYS, EXTRAS, PARTS } from '../config/content';
 import type { Progress } from '../logic/DayRun';
-import type { UpgradeId } from '../shared/types';
+import type { ItemId, UpgradeId } from '../shared/types';
 
 const KEY = 'matcha-whiskers-progress-2';
 
@@ -11,6 +12,8 @@ const TALE = 2;
 /** How many times this progress was saved, as far as this page knows, and which page did it last. */
 let saves = 0;
 let by = '';
+/** A game nobody has played yet. */
+const FRESH = { day: 1, evening: false, coins: 0, best: {}, upgrades: Object.fromEntries([...PARTS, ...EXTRAS].map(({ id }) => [id, 0])), friends: {}, gold: [], garden: [], told: 0, learned: [], made: {}, feats: {}, guests: 0, rewards: [] };
 const ME = Math.random().toString(36).slice(2);
 
 /** Reads what the phone kept. Private windows and broken data simply mean a new start. */
@@ -25,7 +28,7 @@ export function loadProgress(): Progress | undefined {
     const progress = withLadders(withUbe(withTaiyaki(withFuji(withOldWhisk(withCakeDay(kept as Progress))))));
     const lit = 'road' in kept ? progress : withFireworks(progress);
     const along = 'tale' in kept ? lit : withHana(lit);
-    return withNara(along, Number((kept as { road?: number }).road ?? 0));
+    return withCounts(withNara(along, Number((kept as { road?: number }).road ?? 0)));
   } catch {
     putAside();
     return undefined;
@@ -60,7 +63,7 @@ function withCakeDay(kept: Progress): Progress {
   return {
     ...kept,
     day: moved(day),
-    best: Object.fromEntries(Object.entries(best ?? {}).map(([old, seals]) => [moved(Number(old)), seals])),
+    best: Object.fromEntries(Object.entries(best ?? {}).map(([old, stars]) => [moved(Number(old)), stars])),
     upgrades: farthestOf(kept) >= 5 ? { ...upgrades, cake: 1 } : upgrades,
   };
 }
@@ -87,7 +90,7 @@ function withFuji(kept: Progress): Progress {
   return {
     ...kept,
     day: moved(day),
-    best: Object.fromEntries(Object.entries(best ?? {}).map(([old, seals]) => [moved(Number(old)), seals])),
+    best: Object.fromEntries(Object.entries(best ?? {}).map(([old, stars]) => [moved(Number(old)), stars])),
     ...(told !== undefined && { told: moved(told) }),
     upgrades: farthestOf(kept) >= 15 || upgrades.teaJar ? { ...upgrades, berry: 1 } : upgrades,
   };
@@ -127,12 +130,29 @@ function withNara(kept: Progress, road: number): Progress {
     day: moved(day),
     // A day in the middle goes on: its plan starts with its number.
     ...(now && { now: { ...now, plan: String(now.plan).replace(/^\d+/, String(moved(day))) } }),
-    best: Object.fromEntries(Object.entries(best ?? {}).map(([old, seals]) => [moved(Number(old)), seals])),
+    best: Object.fromEntries(Object.entries(best ?? {}).map(([old, stars]) => [moved(Number(old)), stars])),
     ...(Array.isArray(gold) && { gold: gold.map(moved) }),
     ...(told !== undefined && { told: moved(told) }),
     ...(untold !== undefined && { untold: moved(untold) }),
     ...(upgrades && farthestOf(kept) >= 19 && { upgrades: { ...upgrades, kiku: 1 } }),
   };
+}
+
+/** Before there was a board with tasks, nobody counted. Every finished day tells what was served on it at least, so nobody starts from nothing. */
+function withCounts(kept: Progress): Progress {
+  if (kept.made) return kept;
+  const made: Partial<Record<ItemId, number>> = {};
+  let guests = 0;
+  let silky = 0;
+  for (const plan of DAYS) {
+    const stars = kept.best?.[plan.day] ?? 0;
+    if (!stars) continue;
+    guests += plan.guests.length;
+    for (const { drink, sweet, second } of plan.guests) for (const item of [drink, sweet, second]) if (item) made[item] = (made[item] ?? 0) + 1;
+    // One of the two stars above the first may have been for the foam.
+    if (stars > 1) silky += Math.ceil(plan.guests.length / 2);
+  }
+  return { ...kept, made, guests, feats: { silky } };
 }
 
 /** In the first telling Hana stayed at home until the last night in Tokyo, and no wheel came off in Okinawa. */
@@ -176,7 +196,7 @@ function withFireworks(kept: Progress): Progress {
 
 /** `old`: another tab has saved newer progress. That one is kept, and this page is out of date. `blocked`: this browser keeps nothing. */
 export function saveProgress(progress: Progress): 'saved' | 'old' | 'blocked' {
-  if (testing()) return 'saved';
+  if (testing() || closed) return 'saved';
   if (isBehind()) return 'old';
   try {
     localStorage.setItem(KEY, JSON.stringify({ ...progress, saves: saves + 1, by: ME, road: ROAD, tale: TALE }));
@@ -187,6 +207,24 @@ export function saveProgress(progress: Progress): 'saved' | 'old' | 'blocked' {
     return 'blocked';
   }
   return 'saved';
+}
+
+/** After another game has taken the place of this one, nothing of the old one may be written over it. */
+let closed = false;
+
+/** The save as it lies on this phone, for a code. */
+export const keptGame = (): object | undefined => read();
+
+/** Puts another game in the place of this one, or a new one. The page has to be loaded again after it. The old one stays aside. */
+export function replaceGame(kept?: object): boolean {
+  try {
+    localStorage.setItem(`${KEY}-before`, localStorage.getItem(KEY) ?? '');
+    localStorage.setItem(KEY, JSON.stringify({ road: ROAD, tale: TALE, ...(kept ?? FRESH), saves: saves + 1, by: ME }));
+    closed = true;
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Whether another tab has played on since this page last saved. */

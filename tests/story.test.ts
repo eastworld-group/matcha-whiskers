@@ -78,7 +78,7 @@ describe('the story', () => {
     expect(back.progress.unread).toBeUndefined();
   });
 
-  it('tells the whole last day again when its ending was never heard, and keeps its seals', () => {
+  it('tells the whole last day again when its ending was never heard, and keeps its stars', () => {
     const robot = new Robot(kept(27, { best: { 26: 3, 28: 3 }, gold: [28], told: 26, untold: 28 }));
     robot.playDay();
     robot.run.skipStory();
