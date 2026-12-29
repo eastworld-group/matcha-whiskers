@@ -6,7 +6,7 @@ Kyushu, the tea hills of Yame, days 36 to 42, in the rainy season. The road grow
 Tea here grows in the shade. For about twenty days before the harvest the rows are covered with straw, and in the dark the leaves turn sweet. The rival is a cat who has been in the shade for a long time. And Grandpa's tea was never made to win.
 
 ## Who is new
-- **Gen**, the rival. Slate grey and white, a dark blue vest, a white towel with three wavy red lines. Proud, silent, exact. He is the stranger from Sumi's night train and the one who left a coin, a towel and a ticket in Okinawa. Not mean, only alone. Habit `exact`: he looks at the water. Pour to the line, and he nods.
+- **Gen**, the rival. Cream with dark brown ears, face, paws and tail, calm ice blue eyes, a dark blue vest, a white towel with three wavy red lines. Proud, silent, exact. He is the stranger from Sumi's night train and the one who left a coin, a towel and a ticket in Okinawa. Not mean, only alone. Habit `exact`: he looks at the water. Pour to the line, and he nods.
 - **Fuku**, an old tea farmer with a straw hat and moss green jacket. Cheerful, slow, a bit deaf when it suits her. Habit `two`: always orders two bowls, "one for whoever comes next". It is the first order with two drinks.
 
 ## The days
