@@ -65,8 +65,8 @@ describe('the music player', () => {
   it('opens and closes the drums at once', () => {
     const { gains, play } = studio();
     play(3, 'osaka');
-    // The second one made is the drums' own.
-    const { set } = gains[1]!.gain as { set: number[] };
+    // Made after the room: out, echo and its way back.
+    const { set } = gains[3]!.gain as { set: number[] };
     play(1 / 60, 'osaka', true);
     play(1 / 60, 'osaka', false);
     expect(set).toEqual([1, 0]);
