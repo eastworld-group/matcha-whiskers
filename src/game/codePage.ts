@@ -2,6 +2,7 @@ import { DAYS, PLACES } from '../config/content';
 import { TUNING } from '../config/tuning';
 import type { DaySnapshot } from '../shared/types';
 import { isHomeScreenApp, isTurned } from './page';
+import { isNewer } from './save';
 import { CODE_LIMIT, fromCode } from './saveCode';
 
 type Phone = Pick<DaySnapshot, 'day' | 'stop' | 'coins' | 'record'>;
@@ -158,6 +159,7 @@ export function askRestore(phone: Phone, before: object): Promise<object | null>
 
 const INCOMPLETE = 'We couldn’t read that code. Please copy all of it.';
 const WRONG_FILE = 'We couldn’t read this file. Choose your Matcha Whiskers text file, or paste your code.';
+const NEWER = 'This copy comes from a newer version. Close the game, open it again with a connection, and load it then.';
 const OTHER_GAME = 'Played in Safari? That game is kept there. Tap Save in Safari, copy the code and paste it here.';
 
 /** One card for both ways in, so whoever is stuck with one finds the other right there. */
@@ -183,6 +185,11 @@ function loadCard(phone: Phone, resolve: (game: object | null) => void) {
 
   const asked = () => !field.isConnected || field.hidden;
   function found(game: object): void {
+    // This version would only hide it.
+    if (isNewer(game)) {
+      message.textContent = NEWER;
+      return;
+    }
     choose.remove();
     compare(dialog, phone, game);
   }

@@ -135,6 +135,7 @@ describe('taking a game along', () => {
       twice: `${dashed}\n${dashed}`,
     };
     for (const [way, text] of Object.entries(ways)) expect(fromCode(text), way).toEqual(saved);
+    expect(fromCode(`Mon: ${toCode({ ...rich, day: 5 })}\nTue: ${toCode({ ...rich, day: 20 })}`)).toMatchObject({ day: 20 });
   });
 
   it('refuses a missing, substituted or swapped letter, a cut end and a changed checksum', () => {

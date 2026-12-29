@@ -56,15 +56,21 @@ export function showNote(text: string, seconds: number): void {
 
 let savedTimer = 0;
 
-/** A small leaf in the corner of the eye: the game is safe. */
-export function showSaved(place: string): void {
+/** A small leaf in the corner of the eye: the game is safe. It lies where nothing has to be tapped. */
+export const showSaved = (place: string): void => showSign(`Saved · ${place}`, 1.8);
+
+export function showSign(text: string, seconds: number): void {
   const sign = at('saved');
   if (!sign) return;
   const words = sign.querySelector('span');
-  if (words) words.textContent = `Saved · ${place}`;
+  if (words) words.textContent = text;
   sign.classList.add('shown');
   clearTimeout(savedTimer);
-  savedTimer = window.setTimeout(() => sign.classList.remove('shown'), 1800);
+  savedTimer = window.setTimeout(hideSign, seconds * 1000);
+}
+
+export function hideSign(): void {
+  at('saved')?.classList.remove('shown');
 }
 
 /** The game is wider than high. On an upright screen `index.html` turns everything a quarter to the right, by the same rule. */

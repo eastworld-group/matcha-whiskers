@@ -27,7 +27,7 @@ export function loadProgress(): Progress | undefined {
   safeStars = starsIn(safe?.best);
   if (kept && isNewer(kept)) outdated = closed = true;
   if (outdated) return undefined;
-  if (!kept) return safe;
+  if (!kept) return recovered(safe);
   try {
     const now = upToDate(kept);
     if (!safe || !lostSomething(now, safe)) return now;
@@ -38,14 +38,20 @@ export function loadProgress(): Progress | undefined {
       // Then there is no room for it.
     }
     // The days of a shorter road have other numbers, so their stars cannot be told apart.
-    if ((kept as { road?: number }).road !== ROAD) return safe;
+    if ((kept as { road?: number }).road !== ROAD) return recovered(safe);
     const best = { ...safe.best };
     for (const [day, stars] of Object.entries(now.best ?? {})) best[Number(day)] = Math.max(stars, best[Number(day)] ?? 0);
-    return { ...safe, best };
+    return recovered({ ...safe, best });
   } catch {
     putAside();
-    return safe;
+    return recovered(safe);
   }
+}
+
+/** A game from the second copy is the save again from now on, so that replacing it keeps it, too. */
+function recovered(safe: Progress | undefined): Progress | undefined {
+  if (safe) saveProgress(safe);
+  return safe;
 }
 
 /** The furthest state of this game, beside the save. Older versions know nothing of it, so they cannot spoil it. */
@@ -73,7 +79,8 @@ function lostSomething(now: Progress, safe: Progress): boolean {
 
 /** This page is an older copy, kept for playing offline, and the save comes from a newer one. It must stay as it is. */
 export let outdated = false;
-const isNewer = (kept: object): boolean => Number((kept as { road?: number }).road ?? 0) > ROAD || Number((kept as { tale?: number }).tale ?? 0) > TALE;
+/** Whether this comes from a version with a longer road or a newer story than this one. */
+export const isNewer = (kept: object): boolean => Number((kept as { road?: number }).road ?? 0) > ROAD || Number((kept as { tale?: number }).tale ?? 0) > TALE;
 
 /** A save of any age, as this version would have written it. */
 function upToDate(kept: object): Progress {
@@ -336,6 +343,17 @@ export function rememberCopy(day: number, best: Progress['best']): void {
   } else temporary = copy;
 }
 
+/** What tells whether a loaded game has been played since. */
+const LOADED = `${KEY}-loaded`;
+function markOf(text: string): string {
+  try {
+    const { day, coins, best, now } = JSON.parse(text) as Progress;
+    return [day, coins, starsIn(best), now?.earned ?? 0].join(' ');
+  } catch {
+    return '';
+  }
+}
+
 /** Puts another game in the place of this one, or a new one. The page has to be loaded again after it. The old one stays aside. */
 export function replaceGame(kept?: object): boolean {
   // A test game was never kept, so a new one starts by loading the page again. The real save stays as it is.
@@ -348,13 +366,24 @@ export function replaceGame(kept?: object): boolean {
     const next = JSON.stringify({ road: ROAD, tale: TALE, reserved: !kept, ...(kept ?? FRESH), saves: count, by: ME });
     const before = `${KEY}-before`;
     const backup = localStorage.getItem(before);
-    localStorage.setItem(before, localStorage.getItem(KEY) ?? '');
+    const now = localStorage.getItem(KEY) ?? '';
+    // A copy that was only loaded, and not played, must not push out the game from before it. Going back and forth still works.
+    const mark = markOf(now);
+    const goesBack = markOf(backup ?? '') === markOf(next);
+    const onlyLoaded = !!backup && mark !== '' && mark === localStorage.getItem(LOADED) && !goesBack;
+    if (!onlyLoaded) localStorage.setItem(before, now);
     try {
       localStorage.setItem(KEY, next);
     } catch {
       // A full phone must not lose the previous game to a failed swap.
       localStorage.setItem(before, backup ?? '');
       return false;
+    }
+    try {
+      // Whoever went back has their own game again.
+      localStorage.setItem(LOADED, goesBack ? '' : markOf(next));
+    } catch {
+      // Then the next swap simply keeps the game from right before it.
     }
     closed = true;
     temporary = undefined;
@@ -375,6 +404,9 @@ export function replaceGame(kept?: object): boolean {
   }
   return true;
 }
+
+/** Whether a change in what the browser keeps was one of the save itself, and not a switch for the sound. */
+export const isSave = (key: string | null): boolean => key === null || key === KEY;
 
 /** Whether another tab has played on since this page last saved. */
 export function isBehind(): boolean {
