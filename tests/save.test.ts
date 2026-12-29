@@ -193,6 +193,7 @@ it('moves everything from the storm on by seven days, once, and brings Kiku', as
   tab.saveProgress(progress);
   expect((await openTab()).loadProgress()).toMatchObject({ day: 31, best: { 18: 1, 26: 2, 31: 3 } });
   // Whoever has not been in the storm meets her on the way.
+  kept.clear();
   kept.set('matcha-whiskers-progress-2', JSON.stringify({ ...old, day: 18, best: { 18: 1 }, told: 18 }));
   expect((await openTab()).loadProgress()!.upgrades).not.toHaveProperty('kiku');
 });

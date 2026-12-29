@@ -1977,9 +1977,10 @@ export class DayRun {
     const known = learned ?? this.days.filter((plan) => plan.day <= this.farthest).flatMap(menuOf).filter((item) => !NEWER.has(item));
     if (Array.isArray(known)) for (const item of known) this.learned.add(item);
     const kept = this.days.find((plan) => plan.day === day);
-    // Without all the parts up to a day, its guests could wait forever. Then the road starts over, with everything else kept.
-    const open = !!kept && kept.day < this.blockedFrom();
-    this.plan = open ? kept : this.days[0]!;
+    // Without all the parts up to a day, its guests could wait forever. Then the last day that can be played opens, with everything else kept.
+    const blocked = this.blockedFrom();
+    const open = !!kept && kept.day < blocked;
+    this.plan = open ? kept : [...this.days].reverse().find(({ day: one }) => one < blocked && this.bestOf(one) > 0) ?? this.days[0]!;
     return open && evening === true && this.bestOf(kept.day) > 0;
   }
 
