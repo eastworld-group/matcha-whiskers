@@ -6,6 +6,17 @@ export function drawPetal(pen: Pen): void {
   finish(pen, '#ffc9d2', '#e79aa8', 1.2);
 }
 
+/** A single crystal catching the light between snowfalls. */
+export function drawGlint(pen: Pen): void {
+  pen.beginPath();
+  pen.moveTo(0, -8);
+  pen.quadraticCurveTo(1, -1, 7, 0);
+  pen.quadraticCurveTo(1, 1, 0, 8);
+  pen.quadraticCurveTo(-1, 1, -7, 0);
+  pen.quadraticCurveTo(-1, -1, 0, -8);
+  finish(pen, '#ffffff', '#bbd5f4', 1.2);
+}
+
 export function drawFlake(pen: Pen): void {
   ellipse(pen, 0, 0, 5, 5);
   finish(pen, '#ffffff', '#cfe0f2', 1.4);

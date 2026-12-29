@@ -521,6 +521,8 @@ export const TUNING = {
     heldIdleSpeed: 4,
     heldLean: 0.35,
     heldLeanPerSpeed: 0.05,
+    /** Squeeze across the bag, lean against the stroke and ease back to the rim. */
+    piping: { squeeze: 0.13, lean: 0.24, lag: 0.09, aside: 88, rest: 0.21 },
     /** Half a lemon on the press: how far it turns with the finger, how it rocks untouched, how fast it follows, and how deep it is pushed. */
     lemonTurn: 2.6,
     lemonIdle: 0.18,
@@ -580,6 +582,14 @@ export const TUNING = {
     canvas: 560, early: 1.25, beside: { u: 0.062, v: -0.05, last: 0.85 }, blink: 0.8, breath: 0.012, breathing: 2.4, pop: 4, speed: 0.11, near: 0.004, steps: 3.4, hop: 0.03, joy: 7, happySeconds: 1.3,
     glass: { x: 0.2, y: 0.2, tall: 0.3 }, table: { x: -0.3, y: 0.62, tall: 0.62 },
   },
+  /** Haru and Natsu: fraction of a round to walk each way, then seconds to fetch the board. */
+  gameView: {
+    trip: 0.16, fetch: 1.25, pop: 0.32, grow: 0.16, carried: 0.7, lift: 0.24, size: 0.54, apart: 0.245, steps: 3.1, hop: 0.043,
+    /** Leave room for the last guest. Walking paw centre measured from the bottom middle. */
+    maxHeight: 0.052, crowded: 0.04, maxApart: 0.43, phase: 0.43, pawX: 0.15, pawY: 0.36, tableY: 0.32, ease: 0.1,
+    /** Board size beside a guest, largest gap it can bridge, and the two players' turns. */
+    width: 0.55, height: 0.38, gap: 0.26, turn: 1.05, hopSeconds: 0.42, bounce: 0.055, lean: 0.065,
+  },
   /** Gen at the contest: how he bends over his bowl, and how long he looks up. */
   contest: { /** Paw prints Gen stays behind at most. */ behind: 4, stirSeconds: 0.55, bend: 0.12, stir: 0.05, look: 0.09, lookSeconds: 0.9 },
   hana: {
@@ -607,6 +617,14 @@ export const TUNING = {
     petalSeconds: 9,
     petalSway: 0.05,
     steamSeconds: 1.7,
+    /** Snow outside the inn. A single glint between showers. Times in seconds. */
+    snow: {
+      light: 21, heavy: 65, seconds: 10, pace: 0.08, drift: 0.055, sway: 0.018, small: 0.32, step: 0.1,
+      glitter: 8, shine: 0.32, settle: 6, gather: 8, cap: 0.32,
+    },
+    /** Warm pools of light on the path and the curling mist above the bath. */
+    lamps: { pulse: 1.65, strength: 0.69, breath: 0.17, spread: 2.5 },
+    bath: { seconds: 2.3, sway: 0.06, above: 0.62, rise: 0.52, width: 0.23 },
   },
   /** How the terrace moves. Seconds, and shares of a cat's height. */
   /** How story paintings come alive. Sizes are shares of a cat's height. */
@@ -696,6 +714,9 @@ export const TUNING = {
     },
   },
   terrace: {
+    /** A shared glance before the first sip. Waiting partners look back often. */
+    couple: { turn: 0.62, every: 3.7, gaze: 2.55, lean: 0.06, tilt: 0.085 },
+    late: { rock: 0.32, hops: 0.12, gaze: 0.28 }, pair: { rock: 0.85, hops: 0.7, gaze: 0.85 },
     breathSeconds: 2.6,
     breath: 0.022,
     /** Seated guests rock gently, in radians, and bounce for a moment every few seconds. */
@@ -856,6 +877,8 @@ export const TUNING = {
   /** Seconds the day's name stays up when the shutter opens. */
   banner: { seconds: 3, speed: 3, friends: 2.6 },
   bowl: {
+    /** Cream width in bowl units, then the fall and one small bounce of the garnish. */
+    chestnut: { width: 10, drop: 76, fall: 0.28, bounce: 6, settle: 0.19 },
     /** Travel in tea radii. Lift uses serve.clearSeconds, settle starts on replay. */
     lift: 1.32,
     arc: 0.13,
@@ -968,6 +991,8 @@ export const TUNING = {
     tapLoop: 1.1,
     holdLoop: 2.2,
     zigzagLoop: 0.9,
+    /** One slow wave across the foam and back. */
+    piping: { seconds: 4.6, across: 52, high: 17, waves: 1.5 },
   },
   sound: {
     /** A few soft murmurs when a cat speaks: how many, from and to which pitch in Hz. Everyone else uses `cat`. */
