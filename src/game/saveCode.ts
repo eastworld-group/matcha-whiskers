@@ -75,8 +75,8 @@ export function fromCode(text: string): object | null {
   for (const words of wordings) {
     const whole = readCode(words.replace(/\s/g, ''));
     if (whole) return whole;
-    // A few starts are enough: the newest message, or an older one above it.
-    for (const { index } of [...words.matchAll(/MW[12]\./g)].slice(0, 4)) {
+    // The newest message stands last. A few starts are enough.
+    for (const { index } of [...words.matchAll(/MW[12]\./g)].slice(-4).reverse()) {
       let code = '';
       // Long codes arrive in several lines, and other words may follow.
       for (const piece of words.slice(index).split(/\s+/, PIECES)) {
