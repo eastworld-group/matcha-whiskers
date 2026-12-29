@@ -3,7 +3,7 @@ import { drawPaw, ellipse, finish, line, type Pen } from './ArtSheet';
 import { drawHeart } from './hearts';
 import { INK, PAINT } from './palette';
 
-export const HABITS = ['patient', 'hurry', 'nap', 'twins', 'encore', 'sweet', 'hum', 'chat', 'chilly', 'dreamy', 'gourmet', 'cheer', 'giving', 'grumpy', 'impatient', 'rain', 'bow', 'exact', 'two', 'first', 'byHand', 'late', 'couple'] as const satisfies readonly HabitId[];
+export const HABITS = ['patient', 'hurry', 'nap', 'twins', 'encore', 'sweet', 'hum', 'chat', 'chilly', 'dreamy', 'gourmet', 'cheer', 'giving', 'grumpy', 'impatient', 'rain', 'bow', 'exact', 'two', 'first', 'byHand', 'late', 'couple', 'room', 'atOnce', 'other'] as const satisfies readonly HabitId[];
 
 /** The small round sign that tells what a guest is like. `r` is its radius. */
 export function drawHabit(pen: Pen, habit: HabitId, r: number): void {
@@ -13,6 +13,37 @@ export function drawHabit(pen: Pen, habit: HabitId, r: number): void {
   const w = 1.7 * u;
   const stroke = (points: readonly number[], ink: string = INK, width = w) => line(pen, points.map((p) => p * u), ink, width);
   switch (habit) {
+    case 'room':
+      // Empty space between each post and the low table.
+      for (const side of [-1, 1]) {
+        stroke([side * 7, -3, side * 7, 3], PAINT.indigo, w * 0.8);
+        stroke([side * 2.6, -1, side * 2.6, 4]);
+      }
+      stroke([-4, -2, 4, -2], INK, w * 1.6);
+      break;
+    case 'atOnce':
+      pen.beginPath();
+      pen.arc(-3 * u, -2 * u, 3.5 * u, 0, Math.PI);
+      pen.closePath();
+      finish(pen, PAINT.matcha, INK, w * 0.8);
+      stroke([4, -5, 4, 2]);
+      for (const y of [-4.7, -2, 0.7]) {
+        ellipse(pen, 4 * u, y * u, 1.55 * u, 1.55 * u);
+        finish(pen, PAINT.gold, INK, u);
+      }
+      stroke([-5.5, 4.2, 5.5, 4.2]);
+      break;
+    case 'other':
+      pen.beginPath();
+      pen.arc(-5 * u, 0, 2.6 * u, 0, Math.PI);
+      pen.closePath();
+      finish(pen, PAINT.matcha, INK, w * 0.8);
+      pen.beginPath();
+      pen.rect(4 * u, -4 * u, 3.2 * u, 7 * u);
+      finish(pen, PAINT.blush, INK, w * 0.8);
+      stroke([-2, -1, 2, -1]);
+      stroke([0, -3.5, 2.2, -1, 0, 1.5]);
+      break;
     case 'late':
       // The sand has settled along the bottom of both halves.
       for (const side of [-1, 1]) {

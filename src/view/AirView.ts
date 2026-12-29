@@ -1,16 +1,18 @@
 import type * as Phaser from 'phaser';
-import { SNOW } from '../config/content';
+import { NIGHT, SNOW } from '../config/content';
 import { MOST_TABLES } from '../config/floor';
 import { bathPlace, type Box, cupOffset, type Layout, PATH_LIGHTS, pathLight, tablePlace } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { DaySnapshot, GuestSnapshot, ItemId, StopId } from '../shared/types';
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
 import { drawFlake, drawGlint, drawMaple, drawPetal } from './falling';
+import { CALM } from './motion';
 import { PAINT } from './palette';
 import { picture, swap, toolArt } from './pictures';
 import { DEPTH, type DayView } from './View';
 
 const { air } = TUNING;
+const { summer, paper } = TUNING.street9;
 const TAU = Math.PI * 2;
 const WISPS = 2;
 const HOT: ReadonlySet<ItemId> = new Set(['usucha', 'latte', 'honey', 'hojicha', 'sesame', 'lemon', 'honeylemon', 'chestnut']);
@@ -27,6 +29,9 @@ type Image = Phaser.GameObjects.Image;
 /** The air outside: petals at home, warm little lights in the city, and steam over fresh cups. */
 export class AirView implements DayView {
   private readonly art: ArtSheet;
+  private readonly seeds: readonly Image[];
+  private readonly streamers: readonly Image[];
+  private readonly stars: readonly Image[];
   private readonly petals: readonly Image[];
   private readonly glint: Image;
   private readonly lights: readonly Image[];
@@ -46,6 +51,22 @@ export class AirView implements DayView {
     art.add('snow', box(9), drawFlake);
     art.add('glint', box(10), drawGlint);
     this.glint = art.image('glint').setDepth(DEPTH.hatch - 0.5).setVisible(false);
+    art.add('seed', box(8), pen => {
+      ellipse(pen, 1, -2, 5, 2.4, -0.6);
+      finish(pen, '#fffbe2', PAINT.bamboo, 1);
+      ellipse(pen, -3, 1, 2, 1.5, -0.6);
+      finish(pen, PAINT.bambooShade, null);
+    });
+    art.add('streamer', box(11, 24), pen => {
+      for (const [x, length, colour] of [[-6, 19, PAINT.blush], [0, 23, PAINT.gold], [6, 15, PAINT.water]] as const) {
+        pen.beginPath();
+        pen.moveTo(x - 2, -24);
+        pen.lineTo(x - 2, length);
+        pen.lineTo(x + 2, length - 3);
+        pen.lineTo(x + 2, -24);
+        finish(pen, colour, PAINT.bambooShade, 0.8);
+      }
+    });
     art.add('maple', box(12), drawMaple);
     art.add('light', box(9), (pen) => {
       pen.globalAlpha = 0.35;
@@ -76,6 +97,10 @@ export class AirView implements DayView {
     }));
     this.bath = picture(scene, 'foot-bath-1').setVisible(false).setDepth(DEPTH.scenery + 5);
     const many = (name: string, count: number, depth: number) => Array.from({ length: count }, () => art.image(name).setDepth(depth).setVisible(false));
+    this.seeds = many('seed', summer.seeds, DEPTH.scenery + 3);
+    this.stars = many('glint', paper.stars.length, DEPTH.scenery + 3);
+    this.streamers = many('streamer', paper.positions.length, DEPTH.hatch + 0.1);
+    for (const image of this.streamers) image.setOrigin(0.5, 0);
     this.mist = many('wisp', WISPS, DEPTH.scenery + 6);
     this.petals = many('petal', air.snow.heavy, DEPTH.hatch - 0.5);
     this.lights = many('light', air.petals, DEPTH.hatch - 0.5);
@@ -105,6 +130,7 @@ export class AirView implements DayView {
       for (let i = 0; i < tables.length; i++) this.seats.push(tablePlace(this.place, i, tables.length));
     }
     this.warmth(upgrades.lamps > 0);
+    this.festival(stop, NIGHT.has(day));
     const flakes = inn ? snowCount(day) : 0;
     if (flakes === 1) this.snow(this.glint, 0, true);
     else this.glint.setVisible(false);
@@ -113,7 +139,7 @@ export class AirView implements DayView {
       if (flakes > 1 && i < flakes) this.snow(image, i, false);
       else this.drift(image, i, !!falls && !inn && i < air.petals);
     }
-    for (let i = 0; i < this.lights.length; i++) this.glow(this.lights[i]!, i, !falls);
+    for (let i = 0; i < this.lights.length; i++) this.glow(this.lights[i]!, i, !falls && stop !== 'sendai' && stop !== 'aomori');
     for (const image of this.steam) image.setVisible(false);
     for (const guest of guests) {
       if (guest.stage !== 'waiting' && guest.stage !== 'eating') continue;
@@ -131,8 +157,33 @@ export class AirView implements DayView {
       lamp.destroy();
       glow.destroy();
     }
-    for (const image of [...this.petals, ...this.lights, ...this.steam, ...this.mist, this.bath, this.glint]) image.destroy();
+    for (const image of [...this.seeds, ...this.stars, ...this.streamers, ...this.petals, ...this.lights, ...this.steam, ...this.mist, this.bath, this.glint]) image.destroy();
     this.art.destroy();
+  }
+
+  private festival(stop: StopId, night: boolean): void {
+    const { view } = this.place;
+    const seconds = CALM ? 0 : this.clock;
+    for (let i = 0; i < this.seeds.length; i++) {
+      const seed = this.seeds[i]!.setVisible(stop === 'aomori' && !night);
+      if (!seed.visible) continue;
+      const t = (seconds / summer.seconds + i / summer.seeds) % 1;
+      const wave = Math.sin(t * TAU + i);
+      const u = (i / summer.seeds + summer.drift * t) % 1;
+      seed.setPosition(view.x + view.w * u, view.y + view.h * (summer.from + t * summer.fall + wave * summer.wave))
+        .setRotation(wave * summer.tilt).setAlpha(summer.opacity * Math.min(1, t / summer.fade, (1 - t) / summer.fade));
+    }
+    const phase = seconds * TAU / paper.period;
+    for (let i = 0; i < this.streamers.length; i++) {
+      const strip = this.streamers[i]!.setVisible(stop === 'sendai');
+      if (strip.visible) strip.setPosition(view.x + view.w * paper.positions[i]!, view.y)
+        .setScale(view.h * paper.length / strip.height).setRotation(Math.sin(phase + i) * paper.sway).setAlpha(paper.opacity);
+    }
+    for (let i = 0; i < this.stars.length; i++) {
+      const star = this.stars[i]!.setVisible(stop === 'sendai' && night);
+      if (star.visible) star.setPosition(view.x + view.w * paper.stars[i]!, view.y + view.h * (paper.above + (i % 2) * paper.offset))
+        .setAlpha(paper.opacity + paper.twinkle * Math.sin(phase + i)).setScale(this.art.unit * paper.scale);
+    }
   }
 
   private setPath(inn: boolean, upgrades: DaySnapshot['upgrades']): void {

@@ -12,6 +12,7 @@ import { finish, type Pen } from './ArtSheet';
 import { follow } from './motion';
 import { INK } from './palette';
 import { label, sharpen, textScale } from './text';
+import { callPlace, LIGHT_FROM } from './streetLayout';
 import { DEPTH, type DayView } from './View';
 
 const { hana, talk } = TUNING;
@@ -19,6 +20,7 @@ const SIZE = 13;
 const PAD = { x: 11, h: 21, tail: 6, radius: 10 };
 /** The speaker who is no guest. */
 const HANA = -1;
+const STREET = -2;
 /** Said by anybody who gets another drink than the one on the slip. */
 const NOT_MINE = ['Hm? Not mine.', 'That is not mine.', 'Mine is on the note.'] as const;
 
@@ -73,6 +75,7 @@ export class TalkView implements DayView {
   private guests: readonly GuestSnapshot[] = [];
   /** Who speaks, or 0. */
   private speaker = 0;
+  private calling = false;
   private left = 0;
   private quiet = 0;
   private shown = 0;
@@ -110,10 +113,14 @@ export class TalkView implements DayView {
         if (guest) this.speak(guest.id, NOT_MINE[guest.id % NOT_MINE.length]!);
       }),
       bus.on('sent', ({ parcel }) => void (parcel.paws === 3 && isDrink(parcel.item) && this.because('silky'))),
-      bus.on('party', ({ on }) => void (on && this.because('party'))),
+      bus.on('party', ({ on }) => {
+        this.calling = on;
+        if (on) this.because('party');
+      }),
       bus.on('pouredOut', () => this.because('spilled')),
       bus.on('screen', () => {
         this.rest = hana.quiet / 3;
+        this.calling = false;
         this.why = null;
         this.speaker = this.left = this.quiet = this.ribbon = 0;
         this.after = null;
@@ -134,6 +141,28 @@ export class TalkView implements DayView {
     const dt = dtMs / 1000;
     const { bubble, place } = this;
     if (!place) return;
+    if (this.calling) {
+      this.calling = false;
+      if (day.day >= LIGHT_FROM && day.upgrades.bigLight && screen === 'service') {
+        this.speak(STREET, 'HANA! LOOK!');
+        this.left = TUNING.street9.call.seconds;
+      }
+    }
+    if (this.speaker === STREET && this.left > 0) {
+      const { seconds, fade } = TUNING.street9.call;
+      if (!recipe && !day.home && !day.paused) this.left = Math.max(0, this.left - dt);
+      if (!this.position) {
+        const { x, y, w, h } = callPlace(place, tables.length);
+        const wide = Math.ceil(this.words.width) + PAD.x * 2 + 4;
+        const scale = Math.min(w / wide, h / (PAD.h + 4));
+        this.position = { x, y, w, h, scale, tail: -wide / 2 + PAD.radius };
+        this.draw(this.position.tail);
+      }
+      const { x, y, scale } = this.position;
+      bubble.setVisible(!recipe && this.left > 0).setPosition(x, y).setScale(scale)
+        .setAlpha(Math.min(1, (seconds - this.left) / fade, this.left / fade));
+      return;
+    }
     this.ribbon = Math.max(0, this.ribbon - dt);
     if (this.ribbon > 0) return void bubble.setVisible(false);
     const open = screen === 'service' && !recipe;
@@ -209,7 +238,9 @@ export class TalkView implements DayView {
   }
 
   private speak(id: number, text: string): void {
+    if (this.speaker === STREET && this.left > 0) return;
     if (this.speaker !== id) this.shown = 0;
+    this.bubble.setAlpha(1);
     this.speaker = id;
     this.left = talk.shows;
     this.quiet = talk.gap;
