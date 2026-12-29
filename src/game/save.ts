@@ -19,7 +19,7 @@ export function loadProgress(): Progress | undefined {
   if (!kept) return undefined;
   try {
     if (!makesSense(kept)) throw new Error('not a save');
-    const progress = withFuji(withOldWhisk(withCakeDay(kept as Progress)));
+    const progress = withTaiyaki(withFuji(withOldWhisk(withCakeDay(kept as Progress))));
     return 'road' in kept ? progress : withFireworks(progress);
   } catch {
     putAside();
@@ -86,6 +86,14 @@ function withFuji(kept: Progress): Progress {
     ...(told !== undefined && { told: moved(told) }),
     upgrades: farthestOf(kept) >= 15 || upgrades.teaJar ? { ...upgrades, berry: 1 } : upgrades,
   };
+}
+
+/** Whoever has been past the days that now need the iron or the honey gets them as a present. */
+function withTaiyaki(kept: Progress): Progress {
+  const { upgrades } = kept;
+  if (!upgrades || 'iron' in upgrades) return kept;
+  const far = farthestOf(kept);
+  return { ...kept, upgrades: { ...upgrades, iron: Number(far >= 10 || !!upgrades.longTruck), honey: Number(far >= 18 || !!upgrades.drum) } };
 }
 
 /** Before the fireworks, the last evening was day 20. Now it is day 21, and whoever was there gets the new day first. */

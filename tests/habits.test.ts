@@ -7,7 +7,7 @@ import { TUNING } from '../src/config/tuning';
 import type { Progress } from '../src/logic/DayRun';
 import type { GuestId } from '../src/shared/types';
 import { GOOD } from './helpers';
-import { Robot } from './robot';
+import { MENU, Robot } from './robot';
 
 const { habits, seals, garden } = TUNING;
 /** Everybody has a habit here, all seats are free, and the helpers do the chores. */
@@ -20,7 +20,7 @@ class Table {
   readonly robot: Robot;
   readonly hearts: GuestId[] = [];
   constructor(...guests: Visitor[]) {
-    this.robot = new Robot({ day: 19, evening: false, coins: 0, best: {}, upgrades: CREW }, 0.5, 0.3, [plan(...guests)]);
+    this.robot = new Robot({ day: 19, evening: false, coins: 0, best: {}, upgrades: CREW, learned: MENU }, 0.5, 0.3, [plan(...guests)]);
     this.robot.bus.on('heart', ({ guest }) => this.hearts.push(guest));
     this.robot.run.skipStory();
   }
@@ -37,11 +37,7 @@ class Table {
   }
   /** Everybody who comes gets a seat. */
   sit(id: GuestId): this {
-    return this.until(() => {
-      const free = this.now.tables.findIndex(({ state }) => state === 'free');
-      if (free >= 0 && this.now.guests.some(({ stage }) => stage === 'line')) this.run.tapTable(free, this.robot.ms);
-      return this.who(id)?.stage === 'waiting';
-    });
+    return this.until(() => this.who(id)?.stage === 'waiting');
   }
   /** Tea with this much foam, for this guest. */
   serve(id: GuestId, foam = 0.55): this {
@@ -72,16 +68,19 @@ describe('habits', () => {
     }
   });
 
-  it('gives a heart for fine foam to a patient guest, and none for flat tea', () => {
-    expect(new Table({ guest: 'kasa', drink: 'usucha' }).sit('kasa').serve('kasa', 0.6).eats('kasa').hearts).toEqual(['kasa']);
-    expect(new Table({ guest: 'kasa', drink: 'usucha' }).sit('kasa').serve('kasa', 0.1).eats('kasa').hearts).toEqual([]);
+  it('makes a patient guest happy with every bowl, and others only with silky foam', () => {
+    expect(new Table({ guest: 'kasa', drink: 'usucha' }).sit('kasa').serve('kasa').eats('kasa').hearts).toEqual(['kasa']);
+    for (const guest of ['yuzu', 'tako', 'sakura'] as const) {
+      expect(new Table({ guest, drink: 'usucha' }).sit(guest).serve(guest, 0.6).eats(guest).hearts, guest).toEqual([]);
+      expect(new Table({ guest, drink: 'usucha' }).sit(guest).serve(guest, 0.9).eats(guest).hearts, guest).toEqual([guest]);
+    }
   });
 
   it('asks for a quick hand when somebody is in a hurry', () => {
-    const quick = new Table({ guest: 'postie', drink: 'usucha' }).sit('postie').serve('postie', 0.1).eats('postie');
+    const quick = new Table({ guest: 'postie', drink: 'usucha' }).sit('postie').serve('postie').eats('postie');
     expect(quick.hearts).toEqual(['postie']);
     const late = new Table({ guest: 'postie', drink: 'usucha' }).sit('postie').wait(TUNING.day.warmSeconds / habits.cooling.hurry / 2 + 1);
-    expect(late.serve('postie', 0.1).eats('postie').hearts).toEqual([]);
+    expect(late.serve('postie').eats('postie').hearts).toEqual([]);
   });
 
   it('lets a sleepy guest nod off, and keeps the tea as warm as it was', () => {
@@ -100,14 +99,14 @@ describe('habits', () => {
 
   it('wants the twins served together, in any order', () => {
     const both = () => new Table({ guest: 'kuri', drink: 'usucha' }, { guest: 'goma', drink: 'usucha', after: 0 }).sit('kuri').sit('goma');
-    expect(both().serve('goma', 0.1).serve('kuri', 0.1).eats('kuri').hearts.sort()).toEqual(['goma', 'kuri']);
-    const apart = both().serve('goma', 0.1).eats('goma').wait(habits.twinSeconds + 1).serve('kuri', 0.1).eats('kuri');
+    expect(both().serve('goma').serve('kuri').eats('kuri').hearts.sort()).toEqual(['goma', 'kuri']);
+    const apart = both().serve('goma').eats('goma').wait(habits.twinSeconds + 1).serve('kuri').eats('kuri');
     expect(apart.hearts).toEqual([]);
   });
 
   it('looks at the tea of the twins, not at the sweet', () => {
     const table = new Table({ guest: 'kuri', drink: 'usucha' }, { guest: 'goma', drink: 'usucha', sweet: 'cake', after: 0 }).sit('kuri').sit('goma');
-    table.serve('goma', 0.1).serve('kuri', 0.1).eats('kuri').wait(habits.twinSeconds + 4);
+    table.serve('goma').serve('kuri').eats('kuri').wait(habits.twinSeconds + 4);
     expect(table.hearts).toEqual([]);
     const tables: number[] = [];
     table.robot.bus.on('heart', (heart) => tables.push(heart.table));
@@ -204,7 +203,7 @@ describe('habits', () => {
     table.run.tapCake(table.robot.ms);
     table.until(() => table.who('yuki').order[1]!.served);
     expect(table.who('yuki').warmth).toBeGreaterThan(0.9);
-    expect(table.serve('yuki', 0.2).eats('yuki').hearts).toEqual(['yuki']);
+    expect(table.serve('yuki').eats('yuki').hearts).toEqual(['yuki']);
   });
 
   it('waits for a dreamy guest to choose', () => {
@@ -214,21 +213,17 @@ describe('habits', () => {
     table.wait(habits.thinkSeconds + 0.1);
     expect(table.who('kumo').thinking).toBe(false);
     expect(table.now.target).toBe(table.who('kumo').table);
-    expect(table.serve('kumo', 0.2).eats('kumo').hearts).toEqual(['kumo']);
-  });
-
-  it('gives the heart of a connoisseur only for silky foam', () => {
-    expect(new Table({ guest: 'sakura', drink: 'usucha' }).sit('sakura').serve('sakura', 0.6).eats('sakura').hearts).toEqual([]);
-    expect(new Table({ guest: 'sakura', drink: 'usucha' }).sit('sakura').serve('sakura', 0.9).eats('sakura').hearts).toEqual(['sakura']);
+    expect(table.serve('kumo').eats('kumo').hearts).toEqual(['kumo']);
   });
 
   it('lights a lantern with a cheer', () => {
-    expect(new Table({ guest: 'tako', drink: 'usucha' }).sit('tako').serve('tako', 0.6).eats('tako').now.lanterns).toBe(1);
+    expect(new Table({ guest: 'tako', drink: 'usucha' }).sit('tako').serve('tako', 0.9).eats('tako').now.lanterns).toBe(2);
   });
 
   it('shows one new habit at a time', () => {
     const early = new Robot();
     early.run.skipStory();
+    early.run.closeRecipe();
     early.wait(3);
     expect(early.now.guests[0]).toMatchObject({ guest: 'kasa', habit: 'patient' });
     expect(early.now.hearts.count).toBe(1);
@@ -239,11 +234,11 @@ describe('habits', () => {
 });
 
 describe('seals', () => {
-  it('counts good foam, however long it took', () => {
+  it('counts silky foam, however long it took', () => {
     const table = new Table({ guest: 'tako', drink: 'usucha' }, { guest: 'kuri', drink: 'usucha', after: 60 });
-    table.sit('tako').serve('tako', 0.2).eats('tako');
-    expect(table.now.foam).toEqual({ count: 2, have: 0 });
-    table.sit('kuri').wait(70).serve('kuri', 0.6);
+    table.sit('tako').serve('tako').eats('tako');
+    expect(table.now.foam).toEqual({ count: Math.ceil(2 * seals.foam.osaka), have: 0 });
+    table.sit('kuri').wait(70).serve('kuri', 0.9);
     expect(table.now.foam.have).toBe(1);
   });
 
@@ -254,7 +249,7 @@ describe('seals', () => {
       robot.playDay();
       return robot;
     };
-    expect(play(0.6).now).toMatchObject({ seals: 2, gold: false });
+    expect(play(0.6).now).toMatchObject({ seals: 1, gold: false });
     const won = play(0.95);
     expect(won.now).toMatchObject({ seals: 3, gold: true });
     expect(won.run.progress.gold).toEqual([1]);

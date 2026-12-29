@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DAYS, EXTRAS, PARTS } from '../src/config/content';
 import { TUNING } from '../src/config/tuning';
-import { DayRun, type Progress } from '../src/logic/DayRun';
+import { DayRun, kindOf, type Progress } from '../src/logic/DayRun';
 import { EventBus } from '../src/shared/events';
 import type { GameEvents, UpgradeId } from '../src/shared/types';
 import { GOOD } from './helpers';
-import { Robot } from './robot';
+import { MENU, Robot } from './robot';
 
 const ALL: UpgradeId[] = PARTS.map(({ id }) => id);
 const upTo = (day: number): Progress['upgrades'] => {
@@ -18,8 +18,8 @@ const on = (day: number, more: Partial<Progress> = {}): Progress => ({ day, even
 class Hand {
   readonly robot: Robot;
   readonly log: { name: keyof GameEvents; payload: unknown }[] = [];
-  constructor(kept?: Progress) {
-    this.robot = new Robot(kept);
+  constructor(kept: Progress = on(1)) {
+    this.robot = new Robot({ learned: MENU, ...kept });
     for (const name of ['notYet', 'sent', 'guestServed', 'guestDone', 'collected', 'spark', 'parked', 'pickedUp', 'grill', 'kitten'] as const) {
       this.robot.bus.on(name, (payload) => this.log.push({ name, payload }));
     }
@@ -38,7 +38,7 @@ class Hand {
     throw new Error('never happened');
   }
   /** Tea with `strokes` seconds of whisking. */
-  tea(strokes = 0.4): this {
+  tea(strokes = 2.4): this {
     this.until(() => this.now.bowl.phase !== 'served');
     if (this.now.bowl.phase === 'sift') { this.run.pressStation('sifter', this.ms); this.wait(0.05); this.run.release(this.ms); }
     if (this.now.bowl.phase === 'pour') { this.run.pressStation('kettle', this.ms); this.wait(1); this.run.release(this.ms); }
@@ -55,11 +55,16 @@ describe('a guest from the gate to the coins', () => {
   let hand: Hand;
   beforeEach(() => { hand = new Hand(); });
 
-  it('lets the first guest find the way, and the player seats the next', () => {
-    hand.seated(0).until(() => hand.now.guests.some((guest) => guest.stage === 'line'));
-    expect(hand.run.tapTable(1, hand.ms)).toBe(true);
-    hand.seated(1);
-    expect(hand.now.tables.map(({ state }) => state)).toEqual(['taken', 'taken']);
+  it('lets everybody walk to a free table, also as soon as the coins of the last guest are taken', () => {
+    hand.seated(0).seated(1).until(() => hand.now.guests.some((guest) => guest.stage === 'line'));
+    const next = hand.now.guests.find((guest) => guest.place === 0)!.id;
+    hand.tea().run.send(hand.ms);
+    const table = hand.until(() => hand.now.tables.some(({ state }) => state === 'dirty')).now.tables.findIndex(({ state }) => state === 'dirty');
+    hand.wait(3);
+    expect(hand.now.guests.find(({ id }) => id === next)!.stage).toBe('line');
+    expect(hand.run.tapTable(table, hand.ms)).toBe(true);
+    hand.wait(0.5);
+    expect(hand.now.guests.find(({ id }) => id === next)).toMatchObject({ stage: 'walking', table });
   });
 
   it('sends the bowl, Chasen carries it, and the table leaves coins to collect', () => {
@@ -76,13 +81,18 @@ describe('a guest from the gate to the coins', () => {
     expect(hand.now.coins).toBe(coins);
   });
 
-  it('serves from the first stroke on, but not before', () => {
-    hand.seated();
-    expect(hand.run.send(hand.ms)).toBe(false);
-    hand.tea(0.05);
-    expect(hand.run.send(hand.ms)).toBe(true);
-    hand.until(() => hand.count('guestDone') === 1);
-    expect(hand.now.coins).toBeGreaterThan(0);
+  it('sends no bowl before the tea is done, and nothing goes into it before', () => {
+    const early = new Hand(on(6)).seated().tea(0.6);
+    expect(early.now.bowl.foamStage).toBeLessThan(TUNING.serve.done);
+    expect(early.run.send(early.ms)).toBe(false);
+    expect(early.run.tapTray(0, early.ms)).toBe(false);
+    early.run.pressStation('ice', early.ms);
+    expect(early.now.bowl.ice).toBe(0);
+    early.tea(2);
+    early.run.pressStation('ice', early.ms);
+    expect(early.now.bowl.ice).toBe(1);
+    expect(early.run.send(early.ms)).toBe(true);
+    early.until(() => early.count('guestDone') === 1);
   });
 
   it('lets a cold guest stay and pay a little less', () => {
@@ -95,12 +105,7 @@ describe('a guest from the gate to the coins', () => {
 
   it('keeps a finished bowl on a tray when nobody is seated, and sends it later', () => {
     expect(hand.now.guests).toHaveLength(0);
-    hand.run.pressStation('sifter', hand.ms);
-    hand.wait(0.05).run.release(hand.ms);
-    hand.run.pressStation('kettle', hand.ms);
-    hand.wait(1).run.release(hand.ms);
-    hand.run.press(GOOD(0), hand.ms);
-    hand.run.release(hand.ms);
+    hand.tea();
     // The first guest has walked up by now, so the empty tray is chosen by hand.
     expect(hand.run.tapTray(0, hand.ms)).toBe(true);
     expect(hand.now.trays[0]).toMatchObject({ item: 'usucha' });
@@ -113,7 +118,8 @@ describe('a guest from the gate to the coins', () => {
   it('answers a tap that does nothing with a wiggle', () => {
     expect(hand.run.tapTable(1, hand.ms)).toBe(false);
     expect(hand.run.tapTray(0, hand.ms)).toBe(false);
-    expect(hand.count('notYet')).toBe(2);
+    expect(hand.run.send(hand.ms)).toBe(false);
+    expect(hand.count('notYet')).toBe(3);
   });
 });
 
@@ -135,9 +141,7 @@ describe('drinks, grill and kitten', () => {
     const start = (day = 15) => {
       const hand = new Hand(on(day));
       return hand.until(() => {
-        const { tables, guests } = hand.now;
-        const free = tables.findIndex(({ state }) => state === 'free');
-        if (free >= 0 && guests.some(({ stage }) => stage === 'line')) hand.run.tapTable(free, hand.ms);
+        const { guests } = hand.now;
         return guests.some(({ stage, order, thinking }) => stage === 'waiting' && !thinking && order[0]?.item === 'strawberry');
       });
     };
@@ -171,12 +175,12 @@ describe('drinks, grill and kitten', () => {
 
   it('toasts dango that never burns and waits for whoever ordered it', () => {
     const hand = new Hand(on(3)).seated();
-    expect(hand.run.tapGrill(hand.ms)).toBe(true);
+    expect(hand.run.tapCooker('grill', hand.ms)).toBe(true);
     hand.wait(1);
-    expect(hand.run.tapGrill(hand.ms)).toBe(false);
+    expect(hand.run.tapCooker('grill', hand.ms)).toBe(false);
     hand.wait(40);
-    expect(hand.now.grill).toMatchObject({ stage: 'golden' });
-    expect(hand.run.tapGrill(hand.ms)).toBe(true);
+    expect(hand.now.grill).toMatchObject([{ stage: 'golden' }]);
+    expect(hand.run.tapCooker('grill', hand.ms)).toBe(true);
     expect(hand.now.guests[0]!.stage).toBe('waiting');
     hand.tea().run.send(hand.ms);
     hand.until(() => hand.count('guestDone') === 1);
@@ -186,7 +190,7 @@ describe('drinks, grill and kitten', () => {
   it('serves cake by the slice, and brings a new one when it is gone', () => {
     const hand = new Hand(on(5)).seated();
     expect(hand.run.tapCake(hand.ms)).toBe(true);
-    expect(hand.now.cake).toMatchObject({ slices: TUNING.cake.slices - 1 });
+    expect(hand.now.cake).toMatchObject({ slices: TUNING.cake.slices[0] - 1 });
     // One guest, one slice.
     expect(hand.run.tapCake(hand.ms)).toBe(false);
     hand.tea().run.send(hand.ms);
@@ -265,12 +269,60 @@ describe('saving', () => {
     expect(back.snapshot.screen).toBe('dayEnd');
   });
 
-  it('counts the coins of a day only once it is over', () => {
-    const hand = new Hand().seated().tea();
-    hand.run.send(hand.ms);
-    hand.until(() => hand.count('guestDone') === 1);
-    expect(hand.now.coins).toBeGreaterThan(0);
-    expect(hand.run.progress).toMatchObject({ day: 1, evening: false, coins: 0 });
+  it('goes on in the middle of a day, exactly where it was left', () => {
+    const hand = new Hand(on(12, { coins: 50, upgrades: { ...upTo(12), tables: 1, grillUp: 1, kitty: 1 } }));
+    const { robot } = hand;
+    // At any moment of the day, a reload changes nothing.
+    let checks = 0;
+    const same = () => {
+      const kept = JSON.parse(JSON.stringify(robot.run.progress)) as Progress;
+      const back = new DayRun(new EventBus<GameEvents>(), DAYS, kept);
+      expect(back.resumed).toBe(true);
+      const withoutBowl = (one: Progress) => ({ ...one, now: { ...one.now, bowl: null } });
+      expect(withoutBowl(back.progress)).toEqual(withoutBowl(kept));
+      const { bowl, ...rest } = robot.now;
+      const { bowl: other, ...others } = back.snapshot;
+      if (bowl.phase !== 'served') expect(other).toMatchObject({ phase: bowl.phase, powder: bowl.powder, water: bowl.water, foam: bowl.foam, milk: bowl.milk, ice: bowl.ice });
+      // The paw button and the way to the next day are worked out again with the next frame.
+      const later = { target: 0, nextDay: false };
+      expect({ ...others, ...later }).toEqual({ ...(JSON.parse(JSON.stringify(rest)) as object), ...later });
+      checks += 1;
+    };
+    robot.bus.on('sent', same);
+    robot.bus.on('guestDone', same);
+    robot.bus.on('stroke', ({ quality }) => quality === 'good' && checks < 40 && same());
+    robot.playDay();
+    expect(checks).toBeGreaterThan(30);
+  });
+
+  it('can be played to the end after a reload in the middle', () => {
+    const first = new Robot(on(9, { learned: MENU }));
+    first.playDay(() => first.now.served === 3);
+    const { earned, served } = first.now;
+    const robot = new Robot(first.run.progress);
+    expect(robot.now).toMatchObject({ screen: 'service', day: 9, earned, served, coins: earned });
+    robot.playDay();
+    expect(robot.now).toMatchObject({ screen: 'dayEnd', served: DAYS[8]!.guests.length });
+    expect(robot.now.earned).toBeGreaterThan(earned);
+  });
+
+  it('starts only the day over when its middle cannot be read', () => {
+    const { progress } = new Hand(on(9)).seated().run;
+    const broken = [{ ...progress.now, plan: 'other' }, { ...progress.now, tables: [] }, { ...progress.now, guests: 7 }, { ...progress.now, numbers: {} }, 5, 'x', {}];
+    for (const now of broken) {
+      const { snapshot, resumed } = new DayRun(new EventBus<GameEvents>(), DAYS, { ...progress, coins: 33, now } as unknown as Progress);
+      expect(resumed).toBe(false);
+      expect(snapshot).toMatchObject({ day: 9, screen: 'service', served: 0, earned: 0, coins: 33, guests: [] });
+    }
+  });
+
+  it('goes on at the same line of the story', () => {
+    const run = new DayRun(new EventBus<GameEvents>(), DAYS);
+    for (let i = 0; i < 6; i++) run.tellMore();
+    expect(new DayRun(new EventBus<GameEvents>(), DAYS, run.progress).snapshot).toMatchObject({ screen: 'story', storyLine: 6 });
+    const far = new DayRun(new EventBus<GameEvents>(), DAYS, { ...run.progress, line: 999 });
+    far.tellMore();
+    expect(far.snapshot.screen).toBe('service');
   });
 
   it('starts the road over when a part is missing', () => {
@@ -314,10 +366,128 @@ describe('the whole road', () => {
   });
 });
 
+describe('lessons', () => {
+  it('shows every new thing once, and time stands still meanwhile', () => {
+    const { run, now, robot } = (() => { const one = new Robot(on(6, { learned: ['usucha', 'dango', 'latte'] })); one.run.skipStory(); return { run: one.run, now: one.now, robot: one }; })();
+    const menu = [now.recipe?.item];
+    robot.wait(20);
+    expect(now.guests).toHaveLength(0);
+    expect(run.send(robot.ms)).toBe(false);
+    run.closeRecipe();
+    menu.push(now.recipe?.item);
+    expect(now.recipe).toMatchObject({ fresh: true });
+    // Closed too early: only what was read counts as learned.
+    expect(run.progress.learned).toEqual(expect.arrayContaining(['usucha', 'dango', 'latte', menu[0]]));
+    expect(run.progress.learned).not.toContain(menu[1]);
+    while (now.recipe) { run.closeRecipe(); if (now.recipe) menu.push(now.recipe.item); }
+    expect([...menu].sort()).toEqual(['cake', 'iced']);
+    robot.wait(5);
+    expect(now.guests.length).toBeGreaterThan(0);
+    expect(new Robot(run.progress).now.recipe).toBeNull();
+  });
+
+  it('keeps the tea of somebody who ordered something new warm until it was made once', () => {
+    const robot = new Robot(on(6, { learned: MENU.filter((item) => item !== 'iced') }));
+    robot.run.skipStory();
+    robot.run.closeRecipe();
+    robot.wait(25);
+    const first = robot.now.guests.find(({ table }) => table === 0)!;
+    expect(first.order[0]!.item).toBe('iced');
+    expect(first.warmth).toBe(1);
+    expect(robot.now.practice).toEqual(['iced']);
+    robot.playDay();
+    expect(robot.now.practice).toEqual([]);
+  });
+
+  it('opens the book of recipes at any time', () => {
+    const hand = new Hand(on(9)).seated();
+    expect(hand.run.openRecipes(hand.ms)).toBe(true);
+    const { item } = hand.now.recipe!;
+    expect(hand.now.guests[0]!.order.map((part) => part.item)).toContain(item);
+    hand.run.turnRecipe(1);
+    expect(hand.now.recipe!.item).not.toBe(item);
+    hand.run.turnRecipe(-1);
+    expect(hand.now.recipe!.item).toBe(item);
+    hand.run.closeRecipe();
+    expect(hand.now.recipe).toBeNull();
+  });
+});
+
+describe('improvements', () => {
+  const better = (day: number, upgrades: Progress['upgrades']) => new Hand(on(day, { upgrades: { ...upTo(day), ...upgrades } }));
+
+  it('puts more on the grill, and lets it start by itself', () => {
+    const two = better(3, { grillUp: 1 });
+    expect([two.run.tapCooker('grill', two.ms), two.run.tapCooker('grill', two.ms), two.run.tapCooker('grill', two.ms)]).toEqual([true, true, false]);
+    const auto = better(3, { grillUp: 3 }).wait(4);
+    expect(auto.now.grill!.map(({ stage }) => stage)).toEqual(['golden', 'golden', 'golden']);
+  });
+
+  it('bakes taiyaki in an iron of its own', () => {
+    const hand = better(10, {});
+    hand.until(() => hand.now.guests.some(({ stage, order }) => stage === 'waiting' && order.some(({ item }) => item === 'taiyaki')));
+    expect(hand.run.tapCooker('iron', hand.ms)).toBe(true);
+    hand.wait(5);
+    expect(hand.run.tapCooker('iron', hand.ms)).toBe(true);
+    expect(hand.log.find(({ name }) => name === 'sent')!.payload).toMatchObject({ parcel: { item: 'taiyaki' }, from: 'iron' });
+  });
+
+  it('brings more tables and more guests', () => {
+    const hand = better(9, { tables: 2 });
+    expect(hand.now.tables).toHaveLength(5);
+    expect(hand.now.totalGuests).toBeGreaterThan(DAYS[8]!.guests.length);
+    hand.robot.playDay();
+    expect(hand.now.served).toBe(hand.now.totalGuests);
+  });
+
+  it('lets the hired kitten bring the coins', () => {
+    const hand = better(4, { kitty: 1 }).seated().tea();
+    hand.run.pressStation('milk', hand.ms);
+    hand.run.send(hand.ms);
+    hand.until(() => hand.now.helper !== null).until(() => hand.count('collected') === 1);
+    expect(hand.now.tables[0]!.state).not.toBe('dirty');
+    expect(hand.now.kitten).toBeNull();
+  });
+
+  it('lets Soba whisk until the tea is done, and leaves the silky part to the player', () => {
+    const hand = better(8, { sobaSkill: 2 }).wait(20);
+    expect(hand.now.bowl.foamStage).toBe(TUNING.serve.done);
+    const { foam } = hand.now.bowl;
+    hand.wait(10);
+    expect(hand.now.bowl.foam).toBe(foam);
+  });
+
+  it('lets Sumi add what the guest ordered', () => {
+    for (const day of [6, 7, 15, 18]) {
+      const hand = better(day, { soba: 1, sumi: 1, sobaSkill: 2, sumiSkill: 2 });
+      hand.until(() => hand.now.target >= 0 && hand.now.bowl.foamStage >= 2 && hand.now.guests.find(({ table }) => table === hand.now.target)!.order[0]!.item !== 'usucha').wait(3);
+      const wanted = hand.now.guests.find(({ table }) => table === hand.now.target)!.order[0]!.item;
+      expect(kindOf(hand.now.bowl), `day ${day}`).toBe(wanted);
+    }
+  });
+
+  it('stops the better kettle at the line', () => {
+    const hand = better(2, { kettle: 1 });
+    hand.run.pressStation('sifter', hand.ms); hand.wait(0.05).run.release(hand.ms);
+    hand.run.pressStation('kettle', hand.ms); hand.wait(3);
+    expect(hand.now.bowl).toMatchObject({ phase: 'whisk', water: TUNING.pour.fillLine });
+  });
+
+  it('has a price and a strength for every level, each dearer than the one before', () => {
+    for (const { id, effects, with: part } of EXTRAS) {
+      const { costs, power } = TUNING.upgrades[id];
+      expect(effects, id).toHaveLength(costs.length);
+      expect(power, id).toHaveLength(costs.length + 1);
+      expect([...costs].sort((a, b) => a - b), id).toEqual([...costs]);
+      if (part) expect(ALL).toContain(part);
+    }
+  });
+});
+
 describe('money', () => {
   it('lets everybody buy the first part and one upgrade after the first day', () => {
     for (const [foam, pause] of [[0.9, 0.25], [0.55, 0.5], [0.05, 1.2]] as const) {
-      for (const { id } of EXTRAS) {
+      for (const { id } of EXTRAS.filter(({ from }) => from === 1)) {
         const { run, now } = playedOnce(foam, pause);
         expect(run.buy(id), `${id} with ${now.coins} coins`).toBe(true);
         expect(run.buy('tyres')).toBe(true);

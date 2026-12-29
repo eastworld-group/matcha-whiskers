@@ -1,11 +1,11 @@
-import type { DrinkId, Feat, GuestId, PartId, StationId, StopId, ToolId } from '../shared/types';
+import type { DrinkId, Feat, GuestId, ItemId, PartId, StationId, StopId, SweetId, ToolId } from '../shared/types';
 import type { ArtName } from './art';
 
 export interface Visitor {
   readonly guest: GuestId;
   readonly drink: DrinkId;
   /** At most one, next to the drink. */
-  readonly sweet?: 'dango' | 'cake';
+  readonly sweet?: SweetId;
   /** Seconds after the guest before. Left out: the usual gap. */
   readonly after?: number;
 }
@@ -32,10 +32,10 @@ export interface DayPlan {
 const BASIC: readonly StationId[] = ['sifter', 'kettle'];
 const MILK: readonly StationId[] = ['sifter', 'kettle', 'milk'];
 const ICE: readonly StationId[] = ['sifter', 'kettle', 'milk', 'ice'];
-/** Soba sifts by himself now, so his place at the counter goes to the soda. */
-const SODA: readonly StationId[] = ['soda', 'kettle', 'milk', 'ice'];
-/** Sumi pours by herself, so the kettle's place goes to the strawberries. */
-const BERRY: readonly StationId[] = ['berry', 'soda', 'milk', 'ice'];
+/** Soba sifts by himself, and later Sumi pours by herself. Then their tools leave the counter, see `stationsFor`. */
+const SODA: readonly StationId[] = ['sifter', 'kettle', 'milk', 'ice', 'soda'];
+const BERRY: readonly StationId[] = ['sifter', 'kettle', 'milk', 'ice', 'soda', 'berry'];
+const HONEY: readonly StationId[] = ['sifter', 'kettle', 'milk', 'ice', 'soda', 'berry', 'honey'];
 
 export const DAYS: readonly DayPlan[] = [
   {
@@ -171,22 +171,22 @@ export const DAYS: readonly DayPlan[] = [
       { guest: 'ohagi', drink: 'usucha', after: 5 },
     ],
     goal: { feat: 'pair', count: 2 },
-    goodnight: 'An old cat at the corner keeps looking at the roof.',
+    goodnight: 'Fish-shaped waffles are all over Tokyo. An iron would fit beside the grill.',
   },
   {
-    day: 10, stop: 'tokyo', title: 'The old whisk', tables: 3, stations: SODA, lanterns: true, kitten: 1,
+    day: 10, stop: 'tokyo', title: 'The old whisk', tables: 3, needs: 'iron', stations: SODA, lanterns: true, kitten: 1,
     guests: [
-      { guest: 'yuzu', drink: 'usucha', sweet: 'cake' },
+      { guest: 'yuzu', drink: 'usucha', sweet: 'taiyaki' },
       { guest: 'kasa', drink: 'iced', after: 3 },
-      { guest: 'mochi', drink: 'float', sweet: 'dango', after: 3 },
-      { guest: 'kuri', drink: 'float', sweet: 'dango', after: 10 },
+      { guest: 'mochi', drink: 'float', sweet: 'taiyaki', after: 3 },
+      { guest: 'kuri', drink: 'float', sweet: 'taiyaki', after: 10 },
       { guest: 'goma', drink: 'float', after: 1 },
       { guest: 'ohagi', drink: 'latte', sweet: 'cake', after: 5 },
       { guest: 'postie', drink: 'usucha', after: 8 },
       { guest: 'anko', drink: 'iced', sweet: 'dango', after: 2 },
       { guest: 'kabocha', drink: 'float', after: 6 },
       { guest: 'yuzu', drink: 'latte', sweet: 'cake', after: 2 },
-      { guest: 'kasa', drink: 'usucha', sweet: 'dango', after: 5 },
+      { guest: 'kasa', drink: 'usucha', sweet: 'taiyaki', after: 5 },
     ],
     goal: { feat: 'silky', count: 4 },
     goodnight: 'Chasen dreams of a longer truck with two windows.',
@@ -198,13 +198,13 @@ export const DAYS: readonly DayPlan[] = [
       { guest: 'kabocha', drink: 'usucha', sweet: 'dango', after: 2 },
       { guest: 'postie', drink: 'latte', sweet: 'cake', after: 3 },
       { guest: 'mochi', drink: 'iced', after: 9 },
-      { guest: 'yuzu', drink: 'float', sweet: 'dango', after: 1 },
+      { guest: 'yuzu', drink: 'float', sweet: 'taiyaki', after: 1 },
       { guest: 'kasa', drink: 'latte', after: 6 },
       { guest: 'goma', drink: 'usucha', sweet: 'cake', after: 5 },
-      { guest: 'kuri', drink: 'usucha', sweet: 'dango', after: 1 },
+      { guest: 'kuri', drink: 'usucha', sweet: 'taiyaki', after: 1 },
       { guest: 'ohagi', drink: 'iced', sweet: 'cake', after: 7 },
       { guest: 'anko', drink: 'usucha', sweet: 'dango', after: 2 },
-      { guest: 'postie', drink: 'float', sweet: 'dango', after: 4 },
+      { guest: 'postie', drink: 'float', sweet: 'taiyaki', after: 4 },
     ],
     goal: { feat: 'pair', count: 3 },
     goodnight: 'Tomorrow, the last train brings somebody special.',
@@ -218,12 +218,12 @@ export const DAYS: readonly DayPlan[] = [
       { guest: 'kabocha', drink: 'usucha', sweet: 'dango', after: 11 },
       { guest: 'ohagi', drink: 'float', after: 1 },
       { guest: 'kasa', drink: 'iced', sweet: 'cake', after: 6 },
-      { guest: 'kuri', drink: 'float', sweet: 'dango', after: 7 },
+      { guest: 'kuri', drink: 'float', sweet: 'taiyaki', after: 7 },
       { guest: 'goma', drink: 'float', after: 1 },
       { guest: 'mochi', drink: 'latte', sweet: 'cake', after: 5 },
       { guest: 'postie', drink: 'float', after: 1 },
       { guest: 'anko', drink: 'iced', sweet: 'dango', after: 1 },
-      { guest: 'yuzu', drink: 'usucha', sweet: 'dango', after: 4 },
+      { guest: 'yuzu', drink: 'usucha', sweet: 'taiyaki', after: 4 },
     ],
     goal: { feat: 'golden', count: 4 },
     goodnight: 'Two warm bowls, and a long road ahead.',
@@ -232,13 +232,13 @@ export const DAYS: readonly DayPlan[] = [
     day: 13, stop: 'hokkaido', title: 'First snow', tables: 3, needs: 'stove', stations: SODA, lanterns: true, kitten: 1,
     guests: [
       { guest: 'yuki', drink: 'latte' },
-      { guest: 'kasa', drink: 'usucha', sweet: 'dango', after: 3 },
+      { guest: 'kasa', drink: 'usucha', sweet: 'taiyaki', after: 3 },
       { guest: 'postie', drink: 'latte', sweet: 'cake', after: 3 },
       { guest: 'mochi', drink: 'usucha', after: 10 },
       { guest: 'anko', drink: 'latte', sweet: 'dango', after: 1 },
       { guest: 'yuki', drink: 'usucha', sweet: 'cake', after: 6 },
       { guest: 'ohagi', drink: 'float', after: 6 },
-      { guest: 'kabocha', drink: 'latte', sweet: 'dango', after: 2 },
+      { guest: 'kabocha', drink: 'latte', sweet: 'taiyaki', after: 2 },
       { guest: 'goma', drink: 'usucha', after: 5 },
       { guest: 'kuri', drink: 'usucha', sweet: 'cake', after: 1 },
       { guest: 'yuzu', drink: 'latte', after: 6 },
@@ -250,16 +250,16 @@ export const DAYS: readonly DayPlan[] = [
     day: 14, stop: 'hokkaido', title: 'The warm window', tables: 3, stations: SODA, lanterns: true, kitten: 1,
     guests: [
       { guest: 'postie', drink: 'usucha', sweet: 'cake' },
-      { guest: 'yuki', drink: 'latte', sweet: 'dango', after: 2 },
+      { guest: 'yuki', drink: 'latte', sweet: 'taiyaki', after: 2 },
       { guest: 'kabocha', drink: 'usucha', after: 3 },
       { guest: 'anko', drink: 'iced', sweet: 'dango', after: 9 },
       { guest: 'kasa', drink: 'latte', after: 1 },
       { guest: 'goma', drink: 'latte', sweet: 'cake', after: 5 },
-      { guest: 'kuri', drink: 'latte', sweet: 'dango', after: 1 },
+      { guest: 'kuri', drink: 'latte', sweet: 'taiyaki', after: 1 },
       { guest: 'mochi', drink: 'float', after: 9 },
       { guest: 'yuki', drink: 'usucha', sweet: 'cake', after: 2 },
       { guest: 'ohagi', drink: 'latte', sweet: 'cake', after: 4 },
-      { guest: 'yuzu', drink: 'usucha', sweet: 'dango', after: 2 },
+      { guest: 'yuzu', drink: 'usucha', sweet: 'taiyaki', after: 2 },
     ],
     goal: { feat: 'silky', count: 6 },
     goodnight: 'On the map, the road south runs through an old tea stain. It smells of strawberries.',
@@ -270,7 +270,7 @@ export const DAYS: readonly DayPlan[] = [
       { guest: 'kumo', drink: 'strawberry', sweet: 'dango' },
       { guest: 'yuzu', drink: 'strawberry', after: 3 },
       { guest: 'postie', drink: 'usucha', sweet: 'cake', after: 3 },
-      { guest: 'kasa', drink: 'latte', sweet: 'dango', after: 9 },
+      { guest: 'kasa', drink: 'latte', sweet: 'taiyaki', after: 9 },
       { guest: 'mochi', drink: 'usucha', after: 1 },
       { guest: 'kumo', drink: 'latte', sweet: 'cake', after: 6 },
       { guest: 'ohagi', drink: 'strawberry', sweet: 'dango', after: 5 },
@@ -290,11 +290,11 @@ export const DAYS: readonly DayPlan[] = [
       { guest: 'anko', drink: 'latte', sweet: 'dango', after: 3 },
       { guest: 'kabocha', drink: 'usucha', sweet: 'cake', after: 9 },
       { guest: 'yuzu', drink: 'iced', after: 1 },
-      { guest: 'postie', drink: 'latte', sweet: 'dango', after: 6 },
+      { guest: 'postie', drink: 'latte', sweet: 'taiyaki', after: 6 },
       { guest: 'goma', drink: 'strawberry', after: 4 },
       { guest: 'kuri', drink: 'strawberry', sweet: 'cake', after: 1 },
       { guest: 'kumo', drink: 'latte', after: 7 },
-      { guest: 'kasa', drink: 'usucha', sweet: 'dango', after: 3 },
+      { guest: 'kasa', drink: 'usucha', sweet: 'taiyaki', after: 3 },
       { guest: 'ohagi', drink: 'latte', sweet: 'cake', after: 4 },
     ],
     goal: { feat: 'art', count: 5 },
@@ -312,24 +312,24 @@ export const DAYS: readonly DayPlan[] = [
       { guest: 'postie', drink: 'strawberry', after: 7 },
       { guest: 'kuri', drink: 'usucha', sweet: 'cake', after: 2 },
       { guest: 'goma', drink: 'usucha', after: 1 },
-      { guest: 'kabocha', drink: 'latte', sweet: 'dango', after: 6 },
+      { guest: 'kabocha', drink: 'latte', sweet: 'taiyaki', after: 6 },
       { guest: 'ohagi', drink: 'usucha', sweet: 'cake', after: 3 },
     ],
     goal: { feat: 'cake', count: 5 },
-    goodnight: 'Somewhere in the bamboo, somebody is carving.',
+    goodnight: 'Bees hum in the bamboo, and somebody is carving. Honey would be lovely.',
   },
   {
-    day: 18, stop: 'kyoto', title: 'The smallest whisk', tables: 3, stations: BERRY, lanterns: true, kitten: 2,
+    day: 18, stop: 'kyoto', title: 'The smallest whisk', tables: 3, needs: 'honey', stations: HONEY, lanterns: true, kitten: 2,
     guests: [
-      { guest: 'kabocha', drink: 'usucha', sweet: 'cake' },
+      { guest: 'kabocha', drink: 'honey', sweet: 'cake' },
       { guest: 'sakura', drink: 'strawberry', sweet: 'dango', after: 2 },
       { guest: 'ohagi', drink: 'usucha', sweet: 'cake', after: 2 },
-      { guest: 'kuri', drink: 'strawberry', after: 9 },
-      { guest: 'goma', drink: 'strawberry', sweet: 'dango', after: 1 },
+      { guest: 'kuri', drink: 'honey', after: 9 },
+      { guest: 'goma', drink: 'honey', sweet: 'taiyaki', after: 1 },
       { guest: 'mochi', drink: 'usucha', sweet: 'cake', after: 5 },
       { guest: 'yuzu', drink: 'float', after: 3 },
-      { guest: 'postie', drink: 'usucha', sweet: 'dango', after: 6 },
-      { guest: 'sakura', drink: 'usucha', sweet: 'cake', after: 2 },
+      { guest: 'postie', drink: 'honey', sweet: 'taiyaki', after: 6 },
+      { guest: 'sakura', drink: 'honey', sweet: 'cake', after: 2 },
       { guest: 'kasa', drink: 'latte', sweet: 'dango', after: 3 },
       { guest: 'anko', drink: 'iced', sweet: 'dango', after: 5 },
     ],
@@ -337,17 +337,17 @@ export const DAYS: readonly DayPlan[] = [
     goodnight: 'One cross is left in Japan. Dark clouds hang over the road.',
   },
   {
-    day: 19, stop: 'osaka', title: 'Festival lights', tables: 3, needs: 'drum', stations: BERRY, lanterns: true, kitten: 2,
+    day: 19, stop: 'osaka', title: 'Festival lights', tables: 3, needs: 'drum', stations: HONEY, lanterns: true, kitten: 2,
     guests: [
       { guest: 'tako', drink: 'float', sweet: 'dango' },
-      { guest: 'kuri', drink: 'float', sweet: 'dango', after: 2 },
+      { guest: 'kuri', drink: 'float', sweet: 'taiyaki', after: 2 },
       { guest: 'goma', drink: 'float', after: 1 },
-      { guest: 'anko', drink: 'usucha', sweet: 'cake', after: 9 },
+      { guest: 'anko', drink: 'honey', sweet: 'cake', after: 9 },
       { guest: 'tako', drink: 'strawberry', sweet: 'cake', after: 2 },
       { guest: 'kabocha', drink: 'float', sweet: 'dango', after: 3 },
       { guest: 'yuzu', drink: 'latte', sweet: 'dango', after: 6 },
       { guest: 'postie', drink: 'float', sweet: 'dango', after: 1 },
-      { guest: 'mochi', drink: 'strawberry', sweet: 'cake', after: 5 },
+      { guest: 'mochi', drink: 'honey', sweet: 'cake', after: 5 },
       { guest: 'ohagi', drink: 'iced', sweet: 'cake', after: 2 },
       { guest: 'kasa', drink: 'float', sweet: 'dango', after: 4 },
       { guest: 'tako', drink: 'usucha', after: 2 },
@@ -356,19 +356,19 @@ export const DAYS: readonly DayPlan[] = [
     goodnight: 'Tako says: bring a blanket tomorrow. And look up.',
   },
   {
-    day: 20, stop: 'osaka', title: 'Flowers in the sky', tables: 3, stations: BERRY, lanterns: true, kitten: 2,
+    day: 20, stop: 'osaka', title: 'Flowers in the sky', tables: 3, stations: HONEY, lanterns: true, kitten: 2,
     guests: [
       { guest: 'sakura', drink: 'float', sweet: 'dango' },
       { guest: 'kumo', drink: 'usucha', sweet: 'cake', after: 2 },
       { guest: 'tako', drink: 'iced', sweet: 'dango', after: 2 },
-      { guest: 'kasa', drink: 'latte', after: 9 },
+      { guest: 'kasa', drink: 'honey', after: 9 },
       { guest: 'yuki', drink: 'strawberry', sweet: 'cake', after: 2 },
       { guest: 'kuri', drink: 'float', sweet: 'dango', after: 4 },
-      { guest: 'goma', drink: 'float', sweet: 'dango', after: 1 },
+      { guest: 'goma', drink: 'float', sweet: 'taiyaki', after: 1 },
       { guest: 'mochi', drink: 'usucha', sweet: 'cake', after: 6 },
       { guest: 'yuzu', drink: 'iced', after: 2 },
       { guest: 'ohagi', drink: 'strawberry', sweet: 'cake', after: 5 },
-      { guest: 'postie', drink: 'float', sweet: 'dango', after: 2 },
+      { guest: 'postie', drink: 'honey', sweet: 'taiyaki', after: 2 },
       { guest: 'anko', drink: 'latte', sweet: 'cake', after: 3 },
     ],
     // Every silky bowl sends a big one up.
@@ -376,20 +376,20 @@ export const DAYS: readonly DayPlan[] = [
     goodnight: 'Tomorrow there is a stage. And one free place on it.',
   },
   {
-    day: 21, stop: 'osaka', title: 'Four paws, one bowl', tables: 3, stations: BERRY, lanterns: true, kitten: 2,
+    day: 21, stop: 'osaka', title: 'Four paws, one bowl', tables: 3, stations: HONEY, lanterns: true, kitten: 2,
     guests: [
       { guest: 'yuki', drink: 'latte', sweet: 'cake' },
       { guest: 'sakura', drink: 'strawberry', sweet: 'dango', after: 2 },
       { guest: 'tako', drink: 'float', sweet: 'dango', after: 2 },
       { guest: 'postie', drink: 'iced', after: 9 },
-      { guest: 'kasa', drink: 'strawberry', sweet: 'dango', after: 1 },
+      { guest: 'kasa', drink: 'strawberry', sweet: 'taiyaki', after: 1 },
       { guest: 'kuri', drink: 'float', sweet: 'cake', after: 4 },
-      { guest: 'goma', drink: 'float', sweet: 'dango', after: 1 },
-      { guest: 'ohagi', drink: 'latte', sweet: 'cake', after: 6 },
+      { guest: 'goma', drink: 'float', sweet: 'taiyaki', after: 1 },
+      { guest: 'ohagi', drink: 'honey', sweet: 'cake', after: 6 },
       { guest: 'anko', drink: 'strawberry', sweet: 'dango', after: 2 },
       { guest: 'mochi', drink: 'latte', sweet: 'cake', after: 5 },
       { guest: 'kabocha', drink: 'float', after: 2 },
-      { guest: 'yuzu', drink: 'usucha', sweet: 'cake', after: 3 },
+      { guest: 'yuzu', drink: 'honey', sweet: 'cake', after: 3 },
       { guest: 'tako', drink: 'iced', sweet: 'dango', after: 2 },
     ],
     goal: { feat: 'pair', count: 3 },
@@ -414,26 +414,97 @@ export const PARTS: readonly Part[] = [
   { id: 'soda', icon: 'soda', name: 'Soda tap', effect: 'Drive to Tokyo!' },
   { id: 'sumi', icon: 'sumi-wait', name: 'Hire Sumi', effect: 'She pours. A third table!' },
   { id: 'yoke', icon: 'yoke', name: 'Wooden yoke', effect: 'Chasen carries two' },
-  { id: 'longTruck', icon: 'rig-4', name: 'The long truck', effect: 'Dango gets its own window' },
+  { id: 'iron', icon: 'iron', name: 'Taiyaki iron', effect: 'Bake little fish waffles' },
+  { id: 'longTruck', icon: 'rig-4', name: 'The long truck', effect: 'Hot sweets get their own window' },
   { id: 'stove', icon: 'stove', name: 'Little stove', effect: 'Guests stay warm longer' },
   { id: 'berry', icon: 'berry', name: 'Strawberry box', effect: 'Strawberry matcha' },
   { id: 'teaJar', icon: 'tea-jar', name: 'Kyoto tea jar', effect: 'Every drink pays 2 more' },
+  { id: 'honey', icon: 'honey-pot', name: 'Honey pot', effect: 'Honey matcha' },
   { id: 'drum', icon: 'drum', name: 'Festival drum', effect: 'Parties last longer' },
 ];
 
+/** The shop has one page for the truck, and one for each kind of improvement. */
+export type ShelfId = 'kitchen' | 'food' | 'room' | 'crew';
+
 export interface Extra {
   readonly id: ToolId;
+  readonly shelf: ShelfId;
   readonly icon: ArtName;
   readonly name: string;
-  readonly effect: string;
+  /** What each level brings, in order. */
+  readonly effects: readonly string[];
+  /** On the shelf from the evening of this day on. */
+  readonly from: number;
+  /** Useless before this part is on the truck. */
+  readonly with?: PartId;
 }
 
 export const EXTRAS: readonly Extra[] = [
-  { id: 'whisk', icon: 'whisk', name: 'Finer whisk', effect: 'Foam builds faster' },
-  { id: 'bowls', icon: 'usucha', name: 'Lovely bowls', effect: 'Drinks pay more' },
-  { id: 'shoes', icon: 'chasen-stand', name: 'Quick paws', effect: 'Chasen walks faster' },
-  { id: 'cushions', icon: 'cushion', name: 'Soft cushions', effect: 'Tea stays warm' },
+  { id: 'whisk', shelf: 'kitchen', icon: 'whisk', name: 'Bamboo whisk', from: 1, effects: ['Foam builds 25% faster', 'Foam builds 50% faster', 'Foam builds 80% faster', 'Foam builds twice as fast', 'The finest whisk there is'] },
+  { id: 'kettle', shelf: 'kitchen', icon: 'up-kettle', name: 'Iron kettle', from: 2, effects: ['Stops at the line by itself', 'Pours much faster'] },
+  { id: 'grillUp', shelf: 'kitchen', icon: 'grill', name: 'Dango grill', from: 3, with: 'grill', effects: ['Two skewers at once', 'Toasts much faster', 'Three, and starts by itself'] },
+  { id: 'cakeUp', shelf: 'kitchen', icon: 'cake-3', name: 'Cake stand', from: 5, with: 'cake', effects: ['Four slices', 'Five, and bakes faster', 'Six, and bakes in no time'] },
+  { id: 'trays', shelf: 'kitchen', icon: 'up-trays', name: 'Third tray', from: 7, with: 'tyres', effects: ['Keep three drinks ready'] },
+  { id: 'ironUp', shelf: 'kitchen', icon: 'iron', name: 'Taiyaki iron', from: 10, with: 'iron', effects: ['Two fish at once', 'Bakes much faster', 'Three, and starts by itself'] },
+  { id: 'bowls', shelf: 'food', icon: 'usucha', name: 'Tea bowls', from: 1, effects: ['Every drink pays 1 more', 'Every drink pays 2 more', 'Every drink pays 4 more', 'Every drink pays 6 more', 'Every drink pays 9 more'] },
+  { id: 'dangoTaste', shelf: 'food', icon: 'dango-golden', name: 'Dango recipe', from: 3, with: 'grill', effects: ['Sweet soy glaze: pays 3 more', 'Three colours: pays 7 more'] },
+  { id: 'cakeTaste', shelf: 'food', icon: 'cake-slice', name: 'Cake recipe', from: 5, with: 'cake', effects: ['With strawberries: pays 3 more', 'Three layers: pays 8 more'] },
+  { id: 'taiyakiTaste', shelf: 'food', icon: 'taiyaki-golden', name: 'Taiyaki recipe', from: 10, with: 'iron', effects: ['Custard inside: pays 4 more', 'Cream and berries: pays 9 more'] },
+  { id: 'cushions', shelf: 'room', icon: 'cushion', name: 'Soft cushions', from: 1, effects: ['Tea stays warm 30% longer', 'Tea stays warm 60% longer', 'Tea stays warm twice as long', 'Tea stays warm even longer', 'Nobody ever hurries'] },
+  { id: 'lights', shelf: 'room', icon: 'up-lights', name: 'Paper lanterns', from: 2, effects: ['Every guest pays 1 more', 'Every guest pays 3 more', 'Every guest pays 5 more'] },
+  { id: 'flowers', shelf: 'room', icon: 'up-flowers', name: 'Flower pots', from: 4, effects: ['Hearts bring 3 more coins', 'Hearts bring 6 more coins', 'Hearts bring 10 more coins'] },
+  { id: 'chime', shelf: 'room', icon: 'up-chime', name: 'Wind chime', from: 6, effects: ['More time for the next in a row', 'Even more time', 'All the time in the world'] },
+  { id: 'tables', shelf: 'room', icon: 'up-tables', name: 'One more table', from: 8, effects: ['One table more every day', 'Two tables more every day'] },
+  { id: 'shoes', shelf: 'crew', icon: 'chasen-stand', name: 'Quick paws', from: 1, effects: ['Chasen walks 25% faster', 'Chasen walks 50% faster', 'Chasen walks 80% faster', 'Chasen walks twice as fast', 'Faster than his own tail'] },
+  { id: 'kitty', shelf: 'crew', icon: 'helper-sit', name: 'Hire the kitten', from: 4, effects: ['Collects the coins', 'Collects faster', 'Is there at once'] },
+  { id: 'sobaSkill', shelf: 'crew', icon: 'soba-happy', name: 'Teach Soba', from: 5, with: 'soba', effects: ['He whisks when you do not', 'He whisks twice as fast'] },
+  { id: 'sumiSkill', shelf: 'crew', icon: 'sumi-happy', name: 'Teach Sumi', from: 9, with: 'sumi', effects: ['She pours twice as fast', 'She adds milk, ice and fruit'] },
 ];
+
+export const SHELVES: readonly { readonly id: ShelfId; readonly name: string }[] = [
+  { id: 'kitchen', name: 'Kitchen' }, { id: 'food', name: 'Food' }, { id: 'room', name: 'Room' }, { id: 'crew', name: 'Crew' },
+];
+
+/** The tools that are left on the counter: whoever was hired brings their own. */
+export function stationsFor({ stations }: DayPlan, upgrades: Readonly<Record<string, number>>): readonly StationId[] {
+  return stations.filter((one) => !(one === 'sifter' && upgrades.soba) && !(one === 'kettle' && upgrades.sumi));
+}
+
+/** Everything a guest of this day may order. */
+export function menuOf({ guests }: DayPlan): readonly ItemId[] {
+  return [...new Set(guests.flatMap(({ drink, sweet }): ItemId[] => (sweet ? [drink, sweet] : [drink])))];
+}
+
+export interface Recipe {
+  readonly name: string;
+  readonly picture: ArtName;
+  readonly steps: readonly { readonly icon: ArtName; readonly text: string }[];
+}
+
+const TEA = { icon: 'usucha', text: 'Whisk a matcha' } as const;
+const SEND = { icon: 'paw-button', text: 'Tap the paw' } as const;
+
+/** How everything is made, one picture for each step. */
+export const RECIPES: Readonly<Record<ItemId, Recipe>> = {
+  usucha: {
+    name: 'Matcha', picture: 'usucha',
+    steps: [{ icon: 'sifter', text: 'Tap to sift' }, { icon: 'kettle', text: 'Hold to pour' }, { icon: 'whisk', text: 'Whisk until the ring is full' }, SEND],
+  },
+  latte: { name: 'Matcha latte', picture: 'latte', steps: [TEA, { icon: 'milk', text: 'Tap the milk' }, { icon: 'latte', text: 'Draw on the tea' }, SEND] },
+  iced: { name: 'Iced matcha', picture: 'iced', steps: [TEA, { icon: 'ice', text: 'Tap to drop in ice' }, SEND] },
+  float: { name: 'Matcha soda', picture: 'float', steps: [TEA, { icon: 'soda', text: 'Tap to add soda' }, SEND] },
+  strawberry: { name: 'Strawberry matcha', picture: 'strawberry', steps: [TEA, { icon: 'berry', text: 'Tap to add berries' }, SEND] },
+  honey: { name: 'Honey matcha', picture: 'honey', steps: [TEA, { icon: 'honey-pot', text: 'Tap for some honey' }, SEND] },
+  dango: {
+    name: 'Sweet dango', picture: 'dango-golden',
+    steps: [{ icon: 'grill', text: 'Tap to toast' }, { icon: 'dango-raw', text: 'Wait until golden' }, { icon: 'dango-golden', text: 'Tap again to send' }],
+  },
+  cake: { name: 'Matcha cake', picture: 'cake-slice', steps: [{ icon: 'cake-3', text: 'Tap the cake stand' }, { icon: 'cake-slice', text: 'A slice goes out' }] },
+  taiyaki: {
+    name: 'Taiyaki', picture: 'taiyaki-golden',
+    steps: [{ icon: 'iron', text: 'Tap to bake' }, { icon: 'taiyaki-raw', text: 'Wait until golden' }, { icon: 'taiyaki-golden', text: 'Tap again to send' }],
+  },
+};
 
 /** The truck's picture for the parts it has: the last one that is fitted counts. */
 export const RIGS: readonly { readonly part: PartId | null; readonly picture: ArtName }[] = [
@@ -464,11 +535,12 @@ export const FEATS: Readonly<Record<Feat, { readonly icon: ArtName; readonly tex
   heart: { icon: 'lantern', text: 'Meet the wishes of guests' },
   silky: { icon: 'whisk', text: 'Whisk silky foam' },
   flow: { icon: 'usucha', text: 'Serve one after another' },
-  golden: { icon: 'dango-golden', text: 'Send dango while it is fresh' },
+  golden: { icon: 'dango-golden', text: 'Send sweets while they are fresh' },
   art: { icon: 'latte', text: 'Pour milk by hand' },
   ice: { icon: 'iced', text: 'Add ice by hand' },
   fizz: { icon: 'float', text: 'Add soda by hand' },
   berry: { icon: 'strawberry', text: 'Add strawberries by hand' },
+  honey: { icon: 'honey', text: 'Add honey by hand' },
   cake: { icon: 'cake-slice', text: 'Serve slices of cake' },
   pair: { icon: 'yoke', text: 'Let Chasen carry two' },
   kitten: { icon: 'kitten-sneak', text: 'Catch the kitten' },

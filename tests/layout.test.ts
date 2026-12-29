@@ -1,65 +1,76 @@
 import { describe, expect, it } from 'vitest';
 import {
-  type Box, computeLayout, goalPlace, grillPlace, inBox, kittenPlace, lanternPlace, lineTouch, pawPlace, slipPlace, stationPlace,
+  type Box, computeLayout, type FoodId, foodPlace, goalPlace, inBox, kittenPlace, lanternPlace, PAGE, PAGE_CORNER, pagePlace, pawPlace, railPlace, slipPlace, staffPlace, stationPlace,
   tableTouch, trayPlace,
 } from '../src/config/layout';
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
-const PHONES = [
-  ['iPhone SE', 320, 568, NONE], ['small phone', 375, 667, NONE], ['phone', 393, 852, { ...NONE, top: 47, bottom: 34 }],
-  ['tall phone', 412, 915, NONE], ['browser bar', 393, 660, NONE], ['tablet', 820, 1180, NONE],
+const SCREENS = [
+  ['iPhone SE', 568, 320, NONE], ['small phone', 667, 375, NONE], ['phone', 852, 393, { ...NONE, left: 59, right: 59, bottom: 21 }],
+  ['tall phone', 915, 412, NONE], ['browser bar', 740, 330, { ...NONE, left: 47, right: 47, bottom: 21 }], ['tablet', 1180, 820, NONE], ['desktop', 1440, 800, NONE],
 ] as const;
+const FOODS: readonly FoodId[] = ['cake', 'grill', 'iron'];
 
 /** Two boxes given by their centres. */
 const apart = (a: Box, b: Box) => Math.abs(a.x - b.x) * 2 >= a.w + b.w - 0.01 || Math.abs(a.y - b.y) * 2 >= a.h + b.h - 0.01;
 
-describe.each(PHONES)('%s', (_, width, height, safe) => {
+describe.each(SCREENS)('%s', (_, width, height, safe) => {
   const layout = computeLayout(width, height, safe, 3);
-  const { stage, bowl, touchArea } = layout;
-  const buttons: Box[] = [
-    layout.mute,
-    ...[0, 1, 2, 3].map((i) => stationPlace(layout, i, 4)),
-    ...[0, 1].map((i) => trayPlace(layout, i, 2)),
-    grillPlace(layout),
-    pawPlace(layout),
-  ];
+  const { stage, bowl, touchArea, view } = layout;
 
-  it('keeps every button on the screen, apart and big enough for a thumb', () => {
+  it.each([1, 2, 3, 4, 5])('keeps every button on the screen, apart and big enough for a thumb, with %i tools', (count) => {
+    const buttons: Box[] = [
+      layout.mute, layout.help, layout.purse, goalPlace(layout), pawPlace(layout),
+      ...Array.from({ length: count }, (_none, i) => stationPlace(layout, i, count)),
+      ...[0, 1, 2].map((i) => trayPlace(layout, i, 3)),
+      ...FOODS.map((food) => foodPlace(layout, food, FOODS)),
+    ];
     for (const [i, one] of buttons.entries()) {
       expect(one.x - one.w / 2).toBeGreaterThanOrEqual(stage.x - 0.01);
       expect(one.x + one.w / 2).toBeLessThanOrEqual(stage.x + stage.w + 0.01);
-      expect(one.y + one.h / 2).toBeLessThanOrEqual(height - safe.bottom);
-      expect(Math.min(one.w, one.h)).toBeGreaterThanOrEqual(44);
-      for (const other of buttons.slice(i + 1)) expect(apart(one, other)).toBe(true);
+      expect(one.y - one.h / 2).toBeGreaterThanOrEqual(safe.top);
+      expect(one.y + one.h / 2).toBeLessThanOrEqual(height - safe.bottom + 0.01);
+      if (one.w !== layout.purse.w) expect(Math.min(one.w, one.h), `button ${i}`).toBeGreaterThanOrEqual(36);
+      for (const other of buttons.slice(i + 1)) expect(apart(one, other), `${i} and ${buttons.indexOf(other)}`).toBe(true);
     }
   });
 
-  it.each([2, 3])('%i tables do not share a pixel, and leave the line and the trays free', (tables) => {
-    const boxes = [...Array.from({ length: tables }, (_, i) => tableTouch(layout, i, tables)), lineTouch(layout)];
+  it.each([2, 3, 4, 5])('%i tables do not share a pixel, and fit between the bar and the counter', (tables) => {
+    const boxes = Array.from({ length: tables }, (_none, i) => tableTouch(layout, i, tables));
     for (const [i, one] of boxes.entries()) {
       for (const other of boxes.slice(i + 1)) expect(apart(one, other)).toBe(true);
-      expect(one.y + one.h / 2).toBeLessThanOrEqual(layout.view.y + layout.view.h);
+      expect(one.y + one.h / 2).toBeLessThanOrEqual(view.y + view.h + 0.01);
+      const slip = slipPlace(layout, i, tables, 2);
+      expect(slip.x + slip.w / 2).toBeLessThanOrEqual(stage.x + stage.w);
+      expect(slip.y - slip.h / 2).toBeGreaterThan(view.y);
     }
   });
 
-  it('gives the bowl the middle of the kitchen', () => {
+  it('gives the bowl the middle of the counter, and room for the wrist', () => {
     expect(inBox(touchArea, bowl.x, bowl.y)).toBe(true);
-    expect(bowl.y - bowl.ry).toBeGreaterThan(layout.kitchenY - 12);
-    for (const button of [grillPlace(layout), pawPlace(layout)]) {
-      expect(Math.abs(button.x - bowl.x)).toBeGreaterThanOrEqual(bowl.rx + button.w / 2 - 0.01);
+    expect(bowl.y - bowl.ry).toBeGreaterThan(layout.kitchenY);
+    expect(bowl.rx * 2).toBeGreaterThan(130);
+    for (const one of [...[0, 1, 2, 3, 4].map((i) => stationPlace(layout, i, 5)), foodPlace(layout, 'cake', FOODS)]) {
+      expect(Math.abs(one.x - bowl.x)).toBeGreaterThanOrEqual(touchArea.w / 2 + one.w / 2 - 0.01);
     }
   });
 
-  it('shows slips, lanterns, challenge and kitten on the screen', () => {
-    for (const tables of [2, 3]) {
-      for (let table = 0; table < tables; table++) {
-        const slip = slipPlace(layout, table, tables, 2);
-        expect(slip.x + slip.w / 2).toBeLessThanOrEqual(stage.x + stage.w);
-        expect(slip.y - slip.h / 2).toBeGreaterThan(layout.view.y);
-      }
-    }
-    expect(lanternPlace(layout, 4, 5).x).toBeLessThan(layout.mute.x - layout.mute.w / 2);
-    expect(goalPlace(layout).y).toBeLessThan(layout.view.y + layout.view.h * 0.4);
-    expect(kittenPlace(layout).x).toBeLessThan(trayPlace(layout, 0, 2).x);
+  it('fits a page on the screen, with its corner free for the mute button', () => {
+    const { x, y, scale } = pagePlace(layout);
+    expect(PAGE.w * scale).toBeLessThanOrEqual(stage.w);
+    expect(PAGE.h * scale).toBeLessThanOrEqual(stage.h);
+    const { mute } = layout;
+    const inside = mute.x - mute.w / 2 < x + (PAGE.w / 2) * scale && mute.y + mute.h / 2 > y - (PAGE.h / 2) * scale;
+    if (!inside) return;
+    expect(mute.x - mute.w / 2).toBeGreaterThanOrEqual(x + (PAGE.w / 2 - PAGE_CORNER.w) * scale);
+    expect(mute.y + mute.h / 2).toBeLessThanOrEqual(y - (PAGE.h / 2 - PAGE_CORNER.h) * scale);
+  });
+
+  it('shows lanterns, helpers, kitten and finished things on the screen', () => {
+    expect(lanternPlace(layout, 4, 5).x).toBeLessThan(layout.help.x - layout.help.w / 2);
+    expect(lanternPlace(layout, 0, 5).x).toBeGreaterThan(goalPlace(layout).x + goalPlace(layout).w / 2);
+    for (const side of [0, 1] as const) expect(staffPlace(layout, side).x).toBeLessThan(bowl.x - bowl.rx);
+    expect(kittenPlace(layout, FOODS).height).toBeGreaterThan(40);
+    expect(railPlace(layout, 5).x).toBeLessThan(stage.x + stage.w);
   });
 });

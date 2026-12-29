@@ -1,8 +1,11 @@
-import { DAYS, type DayPlan } from '../src/config/content';
+import { DAYS, type DayPlan, RECIPES } from '../src/config/content';
 import { DayRun, type Progress } from '../src/logic/DayRun';
 import { EventBus } from '../src/shared/events';
-import type { DaySnapshot, GameEvents } from '../src/shared/types';
+import type { DaySnapshot, GameEvents, ItemId } from '../src/shared/types';
 import { GOOD } from './helpers';
+
+/** Everything there is, for somebody who needs no lessons. */
+export const MENU: readonly ItemId[] = Object.keys(RECIPES) as ItemId[];
 
 /** Plays whole days through the same calls the screen uses. */
 export class Robot {
@@ -15,7 +18,11 @@ export class Robot {
   private whiskFrom: number | null = null;
   private think = 0;
 
-  constructor(kept?: Progress, private readonly foam = 0.55, private readonly pause = 0.35, days: readonly DayPlan[] = DAYS) {
+  private readonly foam: number;
+
+  constructor(kept?: Progress, foam = 0.55, private readonly pause = 0.35, days: readonly DayPlan[] = DAYS) {
+    // Nothing goes out before the tea is done.
+    this.foam = Math.max(foam, 0.5);
     this.run = new DayRun(this.bus, days, kept);
     this.bus.on('party', ({ on }) => on && (this.parties += 1));
   }
@@ -33,11 +40,12 @@ export class Robot {
     return this;
   }
 
-  /** Plays until the evening. Returns the seconds it took. */
-  playDay(): number {
+  /** Plays until the evening, or until `enough`. Returns the seconds it took. */
+  playDay(enough: () => boolean = () => false): number {
     this.run.skipStory();
     const start = this.ms;
     while (this.now.screen === 'service') {
+      if (enough()) return (this.ms - start) / 1000;
       if (this.ms - start > 400_000) throw new Error(`day ${this.now.day} never ends`);
       this.ms += 1000 / 60;
       this.run.step(this.ms);
@@ -66,14 +74,21 @@ export class Robot {
       return;
     }
     if ((this.think -= 1 / 60) > 0) return;
-    const { tables, guests, grill, kitten } = now;
+    if (now.recipe) {
+      run.closeRecipe();
+      return this.did(true);
+    }
+    const { tables, guests, kitten } = now;
     if (kitten?.stage === 'sneak') return this.did(run.tapKitten(ms));
     const dirty = tables.findIndex((table) => table.state === 'dirty');
     if (dirty >= 0) return this.did(run.tapTable(dirty, ms));
-    const free = tables.findIndex((table) => table.state === 'free');
-    if (free >= 0 && guests.some((guest) => guest.stage === 'line')) return this.did(run.tapTable(free, ms));
-    const sweet = guests.some((guest) => guest.stage === 'waiting' && !guest.thinking && guest.order.some((part) => part.item === 'dango' && !part.sent));
-    if (sweet && grill && grill.stage !== 'raw') return this.did(run.tapGrill(ms));
+    for (const [on, item] of [['grill', 'dango'], ['iron', 'taiyaki']] as const) {
+      const asked = guests.filter((guest) => guest.stage === 'waiting' && !guest.thinking && guest.order.some((part) => part.item === item && !part.sent)).length;
+      const slots = now[on];
+      if (!slots || asked === 0) continue;
+      const cooking = slots.filter(({ stage }) => stage !== 'empty').length;
+      if (slots.some(({ stage }) => stage === 'golden') || cooking < Math.min(asked, slots.length)) return this.did(run.tapCooker(on, ms));
+    }
     const asks = guests.some((guest) => guest.stage === 'waiting' && !guest.thinking && guest.order.some((part) => part.item === 'cake' && !part.sent));
     if (asks && now.cake?.slices) return this.did(run.tapCake(ms));
     switch (bowl.phase) {
@@ -106,6 +121,7 @@ export class Robot {
         run.release(ms);
         if (drink === 'iced' && !bowl.ice) this.did(run.pressStation('ice', ms) || true);
         else if (drink === 'strawberry' && !bowl.berries) this.did(run.pressStation('berry', ms) || true);
+        else if (drink === 'honey' && !bowl.honey) this.did(run.pressStation('honey', ms) || true);
         else if (drink === 'float' && !bowl.fizz) this.did(run.pressStation('soda', ms) || true);
         else this.did(run.send(ms));
       }

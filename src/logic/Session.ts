@@ -11,6 +11,15 @@ type State = Writable<Omit<GameSnapshot, 'whisk'>> & { whisk: Writable<BowlPoint
 export interface Boost {
   foam: number;
   pour: number;
+  /** The kettle stops at the fill line by itself. */
+  stops?: boolean;
+}
+
+/** A bowl that is not finished yet, as it is saved. */
+export interface KeptBowl extends Pick<GameSnapshot, 'phase' | 'powder' | 'water' | 'foam' | 'foamStage' | 'milk' | 'ice' | 'fizz' | 'berries' | 'honey'> {
+  readonly taps: number;
+  /** Where the milk went: x, y, x, y... */
+  readonly dabs: readonly number[];
 }
 
 /**
@@ -35,9 +44,11 @@ export class Session {
     ice: 0,
     fizz: false,
     berries: 0,
+    honey: false,
   };
   /** Where the last dab of milk landed. */
   private readonly dab = { x: 0, y: 0 };
+  private readonly dabs: number[] = [];
   private clock: number | null = null;
   /** Time of the last finger reading. Kept apart from frames, so frame timing never changes a stroke. */
   private reading = 0;
@@ -126,6 +137,55 @@ export class Session {
     return true;
   }
 
+  addHoney(timeMs: number): boolean {
+    this.step(timeMs);
+    const { state } = this;
+    if ((state.phase !== 'whisk' && state.phase !== 'milk') || state.honey) return false;
+    state.honey = true;
+    this.bus.emit('honey', undefined);
+    return true;
+  }
+
+  /** The bowl as it is now, for saving. A bowl that is on its way out is not kept. */
+  get kept(): KeptBowl | null {
+    const { phase, powder, water, foam, foamStage, milk, ice, fizz, berries, honey } = this.state;
+    if (phase === 'served') return null;
+    return { phase, powder, water, foam, foamStage, milk, ice, fizz, berries, honey, taps: this.taps, dabs: [...this.dabs] };
+  }
+
+  /** Puts a saved bowl back on the counter. */
+  bringBack({ taps, dabs, ...bowl }: KeptBowl): void {
+    this.fresh();
+    Object.assign(this.state, bowl);
+    this.taps = taps;
+    this.dabs.push(...dabs);
+  }
+
+  /** Tells about the milk that is already on the tea, for a view that was not here before. */
+  retellMilk(): void {
+    for (let i = 0; i + 1 < this.dabs.length; i += 2) this.bus.emit('milk', { at: { x: this.dabs[i]!, y: this.dabs[i + 1]! } });
+  }
+
+  /** A helping cat whisks until the tea is done. The silky part is left to the player. */
+  helpWhisk(foam: number): void {
+    const { state } = this;
+    if (state.phase !== 'whisk' || this.held || state.foamStage >= TUNING.serve.done) return;
+    state.foam = Math.min(1, state.foam + foam);
+    this.reachStage();
+  }
+
+  /** A helping cat pours the milk in a little spiral. `share` is how much of the jug. */
+  helpMilk(share: number): void {
+    const { state } = this;
+    if (state.phase !== 'milk' || this.held) return;
+    const from = state.milk;
+    state.milk = Math.min(TUNING.art.least + 0.1, from + share);
+    for (let at = Math.ceil(from * HELP_DABS) / HELP_DABS; at < state.milk; at += 1 / HELP_DABS) {
+      const turn = at * 40;
+      this.land(Math.cos(turn) * at * 1.1, Math.sin(turn) * at * 1.1);
+    }
+  }
+
   /** A helping cat does one shake of the sifter. */
   helpSift(): void {
     if (this.state.phase === 'sift') this.sift();
@@ -185,7 +245,7 @@ export class Session {
     if (dt === 0) return;
     if (this.pouring) {
       const { secondsToFull } = TUNING.pour;
-      const top = this.helped ? Math.max(TUNING.pour.fillLine, this.state.water) : 1;
+      const top = this.helped || this.boost.stops ? Math.max(TUNING.pour.fillLine, this.state.water) : 1;
       this.state.water = Math.min(top, this.state.water + (growthTime(dt) * this.boost.pour) / secondsToFull);
       if (this.state.water >= top) this.endPour();
     } else if (this.state.pouringMilk) {
@@ -198,7 +258,7 @@ export class Session {
     }
   }
 
-  /** Works at any time while whisking, even on flat tea. */
+  /** Takes the bowl away. Whether the tea is done is up to `DayRun`. */
   serve(timeMs: number): boolean {
     this.step(timeMs);
     const { state } = this;
@@ -247,6 +307,8 @@ export class Session {
     state.ice = 0;
     state.fizz = false;
     state.berries = 0;
+    state.honey = false;
+    this.dabs.length = 0;
     this.readTracker();
   }
 
@@ -264,8 +326,15 @@ export class Session {
     for (let i = 1; i <= steps; i++) {
       dab.x = first ? x : fromX + ((x - fromX) * i) / steps;
       dab.y = first ? y : fromY + ((y - fromY) * i) / steps;
-      this.bus.emit('milk', { at: { x: dab.x, y: dab.y } });
+      this.land(dab.x, dab.y);
     }
+  }
+
+  private land(x: number, y: number): void {
+    // More than this is never shown.
+    if (this.dabs.length >= TUNING.bowl.dabs * 2) this.dabs.splice(0, 2);
+    this.dabs.push(Math.round(x * 100) / 100, Math.round(y * 100) / 100);
+    this.bus.emit('milk', { at: { x, y } });
   }
 
   private letGo(timeMs: number, onPurpose: boolean): void {
@@ -327,6 +396,11 @@ export class Session {
     const { state } = this;
     const rate = foamRate(state.strokeSpeed, state.steadiness) * this.boost.foam;
     state.foam = Math.min(1, state.foam + rate * growthTime(dt));
+    this.reachStage();
+  }
+
+  private reachStage(): void {
+    const { state } = this;
     const reached = stageOf(state.foam);
     while (state.foamStage < reached) {
       state.foamStage = (state.foamStage + 1) as FoamStage;
@@ -352,6 +426,9 @@ export class Session {
     this.state.steadiness = this.tracker.steadiness;
   }
 }
+
+/** Dabs in a jug that a helping cat pours. */
+const HELP_DABS = 60;
 
 function growthTime(dt: number): number {
   return Math.min(dt, TUNING.time.longestStep);

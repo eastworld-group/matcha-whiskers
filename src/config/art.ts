@@ -291,6 +291,43 @@ export const ART = {
   'rest-bath': { x: 0.5, y: 1 },
   'rest-lights': { x: 0.5, y: 1 },
   'mochi-nap': { x: 0.5, y: 1 },
+  // Improvements: what is on sale, what stands on the terrace, and how the food looks at its best.
+  'taiyaki-raw': { x: 0.5, y: 0.5 },
+  'taiyaki-golden': { x: 0.5, y: 0.5 },
+  'taiyaki-2': { x: 0.5, y: 0.5 },
+  'taiyaki-3': { x: 0.5, y: 0.5 },
+  'dango-2': { x: 0.5, y: 0.5 },
+  'dango-3': { x: 0.5, y: 0.5 },
+  'honey-pot': { x: 0.5, y: 0.5 },
+  'honey-dipper': { x: 0.5, y: 0.5 },
+  'up-kettle': { x: 0.5, y: 0.5 },
+  'up-trays': { x: 0.5, y: 0.5 },
+  'up-tables': { x: 0.5, y: 0.5 },
+  'up-lights': { x: 0.5, y: 0.5 },
+  'up-flowers': { x: 0.5, y: 0.5 },
+  'up-chime': { x: 0.5, y: 0.5 },
+  /** The anchor is the middle of the mould. */
+  iron: { x: 0.5, y: 0.514 },
+  'cake-slice-2': { x: 0.5, y: 1 },
+  'cake-slice-3': { x: 0.5, y: 1 },
+  honey: { x: 0.5, y: 1 },
+  'decor-flowers': { x: 0.5, y: 1 },
+  /** Hang from a nail, or from two. */
+  'decor-chime': { x: 0.5, y: 0 },
+  'decor-lights': { x: 0.5, y: 0.06 },
+  // The kitten that was hired. It walks to the right.
+  'helper-walk': { x: 0.5, y: 0.985 },
+  'helper-step': { x: 0.5, y: 0.985 },
+  'helper-sit': { x: 0.5, y: 0.985 },
+  /** What the truck looks out on: 2000 wide, the floor starts at 0.45. The valance repeats sideways. */
+  'wide-hills': { x: 0.5, y: 0 },
+  'wide-tokyo': { x: 0.5, y: 0 },
+  'wide-hokkaido': { x: 0.5, y: 0 },
+  'wide-fuji': { x: 0.5, y: 0 },
+  'wide-fuji-fog': { x: 0.5, y: 0 },
+  'wide-kyoto': { x: 0.5, y: 0 },
+  'wide-osaka': { x: 0.5, y: 0 },
+  valance: { x: 0, y: 0 },
 } as const;
 
 export type ArtName = keyof typeof ART;
