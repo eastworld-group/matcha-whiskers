@@ -117,7 +117,8 @@ export function drawHabit(pen: Pen, habit: HabitId, r: number): void {
       for (const x of [-3, 0.2, 3.4]) stroke([x, 3.4, x - 1, 6], PAINT.indigo, w * 0.9);
       break;
     case 'bow':
-      // Two little paper antlers.
+      // Two little paper antlers on a headband.
+      line(pen, [-5 * u, 6.2 * u, -2 * u, 5.2 * u, 2 * u, 5.2 * u, 5 * u, 6.2 * u], INK, w);
       for (const side of [-1, 1]) line(pen, [side * 1.2 * u, 5.4 * u, side * 2.6 * u, 0.6 * u, side * 5.6 * u, -4.4 * u], INK, w), line(pen, [side * 2.6 * u, 0.6 * u, side * 1.2 * u, -4.8 * u], INK, w);
       break;
     case 'rain':

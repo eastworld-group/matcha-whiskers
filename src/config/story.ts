@@ -363,7 +363,7 @@ export const ENDINGS: Readonly<Record<number, readonly StoryLine[]>> = {
     say('nara', 'kiku', 'He was not angry. He put it on the shelf, right in the middle. “Good,” he said. “Now you can start.”', 'happy'),
   ],
   24: [
-    tell('note', 'In the visitors’ book, in wobbly red pencil: “Stuck for one hour. Lovely people. Next time, bring butter.”'),
+    tell('pillar', 'In the visitors’ book, in wobbly red pencil: “Stuck for one hour. Lovely people. Next time, bring butter.”'),
     say('pillar', 'grandma', 'That summer he came home without one button on his coat. “The wind,” he said!', 'happy'),
   ],
   25: [

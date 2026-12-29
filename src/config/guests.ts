@@ -21,6 +21,8 @@ export interface Regular {
   /** The page in the guest book: what the cat is like, and what earns its heart. */
   readonly about: string;
   readonly wish: string;
+  /** Something high on the head: how much further up the order slip hangs, as a share of the cat's height. */
+  readonly tall?: number;
 }
 
 /** Who the guests are. A new guest is new data here. What a habit does is decided in `src/logic/DayRun.ts`. */
@@ -94,7 +96,7 @@ export const GUESTS: Readonly<Record<GuestId, Regular>> = {
     trait: 'Quiet', says: { hello: ['It is always the same rain.', 'I was passing. Slowly.'], waits: ['I like waiting.'], glad: ['It tastes like a Sunday.'], fine: ['The rain says thank you.'] },
   },
   shika: {
-    name: 'Shika', habit: 'bow', from: 23, likes: 'maple', about: 'Bows first, then orders', wish: 'Bow back: one stroke before the tea',
+    name: 'Shika', habit: 'bow', from: 23, tall: 0.14, likes: 'maple', about: 'Bows first, then orders', wish: 'Bow back: one stroke before the tea',
     trait: 'Polite', says: { hello: ['After you. No, after you!', 'I bow, you bow.'], waits: ['I can bow again.'], glad: ['What lovely manners!'], fine: ['Thank you!'] },
   },
 };

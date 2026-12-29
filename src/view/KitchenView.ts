@@ -275,7 +275,7 @@ export class KitchenView implements DayView {
       // A skewer lies across the grill, a fish fills its mould.
       food.setScale(id === 'grill' ? scaleFor(food, spot.w) : (plates[i]!.displayWidth * 0.55) / food.width);
       if (golden) shining = Math.max(shining, Math.min(1, slot.fresh * 3));
-      else this.pie(spot.x + spot.w * 0.4, spot.y - spot.h * (id === 'grill' ? 0 : 0.3), Math.max(6, w * 0.12), slot.progress);
+      else this.pie(spot.x + spot.w * 0.4, spot.y - (id === 'grill' ? 0 : plates[i]!.displayHeight * 0.3), Math.max(6, w * 0.12), slot.progress);
     });
     if (!slots.some(({ stage }) => stage === 'golden')) return;
     const beat = 0.5 + 0.5 * Math.sin(this.clock * motion.readyPulse * 2);

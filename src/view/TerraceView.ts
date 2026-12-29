@@ -1,4 +1,5 @@
 import type * as Phaser from 'phaser';
+import { GUESTS } from '../config/guests';
 import { GATE, kittySpot, lineSpot, MOST_TABLES, tableSpot } from '../config/floor';
 import { guestHeight, guestPlace, type Layout, slipPlace, spotPlace, tablePlace, walkerHeight } from '../config/layout';
 import { TUNING } from '../config/tuning';
@@ -432,6 +433,10 @@ export class TerraceView implements DayView {
       pose.ear = (cold ? motion.droop * 0.3 : 0) + (flick < 1 ? Math.sin(flick * Math.PI * 3) * motion.flick * (1 - flick) : 0);
       // A head that leans into the hand, from side to side.
       if (actor.petAge < motion.petSeconds) pose.tilt += Math.sin((actor.petAge / motion.petSeconds) * TAU * 1.5) * motion.petLean * (1 - actor.petAge / motion.petSeconds);
+      // Bows first, then orders. And bows back.
+      const polite = GUESTS[guest.guest].habit === 'bow' && !happy ? Math.min(actor.satAge, actor.petAge) / motion.bowSeconds : 1;
+      const bent = polite < 1 ? Math.sin(polite * Math.PI) : 0;
+      pose.nod += bent * 1.3;
       // All eyes on the waiter.
       if (!happy && !guest.asleep) {
         const glad = this.actors.find((one) => one !== actor && one.id && one.seat >= 0 && one.joyAge < motion.joySeconds);
@@ -445,7 +450,7 @@ export class TerraceView implements DayView {
       // No, thank you: that is not mine.
       if (actor.noAge < motion.noSeconds) look = Math.sin((actor.noAge / motion.noSeconds) * TAU * motion.noTurns) * motion.no * (1 - actor.noAge / motion.noSeconds);
       mesh.setPosition(seat.x, seat.y - hop * seat.height);
-      this.size(cat, seat.height * (1 + joy * motion.joy), 1 + cheer + hop);
+      this.size(cat, seat.height * (1 + joy * motion.joy), (1 + cheer + hop) * (1 - bent * motion.bowDeep));
       this.shine(actor.burst, joy, seat.x, seat.y - seat.height * 0.5, seat.height, floorDepth(v, -3.5), guest.glad || guest.paws === 3);
       actor.x = seat.x;
       actor.y = seat.y;
@@ -647,7 +652,7 @@ export class TerraceView implements DayView {
       const size = guestHeight(this.place, this.count) * 0.5;
       slip.body.setPosition(Math.max(stage.x + size * (items > 1 ? 0.84 : 0.52), actor.x), actor.y - tall * 1.02 - size / 2).setScale((size / 100) * pop(slip.shown));
     } else {
-      const spot = slipPlace(this.place, guest.table, this.count, items);
+      const spot = slipPlace(this.place, guest.table, this.count, items, GUESTS[guest.guest].tall);
       const aimed = day.target === guest.table;
       const beat = aimed ? 1 + Math.sin(this.clock * motion.aimPulse * 2) * motion.aimSize : 1;
       // It hangs right above the ears, also of a small cat.
