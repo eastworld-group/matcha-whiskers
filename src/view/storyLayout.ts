@@ -1,65 +1,70 @@
-/** Where the story sits on a wide screen, like an open picture book. Pure maths, so a test can check any screen. */
+/** Where the story sits on a wide screen: the picture fills all of it, and the words lie on its quiet side. Pure maths, so a test can check any screen. */
 
 import type { Box, Layout } from '../config/layout';
+import { TUNING } from '../config/tuning';
 import type { Shot } from '../shared/types';
+
+/** Every painting: its size, and how much of its width holds the cats. The rest is quiet scenery, where the words go. */
+export const SHEET = { w: 2324, h: 1300, part: 1024 };
+
+/** Where the quiet scenery is. */
+export type Side = 'left' | 'right';
+/** Most scenes open to the right. These open to the left, some because a truck or a house drives out of them on the right. */
+const LEFTWARD: ReadonlySet<Shot> = new Set<Shot>(['goodbye', 'rain', 'warm', 'fog', 'sunrise', 'teahouse', 'under', 'sparkler', 'reunion', 'snow', 'storm', 'river']);
+export const sideOf = (shot: Shot): Side => (LEFTWARD.has(shot) ? 'left' : 'right');
 
 export interface StoryPlace {
   /** 1 on a phone, more on a tablet. Words, box and cat grow with it. */
   readonly unit: number;
-  /** The framed picture on the left page, by its centre. */
+  /** The whole screen, by its centre. */
   readonly picture: Box;
-  /** The chat box under the speaking cat, by its centre. */
+  /** The chat box on the quiet side, by its centre. */
   readonly box: Box;
-  /** Middle of the chat box when nobody sits on it. */
-  readonly alone: number;
-  /** The cat on the box: its left edge, its feet, and the most it may be wide and high. */
+  /** The cat who looks over the box: its left edge, the upper edge of the box, the most it may be wide, and how much of it is seen. */
   readonly cat: Box;
   /** By its centre. */
   readonly skip: Box;
 }
 
-/** Paper around the picture. */
+/** Air between the box and the cats of the painting, or the edge of the screen. */
 const MARGIN = 8;
-/** Round corners of the picture. */
-export const CORNER = 16;
-/** Width of the picture compared with its height. So narrow that three quarters of a painting are always seen: no face or paw is cut. */
-const SHAPE = 0.98;
-/** On a squarer screen the picture stops here, as a share of the stage. */
-const WIDEST = 0.6;
 /** The chat box, as a share of the screen, and the least and most it is wide. On a tablet it is lifted by a share of the free height. */
 const BOX = { share: 0.38, least: 250, most: 360, h: 134, below: 16, lift: 0.35 };
 /** The height of a phone, and how much bigger everything gets on a tablet at most. */
 const PHONE = 400;
 const BIGGEST = 1.4;
-/** The speaking cat. Its picture has some air at the sides, so it starts a little left of the box. */
-const CAT = { h: 200, biggest: 1.75, left: 6, top: 4, sink: 3 };
+/** The speaking cat, from its ears to its waist. Its picture has some air at the sides, so it starts a little left of the box, and its right paw, at a share of its width, stays clear of the longest name. */
+const CAT = { h: 212, biggest: 1.5, left: 6, top: 2, name: 134, paw: 0.74 };
+/** How much of a talking cat is over the box. The rest is behind it. */
+export const HALF = 0.72;
 const SKIP = { w: 72, h: 44, gap: 4 };
 
-export function storyPlace({ width, height, safe, stage, mute }: Layout): StoryPlace {
+export function storyPlace({ width, height, stage, mute }: Layout, side: Side): StoryPlace {
   const unit = Math.min(BIGGEST, Math.max(1, stage.h / PHONE));
-  // The picture may lie behind the home bar: there is only floor.
-  const top = safe.top + MARGIN;
-  const h = height - MARGIN - top;
-  const w = Math.round(Math.min(h * SHAPE, stage.w * WIDEST));
-  const left = Math.round(stage.x + MARGIN);
-  const from = left + w;
-  const room = stage.x + stage.w - from;
-  const boxWidth = Math.min(room - 2 * MARGIN, Math.max(BOX.least, width * BOX.share), BOX.most * unit);
+  const picture: Box = { x: width / 2, y: height / 2, w: width, h: height };
+  // The cats of the painting at their biggest, on both sides, so that the box keeps its size when the scene changes sides.
+  const cats = SHEET.part * coverScale(picture, SHEET.w, SHEET.h) * (TUNING.story.zoom + TUNING.story.breath);
+  const [right, left] = [stage.x + stage.w - cats, width - cats - stage.x];
+  const room = side === 'right' ? right : left;
+  // On an almost square screen the box lies over a part of the cats, so that it can still be read.
+  const boxWidth = Math.max(Math.min(BOX.least * unit, stage.w - 2 * MARGIN), Math.min(Math.min(right, left) - 2 * MARGIN, width * BOX.share, BOX.most * unit));
+  const reach = MARGIN + boxWidth / 2;
   const boxHeight = BOX.h * unit;
   const catHeight = CAT.h * Math.min(CAT.biggest, Math.max(1, stage.h / PHONE));
   const free = Math.max(0, stage.y + stage.h - BOX.below - boxHeight - catHeight - (mute.y + mute.h / 2));
-  const box: Box = { x: from + room / 2, y: stage.y + stage.h - BOX.below - free * BOX.lift - boxHeight / 2, w: boxWidth, h: boxHeight };
-  const skip: Box = { x: mute.x - mute.w / 2 - SKIP.gap - SKIP.w / 2, y: mute.y, w: SKIP.w, h: SKIP.h };
-  const foot = box.y - boxHeight / 2 + CAT.sink;
-  const catLeft = box.x - boxWidth / 2 - CAT.left;
-  return {
-    unit,
-    picture: { x: left + w / 2, y: top + h / 2, w, h },
-    box,
-    alone: stage.y + stage.h / 2,
-    cat: { x: catLeft, y: foot, w: skip.x - skip.w / 2 - catLeft, h: Math.min(catHeight, foot - stage.y - CAT.top) },
-    skip,
+  const box: Box = {
+    x: side === 'right' ? Math.min(cats + room / 2, stage.x + stage.w - reach) : Math.max(stage.x + room / 2, stage.x + reach),
+    y: stage.y + stage.h - BOX.below - free * BOX.lift - boxHeight / 2,
+    w: boxWidth,
+    h: boxHeight,
   };
+  const skip: Box = { x: mute.x - mute.w / 2 - SKIP.gap - SKIP.w / 2, y: mute.y, w: SKIP.w, h: SKIP.h };
+  const edge = box.y - boxHeight / 2;
+  const catLeft = Math.max(stage.x, box.x - boxWidth / 2 - CAT.left);
+  const catTall = Math.min(catHeight, edge - stage.y - CAT.top);
+  // Only a cat as high up as the skip button has to keep away from it.
+  const catRight = Math.min(catLeft + (boxWidth - CAT.name * unit) / CAT.paw, edge - catTall < skip.y + skip.h / 2 && side === 'right' ? skip.x - skip.w / 2 : Infinity);
+  return { unit, picture, box, cat: { x: catLeft, y: edge, w: catRight - catLeft, h: catTall }, skip };
 }
 
 /** Which part of a painting is seen: 0 shows its top, 1 its bottom. Chosen by looking at the crop of every one of them. */
@@ -85,30 +90,36 @@ export function paintingTop(frame: Box, tall: number, focus: number): number {
   return frame.y - frame.h / 2 - (tall - frame.h) * focus;
 }
 
-/** Middle of a painting that is drawn `wide` and drifts sideways, but never so far that its edge shows. */
-export function paintingMiddle(frame: Box, wide: number, sway: number): number {
-  const spare = Math.max(0, wide - frame.w) / 2;
-  return frame.x + Math.min(spare, Math.max(-spare, sway));
+/** Left edge of a painting that is drawn `wide`. Its cats stay near their edge of the screen and drift by `sway`, but the edge of the painting never shows. */
+export function paintingLeft(frame: Box, wide: number, side: Side, sway: number): number {
+  const hidden = Math.min(Math.max(0, wide - frame.w), Math.max(0, sway));
+  return side === 'right' ? frame.x - frame.w / 2 - hidden : frame.x + frame.w / 2 + hidden - wide;
 }
 
-/** The painted layers of the opening all share this canvas. */
-export const CANVAS = { w: 1024, h: 1855, ground: 1215 };
+/** The painted layers of the opening all share this canvas. The scenery goes on to `wide` on the right. */
+export const CANVAS = { w: 1024, h: 1855, ground: 1215, wide: 2324 };
 
-/** How close the layers are seen, and which height of their canvas is in the middle of the picture. */
+/** How close the layers are seen, which height of their canvas is in the middle of the picture, and how much of their left edge is out of it. */
 export interface Look {
   readonly close: number;
   readonly middle: number;
+  readonly hidden: number;
 }
 /** Around the big truck, at home with the small one, and inside at the shutter: first where Chasen pushes, then with the open window. */
 export const LOOKS = {
-  around: { close: 1.01, middle: 775 },
-  home: { close: 1.2, middle: 832 },
-  push: { close: 1.01, middle: 880 },
-  open: { close: 1.01, middle: 838 },
+  around: { close: 1.01, middle: 775, hidden: 0 },
+  home: { close: 1.2, middle: 832, hidden: 100 },
+  push: { close: 1.01, middle: 880, hidden: 0 },
+  open: { close: 1.01, middle: 838, hidden: 0 },
 } as const satisfies Readonly<Record<string, Look>>;
 
 export function layersScale(frame: Box, { close }: Look): number {
-  return coverScale(frame, CANVAS.w, CANVAS.h) * close;
+  return coverScale(frame, SHEET.w, SHEET.h) * close;
+}
+
+/** Where the middle of the layers is on the screen. */
+export function layersMiddle(frame: Box, look: Look): number {
+  return frame.x - frame.w / 2 + (CANVAS.w / 2 - look.hidden) * layersScale(frame, look);
 }
 
 /** Upper edge of the canvas on the screen. */
