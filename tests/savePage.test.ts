@@ -49,6 +49,11 @@ describe('road money for saves from before the shop changed', () => {
   const day25 = TUNING.upgrades.drum.costs[0] + TUNING.upgrades.ube.costs[0] - 303;
   const day24 = day25 - 307;
 
+  it('gives nothing to an old game before its first evening', () => {
+    const untouched = { ...new Robot().run.progress, reserved: false };
+    expect(new Robot(untouched).now.coins).toBe(new Robot().now.coins);
+  });
+
   it.each([
     ['normal', {}, day24, 4, 0.35, 0.9],
     // Without the top-up this player reaches the drum with only 570 coins.

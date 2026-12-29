@@ -36,6 +36,13 @@ export interface KeptBowl extends Pick<GameSnapshot, 'phase' | 'powder' | 'water
   };
 }
 
+const HAND_MOVES: ReadonlySet<string> = new Set<MixId>(['honey', 'roast', 'ube', 'soda', 'berry', 'sugar', 'sesame', 'lemon']);
+const isShare = (value: unknown): value is number => typeof value === 'number' && value >= 0 && value <= 1;
+
+/** A damaged save loses the hand move at most, never the game. */
+const canGoOn = ({ what, progress, stripe, cracked, twist, twisted }: NonNullable<KeptBowl['mixing']>): boolean =>
+  HAND_MOVES.has(what) && isShare(progress) && isShare(stripe) && Number.isInteger(cracked) && Number.isFinite(twist) && Number.isFinite(twisted);
+
 /**
  * One bowl of matcha, from sifting to serving. Owns the snapshot and sends every game event.
  * Times are in milliseconds on one shared clock (performance.now). Late or repeated times are fine.
@@ -365,14 +372,14 @@ export class Session {
     this.taps = taps;
     this.dabs.push(...dabs);
     this.cream.push(...cream);
-    if (mixing) {
+    if (mixing && canGoOn(mixing)) {
       this.state.mix = { what: mixing.what, progress: mixing.progress, held: false };
       this.state.cracked = mixing.cracked;
       this.stripe = mixing.stripe;
       this.twist = mixing.twist;
       this.twisted = mixing.twisted;
     }
-    if (drawn !== undefined) this.state.mix = { what: 'chestnut', progress: drawn, held: false };
+    if (isShare(drawn)) this.state.mix = { what: 'chestnut', progress: drawn, held: false };
   }
 
   /** Tells about the milk and cream already on the tea, for a view that was not here before. */

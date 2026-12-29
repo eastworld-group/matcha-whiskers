@@ -1872,8 +1872,8 @@ export class DayRun {
     const part = PARTS.find(({ id }) => state.upgrades[id] === 0);
     // All the cards share one calculation until a purchase or a new evening changes it.
     this.aside = part ? this.roadMoney() : 0;
-    // Today's earnings belong to the open day and may be left behind on the map.
-    if (fillPurse) state.coins += Math.max(0, this.aside - this.purse);
+    // Today's earnings belong to the open day and may be left behind on the map. Before the first evening nothing was for sale.
+    if (fillPurse && this.farthest > 0) state.coins += Math.max(0, this.aside - this.purse);
     // The story comes first: a part is sold on the evening before the first day that needs it.
     const opens = (this.days.find(({ needs }) => needs === part?.id)?.day ?? 1) - 1;
     state.nextPart = part && opens <= this.farthest ? part.id : null;

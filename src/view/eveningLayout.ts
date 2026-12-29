@@ -41,7 +41,7 @@ export const STAR_WORDS: readonly Line[] = [
 ];
 /** The second star counts bowls with the gold ring. */
 export const SILKY = 'Silky foam';
-/** On some days the goal counts the same bowls, only fewer of them. Then it reads as the first step on the way to that star. */
+/** On some days the goal counts silky bowls, too, on most of them fewer than the star. Then it reads as the first step on the way. */
 export const goalWords = ({ feat, count }: { readonly feat: Feat; readonly count: number }): string =>
   feat !== 'silky' ? FEATS[feat].text : count > 1 ? 'First silky bowls' : 'First silky bowl';
 /** `y` is the ground. The hired cats stand left and right of the truck. */

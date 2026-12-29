@@ -217,6 +217,27 @@ it.each(mixes)('restores unfinished %s and protects it from the paw and empty tr
   expect(kindOf(now.bowl)).not.toBe('usucha');
 });
 
+it.each([
+  ['an unknown move', { what: 'x' }], ['too far', { progress: 7 }], ['no number', { progress: null }], ['a lost stripe', { stripe: undefined }], ['odd seeds', { cracked: 'all' }],
+])('lets go of a damaged hand move and keeps the game (%s)', (_, damage) => {
+  const saved = JSON.parse(JSON.stringify(inProgress('honey').run.progress));
+  Object.assign(saved.now.bowl.mixing, damage);
+  const { run, now, ms } = new Robot(JSON.parse(JSON.stringify(saved)), 0.55, 0.35, counter('honey'));
+  expect(run.resumed).toBe(true);
+  expect(now.bowl.mix).toBeNull();
+  expect(now.bowl.foam).toBe(saved.now.bowl.foam);
+  run.pressStation('honey', ms);
+  expect(now.bowl.mix).toMatchObject({ what: 'honey' });
+});
+
+it('lets go of a damaged drawing and keeps the game', () => {
+  const saved = JSON.parse(JSON.stringify(inProgress('chestnut').run.progress));
+  saved.now.bowl.drawn = 40;
+  const { run, now } = new Robot(saved, 0.55, 0.35, counter('chestnut'));
+  expect(run.resumed).toBe(true);
+  expect(now.bowl.mix).toBeNull();
+});
+
 it('resumes piping with the same drawing and target, and can finish the order', () => {
   const robot = inProgress('chestnut');
   expect(robot.run.tapTable(1, robot.ms)).toBe(true);
