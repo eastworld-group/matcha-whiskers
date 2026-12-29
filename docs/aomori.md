@@ -25,7 +25,7 @@ It is not the lesson of the golden cup again. Kiku mends what broke, so that one
 | Day | What happens | In the evening |
 |---|---|---|
 | 57, Aomori, summer sun | Apples, and a shed with a door as high as a house. Ringo and Yama | The bones of the big lantern. A year of work for six nights. Chasen puts his empty one beside it |
-| 58, sun | Apples: peel one in one go, all the way around. The new drink | Whose shoulders? His. A loud little cat with a blue headband saw nothing but "excellent backs". He shouted one word for three nights, and the street kept it as its call |
+| 58, sun | Apples: peel one in one go, all the way around, and the pies get a flower | Whose shoulders? His. A loud little cat with a blue headband saw nothing but "excellent backs". He shouted one word for three nights, and the street kept it as its call |
 | 59, clouds | Paper day. Everybody is a little stuck. The face Yama paints alone | Sixty cats have to lift the poles. They are eleven. "Then this is the last one." |
 | 60, warm wind | Everybody knows what Chasen should paint. He does not | The wet paper tears. He hides under the truck. "The bones you keep. The paper is new every time." Then he looks up at the wheels |
 | 61, the big night | The lantern sits on the truck, under a cloth | A laughing face as high as a house, with a blue headband. And the whole street calls: "HANA! HANA! LOOK!" |
