@@ -29,6 +29,10 @@ type Guest = Writable<Omit<GuestSnapshot, 'order'>> & {
   pour: Pour;
   /** Somebody else was served while this guest waited. */
   letOthers: boolean;
+  /** Somebody who came later got tea first. */
+  passed: boolean;
+  /** Another cat put the taste into the tea. */
+  helped: boolean;
   /** When the tea came. */
   teaAt: number;
   /** Seconds until this guest has chosen. */
@@ -871,7 +875,7 @@ export class DayRun {
 
   private park(tray: number, timeMs: number): boolean {
     const { bowl, trays } = this.state;
-    const kept: TrayItem = { id: ++this.things, item: kindOf(bowl), paws: pawsFor(bowl.foamStage), pour: bowl.pour };
+    const kept: TrayItem = { id: ++this.things, item: kindOf(bowl), paws: pawsFor(bowl.foamStage), pour: bowl.pour, ...(bowl.helped && { helped: true }) };
     if (!this.session.serve(timeMs)) return false;
     this.bowlAway = TUNING.serve.clearSeconds;
     trays[tray] = kept;
@@ -895,7 +899,10 @@ export class DayRun {
     if (this.state.goal.feat === 'paws') this.state.goal.have += paws;
     if (this.chosen === guest.table) this.chosen = -1;
     const others = this.state.guests.filter((other) => other !== guest && other.stage === 'waiting' && other.paws === 0);
-    for (const other of others) other.letOthers = true;
+    for (const other of others) {
+      other.letOthers = true;
+      if (other.id < guest.id) other.passed = true;
+    }
     // Alone in the end: nobody was kept waiting.
     if (others.length === 0) guest.letOthers = true;
     this.dispatch(guest, isDrink, made, paws, from);
@@ -985,6 +992,8 @@ export class DayRun {
       rain: guest.paws === 3,
       bow: guest.petted,
       exact: guest.pour === 2 && guest.paws === 3,
+      first: !guest.passed,
+      byHand: guest.helped === false && guest.paws >= 2,
       two: this.time - guest.teaAt <= TUNING.habits.twoSeconds,
       chat: this.state.guests.some((other) => other !== guest && (other.stage === 'waiting' || other.stage === 'eating')),
     };
@@ -1173,10 +1182,11 @@ export class DayRun {
   }
 
   /** What still has to go into the bowl for the guest it is meant for. */
-  private missing(): Exclude<DrinkId, 'usucha'> | null {
+  private missing(): Taste | null {
+    const { bowl } = this.state;
     const wanted = nextDrink(this.at(this.state.target));
-    if (!wanted || wanted === 'usucha') return null;
-    return kindOf(this.state.bowl) === 'usucha' ? (wanted as Exclude<DrinkId, 'usucha'>) : null;
+    const made = kindOf(bowl);
+    return made === 'usucha' || (wanted === 'honeylemon' && (made === 'honey' || made === 'lemon')) ? nextTaste(wanted, bowl) : null;
   }
 
   /** The hired kitten runs to a table with coins and brings them. */
@@ -1352,7 +1362,7 @@ export class DayRun {
     const guest: Guest = {
       id: ++this.visits, guest: next.guest, stage: 'line', progress: 0, place: waiting, table: -1, warmth: 1, order, paws: 0, tip: 0, times: 1,
       habit, asleep: false, thinking: habit === 'dreamy', glad: false, friend,
-      steam: 1, sweetFirst: false, slept: false, petted: false, pour: 0, letOthers: false, teaAt: 0, choosing: TUNING.habits.thinkSeconds, more: habit === 'encore', paid: 0,
+      steam: 1, sweetFirst: false, slept: false, petted: false, pour: 0, letOthers: false, passed: false, helped: false, teaAt: 0, choosing: TUNING.habits.thinkSeconds, more: habit === 'encore', paid: 0,
     };
     if (habit && state.friends[guest.guest] === undefined) {
       state.friends[guest.guest] = 0;
@@ -1542,19 +1552,19 @@ const isAny: Kind = () => true;
 const isPart = (upgrade: UpgradeId): upgrade is PartId => PARTS.some(({ id }) => id === upgrade);
 
 /** What came to the menu after the first players were on the road. */
-const NEWER: ReadonlySet<ItemId> = new Set(['taiyaki', 'honey', 'hojicha', 'ube', 'sugar', 'sesame']);
+const NEWER: ReadonlySet<ItemId> = new Set(['taiyaki', 'honey', 'hojicha', 'ube', 'sugar', 'sesame', 'lemon', 'honeylemon']);
 const MIDDLE: BowlPoint = { x: 0, y: 0 };
-const BY_HAND: Readonly<Record<Exclude<DrinkId, 'usucha'>, Feat>> = { latte: 'art', iced: 'ice', float: 'fizz', strawberry: 'berry', honey: 'honey', hojicha: 'roast', ube: 'ube', sugar: 'sugar', sesame: 'sesame' };
+const BY_HAND: Readonly<Record<Exclude<DrinkId, 'usucha'>, Feat>> = { latte: 'art', iced: 'ice', float: 'fizz', strawberry: 'berry', honey: 'honey', hojicha: 'roast', ube: 'ube', sugar: 'sugar', sesame: 'sesame', lemon: 'lemon', honeylemon: 'lemon' };
 /** What each hot plate makes, and what improves it. */
 const COOKERS: Readonly<Record<CookerId, { readonly item: SweetId; readonly level: 'grillUp' | 'ironUp' }>> = {
   grill: { item: 'dango', level: 'grillUp' }, iron: { item: 'taiyaki', level: 'ironUp' },
 };
 const TASTES: Readonly<Record<SweetId, ToolId>> = { dango: 'dangoTaste', cake: 'cakeTaste', taiyaki: 'taiyakiTaste' };
 /** How a helping cat finishes each drink. */
-const ADD: Readonly<Record<Exclude<DrinkId, 'usucha'>, (session: Session, timeMs: number) => boolean>> = {
+const ADD: Readonly<Record<Taste, (session: Session, timeMs: number) => boolean>> = {
   latte: (session, ms) => session.takeMilk(ms), iced: (session, ms) => session.dropIce(ms), float: (session, ms) => session.add('soda', ms),
   strawberry: (session, ms) => session.add('berry', ms), honey: (session, ms) => session.add('honey', ms), hojicha: (session, ms) => session.add('roast', ms), ube: (session, ms) => session.add('ube', ms),
-  sugar: (session, ms) => session.add('sugar', ms), sesame: (session, ms) => session.add('sesame', ms),
+  sugar: (session, ms) => session.add('sugar', ms), sesame: (session, ms) => session.add('sesame', ms), lemon: (session, ms) => session.add('lemon', ms),
 };
 /** No helper sifts or pours the first bowl. */
 const TASTING_STATIONS: readonly StationId[] = ['sifter', 'kettle'];
@@ -1562,10 +1572,11 @@ const TASTING_STATIONS: readonly StationId[] = ['sifter', 'kettle'];
 const MORE_GUESTS = 2;
 
 /** What the bowl has become. */
-export function kindOf({ milk, ice, fizz, berries, honey, roast, ube, sugar, sesame }: GameSnapshot): DrinkId {
+export function kindOf({ milk, ice, fizz, berries, honey, roast, ube, sugar, sesame, lemon }: GameSnapshot): DrinkId {
   if (fizz) return 'float';
   if (berries > 0) return 'strawberry';
   if (ube) return 'ube';
+  if (lemon) return honey ? 'honeylemon' : 'lemon';
   if (sesame) return 'sesame';
   if (sugar) return 'sugar';
   if (roast) return 'hojicha';
@@ -1575,10 +1586,19 @@ export function kindOf({ milk, ice, fizz, berries, honey, roast, ube, sugar, ses
 }
 
 /** From the mildest to the strongest taste. The strongest one in the bowl names the drink, see `kindOf`. */
-export const STRENGTH: readonly DrinkId[] = ['usucha', 'latte', 'iced', 'honey', 'hojicha', 'sugar', 'sesame', 'ube', 'strawberry', 'float'];
+export const STRENGTH: readonly DrinkId[] = ['usucha', 'latte', 'iced', 'honey', 'hojicha', 'sugar', 'sesame', 'lemon', 'honeylemon', 'ube', 'strawberry', 'float'];
+
+/** A drink that is made with one step. */
+export type Taste = Exclude<DrinkId, 'usucha' | 'honeylemon'>;
+
+/** What has to go into the bowl next for this drink, or null when it is only tea or cannot become it any more. */
+export function nextTaste(drink: DrinkId | null, bowl: GameSnapshot): Taste | null {
+  if (!drink || drink === 'usucha' || STRENGTH.indexOf(kindOf(bowl)) >= STRENGTH.indexOf(drink)) return null;
+  return drink === 'honeylemon' ? (bowl.honey ? 'lemon' : 'honey') : drink;
+}
 
 /** What warms the paws. */
-const HOT: ReadonlySet<DrinkId> = new Set<DrinkId>(['usucha', 'latte', 'honey', 'hojicha', 'sesame']);
+const HOT: ReadonlySet<DrinkId> = new Set<DrinkId>(['usucha', 'latte', 'honey', 'hojicha', 'sesame', 'lemon', 'honeylemon']);
 
 /** What a guest still waits for to drink. Some have ordered two bowls. */
 export function nextDrink(guest: Pick<GuestSnapshot, 'order'> | null | undefined): DrinkId | null {

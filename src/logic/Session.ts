@@ -17,7 +17,7 @@ export interface Boost {
 }
 
 /** A bowl that is not finished yet, as it is saved. */
-export interface KeptBowl extends Pick<GameSnapshot, 'phase' | 'powder' | 'water' | 'foam' | 'foamStage' | 'milk' | 'ice' | 'fizz' | 'berries' | 'honey' | 'roast' | 'ube' | 'sugar' | 'sesame' | 'pour'> {
+export interface KeptBowl extends Pick<GameSnapshot, 'phase' | 'powder' | 'water' | 'foam' | 'foamStage' | 'milk' | 'ice' | 'fizz' | 'berries' | 'honey' | 'roast' | 'ube' | 'sugar' | 'sesame' | 'lemon' | 'helped' | 'pour'> {
   readonly taps: number;
   /** Where the milk went: x, y, x, y... */
   readonly dabs: readonly number[];
@@ -51,6 +51,8 @@ export class Session {
     sugar: false,
     sesame: false,
     cracked: 0,
+    lemon: false,
+    helped: false,
     pour: 0,
     band: 0,
     mix: null,
@@ -69,6 +71,9 @@ export class Session {
   private helpShort = 0;
   /** Way of the finger on this stripe of syrup, in half bowls, and whether it counts already. */
   private stripe = 0;
+  /** Way of the finger since the lemon last turned the other way, and which way counted last. */
+  private twist = 0;
+  private twisted = 0;
   private taps = 0;
   private servedAt = 0;
   private lastSplash = -Infinity;
@@ -156,6 +161,7 @@ export class Session {
     state.whisk.x = state.whisk.y = 0;
     state.mix = { what, progress: 0, held: false };
     state.cracked = 0;
+    this.twist = this.twisted = 0;
     this.bus.emit('mix', { what, progress: 0 });
     return true;
   }
@@ -165,6 +171,7 @@ export class Session {
     this.step(timeMs);
     if (!this.takes(what)) return false;
     this.bus.emit('mix', { what, progress: 1 });
+    this.state.helped = true;
     this.putIn(what);
     return true;
   }
@@ -206,6 +213,7 @@ export class Session {
     const { x, y } = whisk;
     this.placeWhisk(at);
     if (mix!.what === 'sesame') return this.crack({ x, y }, whisk);
+    if (mix!.what === 'lemon') return this.turnLemon(whisk.x - x);
     const dx = Math.abs(whisk.x - x);
     const dy = Math.abs(whisk.y - y);
     const { honey, roast, soda, sugar, across } = TUNING.mix;
@@ -222,6 +230,17 @@ export class Session {
     const before = this.stripe;
     this.stripe = Math.min(1, before + share);
     this.mixOn((this.stripe - before) / TUNING.mix.sugar.stripes);
+  }
+
+  /** Back and forth: only a turn the other way brings more juice. */
+  private turnLemon(way: number): void {
+    const { sweep, turns } = TUNING.mix.lemon;
+    if (way * this.twist < 0) this.twist = 0;
+    this.twist += way;
+    const side = Math.sign(this.twist);
+    if (Math.abs(this.twist) < sweep || side === this.twisted) return;
+    this.twisted = side;
+    this.mixOn(1 / turns);
   }
 
   /** Every seed the finger passes on its way cracks. */
@@ -269,9 +288,9 @@ export class Session {
   /** The bowl as it is now, for saving. A bowl that is on its way out is not kept. */
   get kept(): KeptBowl | null {
     // A hand move that was not finished starts over: it takes a moment only.
-    const { phase, powder, water, foam, foamStage, milk, ice, fizz, berries, honey, roast, ube, sugar, sesame, pour } = this.state;
+    const { phase, powder, water, foam, foamStage, milk, ice, fizz, berries, honey, roast, ube, sugar, sesame, lemon, helped, pour } = this.state;
     if (phase === 'served') return null;
-    return { phase, powder, water, foam, foamStage, milk, ice, fizz, berries, honey, roast, ube, sugar, sesame, pour, taps: this.taps, dabs: [...this.dabs] };
+    return { phase, powder, water, foam, foamStage, milk, ice, fizz, berries, honey, roast, ube, sugar, sesame, lemon, helped, pour, taps: this.taps, dabs: [...this.dabs] };
   }
 
   /** Puts a saved bowl back on the counter. */
@@ -299,6 +318,7 @@ export class Session {
   helpMilk(share: number): void {
     const { state } = this;
     if (state.phase !== 'milk' || this.held) return;
+    state.helped = true;
     const from = state.milk;
     state.milk = Math.min(TUNING.art.least + 0.1, from + share);
     for (let at = Math.ceil(from * HELP_DABS) / HELP_DABS; at < state.milk; at += 1 / HELP_DABS) {
@@ -446,6 +466,8 @@ export class Session {
     state.sugar = false;
     state.sesame = false;
     state.cracked = 0;
+    state.lemon = false;
+    state.helped = false;
     state.pour = 0;
     state.band = TUNING.pour.band[this.boost.kettle]!;
     state.mix = null;

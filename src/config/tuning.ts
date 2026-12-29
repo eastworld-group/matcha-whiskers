@@ -88,6 +88,8 @@ export const TUNING = {
       seeds: [{ x: -0.62, y: -0.1 }, { x: -0.3, y: 0.42 }, { x: -0.26, y: -0.5 }, { x: 0.04, y: 0.02 }, { x: 0.2, y: 0.6 }, { x: 0.3, y: -0.48 }, { x: 0.6, y: 0.24 }, { x: 0.66, y: -0.2 }],
       reach: 0.2,
     },
+    /** Turns of the lemon, back and forth, and how far one goes, in half bowls. */
+    lemon: { turns: 6, sweep: 0.45 },
     /** Tapping the button again and again does it, too. */
     buttonTaps: 4,
     /** Steps that can be heard. */
