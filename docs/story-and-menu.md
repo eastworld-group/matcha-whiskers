@@ -106,25 +106,30 @@ And on day 14, Yuki remembers:
 
 He had promised Hana snow for their wedding, and it only rained.
 
-**Fresh rice cakes, day 24.** After Chasen gets stuck in the pillar:
-- Shika: “Nobody is sad here. Whoever gets stuck, gets a warm rice cake. You pound, I turn.”
-- That evening there is one more line in the visitors' book, in red: “The rice cake was worth it.”
+**Fresh rice cakes, from day 24.** After Chasen gets stuck in the pillar:
+- Shika: “Nobody has to be sad here! Whoever gets stuck, gets a warm rice cake. You pound, I turn.”
+- That evening there is one more line in the visitors' book, a bit smaller: “The rice cake was worth it.”
 
-**Takoyaki, day 26.** When everybody is dry again:
-- Tako: “My mother cooked here, in this same pan. It knows the recipe better than I do.”
+**Takoyaki, from day 26.**
+- Tako: “And takoyaki for everybody! Round and hot, with a bit of octopus. My mother baked them in this same pan.”
+- Hana: “And she called you Tako, my dear?”
+- Tako: “She only ever had one idea. But it was a very good one!”
 
-**Maple leaf cakes, day 45.**
-- Kaede: “The ones with a broken corner are mine. Nobody else wants them.”
-- Hana: “I have a cup with seven gold lines. It says that the broken ones are the best.”
+**Maple leaf cakes, from day 45.**
+- Kaede: “Take some maple leaf cakes. The pretty ones. The ones with a broken corner are mine.”
+- Hana: “Give me a broken one, dear. I have a cup that would like it.”
 
-**Apple pie, day 54.** The snow comes down like flour, and nobody goes anywhere:
-- Yone: “When nobody can come, I bake. One slice for each of you. And one more.”
-- Hana: “For whom?”
-- Yone: “One never knows.”
+And on day 49, when the two old lovers talk again:
+- Minato: “And I always liked the cakes with the broken corner best.”
+- Kaede: “…You could have said so.”
 
-The same night they learn what she does with her lantern, every evening, for nine years.
+**Apple pie, from day 51.** The inn has ten pairs of slippers and no guests:
+- Yone: “And there is warm apple pie. I baked one piece too many. I always do.”
 
-Aomori and Sendai are written with Chapter 9.
+Nobody asks why. On the evening of day 55 the night train stops for the first time in nine years, because its driver has always seen her lantern:
+- Yone: “So it was you, dear. Every evening, I baked one piece of pie too many.”
+
+Snow cheese matcha is still to come. The other four are in the game since 0.9.1, Aomori and Sendai since 0.9.0. Until the truck has an oven of its own (day 57), the food of a place pays what a slice of cake pays there.
 
 ### Sources
 Hokkaido milk: [JETRO](https://japan-food.jetro.go.jp/en/regionalhighlights/hokkaido/100.html). Stone wall strawberries: [Shizuoka](https://www.visit-shizuoka.com/en/food/detail_22.html). Hojicha: [Wikipedia](https://en.wikipedia.org/wiki/H%C5%8Djicha). Rice cakes in Nara: [Live Japan](https://livejapan.com/en/in-kansai/in-pref-nara/in-nara_ikoma_tenri/article-a2000330/). Lemons: [Hiroshima](https://dive-hiroshima.com/en/feature/ichioshi-lemon). Purple yam: [Japan Experience](https://www.japan-experience.com/to-know/chopsticks-at-the-ready/beni-imo-sweet-potato-from-okinawa). Maple leaf cakes: [Wikipedia](https://en.wikipedia.org/wiki/Momiji_manj%C5%AB). Apples: [JETRO](https://japan-food.jetro.go.jp/en/regionalhighlights/tohoku/115.html). Zunda: [MAFF](https://www.maff.go.jp/e/policies/market/dento_syoku/menu/zunda.html). Fish waffles: [Tokyo Weekender](https://www.tokyoweekender.com/food-and-drink/history-of-taiyaki/).
@@ -162,7 +167,8 @@ Target: **6 to 8 hours** for the story, and about 10 for everybody who wants eve
 ## Order of work
 1. The ingredient lines and the four looks back (0.8.8).
 2. Chapter 9 with the little pies of Aomori and the zunda of Sendai (0.9.0).
-3. The specials of the older stops: pie, rice cakes, takoyaki, maple leaf cakes, then snow cheese matcha.
-4. Hojicha as a powder of its own.
-5. The playable moments of the first two chapters.
-6. Chapter 10, then the tea house evenings and the guests' wishes.
+3. The specials of the older stops: pie, rice cakes, takoyaki and maple leaf cakes (0.9.1).
+4. Snow cheese matcha in Hokkaido.
+5. Hojicha as a powder of its own.
+6. The playable moments of the first two chapters.
+7. Chapter 10, then the tea house evenings and the guests' wishes.

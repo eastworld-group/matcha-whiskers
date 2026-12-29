@@ -7,8 +7,8 @@ const KEY = 'matcha-whiskers-progress-2';
 
 /** The number of days on the road when this was saved. Lets a longer road move old days. */
 const ROAD = DAYS.length;
-/** Which telling of the story this was. The second one has Hana on the trip. */
-const TALE = 2;
+/** Which telling of the story this was. The second one has Hana on the trip, the third one the food of every place. */
+const TALE = 3;
 
 /** How many times this progress was saved, as far as this page knows, and which page did it last. */
 let saves = 0;
@@ -322,7 +322,7 @@ export function previousGame(): object | undefined {
   if (testing()) return undefined;
   try {
     const game = JSON.parse(localStorage.getItem(`${KEY}-before`) ?? 'null');
-    return isPlain(game) ? { ...upToDate(game), road: ROAD, tale: TALE } : undefined;
+    return isPlain(game) && !isNewer(game) ? { ...upToDate(game), road: ROAD, tale: TALE } : undefined;
   } catch {
     return undefined;
   }
@@ -369,7 +369,7 @@ function markOf(text: string): string {
 export function replaceGame(kept?: object): boolean {
   // A test game was never kept, so a new one starts by loading the page again. The real save stays as it is.
   if (testing()) return !kept;
-  if (outdated) return false;
+  if (outdated || (kept && isNewer(kept))) return false;
   try {
     // Another tab may have played on. It has to see that this is newer.
     const count = Math.max(saves, countOf(read())) + 1;

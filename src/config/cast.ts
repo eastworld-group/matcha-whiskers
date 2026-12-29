@@ -1,6 +1,6 @@
 import type { DaySnapshot, ItemId, StationId, StopId, UpgradeId } from '../shared/types';
 import { ART, isTalking, type ArtName } from './art';
-import { CHAPTERS, COMING, CONTEST, DAYS, EXTRAS, FEATS, menuOf, PARTS, RAIN, recipeFor, RIGS, STAND_ART, type DayPlan } from './content';
+import { CHAPTERS, COMING, CONTEST, DAYS, EXTRAS, FEATS, menuOf, PARTS, RAIN, recipeFor, RIGS, isOnStand, STAND_ART, type DayPlan } from './content';
 import { GUESTS, REGULARS } from './guests';
 import { hanaOn } from './hana';
 import { TASKS } from './tasks';
@@ -14,6 +14,7 @@ const icons = new Set(TASKS.map(({ icon }) => icon));
 export const isGarden = (name: ArtName): boolean => !icons.has(name) && /^(garden|house|rest)-/.test(name);
 
 export const SWEETS: Readonly<Partial<Record<ItemId, readonly ArtName[]>>> = {
+  ricecake: [STAND_ART.ricecake.piece], takoyaki: [STAND_ART.takoyaki.piece], maplecake: [STAND_ART.maplecake.piece],
   pie: [STAND_ART.pie.piece], zunda: [STAND_ART.zunda.piece],
   dango: ['dango-golden', 'dango-2', 'dango-3'],
   cake: ['cake-slice', 'cake-slice-2', 'cake-slice-3'],
@@ -88,8 +89,10 @@ export function castFor(plan: DayPlan, upgrades: Levels = {}, friends: DaySnapsh
     cast.add(recipe.picture);
     for (const { icon } of recipe.steps) cast.add(icon);
     add(SWEETS[item]);
-    if (item === 'cake' || item === 'pie' || item === 'zunda') add(STAND_ART[item].stand);
-    if (item === 'pie' || item === 'zunda') cast.add('oven-glow');
+    if (isOnStand(item)) {
+      add(STAND_ART[item].stand);
+      if (item !== 'cake') cast.add('oven-glow');
+    }
   }
 
   const fitted = new Set<UpgradeId>();

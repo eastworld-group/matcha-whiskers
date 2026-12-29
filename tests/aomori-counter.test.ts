@@ -47,9 +47,9 @@ describe('the cut and the hanging peel', () => {
   });
 });
 
-function service() {
-  const robot = new Robot({ day: 60, told: 60, evening: false, coins: 0, best: {}, learned: MENU,
-    upgrades: { cake: 1, grill: 1, iron: 1, soba: 1, sumi: 1 } }, 0.55, 0.35, [DAYS[59]!]);
+function service(day = 60, oven = 0) {
+  const robot = new Robot({ day, told: day, evening: false, coins: 0, best: {}, learned: MENU,
+    upgrades: { oven, cake: 1, grill: 1, iron: 1, soba: 1, sumi: 1 } }, 0.55, 0.35, [DAYS[day - 1]!]);
   robot.run.skipStory();
   return robot;
 }
@@ -131,6 +131,17 @@ it.each(['cake', 'pie', 'zunda'] as const)('selects all four %s pictures, includ
   }
 });
 
+it.each([[24, 0, false], [57, 0, true], [24, 1, true]] as const)(
+  'shows the oven on day %i at level %i only when available', (day, level, visible) => {
+    const { bus, now } = service(day, level);
+    const { scene } = studio(now);
+    const kitchen = new KitchenView(scene, bus);
+    kitchen.layout(layout(568, 320));
+    kitchen.update(now, 16);
+    expect(kitchen['oven'].visible).toBe(visible);
+  },
+);
+
 it.each(screens)('fits the tools and keeps each flower with its pie at %i × %i', (w, h) => {
   const { bus, now } = service();
   const { scene, drawImage } = studio(now);
@@ -178,7 +189,7 @@ it.each(screens)('fits the tools and keeps each flower with its pie at %i × %i'
   waiter.update({ ...now, waiter: { ...now.waiter, carrying: [plain, whole] } }, 16);
   expect(waiter['cups'].map(image => image.texture.key)).toEqual(['pie', 'flower-pie']);
   expect(drawImage).toHaveBeenCalledTimes(2);
-  kitchen.update({ ...now, day: 56, cake: { ...cake, item: 'cake' } }, 16);
+  kitchen.update({ ...now, day: 50, cake: { ...cake, item: 'cake' } }, 16);
   expect(kitchen['oven'].visible || kitchen['brush'].visible).toBe(false);
 });
 
