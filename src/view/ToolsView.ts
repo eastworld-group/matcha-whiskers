@@ -5,6 +5,7 @@ import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents, GameSnapshot, MixId, Phase } from '../shared/types';
 import { ArtSheet, finish, line, type Pen } from './ArtSheet';
+import { ApplePeel, brushArt } from './applePeel';
 import { CALM, follow, lerp } from './motion';
 import { picture, scaleFor, swap, toolArt } from './pictures';
 import { INK, PAINT } from './palette';
@@ -35,7 +36,7 @@ const HELD: Readonly<Record<MixId, { readonly art: ArtName; readonly height: num
   berry: { art: 'masher', height: 104, x: 0.5, y: 0.98, lean: 0.12, up: 4, goes: { x: 0.3, y: 0.3 } },
   sugar: { art: 'sugar-spoon', height: 98, x: 0.5, y: 1, lean: 0.1, up: 2, goes: { x: 0.85, y: 0.85 } },
   sesame: { art: 'pestle', height: 104, x: 0.5, y: 0.98, lean: 0.14, up: 2, goes: { x: 1, y: 1 } },
-  apple: { art: 'apple', height: 104, x: 0.5, y: 0.5, lean: 0, up: 0, goes: { x: 0, y: 0 } },
+  apple: { art: 'peeler-1', height: 0, x: 0.5, y: 0.5, lean: 0, up: 0, goes: { x: 0, y: 0 } },
   chestnut: { art: 'piping-bag', height: 94, x: 0.5, y: 333 / 340, lean: 0, up: 0, goes: { x: 1, y: 1 } },
   // Turned on the press, see `moveLemon`.
   lemon: { art: 'lemon-half', height: 0, x: 0.5, y: 0.5, lean: 0, up: 0, goes: { x: 0, y: 0 } },
@@ -46,6 +47,8 @@ const PRESS = { width: 122, half: 72, flat: 0.74, y: -6 };
 /** The things the player holds: sifter, kettle and whisk. */
 export class ToolsView implements View {
   private readonly art: ArtSheet;
+  private readonly apple: ApplePeel;
+  private brush: ArtName = 'piping-bag';
   private readonly tools: Phaser.GameObjects.Container;
   private readonly sifter: Phaser.GameObjects.Image;
   private readonly kettle: Phaser.GameObjects.Image;
@@ -77,7 +80,7 @@ export class ToolsView implements View {
   private edge = BOWL_UNITS;
   private lean: number = TUNING.whisk.lean;
 
-  constructor(scene: Phaser.Scene, bus: EventBus<GameEvents>) {
+  constructor(private readonly scene: Phaser.Scene & { readonly snapshot: DaySnapshot }, bus: EventBus<GameEvents>) {
     const art = (this.art = new ArtSheet(scene));
     art.add('stream', { left: -7, top: 0, right: 7, bottom: STREAM }, drawStream);
     art.add('milk', { left: -5, top: 0, right: 5, bottom: LIP.up }, (pen) => {
@@ -106,7 +109,10 @@ export class ToolsView implements View {
     this.whisk.setScale(scaleFor(this.whisk, WHISK_HEIGHT));
     this.tools = scene.add.container(0, 0, [this.stream, this.kettle, this.sifter, this.whisk, this.milk, this.jug, this.cream, this.press, this.held]);
     this.tools.setDepth(DEPTH.tools);
+    this.apple = new ApplePeel(scene, art, this.tools);
     this.offs = [
+      bus.on('peeled', ({ whole }) => this.apple.release(whole)),
+      bus.on('screen', () => this.apple.reset()),
       bus.on('sift', () => (this.shake = 1)),
       bus.on('mix', ({ what, progress }) => what === 'berry' && progress > 0 && (this.mash = 1)),
       bus.on('pourStart', () => (this.pouring = true)),
@@ -125,6 +131,12 @@ export class ToolsView implements View {
 
   /** Every step of a tool is another picture in hand. */
   setTools(upgrades: DaySnapshot['upgrades']): void {
+    const brush = brushArt(this.scene.snapshot.day, upgrades);
+    if (this.brush !== brush && this.shown === 'chestnut') {
+      this.shown = null;
+      this.held.setAlpha(0);
+    }
+    this.brush = brush;
     swap(this.sifter, toolArt('sieve', upgrades));
     swap(this.whisk, toolArt('whisk', upgrades));
     if (this.kettle.texture.key !== toolArt('kettle', upgrades)) swap(this.kettle, toolArt('kettle', upgrades)).setOrigin(SPOUT_TIP.x, SPOUT_TIP.y);
@@ -132,6 +144,20 @@ export class ToolsView implements View {
 
   update(snapshot: GameSnapshot, dtMs: number): void {
     const dt = dtMs / 1000;
+    this.apple.update(snapshot, dt);
+    if (snapshot.peel) {
+      this.sifter.setVisible(false);
+      this.kettle.setVisible(false);
+      this.whisk.setVisible(false);
+      this.jug.setVisible(false);
+      this.held.setVisible(false).setAlpha(0);
+      this.press.setVisible(false).setAlpha(0);
+      this.stream.setVisible(false);
+      this.milk.setVisible(false);
+      this.cream.setVisible(false);
+      this.shown = null;
+      return;
+    }
     this.shake = Math.max(0, this.shake - dt * ui.siftSpeed);
     this.sifter.x = Math.sin(this.shake * Math.PI * ui.siftTurns) * this.shake * ui.siftSway;
     this.showDuring(this.sifter, 'sift', snapshot.phase, dt);
@@ -178,9 +204,12 @@ export class ToolsView implements View {
     if (what !== 'chestnut') this.piping = false;
     if (what && what !== this.shown) {
       const { art, x, y, height } = HELD[what];
-      swap(held, art).setOrigin(x, y).setScale(scaleFor(held, height)).setAlpha(0);
+      // The brushes are painted diagonally, with the cream at the lower left.
+      const brush = what === 'chestnut' && this.brush !== 'piping-bag';
+      swap(held, brush ? this.brush : art).setOrigin(brush ? 0.25 : x, brush ? 0.92 : y)
+        .setScale(scaleFor(held, height)).setAlpha(0);
       this.heldX = this.heldY = 0;
-      if (what === 'chestnut') held.setPosition(ui.piping.aside, 0).setRotation(ui.piping.rest);
+      if (what === 'chestnut') held.setPosition(ui.piping.aside, 0).setRotation(ui.piping.rest + (brush ? TUNING.applePeel.brush.hold : 0));
     }
     if (what) this.shown = what;
     held.setAlpha(follow(held.alpha, what ? 1 : 0, ui.toolFade, dt)).setVisible(held.alpha > 0.02);
@@ -197,7 +226,7 @@ export class ToolsView implements View {
     const speed = dt > 0 ? (x - this.heldX) / dt / BOWL_UNITS : 0;
     if (this.shown === 'chestnut') {
       const drawing = what === 'chestnut' && works;
-      moveBag(held, x, y, this.piping ? speed : 0, drawing, idle, dt);
+      moveBag(held, x, y, this.piping ? speed : 0, drawing, idle, dt, this.brush === 'piping-bag' ? 0 : TUNING.applePeel.brush.hold);
       this.heldX = x;
       this.piping = drawing;
       return;
@@ -264,12 +293,12 @@ export class ToolsView implements View {
 
 /** The nozzle is the pivot. Only the top trails the finger, and only the width is squeezed. */
 export function moveBag(held: Pick<Phaser.GameObjects.Image, 'x' | 'y' | 'rotation' | 'scaleX' | 'scaleY'>,
-  x: number, y: number, speed: number, drawing: boolean, idle: number, dt: number): void {
+  x: number, y: number, speed: number, drawing: boolean, idle: number, dt: number, angle = 0): void {
   const bag = ui.piping;
   const tilt = Math.max(-bag.lean, Math.min(bag.lean, -speed * ui.heldLeanPerSpeed));
   held.x = drawing ? x : follow(held.x, bag.aside, bag.lag, dt);
   held.y = drawing ? y : follow(held.y, idle, bag.lag, dt);
-  held.rotation = follow(held.rotation, drawing ? tilt : bag.rest, bag.lag, dt);
+  held.rotation = follow(held.rotation, angle + (drawing ? tilt : bag.rest), bag.lag, dt);
   held.scaleX = follow(held.scaleX, held.scaleY * (drawing ? 1 - bag.squeeze : 1), bag.lag, dt);
 }
 

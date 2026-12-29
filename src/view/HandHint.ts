@@ -8,6 +8,7 @@ import { TUNING } from '../config/tuning';
 import { kindOf, nextDrink, nextTaste, pourMatters, spoiled } from '../logic/DayRun';
 import type { CookerId, DaySnapshot, GameSnapshot, ItemId, MixId, StationId } from '../shared/types';
 import { ArtSheet, box, ellipse, finish, line, type Pen } from './ArtSheet';
+import { drawingWish, peelEdge } from './applePeel';
 import { pairPlace } from './KitchenView';
 import { lastGuest } from './moments';
 import { clamp01, lerp, smooth } from './motion';
@@ -17,7 +18,7 @@ import { DEPTH, type DayView } from './View';
 
 type Lesson = StationId | 'clear' | 'whisk' | 'pour' | 'paw' | 'pair' | 'cake' | 'kitten' | 'tray' | 'park' | 'release' | 'out' | 'hold' | `mix-${MixId}` | `start-${CookerId}` | `take-${CookerId}`;
 const MIX_HINT: Readonly<Record<MixId, Lesson>> = {
-  apple: 'mix-honey', honey: 'mix-honey', roast: 'mix-roast', ube: 'mix-ube', soda: 'mix-soda', berry: 'mix-berry',
+  apple: 'mix-apple', honey: 'mix-honey', roast: 'mix-roast', ube: 'mix-ube', soda: 'mix-soda', berry: 'mix-berry',
   sugar: 'mix-sugar', sesame: 'mix-sesame', lemon: 'mix-lemon', chestnut: 'mix-chestnut',
 };
 const COOKS: readonly (readonly [CookerId, ItemId])[] = [['grill', 'dango'], ['iron', 'taiyaki']];
@@ -54,6 +55,10 @@ export class HandHint implements DayView {
   private readonly ring: Phaser.GameObjects.Image;
   private readonly learned = new Set<Lesson>();
 
+  private peeling = false;
+  private apples = 0;
+  private repeat = false;
+  private circle = false;
   private lesson: Lesson | null = null;
   private screen: Layout | null = null;
   private scale = 1;
@@ -94,6 +99,17 @@ export class HandHint implements DayView {
       if (count < this.parked) this.learned.add('release');
       this.parked = count;
     }
+    const { peel } = day.bowl;
+    if (peel && !this.peeling) {
+      this.apples++;
+      this.circle = this.apples === 1 || this.repeat;
+      this.repeat = false;
+    }
+    this.peeling = !!peel;
+    if (peel) {
+      if (this.apples === 1 && peel.cut >= TUNING.applePeel.hint.breaks) this.repeat = true;
+      if (day.bowl.mix?.held || peel.ribbon > 0) this.circle = false;
+    }
     const lesson = this.lessonFor(day);
     if (lesson !== this.lesson) {
       // The action that ended a step belongs to that step, not to the new one.
@@ -108,7 +124,7 @@ export class HandHint implements DayView {
     this.quiet += dt;
 
     const tray = lesson === 'park' || lesson === 'release' || lesson === 'pair';
-    const delay = tray ? trayDelay : lesson === 'hold' ? holdDelay : lesson && this.learned.has(lesson) ? laterDelay : firstDelay;
+    const delay = lesson === 'mix-apple' || lesson === 'apple' ? firstDelay : tray ? trayDelay : lesson === 'hold' ? holdDelay : lesson && this.learned.has(lesson) ? laterDelay : firstDelay;
     const wanted = lesson !== null && this.quiet > delay;
     if (wanted && this.shown === 0) this.clock = 0;
     this.shown = clamp01(this.shown + (wanted ? dt : -dt) / fadeSeconds);
@@ -117,6 +133,7 @@ export class HandHint implements DayView {
     this.clock += dt;
     this.point(lesson, this.screen, day);
     this.animate(lesson);
+    if (lesson === 'mix-apple' && this.clock >= TUNING.applePeel.hint.seconds) this.circle = false;
     if (tray && this.clock >= TUNING.hint.tapLoop) this.learned.add(lesson);
   }
 
@@ -136,6 +153,8 @@ export class HandHint implements DayView {
   private lessonFor(day: DaySnapshot): Lesson | null {
     const { screen, bowl, guests, tables, trays, cake, kitten, target, upgrades } = day;
     if (screen !== 'service' || day.recipe || lastGuest(day) !== undefined) return null;
+    if (bowl.peel) return this.circle ? 'mix-apple' : null;
+    if (bowl.mix?.what === 'chestnut' && drawingWish(day)) return null;
     if (kitten?.stage === 'sneak' && !this.learned.has('kitten')) return 'kitten';
     if (bowl.mix) return MIX_HINT[bowl.mix.what];
     if (day.pair && !bowl.whisking && !bowl.pouringMilk && !this.learned.has('pair')) return 'pair';
@@ -158,7 +177,7 @@ export class HandHint implements DayView {
     }
     if (cake && asks(cake.item)) {
       if (cake.slices > 0) return 'cake';
-      if (!cake.progress && SPECIALS[day.stop]?.made === 'peel') return this.at('apple', day.stations.indexOf('apple'));
+      if ((!this.apples || this.repeat) && !cake.progress && SPECIALS[day.stop]?.made === 'peel') return this.at('apple', day.stations.indexOf('apple'));
     }
     if (bowl.phase === 'pour' && pourMatters(day)) return 'hold';
     if (bowl.phase === 'served' || (!day.tasting && ((bowl.phase === 'sift' && upgrades.soba) || (bowl.phase === 'pour' && upgrades.sumi)))) return null;
@@ -197,6 +216,7 @@ export class HandHint implements DayView {
       case 'whisk':
       case 'pour':
       case 'hold':
+      case 'mix-apple':
       case 'mix-honey':
       case 'mix-roast':
       case 'mix-ube':
@@ -251,6 +271,11 @@ export class HandHint implements DayView {
       const t = (this.clock / holdLoop) % 1;
       const press = Math.min(smooth(t / 0.12), 1 - smooth((t - 0.85) / 0.12));
       this.press(0, 0, press, press, 0.7 + t * 0.9);
+    } else if (lesson === 'mix-apple') {
+      const { ring, y, hint } = TUNING.applePeel;
+      const angle = peelEdge(clamp01(this.clock / hint.seconds));
+      const unit = this.screen!.bowl.rx / BOWL_UNITS / this.scale;
+      this.press(Math.cos(angle) * ring.radius * unit, (y + Math.sin(angle) * ring.radius) * unit, 1, 0, 1);
     } else if (lesson === 'mix-honey') {
       const t = this.clock / (zigzagLoop * 1.3);
       this.press(Math.cos(t * Math.PI * 2) * 44, Math.sin(t * Math.PI * 2) * 28, 1, 0, 1);
