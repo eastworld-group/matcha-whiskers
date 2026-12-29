@@ -1,7 +1,7 @@
 /** Places at home and on the road. All boxes are given by their middle. */
-import { CHAPTERS, COMING, DAYS, PLACES, RIGS } from '../config/content';
+import { CHAPTERS, COMING, DAYS, PARTS, PLACES, RIGS } from '../config/content';
 import type { Box, Layout } from '../config/layout';
-import type { DaySnapshot, Screen, StopId } from '../shared/types';
+import type { DaySnapshot, Screen, StopId, UpgradeId } from '../shared/types';
 import { daysOf } from './eveningLayout';
 
 export const MENU = [
@@ -115,6 +115,8 @@ export function actionFor(day: number, open: number | null, record: DaySnapshot[
   return day === open ? 'Go on' : record[day] ? 'Play again' : 'Drive on';
 }
 
-export function warningFor(day: number, open: number | null): string {
+/** What the player should know before driving off. `fare`: a part that is bought on the way. */
+export function warningFor(day: number, open: number | null, fare: { readonly part: UpgradeId; readonly coins: number } | null = null): string {
+  if (fare) return open === null ? `${PARTS.find(({ id }) => id === fare.part)!.name}: ${fare.coins} coins.` : `Costs ${fare.coins} coins. Day ${open} starts over later.`;
   return open === null || open === day ? '' : `Day ${open} starts over later. Your coins stay.`;
 }

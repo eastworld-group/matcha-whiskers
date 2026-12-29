@@ -149,8 +149,8 @@ function withCounts(kept: Progress): Progress {
     if (!stars) continue;
     guests += plan.guests.length;
     for (const { drink, sweet, second } of plan.guests) for (const item of [drink, sweet, second]) if (item) made[item] = (made[item] ?? 0) + 1;
-    // One of the two stars above the first may have been for the foam.
-    if (stars > 1) silky += Math.ceil(plan.guests.length / 2);
+    // Only a day with all its stars was surely one with good foam.
+    if (stars === 3) silky += Math.ceil(plan.guests.length / 2);
   }
   return { ...kept, made, guests, feats: { silky } };
 }
@@ -213,13 +213,17 @@ export function saveProgress(progress: Progress): 'saved' | 'old' | 'blocked' {
 let closed = false;
 
 /** The save as it lies on this phone, for a code. */
-export const keptGame = (): object | undefined => read();
+export const keptGame = (): object | undefined => (testing() ? undefined : read());
 
 /** Puts another game in the place of this one, or a new one. The page has to be loaded again after it. The old one stays aside. */
 export function replaceGame(kept?: object): boolean {
+  // A test game was never kept, so a new one starts by loading the page again. The real save stays as it is.
+  if (testing()) return !kept;
   try {
+    // Another tab may have played on. It has to see that this is newer.
+    const count = Math.max(saves, countOf(read())) + 1;
     localStorage.setItem(`${KEY}-before`, localStorage.getItem(KEY) ?? '');
-    localStorage.setItem(KEY, JSON.stringify({ road: ROAD, tale: TALE, ...(kept ?? FRESH), saves: saves + 1, by: ME }));
+    localStorage.setItem(KEY, JSON.stringify({ road: ROAD, tale: TALE, ...(kept ?? FRESH), saves: count, by: ME }));
     closed = true;
     return true;
   } catch {

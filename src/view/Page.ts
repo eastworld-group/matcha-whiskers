@@ -22,7 +22,7 @@ export abstract class Page implements DayView {
   protected open = false;
   /** Canvas pixels per unit of the page. */
   protected sharpness = 1;
-  private readonly shade: Phaser.GameObjects.Graphics;
+  protected readonly shade: Phaser.GameObjects.Graphics;
   protected readonly back: Phaser.GameObjects.Container;
   protected scale = 1;
   private centreX = 0;

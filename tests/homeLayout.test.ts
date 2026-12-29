@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPTERS, COMING, DAYS, RIGS } from '../src/config/content';
 import { type Box, computeLayout, pagePlace } from '../src/config/layout';
+import { TUNING } from '../src/config/tuning';
 import type { DaySnapshot } from '../src/shared/types';
 import { ROAD, within } from '../src/view/eveningLayout';
 import {
@@ -147,9 +148,10 @@ describe('the words', () => {
       if (lines.length === 2) fits(lines[0]!, CHAPTER_NO.w, CHAPTER_NO.size);
       fits(lines.at(-1)!, NAME.w, 15);
     }
-    for (const { day, title } of DAYS) {
+    for (const { day, title, needs } of DAYS) {
       fits(title, DAY_TITLE.w, DAY_TITLE.size);
       fits(warningFor(0, day), WARNING.w, WARNING.size);
+      if (needs) for (const open of [null, 49]) fits(warningFor(day, open, { part: needs, coins: TUNING.upgrades[needs].costs[0]! }), WARNING.w, WARNING.size);
       fits(String(day), 40, 19);
     }
     for (const words of ['Coming soon', 'Further down the road']) fits(words, CARD.w - 20, 17);

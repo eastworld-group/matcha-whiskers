@@ -60,6 +60,15 @@ export class PauseView extends Page {
     this.saved.setScale(Math.min(1, SAVED.w / this.saved.width));
   }
 
+  /** Gone at once: another page is already there. */
+  hide(): void {
+    this.open = false;
+    this.shown = 0;
+    this.ask(false);
+    this.shade.setVisible(false);
+    this.panel.setVisible(false);
+  }
+
   override buttonAt(x: number, y: number): string | null {
     const button = super.buttonAt(x, y);
     return button === 'page-close' ? null : button;

@@ -2,7 +2,7 @@ import type * as Phaser from 'phaser';
 import { CHAPTERS, DAYS } from '../config/content';
 import type { Box } from '../config/layout';
 import { TUNING } from '../config/tuning';
-import type { DaySnapshot } from '../shared/types';
+import type { DaySnapshot, UpgradeId } from '../shared/types';
 import { box, drawPaw, ellipse, finish } from './ArtSheet';
 import { ROAD, SMALLEST, within } from './eveningLayout';
 import {
@@ -19,6 +19,8 @@ export interface Road {
   readonly wasGold: (day: number) => boolean;
   /** The day that is open right now, or null in the evening. */
   readonly openDay: () => number | null;
+  /** The part that is bought on the way to this day. */
+  readonly fare: (day: number) => { readonly part: UpgradeId; readonly coins: number } | null;
 }
 
 const { home: feel } = TUNING;
@@ -230,7 +232,7 @@ export class MapView extends Page {
     const open = road.openDay();
     this.start = `open-${selected}`;
     this.action.setText(actionFor(selected, open, record));
-    this.warning.setText(warningFor(selected, open));
+    this.warning.setText(warningFor(selected, open, road.fare(selected)));
     fitWords(this.warning, WARNING);
     this.title.setText(DAYS.find(({ day }) => day === selected)!.title).setY(this.warning.text ? DAY_TITLE.y : 70);
     fitWords(this.title, DAY_TITLE);

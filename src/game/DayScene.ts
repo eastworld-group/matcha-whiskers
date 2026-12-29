@@ -136,7 +136,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     this.garden = new GardenView(this, bus, (piece) => day.canPlant(piece));
     this.book = new BookView(this);
     this.home = new HomeView(this, bus);
-    this.map = new MapView(this, { canOpen: (one) => day.canOpen(one), wasGold: (one) => day.wasGold(one), openDay: () => day.openDayNumber });
+    this.map = new MapView(this, { canOpen: (one) => day.canOpen(one), wasGold: (one) => day.wasGold(one), openDay: () => day.openDayNumber, fare: (one) => day.fareOf(one) });
     this.tasks = new TasksView(this);
     this.settings = new SettingsView(this, mute);
     this.pages = [this.garden, this.book, this.map, this.tasks, this.settings];
@@ -268,7 +268,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     // A stopped day keeps its last picture. After a turn of the phone everything has to find its new place once.
     const frozen = snapshot.paused && !this.moved;
     this.moved = false;
-    for (const view of resting ? [this.hud, this.home, ...this.pages] : frozen ? [this.hud, this.stop] : this.dayViews) view.update(snapshot, dt);
+    for (const view of resting ? [this.hud, this.home, this.stop, ...this.pages] : frozen ? [this.hud, this.stop] : this.dayViews) view.update(snapshot, dt);
     for (const presenter of this.bowlPresenters) if ((!resting && !frozen) || !this.bowlViews.includes(presenter as View)) presenter.update(snapshot.bowl, dt);
     this.speaker.follow(snapshot, dt);
   }
@@ -414,6 +414,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
 
   private leaveForHome(timeMs: number): void {
     this.day.goHome(timeMs);
+    this.stop.hide();
     if (this.save()) showSaved(this.placeName);
   }
 
@@ -450,8 +451,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       case 'music':
       case 'shake': return mute.turn(what);
       case 'code':
-        this.save();
-        return showCode(toCode(keptGame() ?? this.day.progress));
+        // What this browser could not keep goes into the code all the same.
+        return showCode(toCode((this.save() && keptGame()) || this.day.progress));
       case 'load': return void askCode(fromCode).then((kept) => kept && this.changeGame(kept));
       case 'over':
       case 'no': return settings.ask(what === 'over');

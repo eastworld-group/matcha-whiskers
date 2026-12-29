@@ -392,7 +392,8 @@ export class DayRun {
     if (this.state.screen !== 'story') return;
     if (!this.state.ending) this.told = this.plan.day;
     if (!this.state.ending && this.plan.day > 7) this.state.joins = false;
-    else if (this.untold === this.plan.day) this.untold = 0;
+    // Only the evening scene was still open, not the one of the morning.
+    if (this.state.ending && this.untold === this.plan.day) this.untold = 0;
     this.show(this.state.ending ? 'dayEnd' : 'service');
   }
 
@@ -454,8 +455,11 @@ export class DayRun {
   startAgain(): boolean {
     const { state } = this;
     if (!state.paused || state.screen !== 'service' || state.tasting) return false;
+    const { retell } = this;
     this.resumePlay();
     this.prepare();
+    // A day opened from the map still ends with its scene.
+    this.retell = retell;
     this.show('service');
     return true;
   }
@@ -497,6 +501,13 @@ export class DayRun {
     return day === this.openDayNumber || this.canVisit(day) || this.newest?.day === day;
   }
 
+  /** What the road still needs for this day, when driving there buys it. */
+  fareOf(day: number): { part: UpgradeId; coins: number } | null {
+    const plan = this.canVisit(day) || day === this.openDayNumber ? undefined : this.newest;
+    if (!plan?.needs || plan.day !== day || this.state.upgrades[plan.needs] > 0) return null;
+    return { part: plan.needs, coins: this.costOf(plan.needs)! };
+  }
+
   /** From the map at home. The day that is open goes on. Any other one starts from its beginning, and coins stay. */
   openDay(day: number): boolean {
     if (!this.state.home || !this.canOpen(day)) return false;
@@ -520,7 +531,9 @@ export class DayRun {
 
   private countTasks(): void {
     const { state } = this;
-    const { made, feats, looked: guests } = this;
+    const { made, looked: guests } = this;
+    // Whoever hired the kitten has caught it for good.
+    const feats = state.upgrades.kitty > 0 ? { ...this.feats, kitten: Infinity } : this.feats;
     const known = { ...state, golden: this.golden.size };
     const daysOf = (chapter: number) => this.days.filter(({ stop }) => CHAPTERS[chapter]?.stops.includes(stop)).map(({ day }) => day);
     state.tasks = TASKS.filter(({ from }) => from <= this.farthest + 1).map((task): TaskSnapshot => ({ id: task.id, count: task.count, have: haveOf(task, { made, feats, guests }, known, daysOf), got: this.rewards.has(task.id) }));
@@ -669,7 +682,7 @@ export class DayRun {
 
   /** Strokes a friend who sits in the garden. */
   cuddle(guest: GuestId): boolean {
-    if (this.state.screen !== 'dayEnd' || (this.state.friends[guest] ?? 0) < TUNING.habits.friend) return false;
+    if (!this.atRest || (this.state.friends[guest] ?? 0) < TUNING.habits.friend) return false;
     this.bus.emit('pet', { table: -1 });
     return true;
   }
@@ -927,7 +940,7 @@ export class DayRun {
     const passed = Math.max(0, timeMs - this.clock) / 1000;
     this.clock = Math.max(this.clock, timeMs);
     // At home and in a pause the tea waits as well, exactly as it was.
-    if (this.state.home || this.state.paused) return;
+    if (this.state.home || this.state.paused) return this.session.skip(timeMs);
     this.session.step(timeMs);
     // A hidden page must not cool anybody's tea.
     const dt = Math.min(passed, TUNING.time.longestStep);
