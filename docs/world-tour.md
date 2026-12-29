@@ -3,18 +3,19 @@
 Status: the opening and the road up to Okinawa (Chapter 5) are built, 28 days. Kyoto and Osaka will grow to about six days each. Everything under "Next" is a plan.
 
 ## The story so far
-Grandma Hana and Grandpa painted a little truck to bring their matcha to every corner of Japan. They never got past the hill, and Grandpa is gone now. Chasen was a wet kitten she once warmed with a bowl of tea. Her paws shake too much to whisk, so he picks up the whisk, and she asks the player for help.
+Grandma Hana and Grandpa painted a little truck to bring their matcha to every corner of Japan. They never got past the hill, and Grandpa is gone now. Hana rides along from the first day of the tour (day 7). Chasen was a wet kitten she once warmed with a bowl of tea. Her paws shake too much to whisk, so he picks up the whisk, and she asks the player for help.
 
 | Part | Days | Places | What the story finds |
 |---|---|---|---|
 | The promise | 1 to 6 | Home | The truck, the photo, Grandpa's key and his map with red crosses |
-| Chapter 1 | 7 to 12 | Tokyo | Old Tetsu's stall, the letter, the second bowl. Grandma comes on the last train |
+| Chapter 1 | 7 to 12 | Tokyo | Hana asks at thirty-three tea stalls for a loud cat with a blue headband. Chasen finds Old Tetsu, the letter and the second bowl while she is out |
 | Chapter 2 | 13 to 16 | Hokkaido, Mt Fuji | "Make it warm", and one shy mountain |
 | Chapter 3 | 17 to 18 | Kyoto | How they met, and "Make it slowly" |
 | Chapter 4 | 19 to 21 | Osaka | The storm, the friends, the fireworks, and "Make it for two" |
 | Chapter 5 | 22 to 28 | Okinawa | The map has no cross here. For the first time somebody asks Hana what she wants herself |
 
 It follows the old Japanese four-part story shape (ki, sho, ten, ketsu): home is the beginning, Tokyo and the north let it grow, the storm before Osaka is the turn, and the festival brings everything together.
+- **The first hill (day 7):** Hana says she is too old for adventures. A red bag has been packed for three days. On top of the hill she sees the other side for the first time.
 - **The seed (days 15 to 17):** at Mt Fuji Grandpa saw nothing but fog and waved anyway: "She is there. I only cannot see her." In Kyoto he drank thirty bowls he did not like, only to sit near Hana.
 - **The turn (day 19):** the truck is stuck, rain takes Grandpa's face off the photo, and Hana wants to go home. Chasen makes her one warm bowl in the rain, the way she once did for him. The words from the mountain come back to her, and then the friends of the whole tour come with lanterns. That night she dances for the first time in years.
 - **A breath before the end (day 20):** the big fireworks in Osaka. Grandpa always said "next year", because the noise scared him and he hid under the table. Now Chasen hides under Hana's shawl, and she starts him with one small sparkler. While the truck is open, every perfect bowl sends one big firework up.
@@ -23,9 +24,9 @@ It follows the old Japanese four-part story shape (ki, sho, ten, ketsu): home is
 ### Chapter 5: The wide blue sea
 - **Ki (days 22 and 23):** Umi asks Hana what she wants. Nobody has asked her that for a very long time. Goya grumbles.
 - **Sho (day 24):** little Nami finds out that Hana once wanted to sail. She never forgot it. She only put it away, very carefully.
-- **Ten (day 25):** a storm, and one open gate. Grumpy Goya has cooked for twelve, and behind his kitchen sleeps a boat he never dared to sail: "Next year."
-- **Ketsu (days 26 to 28):** Hana puts one paw into the sea, draws a red heart on the map that is all her own, and five cats sail out before sunrise.
-- **What comes back:** "next year", the red pencil, the cloth over something old. **What stays open:** a stranger drank tea, left one coin and forgot a towel with the sign of a hot spring, and a ticket for a tea contest. The ticket leads to Kyushu, the towel to Nagano.
+- **Ten (day 25):** soft rain all day, and the quiet cat Tsuyu with a radio that plays nothing but rain. A blue button stays behind on a dry cushion, and nobody explains it. At night a wheel comes off on the coast road. Chasen pushes with all four paws and cannot move the truck: "You are not too small. It is only too heavy for one." One gate stands open. Grumpy Goya has cooked for twelve, and behind his kitchen sleeps a boat he never dared to sail: "Next year."
+- **Ketsu (days 26 to 28):** everybody helps with the wheel, which the island calls yuimaru. Under the cover is a note from Grandpa: he lost the same wheel, twice, and fixed it with Hana's good spoon. Goya gives a plank of his boat for the wheel, so Chasen gives him Grandpa's crooked green shelf for the boat. Hana sews the button on, puts one paw into the sea, draws a red heart on the map that is all her own, and five cats sail out before sunrise.
+- **What comes back:** "next year", the lost button, the green shelf, the red pencil, the cloth over something old. **What stays open:** a stranger drank tea, left one coin and forgot a towel with the sign of a hot spring, and a ticket for a tea contest. The ticket leads to Kyushu, the towel to Nagano.
 
 Each later chapter should have the same four parts, one thing from an earlier chapter that comes back, and one question that stays open.
 
@@ -47,7 +48,13 @@ Each guest has one habit, shown by a small round sign on the order and never exp
 
 ## Everybody has a character (built)
 Every guest has one word in the guest book, says a few short things in a small bubble, and moves in its own way (`trait` and `says` in `src/config/guests.ts`, `MANNERS` in `src/view/TerraceView.ts`).
-Kasa patient, Postie restless, Mochi sleepy, Kuri bossy, Goma shy, Ohagi always hungry, Anko playful, Yuzu cheerful, Kabocha chatty, Yuki gentle, Kumo dreamy, Sakura picky, Tako loud, Umi generous, Goya grumpy, Nami impatient. Nobody is ever mean.
+Kasa patient, Postie restless, Mochi sleepy, Kuri bossy, Goma shy, Ohagi always hungry, Anko playful, Yuzu cheerful, Kabocha chatty, Yuki gentle, Kumo dreamy, Sakura picky, Tako loud, Umi generous, Goya grumpy, Nami impatient, Tsuyu quiet. Nobody is ever mean.
+
+## Grandma on the trip (built)
+From day 7 Hana has a cushion beside the truck. She sips, knits or naps, is glad about hearts and silky foam, and says something short now and then, never in a rush. She takes no table, orders nothing and never needs a tap. On days 9 to 12 only the cushion is there, with a note: she is out in the city. All of it is data in `src/config/hana.ts`.
+
+## Rainy days (built)
+Weather is data of a day, like the fog and the fireworks: `RAIN` in `src/config/content.ts` (days 17 and 25). Thin rain behind the orders, rings on wet ground, a paper umbrella for every seat, a tune and a sound of their own. Tea stays warm longer because nobody hurries, and a hot drink earns 2 coins more (`TUNING.rain`). Nothing gets harder. Tsuyu comes only when it rains and wishes for silky foam.
 
 ## Tools in small, visible steps (built)
 A better tool is a little better and never plays for the player. Every step has a name and a picture of its own, in the paw, on the counter and in the shop.
