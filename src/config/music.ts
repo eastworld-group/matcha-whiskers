@@ -69,14 +69,34 @@ export const ANSWER: Readonly<Record<8 | 6, Phrase>> = {
   },
 };
 
-// Chapter 10: provisional
-const porch: Tune = {
-  bpm: 72, steps: 6, picks: 'keys', pattern: '0.2.3.',
-  parts: [{ phrase: 'theme', lead: 'box', bass: true }, { phrase: 'answer', lead: 'kalimba', bass: true }, { phrase: 'theme' }, { phrase: 'answer', lead: 'box', under: 'keys' }],
-};
-
 export const TUNES: Readonly<Record<TuneId, Tune>> = {
-  uji: porch, hilltop: porch, teahouse: porch, // Chapter 10: provisional
+  uji: {
+    bpm: 70, steps: 6, picks: 'koto', pattern: '0..2.3',
+    own: {
+      chords: ['C','Em','F','G','Am','Em','F','C'],
+      line: `E4 G4 A4 - . . | G4 B4 D5 - - . | A4 C5 E5 - D5 - | B4 - G4 - . . |
+             C5 E5 A5 - - . | G5 - E5 D5 B4 - | A4 - C5 - G4 - | E4 - - - . .`,
+    },
+    parts: [{ phrase: 'own', lead: 'flute' }, { phrase: 'theme', lead: 'koto' }, { phrase: 'own' }],
+  },
+  hilltop: {
+    bpm: 62, steps: 8, picks: 'keys', pattern: '0...2.1.',
+    own: {
+      chords: ['F','C','Dm','G','C','Em','Am','G'],
+      line: `A4 - - G4 F4 - C5 - | G4 - - - . . E4 - | F4 - A4 - D5 - - C5 | B4 - - - G4 - . . |
+             E5 - - D5 C5 - G4 - | B4 - - G4 E4 - . . | A4 - C5 - E5 - G5 - | D5 - - - . . . .`,
+    },
+    parts: [{ phrase: 'own', lead: 'box' }, { phrase: 'answer' }, { phrase: 'theme', lead: 'keys' }],
+  },
+  teahouse: {
+    bpm: 68, steps: 8, picks: 'koto', pattern: '0.2...3.',
+    own: {
+      chords: ['C','F','C','Em','F','Dm','G','C'],
+      line: `G4 - E4 - . G4 C5 - | A4 - F4 - . A4 C5 - | E5 D5 C5 - G4 - - . | B4 - - - . . . . |
+             A4 - F4 - C5 - - A4 | F4 - A4 - D5 - . . | G4 - D5 - B4 - G4 - | C5 - - - - - . .`,
+    },
+    parts: [{ phrase: 'own', lead: 'keys' }, { phrase: 'theme', lead: 'box', bass: true }, { phrase: 'own' }],
+  },
   story: {
     bpm: 60, steps: 8, picks: 'koto', pattern: '0..2..3.',
     parts: [{ phrase: 'theme', lead: 'keys' }, { phrase: 'answer', lead: 'flute' }, { phrase: 'theme', lead: 'box', under: 'keys', bass: true }, { phrase: 'answer' }],
@@ -273,3 +293,12 @@ export const BEATS = {
   8: { beat: { shaker: '..x...x.', rim: '....x...' }, feast: { taiko: 'x..x..x.', rim: '..x...xx', shaker: '.x.x.x.x' } },
   6: { beat: { shaker: '..x.x.', rim: '' }, feast: { taiko: 'x...x.', rim: '..x..x', shaker: '.x.x.x' } },
 } as const;
+
+/** Every day at four. Excerpts of THEME in eighth notes, end exclusive.
+ * First the question and answer. The procession plays all eight bars.
+ * The photograph leaves the last C hanging over the silent ninth shot. */
+export const FILM_SCORE: readonly (readonly [from: number, to: number, players: readonly Sound[]])[] = [
+  [0,32,['koto']], [32,55,['koto','keys']], [0,64,['koto','box','kalimba','keys','flute','pad','bass','shaker','rim','taiko']],
+  [0,32,['flute','koto','pad']], [24,64,['koto','box','kalimba','keys','flute','pad','bass','shaker','rim','taiko']],
+  [0,32,['koto','keys']], [0,32,['box','keys','flute','bass']], [32,56,['koto']], [0,0,[]], [56,64,['koto']],
+];
