@@ -78,7 +78,7 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
   ],
   9: [
     tell('tokyo', 'This morning her cushion is empty. A small note leans on it.'),
-    say('tokyo', 'grandma', '“Gone shopping. The tea is in the pot. Eat something. Your Hana.”', 'happy'),
+    tell('tokyo', '“Gone shopping. The tea is in the pot. Eat something. Your Hana.”'),
     tell('tokyo', 'Chasen reads it three times. Then he eats something, and ties on his apron.'),
   ],
   10: [
@@ -149,14 +149,14 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('carver', 'take', 'I only carve. But my apprentice can mend. Kiku! Come and look at this!', 'happy'),
   ],
   20: [
-    say('gold', 'kiku', 'First lacquer, then gold. People have mended cups like this for hundreds of years.'),
-    say('gold', 'grandma', 'Can you do it so that nobody sees the cracks?'),
+    say('tin', 'kiku', 'First lacquer, then gold. People have mended cups like this for hundreds of years.'),
+    say('tin', 'grandma', 'Can you do it so that nobody sees the cracks?'),
     say('gold', 'kiku', 'I can. But then nobody sees what this cup has lived through. I would rather draw it in gold.', 'happy'),
   ],
   21: [
-    say('gold', 'kiku', 'Today we do nothing. Lacquer dries when it wants to.'),
-    say('gold', 'chasen', 'Mrrp?'),
-    say('gold', 'kiku', 'Yes, nothing. It is the hardest part. I practised it for two years.', 'happy'),
+    say('carver', 'kiku', 'Today we do nothing. Lacquer dries when it wants to.'),
+    say('carver', 'chasen', 'Mrrp?'),
+    say('carver', 'kiku', 'Yes, nothing. It is the hardest part. I practised it for two years.', 'happy'),
   ],
   22: [
     tell('maples', 'Tonight there are lanterns in the maples. All of Kyoto wants to sit under them.'),
@@ -274,6 +274,12 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
   ],
 };
 
+/** For players who left home while Hana still stayed there. She catches up with them, once. */
+export const JOINED: readonly StoryLine[] = [
+  tell('tokyo', 'Last night, somebody stepped off the late train. With a red bag, and with a teapot.'),
+  { ...say('tokyo', 'grandma', 'The house was so quiet. And somebody has to hold the teapot. Is there room for one more?', 'happy'), answer: 'Always!' },
+];
+
 /** After a day, before its evening. Told once. */
 export const ENDINGS: Readonly<Record<number, readonly StoryLine[]>> = {
   4: [
@@ -295,8 +301,8 @@ export const ENDINGS: Readonly<Record<number, readonly StoryLine[]>> = {
   9: [
     tell('shopping', 'In the evening she is back. With a hat, and with socks for everybody.'),
     say('shopping', 'grandma', 'Four in every pack! At last, a city that understands cats.', 'happy'),
-    say('shopping', 'grandma', 'And I asked at eleven tea stalls for a loud cat with a blue headband. Nobody knew him.', 'sad'),
-    say('shopping', 'grandma', 'Well. Tomorrow, eleven more.', 'happy'),
+    say('along', 'grandma', 'And I asked at eleven tea stalls for a loud cat with a blue headband. Nobody knew him.', 'sad'),
+    say('along', 'grandma', 'Well. Tomorrow, eleven more.', 'happy'),
   ],
   10: [
     tell('along', 'In the evening, Chasen tells her everything.'),
@@ -338,8 +344,8 @@ export const ENDINGS: Readonly<Record<number, readonly StoryLine[]>> = {
     say('whisk', 'grandma', 'Yes. Exactly like that.', 'happy'),
   ],
   19: [
-    say('gold', 'kiku', 'Seven pieces, and not one is missing. Somebody was very careful with this broken cup.'),
-    say('gold', 'grandma', '…Perhaps.', 'happy'),
+    say('tin', 'kiku', 'Seven pieces, and not one is missing. Somebody was very careful with this broken cup.'),
+    say('tin', 'grandma', '…Perhaps.', 'happy'),
   ],
   22: [
     say('maples', 'kiku', 'The gold needs three more days. And this cup should not travel alone. It was dropped before.'),
@@ -462,3 +468,9 @@ export const ENDINGS: Readonly<Record<number, readonly StoryLine[]>> = {
     { ...say('towel', 'grandma', 'A tea contest, in the green hills of Kyushu! Somebody will miss this. Shall we bring it back?', 'happy'), answer: 'Let us go!' },
   ],
 };
+
+/** What is told before a day, or after it. */
+export function linesOf({ day, ending, joins }: { readonly day: number; readonly ending: boolean; readonly joins: boolean }): readonly StoryLine[] {
+  const lines = (ending ? ENDINGS : STORY)[day] ?? [];
+  return joins && !ending && day > 7 && day <= 12 ? [...JOINED, ...lines] : lines;
+}

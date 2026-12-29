@@ -1,8 +1,9 @@
 import type * as Phaser from 'phaser';
-import { HANA_SPOT } from '../config/floor';
+import { hanaSpot } from '../config/floor';
 import { hanaDoes, hanaOn } from '../config/hana';
 import { hanaPlace, type Layout } from '../config/layout';
 import { TUNING } from '../config/tuning';
+import { isDrink } from '../logic/DayRun';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents } from '../shared/types';
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
@@ -35,16 +36,15 @@ export class HanaView implements DayView {
       finish(pen, INK, null);
       pen.globalAlpha = 1;
     });
-    const depth = floorDepth(HANA_SPOT.v);
-    this.shadow = art.image('shadow').setDepth(depth - 0.002).setVisible(false);
-    this.cushion = picture(scene, 'hana-away').setDepth(depth).setVisible(false);
+    this.shadow = art.image('shadow').setVisible(false);
+    this.cushion = picture(scene, 'hana-away').setVisible(false);
     this.cat = new SoftCat(scene, 'hana-sit', 0.2);
-    this.cat.mesh.setDepth(depth).setVisible(false);
+    this.cat.mesh.setVisible(false);
     const cheer = () => (this.glad = motion.gladSeconds);
     this.offs = [
       bus.on('heart', cheer),
       bus.on('party', ({ on }) => on && cheer()),
-      bus.on('sent', ({ parcel }) => parcel.paws === 3 && cheer()),
+      bus.on('sent', ({ parcel }) => parcel.paws === 3 && isDrink(parcel.item) && cheer()),
       bus.on('screen', () => (this.since = this.glad = 0)),
     ];
   }
@@ -65,7 +65,10 @@ export class HanaView implements DayView {
     shadow.setVisible(now !== 'home');
     if (now === 'home') return;
     const { x, y, height } = hanaPlace(place, tables.length);
-    shadow.setPosition(x, y - height * 0.03).setScale((height / 108) * this.art.unit);
+    const depth = floorDepth(hanaSpot(tables.length).v);
+    cat.mesh.setDepth(depth);
+    cushion.setDepth(depth);
+    shadow.setDepth(depth - 0.002).setPosition(x, y - height * 0.03).setScale((height / 108) * this.art.unit);
     if (now === 'out') return void cushion.setPosition(x, y).setScale(height / cushion.height);
 
     if (screen === 'service') this.since += dt;

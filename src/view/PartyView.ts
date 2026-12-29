@@ -378,7 +378,8 @@ export class PartyView implements DayView {
       launch(this.seals.take(), this.now + stagger(i, happy.gap),
         x + offset * happy.spacing, y - height - happy.above, offset * happy.tilt);
     }
-    this.puff(x, y - height / 2, happy.guest);
+    // Above the ears, so no heart ever sits on an eye.
+    this.puff(x, y - height * 0.95, happy.guest);
   }
 
   /** The guest got it just the way they like it: one big heart, and a few small ones. */
@@ -387,7 +388,7 @@ export class PartyView implements DayView {
     this.love.start = this.now;
     this.love.x = x;
     this.love.y = y - height * 0.8;
-    this.puff(x, y - height * 0.6, happy.cherish);
+    this.puff(x, y - height * 0.95, happy.cherish);
   }
 
   private puff(x: number, y: number, count: number): void {

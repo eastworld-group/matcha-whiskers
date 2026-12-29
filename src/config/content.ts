@@ -622,7 +622,7 @@ export const DAYS: readonly DayPlan[] = [
       { guest: 'postie', drink: 'strawberry', sweet: 'taiyaki', after: 2 },
     ],
     goal: { feat: 'golden', count: 5 },
-    goodnight: 'The boat is almost ready. Goya sands her once more. And once more.',
+    goodnight: 'Late at night, somebody is still sanding a boat. Goya says it was the wind.',
   },
   {
     day: 34, stop: 'okinawa', title: 'Slow blue paint', tables: 3, stations: SUGAR, lanterns: true, kitten: 2,

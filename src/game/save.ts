@@ -5,6 +5,8 @@ const KEY = 'matcha-whiskers-progress-2';
 
 /** The number of days on the road when this was saved. Lets a longer road move old days. */
 const ROAD = 35;
+/** Which telling of the story this was. The second one has Hana on the trip. */
+const TALE = 2;
 
 /** How many times this progress was saved, as far as this page knows, and which page did it last. */
 let saves = 0;
@@ -22,7 +24,8 @@ export function loadProgress(): Progress | undefined {
     if (!makesSense(kept)) throw new Error('not a save');
     const progress = withLadders(withUbe(withTaiyaki(withFuji(withOldWhisk(withCakeDay(kept as Progress))))));
     const lit = 'road' in kept ? progress : withFireworks(progress);
-    return withNara(lit, Number((kept as { road?: number }).road ?? 0));
+    const along = 'tale' in kept ? lit : withHana(lit);
+    return withNara(along, Number((kept as { road?: number }).road ?? 0));
   } catch {
     putAside();
     return undefined;
@@ -121,6 +124,16 @@ function withNara(kept: Progress, road: number): Progress {
   };
 }
 
+/** In the first telling Hana stayed at home until the last night in Tokyo, and no wheel came off in Okinawa. */
+function withHana(kept: Progress): Progress {
+  const { day, evening, best, told } = kept;
+  const far = farthestOf(kept);
+  if (far >= 7 && far <= 11 && (told ?? 0) >= 7) return { ...kept, joins: true };
+  // What happens in the storm is new, and the morning after needs it.
+  if (day === 25 && far === 25) return evening && best?.[25] ? { ...kept, unread: true, line: 0 } : { ...kept, told: 24 };
+  return kept;
+}
+
 /** Before there was a sieve, some things had fewer steps, and a few of them did all the work. Nobody loses a thing they could see. */
 function withLadders(kept: Progress): Progress {
   const { upgrades } = kept;
@@ -155,7 +168,7 @@ export function saveProgress(progress: Progress): 'saved' | 'old' | 'blocked' {
   if (testing()) return 'saved';
   if (isBehind()) return 'old';
   try {
-    localStorage.setItem(KEY, JSON.stringify({ ...progress, saves: saves + 1, by: ME, road: ROAD }));
+    localStorage.setItem(KEY, JSON.stringify({ ...progress, saves: saves + 1, by: ME, road: ROAD, tale: TALE }));
     saves += 1;
     by = ME;
   } catch {

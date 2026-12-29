@@ -524,6 +524,8 @@ export const TUNING = {
     stitchNod: 0.18,
     /** Seconds between two things she says, at least, and most guests waiting when she does. */
     quiet: 24,
+    /** Seconds for which something is worth a word. */
+    recent: 5,
     waiting: 2,
   },
   air: {

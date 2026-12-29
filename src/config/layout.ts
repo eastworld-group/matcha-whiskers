@@ -1,7 +1,7 @@
 /** Where everything sits, in CSS pixels. Pure maths, so any screen size can be checked in a test. */
 
 import type { Spot } from '../shared/types';
-import { HANA_SPOT, tableSpot } from './floor';
+import { hanaSpot, tableSpot } from './floor';
 
 export interface Insets {
   readonly top: number;
@@ -160,7 +160,7 @@ export function guestPlace(layout: Layout, table: number, tables: number): Stand
 
 /** Grandma on her cushion, by the middle of its lower edge. She sits a little further away than the guests. */
 export function hanaPlace(layout: Layout, tables: number): Standing {
-  return { ...spotPlace(layout, HANA_SPOT), height: guestHeight(layout, tables) * 1.12 };
+  return { ...spotPlace(layout, hanaSpot(tables)), height: guestHeight(layout, tables) * (tables >= 5 ? 1.02 : 1.12) };
 }
 
 /** The order slip above a guest, by centre. */
