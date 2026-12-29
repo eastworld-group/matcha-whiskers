@@ -612,6 +612,25 @@ export const TUNING = {
     droop: 0.5,
     headRock: 0.055,
     stepLean: 0.05,
+    stepNod: 0.35,
+    /** A bow before leaving: share of the way out, and how deep. Then a skip, higher than a hop, for a guest who got the wish. */
+    bow: 0.24,
+    bowDeep: 0.07,
+    skip: 2,
+    /** After sitting down: how much the cushion rocks, and seconds of looking around. */
+    settle: 0.45,
+    aroundSeconds: 1.6,
+    /** Ears flick for a moment every few seconds. */
+    flickEvery: 6.1,
+    flickSeconds: 0.45,
+    flick: 0.5,
+    /** Bites a second in radians, how much the head nods with them, and how much smaller a sweet is after each third. */
+    chewSpeed: 8,
+    chew: 0.55,
+    bite: 0.17,
+    /** Impatient paws on the table: seconds between two, and how hard. */
+    drumEvery: 0.9,
+    drum: 0.5,
     sipNod: 0.8,
     startle: 1.6,
     /** A stroked cat closes its eyes and leans into the hand. */

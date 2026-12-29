@@ -71,6 +71,8 @@ interface Actor {
   /** Seconds since the last stroke, and since somebody else's drink was held out. */
   petAge: number;
   noAge: number;
+  /** Seconds since sitting down. */
+  satAge: number;
   x: number;
   y: number;
   fromX: number;
@@ -130,7 +132,7 @@ export class TerraceView implements DayView {
       items: [picture(scene, 'usucha').setVisible(false), picture(scene, 'dango-golden').setVisible(false)] as const,
       slip: this.makeSlip(),
       moods: [art.image('mood-nap').setVisible(false).setDepth(DEPTH.slips), art.image('mood-nap').setVisible(false).setDepth(DEPTH.slips)] as const,
-      mood: '', moodAge: 0, petAge: Infinity, noAge: Infinity,
+      mood: '', moodAge: 0, petAge: Infinity, noAge: Infinity, satAge: 0,
       x: 0, y: 0, fromX: 0, fromY: 0, age: 0, table: -1, seat: -1, rewrite: false,
     }));
     this.offs = [
@@ -299,6 +301,7 @@ export class TerraceView implements DayView {
     actor.cat.calm();
     actor.slip.shown = 0;
     actor.petAge = actor.joyAge = actor.noAge = Infinity;
+    actor.satAge = 0;
     actor.mood = '';
     this.writeSlip(actor.slip, guest);
     return actor;
@@ -363,6 +366,7 @@ export class TerraceView implements DayView {
       mesh.setPosition(actor.x, lerp(actor.y, seat.y, smooth(jump)) - hop * tall);
       pose.sway = jump > 0 ? 0 : motion.stepLean + Math.sin(walk * Math.PI * motion.hops * 2) * motion.lean * 0.5;
       pose.ear = -hop * 2;
+      pose.nod = jump > 0 ? 0 : Math.abs(Math.sin(walk * Math.PI * motion.hops)) * motion.stepNod;
       squash = 1 + (jump > 0.85 ? -0.12 * Math.sin(((jump - 0.85) / 0.15) * Math.PI) : hop * 0.3);
       // The head keeps its size when the cat sits down.
       this.size(cat, sits ? seat.height : lerp(tall, seat.height * STANDS, smooth(jump / 0.55)), squash);
@@ -370,18 +374,34 @@ export class TerraceView implements DayView {
     } else if (guest.stage === 'leaving') {
       const seat = guestPlace(place, guest.table, this.count);
       const gate = spotPlace(place, GATE);
-      const t = guest.progress;
-      actor.x = lerp(seat.x, lerp(seat.x, gate.x, 0.62), t);
-      actor.y = lerp(seat.y + tall * 0.2, gate.y, t);
-      this.stand(cat, guest.guest, false, t * 4);
-      mesh.setPosition(actor.x, actor.y - Math.abs(Math.sin(t * Math.PI * 4)) * motion.hop * tall).setAlpha(1 - smooth((t - 0.6) / 0.4));
-      pose.sway = motion.stepLean;
-      this.size(cat, lerp(seat.height * STANDS, tall, smooth(t * 3)), 1, -1);
+      // First a bow and a last smile for the kitchen, then off they go. Whoever got the wish skips.
+      const bow = Math.min(1, guest.progress / motion.bow);
+      const t = Math.max(0, (guest.progress - motion.bow) / (1 - motion.bow));
+      if (bow < 1) {
+        const deep = Math.sin(bow * Math.PI);
+        cat.show(`${guest.guest}-happy`);
+        actor.x = seat.x;
+        actor.y = seat.y;
+        mesh.setPosition(seat.x, seat.y);
+        pose.nod = deep * 1.3;
+        pose.tilt = deep * motion.headRock;
+        this.size(cat, seat.height, 1 - deep * motion.bowDeep);
+      } else {
+        actor.x = lerp(seat.x, lerp(seat.x, gate.x, 0.62), t);
+        actor.y = lerp(seat.y + tall * 0.2, gate.y, t);
+        this.stand(cat, guest.guest, false, t * 4);
+        mesh.setPosition(actor.x, actor.y - Math.abs(Math.sin(t * Math.PI * 4)) * motion.hop * (guest.glad ? motion.skip : 1) * tall).setAlpha(1 - smooth((t - 0.6) / 0.4));
+        pose.sway = motion.stepLean;
+        pose.nod = Math.abs(Math.sin(t * Math.PI * 4)) * motion.stepNod;
+        this.size(cat, lerp(seat.height * STANDS, tall, smooth(t * 3)), 1, -1);
+      }
       shadow.setPosition(actor.x, actor.y);
     } else {
       const seat = guestPlace(place, guest.table, this.count);
       v = tableSpot(guest.table, this.count).v;
       const happy = guest.stage === 'eating';
+      if (actor.satAge === 0) this.settleIn(guest.table);
+      actor.satAge += dt;
       if (!happy) actor.joyAge = Infinity;
       else actor.joyAge = actor.joyAge === Infinity ? 0 : actor.joyAge + dt;
       const joy = joyOf(actor.joyAge);
@@ -402,12 +422,24 @@ export class TerraceView implements DayView {
       const hop = coming ? Math.abs(Math.sin(clock * motion.eagerSpeed)) * motion.eager : !happy && !guest.asleep && beat < 1 ? Math.abs(Math.sin(beat * TAU)) * motion.bounce : 0;
       pose.sway = swing * motion.rock;
       pose.tilt = swing * motion.headRock * (cold ? 1.6 : 1) + (happy && !sipping ? Math.sin(clock * motion.eagerSpeed) * motion.headRock : 0);
-      pose.nod = sipping ? motion.sipNod : cold ? motion.droop : guest.asleep ? motion.napNod : 0;
-      pose.ear = cold ? motion.droop * 0.3 : 0;
+      // After the tea comes the sweet, one small bite after the other.
+      const chews = happy && t > motion.sipSeconds * 6 && guest.order.some((part) => !isDrink(part.item));
+      pose.nod = sipping ? motion.sipNod : chews ? Math.max(0, Math.sin(t * motion.chewSpeed)) * motion.chew : cold ? motion.droop : guest.asleep ? motion.napNod : 0;
+      // Ears flick now and then, more often in the rain.
+      const flick = ((clock + phase * 2.3) % motion.flickEvery) / motion.flickSeconds;
+      pose.ear = (cold ? motion.droop * 0.3 : 0) + (flick < 1 ? Math.sin(flick * Math.PI * 3) * motion.flick * (1 - flick) : 0);
       // A head that leans into the hand, from side to side.
       if (actor.petAge < motion.petSeconds) pose.tilt += Math.sin((actor.petAge / motion.petSeconds) * TAU * 1.5) * motion.petLean * (1 - actor.petAge / motion.petSeconds);
       // All eyes on the waiter.
-      if (!happy && !guest.asleep) look = Math.max(-1, Math.min(1, (spotPlace(place, day.waiter).x - seat.x) / (place.stage.w * 0.3))) * motion.look * gaze;
+      if (!happy && !guest.asleep) {
+        const glad = this.actors.find((one) => one !== actor && one.id && one.seat >= 0 && one.joyAge < motion.joySeconds);
+        // A new place: look around first. And who would not turn to somebody who is so happy?
+        if (actor.satAge < motion.aroundSeconds) look = Math.sin((actor.satAge / motion.aroundSeconds) * TAU) * motion.look;
+        else if (glad) look = Math.sign(glad.x - seat.x) * motion.look * Math.abs(gaze);
+        else look = Math.max(-1, Math.min(1, (spotPlace(place, day.waiter).x - seat.x) / (place.stage.w * 0.3))) * motion.look * gaze;
+      }
+      // Little paws on the table: now, now, now.
+      if (guest.habit === 'impatient' && guest.stage === 'waiting' && guest.paws === 0 && clock % motion.drumEvery < dt) this.tables[guest.table]!.bump = motion.drum;
       // No, thank you: that is not mine.
       if (actor.noAge < motion.noSeconds) look = Math.sin((actor.noAge / motion.noSeconds) * TAU * motion.noTurns) * motion.no * (1 - actor.noAge / motion.noSeconds);
       mesh.setPosition(seat.x, seat.y - hop * seat.height);
@@ -480,6 +512,12 @@ export class TerraceView implements DayView {
     for (const one of [...slip.aims, slip.barBack, slip.bar, slip.dots]) one.setVisible(false);
   }
 
+  /** Somebody drops onto the cushion, and it gives way. */
+  private settleIn(table: number): void {
+    const one = this.tables[table];
+    if (one) one.wiggle = Math.max(one.wiggle, motion.settle);
+  }
+
   /** The table gives a little, and its guest is startled in a nice way. */
   private served(table: number): void {
     const one = this.tables[table];
@@ -522,7 +560,9 @@ export class TerraceView implements DayView {
       const inPaws = sip > motion.sipFrom && inBowl(part.item);
       image.setVisible(!inPaws).setDepth(floorDepth(v, 1)).setRotation(dango ? 1.25 : -sip * 0.12);
       image.setPosition(x + spread * w, y - h * (dango ? 0.78 : 0.55) - sip * h * 0.22);
-      const grow = drink ? 1 + joyOf(joyAge) * motion.joyCup : 1;
+      // A sweet gets smaller, bite by bite. The last one stays for the plate.
+      const bites = drink ? 0 : Math.max(0, t - motion.sipSeconds * 6) / Math.max(0.1, TUNING.day.eatSeconds - motion.sipSeconds * 6);
+      const grow = drink ? 1 + joyOf(joyAge) * motion.joyCup : 1 - Math.floor(bites * 3) * motion.bite;
       image.setScale(fit(image, dango ? w : w * (drink ? motion.cupWide : 0.4), dango ? h * 0.78 : drink ? h * motion.cupTall : h * 0.74) * land * grow);
       if (age < 0) image.setVisible(false);
     });
