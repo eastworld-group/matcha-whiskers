@@ -13,6 +13,7 @@ import { Crisp, fit, picture, PictureQueue, served, swap } from '../src/view/pic
 import { picturesFor, scenesFor } from '../src/view/StoryView';
 
 const props: Record<StationId, ArtName[]> = {
+  cheese: ['cheese-crock', 'cheese-spatula', 'snowcheese'],
   milk: ['milk', 'latte'], ice: ['ice', 'ice-cube', 'iced'], soda: ['soda', 'float'],
   honey: ['honey-pot', 'honey-dipper', 'honey'], berry: ['berry', 'berry-one', 'masher', 'strawberry'],
   roast: ['hojicha-jar', 'hojicha-open', 'hojicha-sifter', 'hojicha'], sugar: ['sugar-jar', 'sugar-spoon', 'sugar'],

@@ -25,6 +25,7 @@ export interface KeptBowl extends Pick<GameSnapshot, 'phase' | 'powder' | 'water
   readonly dabs: readonly number[];
   /** A drawing stays, even with some cream still in the bag. */
   readonly chestnut?: boolean;
+  readonly cheese?: boolean;
   readonly cream?: readonly number[];
   readonly drawn?: number;
   readonly starts?: readonly number[];
@@ -32,6 +33,7 @@ export interface KeptBowl extends Pick<GameSnapshot, 'phase' | 'powder' | 'water
   /** Enough to continue a hand move with the finger lifted. Piping still uses drawn and cream. */
   readonly mixing?: {
     readonly what: MixId;
+    readonly origin?: BowlPoint;
     readonly progress: number;
     readonly stripe: number;
     readonly cracked: number;
@@ -40,7 +42,7 @@ export interface KeptBowl extends Pick<GameSnapshot, 'phase' | 'powder' | 'water
   };
 }
 
-const HAND_MOVES: ReadonlySet<string> = new Set<MixId>(['honey', 'ube', 'soda', 'berry', 'sugar', 'sesame', 'lemon', 'apple']);
+const HAND_MOVES: ReadonlySet<string> = new Set<MixId>(['cheese', 'honey', 'ube', 'soda', 'berry', 'sugar', 'sesame', 'lemon', 'apple']);
 const isShare = (value: unknown): value is number => typeof value === 'number' && value >= 0 && value <= 1;
 
 /** A flattened stroke, including a little room for rounding at the rim. */
@@ -91,6 +93,7 @@ export class Session {
     cracked: 0,
     lemon: false,
     chestnut: false,
+    cheese: false,
     peel: null,
     helped: false,
     pour: 0,
@@ -151,7 +154,10 @@ export class Session {
   press(at: BowlPoint, timeMs: number): void {
     this.step(timeMs);
     this.held = true;
-    if (this.state.mix) return this.beginMix(at);
+    if (this.state.mix) {
+      if (this.state.mix.what === 'cheese') this.reading = timeMs;
+      return this.beginMix(at);
+    }
     switch (this.state.phase) {
       case 'sift':
         this.sift();
@@ -302,16 +308,22 @@ export class Session {
     this.placeWhisk(at);
     // A saved partial stripe can still be finished. A full one needs a new touch.
     if (this.stripe === 1) this.stripe = 0;
+    if (mix.what === 'cheese' && !mix.origin && !mix.progress) mix.origin = { ...this.state.whisk };
     if (mix.what === 'chestnut') this.strokeStart = this.cream.length;
     if (mix.what === 'berry') this.mixOn(1 / TUNING.mix.berry.taps);
     if (mix.what === 'sesame') this.crack(this.state.whisk, this.state.whisk);
   }
 
   /** Every hand move is a different way of the finger. */
-  private workMix(at: BowlPoint): void {
+  private workMix(at: BowlPoint, timeMs: number): void {
     const { mix, whisk } = this.state;
     const { x, y } = whisk;
     this.placeWhisk(at);
+    if (mix!.what === 'cheese') {
+      const { speed, gap, way } = TUNING.mix.cheese;
+      const travel = Math.hypot(whisk.x - x, whisk.y - y);
+      return this.mixOn(Math.min(travel, speed * Math.min(gap, this.sinceReading(timeMs))) / way);
+    }
     if (mix!.what === 'apple') return this.peelApple(x, y);
     if (mix!.what === 'chestnut') return this.pipe(x, y);
     if (mix!.what === 'sesame') return this.crack({ x, y }, whisk);
@@ -499,10 +511,10 @@ export class Session {
     if (phase === 'served') return null;
     return {
       phase, powder, water, foam, foamStage, milk, ice, fizz, berries, honey, roast, ube, sugar, sesame, lemon, helped, pour, taps: this.taps, dabs: [...this.dabs],
-      chestnut, cream: [...this.cream], starts: [...this.starts],
+      cheese: this.state.cheese, chestnut, cream: [...this.cream], starts: [...this.starts],
       ...(this.state.peel && { peel: { ...this.state.peel, direction: this.direction, back: this.back } }),
       ...(mix && (mix.what === 'chestnut' ? { drawn: mix.progress } : {
-        mixing: { what: mix.what, progress: mix.progress, stripe: this.stripe, cracked: this.state.cracked, twist: this.twist, twisted: this.twisted },
+        mixing: { what: mix.what, origin: mix.origin, progress: mix.progress, stripe: this.stripe, cracked: this.state.cracked, twist: this.twist, twisted: this.twisted },
       })),
     };
   }
@@ -517,7 +529,7 @@ export class Session {
       // Older bowls could have other tastes under the roast. Keep the tea, foam and milk.
       this.state.ice = this.state.berries = 0;
       this.state.fizz = this.state.honey = this.state.ube = this.state.sugar = false;
-      this.state.sesame = this.state.lemon = this.state.chestnut = false;
+      this.state.sesame = this.state.lemon = this.state.chestnut = this.state.cheese = false;
       // A helper may have shaken the old pan. Only help with milk counts now.
       if (!bowl.milk) this.state.helped = false;
     }
@@ -556,6 +568,9 @@ export class Session {
         }
       }
       this.state.mix = { what: mixing.what, progress: mixing.progress, held: false };
+      const origin = mixing.origin;
+      if (mixing.what === 'cheese' && origin && Number.isFinite(origin.x) && Number.isFinite(origin.y)
+          && Math.hypot(origin.x, origin.y) <= 1 + NEARLY) this.state.mix.origin = origin;
       this.state.cracked = mixing.cracked;
       this.stripe = mixing.stripe;
       this.twist = mixing.twist;
@@ -610,7 +625,7 @@ export class Session {
   move(at: BowlPoint, timeMs: number): void {
     if (this.held && this.state.mix) {
       this.step(timeMs);
-      if (this.state.mix) this.workMix(at);
+      if (this.state.mix) this.workMix(at, timeMs);
       return;
     }
     if (this.held && this.state.phase === 'milk') {
@@ -748,6 +763,7 @@ export class Session {
     state.cracked = 0;
     state.lemon = false;
     state.chestnut = false;
+    state.cheese = false;
     state.peel = null;
     this.starts.length = this.strokeStart = 0;
     state.helped = false;

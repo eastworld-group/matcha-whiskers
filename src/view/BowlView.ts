@@ -5,6 +5,7 @@ import type { EventBus } from '../shared/events';
 import type { BowlPoint, DaySnapshot, DrawWish, GameEvents, GameSnapshot, MixId } from '../shared/types';
 import { ArtSheet, box, drawPaw, ellipse, finish, type Pen } from './ArtSheet';
 import { drawingWish } from './applePeel';
+import { drawGlint } from './falling';
 import { drawBlend, drawCurl } from './honeyCurl';
 import { along, CALM, clamp01, follow, lerp, mixColour, pop, seeded, smooth } from './motion';
 import { BOWLS, drawBowl, drawChestnut } from './bowls';
@@ -25,7 +26,7 @@ const flourish = TUNING.whisk.flourish;
 /** The rim that fills up, in drawing units, and its two colours. */
 const RIM = { rx: 111, ry: 76, y: -4, width: 8, steps: 120, done: 0x8cc06a, silky: 0xfbd868, water: 0x8fcfe6, near: 0xd6ecb8, right: 0x8cc06a, mark: 0x4f7f3a };
 /** Its colour while something is worked in. */
-const MIXES: Readonly<Record<MixId, number>> = { apple: 0xe76a58, honey: 0xf6b13c, ube: 0xa978d4, soda: 0x8fd3d6, berry: 0xf2808e, sugar: 0x8a5230, sesame: 0x6d625c, lemon: 0xf2cc3e, chestnut: 0xcda271 };
+const MIXES: Readonly<Record<MixId, number>> = { cheese: 0xbbe1ed, apple: 0xe76a58, honey: 0xf6b13c, ube: 0xa978d4, soda: 0x8fd3d6, berry: 0xf2808e, sugar: 0x8a5230, sesame: 0x6d625c, lemon: 0xf2cc3e, chestnut: 0xcda271 };
 const BUBBLES = 14;
 /** Stripes of brown sugar, side by side on the tea. */
 const STRIPES = [-34, 0, 34];
@@ -49,6 +50,60 @@ function drawGuide(g: Phaser.GameObjects.Graphics, wish: DrawWish): void {
       else g.lineBetween(-RX * radius, i * RY * space, RX * radius, i * RY * space);
     }
   }
+}
+
+/** Baked once at screen sharpness. A pale matcha lip, shadow, thick scalloped edge and three turned peaks. */
+function drawCap(p: Pen): void {
+  ellipse(p, 0, 0, RX * motion.cheese.reach, RY * motion.cheese.reach);
+  finish(p, '#dceba9', null);
+  ellipse(p, 0, 4, 86, 52);
+  finish(p, 'rgba(77,104,47,0.29)', null);
+  for (const offset of [6, 0]) {
+    p.save();
+    p.translate(0, offset);
+    p.beginPath();
+    p.moveTo(-84, -3);
+    p.bezierCurveTo(-84, -32, -51, -53, -23, -50);
+    p.bezierCurveTo(-1, -62, 26, -55, 39, -47);
+    p.bezierCurveTo(68, -45, 92, -18, 82, 7);
+    p.bezierCurveTo(78, 25, 66, 34, 48, 34);
+    p.quadraticCurveTo(29, 51, 7, 43);
+    p.quadraticCurveTo(-16, 54, -36, 37);
+    p.bezierCurveTo(-64, 41, -84, 18, -84, -3);
+    finish(p, offset ? '#dce6ef' : '#fffefa', offset ? '#9ca981' : '#e4e4db', 1.6);
+    p.restore();
+  }
+  for (const [x, y, size] of [[-47, -4, 0.74], [34, -13, 0.82], [0, 20, 1]] as const) {
+    p.save();
+    p.translate(x, y);
+    p.scale(size, size);
+    p.beginPath();
+    p.moveTo(-22, 0);
+    p.bezierCurveTo(-20, -14, -5, -8, 1, -26);
+    p.bezierCurveTo(5, -11, 22, -13, 21, 0);
+    p.quadraticCurveTo(5, 15, -22, 0);
+    finish(p, '#e1ebf2', null);
+    p.beginPath();
+    p.moveTo(-22, 0);
+    p.quadraticCurveTo(-4, -5, 1, -26);
+    p.quadraticCurveTo(1, -8, 21, 0);
+    finish(p, '#fffefa', '#eadfcf', 1.8);
+    p.restore();
+  }
+}
+
+function drawCrystal(p: Pen): void {
+  p.beginPath();
+  for (let i = 0; i < 6; i++) {
+    p.rotate(Math.PI / 3);
+    p.moveTo(0, 0);
+    p.lineTo(0, -8);
+    p.moveTo(-3, -6);
+    p.lineTo(0, -4);
+    p.lineTo(3, -6);
+  }
+  finish(p, null, '#92bdda', 3.6);
+  finish(p, null, '#ffffff', 1.8);
 }
 
 /** Precompute the tint ramp once so colour blending allocates nothing during strokes. */
@@ -115,6 +170,9 @@ export class BowlView implements View {
   private readonly guide: Phaser.GameObjects.Graphics;
   private wish?: DrawWish;
   private readonly rope: Phaser.GameObjects.Image;
+  private readonly cap: Phaser.GameObjects.Image;
+  private readonly crystals: readonly Phaser.GameObjects.Image[];
+  private snowAge = Infinity;
   private readonly nut: Phaser.GameObjects.Image;
   private readonly drawing: BowlPoint[] = [];
   private painted = 0;
@@ -231,6 +289,11 @@ export class BowlView implements View {
     art.add('lemon', box(RX, RY), (pen) => drawBlend(pen, RX * 0.93, RY * 0.93, '#c6d868', '#f4e58c'));
     art.add('pink', box(RX, RY), (pen) => drawBlend(pen, RX * 0.93, RY * 0.93, '#f0a0ad', '#fbd3d8'));
     this.blends = { ube: art.image('ube').setVisible(false), berry: art.image('pink').setVisible(false), sesame: art.image('grey').setVisible(false), lemon: art.image('lemon').setVisible(false) };
+    art.add('cap', box(RX, RY), drawCap);
+    art.add('sparkle', box(10), drawGlint);
+    art.add('crystal', box(10), drawCrystal);
+    this.cap = art.image('cap').setVisible(false);
+    this.crystals = motion.cheese.crystals.map((_, i) => art.image(i ? 'crystal' : 'sparkle').setVisible(false));
     art.add('seed', box(9), (pen) => {
       ellipse(pen, 0, 0, 6.6, 4.4);
       finish(pen, '#4b433f', INK, 1.6);
@@ -273,6 +336,8 @@ export class BowlView implements View {
       ...this.blushes,
       ...this.cubes,
       ...this.berries,
+      this.cap,
+      ...this.crystals,
       this.scoop,
       ...this.ripples.map((r) => r.image),
     ]);
@@ -323,6 +388,7 @@ export class BowlView implements View {
         if (what === 'chestnut' && progress === 0) this.drawing.length = this.painted = 0;
       }),
       bus.on('cream', ({ at }) => this.drawing.push(at)),
+      bus.on('cheese', () => (this.snowAge = 0)),
       bus.on('chestnut', () => (this.nutAge = 0)),
       bus.on('pourEnd', ({ pour }) => pour === 2 && bounce()),
       bus.on('milk', ({ at }) => this.dab(at)),
@@ -390,6 +456,7 @@ export class BowlView implements View {
     this.milkCat.update(snapshot.milk, dt, this.scene.snapshot);
     this.showToppings(snapshot, dt);
     this.showDrawing(snapshot, dt);
+    this.showCap(snapshot, dt);
   }
 
   destroy(): void {
@@ -552,6 +619,37 @@ export class BowlView implements View {
       if (!dab.visible) continue;
       dab.setPosition(dab.x * stay, dab.y * stay).setAlpha(dab.alpha - dt / (motion.dabMelts * 2.5));
       if (dab.alpha <= 0) dab.setVisible(false);
+    }
+  }
+
+  /** Expand around the first touch. Its distance to the centre shrinks as the cap reaches the rim. */
+  private showCap({ cheese, mix, fizz, water }: GameSnapshot, dt: number): void {
+    const spreading = mix?.what === 'cheese';
+    const progress = cheese && !fizz ? 1 : spreading ? mix.progress : 0;
+    const { reach, seconds, rise, drift, turn, crystals } = motion.cheese;
+    this.cap.setVisible(progress > 0);
+    if (progress > 0) {
+      const radius = Math.sqrt(progress);
+      let x = 0, y = 0;
+      if (spreading && mix.origin) {
+        const size = teaSize(water);
+        x = mix.origin.x / size;
+        y = (mix.origin.y - teaDepth(water) / RY) / size;
+        const pull = (1 - radius) * reach / Math.max(1, Math.hypot(x, y));
+        x *= RX * pull;
+        y *= RY * pull;
+      }
+      this.cap.setPosition(x, y).setScale(this.art.unit * radius);
+    }
+    if (this.snowAge >= seconds) return;
+    this.snowAge = cheese && !fizz ? Math.min(seconds, this.snowAge + dt) : seconds;
+    const t = this.snowAge / seconds;
+    for (let i = 0; i < crystals.length; i++) {
+      const sprite = this.crystals[i]!;
+      const { x, y, scale } = crystals[i]!;
+      const travel = CALM ? 0 : t;
+      sprite.setVisible(t < 1).setPosition(x + Math.sign(x) * drift * travel, y - rise * travel)
+        .setScale(scale * this.art.unit).setRotation(i ? turn * travel : 0).setAlpha(Math.sin(t * Math.PI));
     }
   }
 

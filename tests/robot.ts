@@ -22,6 +22,8 @@ export class Robot {
   private lastDrink?: DrinkId;
   private whiskFrom: number | null = null;
   private peeling = 0;
+  private spreading = 0;
+  private readonly spatula = { x: 0, y: 0 };
   private readonly peelPath = circle(0.72, 1.25);
   private think = 0;
   /** The robot holds the kettle. */
@@ -44,6 +46,7 @@ export class Robot {
     // A pause takes every finger off, like in the game.
     this.bus.on('paused', () => {
       this.pours = false;
+      this.spreading = 0;
       this.peeling = 0;
       this.whiskFrom = null;
     });
@@ -83,6 +86,19 @@ export class Robot {
   private act(): void {
     const { run, now, ms } = this;
     const { bowl } = now;
+    if (this.spreading) {
+      if (bowl.mix?.what === 'cheese' && bowl.mix.held) {
+        // Slow, broad strokes across the bowl, moving down a little with each pass.
+        const t = (ms - this.spreading) / 1000;
+        this.spatula.x = 0.8 - Math.abs((t * 2) % 3.2 - 1.6);
+        this.spatula.y = -0.35 + t * 0.24;
+        run.move(this.spatula, ms);
+        if (bowl.mix) return;
+      }
+      this.spreading = 0;
+      run.release(ms);
+      return this.did(true);
+    }
     if (this.peeling) {
       if (bowl.mix?.what === 'apple' && bowl.mix.held) {
         run.move(this.peelPath(this.peeling++ / 60), ms);
@@ -208,6 +224,11 @@ export class Robot {
           break;
         }
         if (bowl.mix) {
+          if (bowl.mix.what === 'cheese') {
+            this.spreading = ms;
+            run.press({ x: -0.8, y: -0.35 }, ms);
+            return;
+          }
           const draw = guests.find(g => g.table === now.target)?.order.find(p => !p.sent && p.item === 'chestnut')?.draw;
           if (bowl.mix.what === 'chestnut' && draw) return this.draw(draw);
           this.did(run.pressStation(bowl.mix.what, ms) || true);
@@ -232,6 +253,7 @@ export class Robot {
         else if (drink === 'ube' && !bowl.ube) this.did(run.pressStation('ube', ms) || true);
         else if (drink === 'sugar' && !bowl.sugar) this.did(run.pressStation('sugar', ms) || true);
         else if (drink === 'sesame' && !bowl.sesame) this.did(run.pressStation('sesame', ms) || true);
+        else if (drink === 'snowcheese' && !bowl.cheese) this.did(run.pressStation('cheese', ms) || true);
         else if (drink === 'chestnut' && !bowl.chestnut) this.did(run.pressStation('chestnut', ms) || true);
         else if (drink === 'lemon' && !bowl.lemon) this.did(run.pressStation('lemon', ms) || true);
         else if (drink === 'honeylemon' && !(bowl.honey && bowl.lemon)) this.did(run.pressStation(bowl.honey ? 'lemon' : 'honey', ms) || true);

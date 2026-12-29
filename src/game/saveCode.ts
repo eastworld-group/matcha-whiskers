@@ -24,6 +24,8 @@ const pieces = [
   ...'usucha latte iced float strawberry honey hojicha ube sugar sesame lemon chestnut honeylemon dango cake taiyaki'
     .split(' ').map((item) => `"${item}"`),
   '0,', '1,', '2,', '3,',
+  // Last three available bytes. Further names must travel literally.
+  '"snowcheese"', '"cheese"', '"readyPie"',
 ];
 // JSON.stringify never emits raw control bytes. Reserve zero for escaping non-ASCII UTF-8 bytes.
 const tokens = new Map(pieces.map((piece, i) => [piece, String.fromCharCode(i < 31 ? i + 1 : i - 31 + 128)]));

@@ -30,7 +30,7 @@ type Text = Phaser.GameObjects.Text;
 const PAINTED: Partial<Record<Shot, ArtName>> = {
   photo: 'story-photo', rain: 'story-rain', spill: 'story-spill', promise: 'story-promise', goodbye: 'story-goodbye',
   tokyo: 'story-tokyo', stall: 'story-stall', letter: 'story-letter', reunion: 'story-reunion', bowls: 'story-bowls',
-  map: 'story-map', snow: 'story-snow', lodge: 'story-lodge', carver: 'story-carver', whisk: 'story-whisk', festival: 'story-festival',
+  map: 'story-map', snow: 'story-snow', snowcheese: 'story-snowcheese', lodge: 'story-lodge', carver: 'story-carver', whisk: 'story-whisk', festival: 'story-festival',
   together: 'story-together', note: 'story-note', ferry: 'story-ferry',
   storm: 'story-storm', warm: 'story-warm', friends: 'story-friends', song: 'story-song', newphoto: 'story-newphoto',
   ceiling: 'story-ceiling', crossedout: 'story-crossedout', kitchendance: 'story-kitchendance', wave: 'story-wave',
@@ -101,7 +101,7 @@ const FEW: Readonly<Partial<Record<Air, number>>> = { petal: 18, maple: 18, ligh
 const WIDE = CANVAS.w / 2 / CANVAS.wide;
 /** Phaser's own clear picture. */
 const NOTHING = '__DEFAULT';
-const lamps: Partial<Record<Shot, { x: number; y: number; radius: number }>> = story9.lamps;
+const lamps: Partial<Record<Shot, { x: number; y: number; radius: number }>> = { ...story9.lamps, snowcheese: story.lodge.stove };
 const streetCall = (line: StoryLine) => line.shot === 'calling' && line.text.includes('HANA! HANA! LOOK!');
 
 /** Animated scenes that fill the whole screen. The cat who speaks looks over a chat box on the quiet side of the picture. A tap anywhere goes on. */
@@ -468,6 +468,10 @@ export class StoryView implements DayView {
       mote.setVisible(!!air);
       if (air) this.art.use(mote, air);
     }
+    if (shot === 'snowcheese' && !CALM) {
+      const { flakes, steam } = story.lodge;
+      for (let i = 0; i < flakes.length + steam.length; i++) this.art.use(this.motes[i + 1]!, i < flakes.length ? 'snow' : 'wisp');
+    }
     if (lamps[shot] || shot === 'torn') this.art.use(this.motes[0]!, shot === 'torn' ? 'lastDrop' : 'glow');
   }
 
@@ -551,6 +555,7 @@ export class StoryView implements DayView {
     if (this.inside.getData('here')) this.playShutter();
     this.playAir(AIR[shot]);
     if (lamps[shot] || shot === 'torn') this.playLight(shot);
+    if (shot === 'snowcheese' && !CALM) this.playLodge();
     this.playSky(dt);
   }
 
@@ -609,6 +614,23 @@ export class StoryView implements DayView {
       paintingLeft(frame, image.displayWidth, image.getData('side') as Side, sway) + image.displayWidth / 2,
       paintingTop(frame, image.displayHeight, focusOf(shot)),
     );
+  }
+
+  /** The first mote lights the stove. The others stay in the coordinates of the painting as it drifts. */
+  private playLodge(): void {
+    const { painting, clock } = this;
+    const { flakes, steam, top, fall, drift, seconds, tea, rise, curl, scale, alpha } = story.lodge;
+    for (let i = 0; i < flakes.length + steam.length; i++) {
+      const mote = this.motes[i + 1]!;
+      const snow = i < flakes.length;
+      const t = (clock / (snow ? seconds : story.steamSeconds) + (snow ? i / flakes.length : (i - flakes.length) / steam.length)) % 1;
+      const x = (snow ? flakes[i]! : steam[i - flakes.length]!) + Math.sin(t * TAU) * (snow ? drift : curl);
+      const y = snow ? top + fall * t : tea - rise * t;
+      const size = scale * this.art.unit;
+      mote.setVisible(painting.texture.key === PAINTED.snowcheese)
+        .setPosition(painting.x + (x - SHEET.w / 2) * painting.scaleX, painting.y + y * painting.scaleY)
+        .setScale(size * painting.scaleX, size * painting.scaleY).setRotation(0).setAlpha(Math.sin(t * Math.PI) * alpha * painting.alpha);
+    }
   }
 
   /** Reuse one of the rain sprites. The drop falls just once, even across several taps. */

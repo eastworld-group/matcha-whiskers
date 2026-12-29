@@ -123,6 +123,12 @@ export const TUNING = {
     /** Taps on the last question count from here on. */ answerAfterMs: 350 },
   /** The hand move for each thing that goes into the tea. Generous on purpose: nearly any movement helps. */
   mix: {
+    cheese: {
+      /** Travel in bowl radii, capped per second so a quick flick only spreads a little. */
+      way: 5.4, speed: 2, gap: 0.25,
+      tool: { height: 100, x: 0.42, y: 0.89, lean: 0.32, up: 2, goes: { x: 1, y: 1 } },
+      hint: { seconds: 1.6, across: 68, high: 20 },
+    },
     /** Circles until the honey has melted. Closer to the middle than `inner` no circle can be told. */
     honey: { turns: 2, inner: 0.12 },
     /** A brief reversal leaves the hanging ribbon intact. */
@@ -258,6 +264,8 @@ export const TUNING = {
     warmTip: [2, 1, 0],
     /** For milk, ice, soda or strawberries added by hand. */
     handmade: 3,
+    /** One extra coin for Hokkaido cream cheese. */
+    snowcheese: 1,
     kitten: 3,
     /** On top for taiyaki. Cake and dango pay `sweet`. */
     taiyaki: 7,
@@ -510,6 +518,12 @@ export const TUNING = {
   /** Screens, panels and buttons. Speeds are shares per second, sways in radians. */
   /** The animated story. Speeds are per second. */
   story: {
+    /** On the 2324 × 1300 sheet. Snow stays between the curtains, steam above the tea. */
+    lodge: {
+      stove: { x: 102, y: 408, radius: 188 },
+      flakes: [404, 472, 606, 680, 442, 575], top: 111, fall: 143, drift: 11, seconds: 4.8,
+      steam: [432, 493], tea: 795, rise: 119, curl: 13, scale: 2.4, alpha: 0.68,
+    },
     fade: 2.2,
     /** How fast one scene melts into the next, and how fast a chat box opens. */
     cutSpeed: 2.2,
@@ -991,6 +1005,13 @@ export const TUNING = {
   banner: { seconds: 3, speed: 3, friends: 2.6 },
   bowl: {
     /** Cream width in bowl units, then the fall and one small bounce of the garnish. */
+    cheese: {
+      reach: 0.91, seconds: 0.86, rise: 25, drift: 9, turn: 0.55,
+      crystals: [
+        { x: -23, y: -21, scale: 1.26 }, { x: 44, y: -12, scale: 1.05 },
+        { x: -61, y: 4, scale: 0.83 }, { x: 10, y: 29, scale: 0.78 },
+      ],
+    },
     chestnut: { width: 10, drop: 76, fall: 0.28, bounce: 6, settle: 0.19 },
     /** Travel in tea radii. Lift uses serve.clearSeconds, settle starts on replay. */
     lift: 1.32,

@@ -25,7 +25,7 @@ export const SWEETS: Readonly<Partial<Record<ItemId, readonly ArtName[]>>> = {
 /** A drink can be made, parked or poured away even if nobody ordered it. */
 const drinks: Record<Exclude<StationId, 'sifter' | 'kettle' | 'apple'>, ItemId> = {
   milk: 'latte', ice: 'iced', soda: 'float', berry: 'strawberry', roast: 'hojicha',
-  honey: 'honey', ube: 'ube', sugar: 'sugar', sesame: 'sesame', lemon: 'lemon', chestnut: 'chestnut',
+  cheese: 'snowcheese', honey: 'honey', ube: 'ube', sugar: 'sugar', sesame: 'sesame', lemon: 'lemon', chestnut: 'chestnut',
 };
 /** Things in the paw or bowl in addition to the recipe illustrations. */
 const props: Partial<Record<StationId, readonly ArtName[]>> = {
