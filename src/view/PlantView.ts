@@ -158,7 +158,7 @@ export class PlantView implements DayView {
     if (this.way === 0) {
       const { tray, item } = this.poured;
       swap(cup, served(item, day.upgrades)).setOrigin(0.5);
-      const start = tray < 0 ? place!.bowl : trayPlace(place!, tray, day.trays.length);
+      const start = tray < 0 ? place!.bowl : trayPlace(place!, tray, day.trays.length, day.goal.feat === 'pair');
       from.x = start.x;
       from.y = start.y;
     }

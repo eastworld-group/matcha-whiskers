@@ -150,7 +150,7 @@ export class TalkView implements DayView {
     if (!bubble.visible || !(own || (guest && guest.table >= 0))) return void bubble.setVisible(false);
     if (!this.position || this.kitten !== !!day.kitten) {
       this.kitten = !!day.kitten;
-      const small = this.kitten && kittenPlace(place, foodsOf(day));
+      const small = this.kitten && kittenPlace(place, foodsOf(day), day.goal.feat === 'pair');
       this.position = bubblePlace(place, own ? HANA : guest!.table, tables.length, this.words.width, day.upgrades,
         small ? small.x - small.height * 0.6 : Infinity);
       this.draw(this.position.tail);
