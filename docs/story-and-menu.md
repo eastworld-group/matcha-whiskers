@@ -51,7 +51,7 @@ This prepares day 16: she is there, even when nobody can see her.
 
 **Day 17, hojicha.** After the thirty lemon faces:
 - Hana: “And do you know what we drank ourselves, in the evening? Roasted tea. Brown, and not bitter at all.”
-- Hana: “Thirty days long, it stood on the shelf right behind me. And he never asked!”
+- Hana: “For thirty days, the jar stood right behind me. And he never asked! Shall we open it, Chasen?”
 
 With the powder of its own, there will be two jars on the counter: a green one and a brown one.
 

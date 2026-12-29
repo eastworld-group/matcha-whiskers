@@ -35,6 +35,18 @@ describe('the story', () => {
     expect(known.size).toBe(Object.keys(words).length);
   });
 
+  it('goes on at the line that was on show, and starts over when a new version tells the scene differently', () => {
+    const lines = STORY[11]!.length;
+    expect(new Robot(kept(11, { unread: true, line: 3, lines })).now.storyLine).toBe(3);
+    // Kept by a version with fewer lines, or by one that did not count them yet.
+    expect(new Robot(kept(11, { unread: true, line: 3, lines: lines - 3 })).now.storyLine).toBe(0);
+    expect(new Robot(kept(11, { unread: true, line: 3 })).now.storyLine).toBe(0);
+    const robot = new Robot(kept(11));
+    robot.run.tellMore();
+    robot.run.tellMore();
+    expect(robot.run.progress).toMatchObject({ unread: true, line: 2, lines });
+  });
+
   it('has a face and a name for everyone who speaks', () => {
     for (const { who } of all) {
       if (!who) continue;
