@@ -735,6 +735,8 @@ export const TUNING = {
       grandma: [3, 470, 390], chasen: [2, 520, 830], tetsu: [3, 270, 220], take: [3, 330, 270], sumi: [2, 560, 500], yuki: [2, 350, 310], kumo: [2, 310, 250], tako: [3, 480, 620],
       cat: [2, 520, 460],
     },
+    /** How high each guest hums, in Hz. */
+    guests: { kasa: 340, mochi: 560, kuri: 500, goma: 540, postie: 400, yuzu: 620, anko: 460, kabocha: 380, ohagi: 330, yuki: 350, kumo: 300, sakura: 590, tako: 430 },
     voice: { volume: 0.06, attack: 0.02, decay: 0.09, gap: 0.12, drop: 0.94 },
     /** Overall loudness, 0 to 1. */
     volume: 0.55,
@@ -762,6 +764,25 @@ export const TUNING = {
     paw: { from: 230, to: 92, volume: 0.16, attack: 0.005, decay: 0.105 },
     coin: { notes: [1318.5, 1568, 1760, 2093], volume: 0.05, attack: 0.004, decay: 0.14 },
     wood: { from: 510, to: 350, volume: 0.095, attack: 0.004, decay: 0.075 },
+  },
+  /** The tunes themselves are in `src/config/music.ts`. */
+  music: {
+    /** Loudness next to all other sounds, and the share left while the player whisks or pours. */
+    volume: 0.75,
+    under: 0.62,
+    lag: 0.35,
+    /** How far ahead notes are planned, the silence between two tunes and how slowly the old one leaves, in seconds. */
+    ahead: 0.4,
+    pause: 0.9,
+    leave: 0.35,
+    /** Small differences from note to note: loudness as a share, time in seconds. */
+    uneven: 0.22,
+    loose: 0.012,
+    echo: { seconds: 0.29, again: 0.28, wet: 0.22, tone: 1700 },
+    levels: { koto: 0.36, kalimba: 0.34, box: 0.19, keys: 0.3, flute: 0.2, pad: 0.06, bass: 0.2, taiko: 0.26, rim: 0.06, shaker: 0.05 },
+    roles: { lead: 1, under: 0.45, picks: 0.5, pad: 1, bass: 1, beat: 0.8, feast: 1 },
+    pad: { attack: 0.7, release: 0.5 },
+    flute: { attack: 0.07, release: 0.09 },
   },
   vibration: {
     /** Pulse lengths in milliseconds. */

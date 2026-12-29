@@ -1,7 +1,9 @@
-import { DAY_SOUND as day, PARTY_LOOK as look, coinCount, lanternTarget, stagger } from '../config/partyTuning';
+import { DAY_SOUND as day, PARTY_LOOK as look, SURROUNDINGS, coinCount, lanternTarget, stagger } from '../config/partyTuning';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
-import type { GameEvents, GameSnapshot, MixId, Presenter, Speaker } from '../shared/types';
+import type { DaySnapshot, GameEvents, GameSnapshot, MixId, Presenter, Speaker } from '../shared/types';
+import { tuneFor } from '../logic/Score';
+import { MusicPlayer } from './MusicPlayer';
 import type { MuteSwitch } from './MuteSwitch';
 
 const { sound } = TUNING;
@@ -24,7 +26,10 @@ interface Voices {
   readonly pourTone: BiquadFilterNode;
   readonly pour: GainNode;
   readonly milk: GainNode;
-  readonly percussion: GainNode;
+  /** The air around the truck. */
+  readonly place: GainNode;
+  readonly placeTone: BiquadFilterNode;
+  readonly music: MusicPlayer;
 }
 
 /** All sound, made in code. Nothing is created before the player's first touch. */
@@ -36,6 +41,11 @@ export class SoundPresenter implements Presenter {
   /** Friends are here together. */
   private rushing = false;
   private cursor = 0;
+  /** Seconds until the next bird or bell, and until Chasen's next step. */
+  private callIn = 4;
+  private stepIn = 0;
+  private clock = 0;
+  private guests: DaySnapshot['guests'] = [];
   private sparkWait = 0;
   private pouring = false;
   private foam = 0;
@@ -62,22 +72,30 @@ export class SoundPresenter implements Presenter {
       bus.on('served', ({ paws }) => this.chime([0, 1, 2, 3].slice(0, paws + 1), TUNING.effects.pawGap, 1.2, TUNING.effects.pawGap)),
       bus.on('replay', () => this.plip(520, 0.05, 0.09)),
       bus.on('guestArrived', () => this.bells(sound.door)),
-      bus.on('screen', () => {
+      bus.on('recipe', () => this.air(day.page)),
+      bus.on('pickedUp', () => this.tap(day.lift)),
+      bus.on('screen', ({ screen }) => {
+        if (screen === 'dayEnd') this.sequence(day.dayDone, day.dayDone.gap);
         this.partying = this.rushing = this.pouring = false;
         this.cursor = this.sparkWait = 0;
       }),
-      bus.on('storyLine', ({ who }) => who && this.speak(who)),
+      bus.on('storyLine', ({ who }) => (who ? this.speak(who) : this.air(day.page))),
       bus.on('seated', () => this.tap(day.seat)),
       bus.on('ordered', () => this.tap(day.order)),
       bus.on('sent', () => {
         this.air(day.send);
         this.tap(day.tap);
       }),
-      bus.on('guestServed', () => {
+      bus.on('guestServed', ({ id }) => {
         this.tap(day.wood);
         this.tap(day.cup);
+        for (const wait of day.sips) this.air(day.sip, wait);
+        this.hum(id, day.hum, day.hum.wait);
       }),
-      bus.on('guestDone', ({ paws }) => this.sequence(day.happy, look.happy.gap, paws, look.happy.drop)),
+      bus.on('guestDone', ({ id, paws }) => {
+        this.sequence(day.happy, look.happy.gap, paws, look.happy.drop);
+        this.hum(id, day.thanks);
+      }),
       bus.on('collected', ({ coins }) => this.sequence(day.coins, look.coin.gap, coinCount(coins), look.coin.seconds)),
       bus.on('parked', () => this.tap(day.parked)),
       bus.on('spark', () => {
@@ -112,6 +130,7 @@ export class SoundPresenter implements Presenter {
       bus.on('mix', ({ what, progress }) => this.work(what, progress)),
       bus.on('tasted', () => {
         this.tap(day.wood);
+        for (const wait of day.sips) this.air(day.sip, wait);
         this.sequence(day.heart, day.heart.gap, day.heart.notes.length, TUNING.tasting.sipSeconds * 0.4);
       }),
       bus.on('rush', ({ on, coins }) => {
@@ -151,13 +170,58 @@ export class SoundPresenter implements Presenter {
 
     glide(voices.context, voices.master.gain, this.mute.muted ? 0 : sound.volume, 0.03);
     glide(voices.context, voices.milk.gain, snapshot.pouringMilk ? day.milk.gain : 0, day.milk.lag);
-    glide(voices.context, voices.percussion.gain, this.partying || this.rushing ? 1 : 0, day.beatLag);
     this.shapeSwish(voices);
     this.shapePour(voices, snapshot.water, passed);
     const bubbly = Math.min(1, this.foam * 6) * (1 - this.foam);
     if (this.speed > TUNING.stroke.idleBelow && Math.random() < sound.popsPerSecond * bubbly * passed) {
       this.plip(620 + Math.random() * 520, sound.popVolume * (0.5 + Math.random() * 0.5), 0.035);
     }
+  }
+
+  /** Music, birds and soft steps: everything that belongs to the place and not to the bowl. */
+  follow(now: DaySnapshot, dtMs: number): void {
+    const { voices } = this;
+    const dt = dtMs / 1000;
+    this.clock += dt;
+    this.guests = now.guests;
+    this.stepIn = now.waiter.walking && now.screen === 'service' ? this.stepIn - dt : day.stepGap / 2;
+    this.callIn -= dt;
+    if (!voices || this.mute.muted || voices.context.state !== 'running') return;
+    const works = now.bowl.whisking || this.pouring || now.bowl.mix?.held === true;
+    voices.music.update(tuneFor(now), works, now.screen === 'service' && (this.partying || this.rushing));
+    if (this.stepIn <= 0) {
+      this.stepIn = day.stepGap;
+      this.tap(day.step);
+    }
+    const around = now.screen === 'story' ? null : SURROUNDINGS[now.screen === 'dayEnd' ? 'evening' : now.stop];
+    const [gain, hz, swell, seconds] = around?.air ?? [0, 400, 0, 1];
+    glide(voices.context, voices.place.gain, gain * (1 - swell * (0.5 + 0.5 * Math.sin((this.clock * Math.PI * 2) / seconds))), 0.6);
+    glide(voices.context, voices.placeTone.frequency, hz, 0.8);
+    if (!around || this.callIn > 0) return;
+    const [least, more] = around.every;
+    this.callIn = least + more * Math.random();
+    for (const [wait, tone] of around.calls[Math.floor(Math.random() * around.calls.length)]!) this.tap(tone, wait);
+  }
+
+  /** A button on a page. The ones that do something heard have a sound of their own. */
+  button(): void {
+    this.tap(day.button);
+  }
+
+  /** The truck sets off. */
+  drive(): void {
+    let at = 0;
+    for (let i = 0; i < day.putters; i++) {
+      this.tap(day.motor, at);
+      at += day.putterGap * day.putterFaster ** i;
+    }
+    this.sequence(day.horn, day.horn.gap, day.horn.notes.length, day.putterGap * 3);
+  }
+
+  private hum(id: number, cue: { readonly volume: number; readonly attack: number; readonly decay: number; readonly up: number }, wait = 0): void {
+    const who = this.guests.find((guest) => guest.id === id);
+    const hz = who ? sound.guests[who.guest] : sound.voices.cat[1];
+    this.tap([hz, hz * cue.up, cue.volume, cue.attack, cue.decay], wait);
   }
 
   destroy(): void {
@@ -309,7 +373,7 @@ export class SoundPresenter implements Presenter {
     if (voices) playNote(voices, ...cue, wait);
   }
 
-  private air([from, to, gain, attack, decay, q]: readonly number[]): void {
+  private air([from, to, gain, attack, decay, q]: readonly number[], wait = 0): void {
     const voices = this.ready();
     if (!voices) return;
     const { context, noise, master } = voices;
@@ -317,10 +381,10 @@ export class SoundPresenter implements Presenter {
     source.buffer = noise;
     source.loop = true;
     const filter = filterAt(context, 'bandpass', from, q);
-    const now = context.currentTime;
+    const now = context.currentTime + wait;
     filter.frequency.setValueAtTime(from, now);
     filter.frequency.exponentialRampToValueAtTime(to, now + attack + decay);
-    const volume = envelope(context, gain, attack, decay);
+    const volume = envelope(context, gain, attack, decay, wait);
     source.connect(filter).connect(volume).connect(master);
     source.start(now, Math.random());
     source.stop(now + attack + decay * 2);
@@ -368,32 +432,6 @@ interface Cue {
   readonly decay: number;
 }
 
-/** Render both beats once, so the loop never schedules nodes on a frame. */
-function percussionLoop(context: AudioContext, master: GainNode): GainNode {
-  const beat = Math.round(day.beat * context.sampleRate);
-  const buffer = context.createBuffer(1, beat * 2, context.sampleRate);
-  const samples = buffer.getChannelData(0);
-  let offset = 0;
-  for (const [from, to, volume, attack, decay] of [day.drum, day.rim]) {
-    let phase = 0;
-    for (let i = 0; i < beat; i++) {
-      const time = i / context.sampleRate;
-      const tail = Math.max(0, time - attack);
-      const level = Math.min(1, time / attack) * Math.exp(-3 * tail / decay);
-      phase += 2 * Math.PI * (to + (from - to) * Math.exp(-time / attack)) / context.sampleRate;
-      samples[offset + i] = Math.sin(phase) * volume * level;
-    }
-    offset += beat;
-  }
-  const source = context.createBufferSource();
-  source.buffer = buffer;
-  source.loop = true;
-  const gain = silent(context);
-  source.connect(gain).connect(master);
-  source.start();
-  return gain;
-}
-
 function createVoices(volume: number): Voices | null {
   if (typeof AudioContext === 'undefined') return null;
   let context: AudioContext;
@@ -435,9 +473,11 @@ function createVoices(volume: number): Voices | null {
   bed.connect(pourTone).connect(pour).connect(master);
   const milk = silent(context);
   bed.connect(filterAt(context, 'bandpass', day.milk.hz, day.milk.q)).connect(milk).connect(master);
-  const percussion = percussionLoop(context, master);
+  const placeTone = filterAt(context, 'bandpass', 400, 0.6);
+  const place = silent(context);
+  bed.connect(placeTone).connect(place).connect(master);
   bed.start();
-  return { context, master, noise, swishTone, swishTop, swish, stroke, pourTone, pour, milk, percussion };
+  return { context, master, noise, swishTone, swishTop, swish, stroke, pourTone, pour, milk, place, placeTone, music: new MusicPlayer(context, master) };
 }
 
 function filterAt(context: AudioContext, type: BiquadFilterType, frequency: number, q: number): BiquadFilterNode {

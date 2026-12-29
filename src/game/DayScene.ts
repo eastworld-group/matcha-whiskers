@@ -40,6 +40,9 @@ type PageButton = 'page-close' | 'plant' | `piece-${string}` | `cat-${string}` |
 type ButtonName = 'mute' | 'help' | RecipeButton | 'next' | 'skip' | `table-${number}` | KitchenButton | EveningButton | PageButton;
 
 /** Connects fingers to the day, and the day to everything that shows or plays it. */
+/** Buttons that only turn a page or choose something. */
+const QUIET_BUTTONS: ReadonlySet<string> = new Set(['mute', 'help', 'recipe', 'skip', 'shelf', 'flip', 'again', 'visit', 'page', 'piece', 'cat']);
+
 export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName> {
   private readonly bus = new EventBus<GameEvents>();
   private readonly day = new DayRun(this.bus, DAYS, loadProgress());
@@ -207,6 +210,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     this.tools.setLevel(snapshot.upgrades.whisk);
     for (const view of this.dayViews) view.update(snapshot, dt);
     for (const presenter of this.bowlPresenters) presenter.update(snapshot.bowl, dt);
+    this.speaker.follow(snapshot, dt);
   }
 
   down(x: number, y: number, timeMs: number): boolean {
@@ -284,6 +288,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   buttonTapped(button: ButtonName, timeMs: number): void {
     const { day } = this;
     const [kind, what] = button.split('-') as [string, string | undefined];
+    if (QUIET_BUTTONS.has(kind)) this.speaker.button();
     switch (kind) {
       case 'mute': return this.mute.toggle();
       case 'help': return void day.openRecipes(timeMs);
@@ -300,7 +305,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       case 'shelf': return this.evening.open(what as never);
       case 'flip': return this.evening.flip(button === 'flip-1' ? 1 : -1);
       case 'again': return day.playAgain();
-      case 'drive': return void day.openNext();
+      case 'drive': return void (day.openNext() && this.speaker.drive());
       case 'visit': return void day.visit(Number(what));
       case 'buy':
         // The next price comes up under the same finger.

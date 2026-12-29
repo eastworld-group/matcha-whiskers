@@ -1,0 +1,157 @@
+import type { StopId } from '../shared/types';
+
+/**
+ * All music of the game, written for it from scratch.
+ * A line is read bar by bar, one step after the other: a note such as `G4` starts, `-` holds it, `.` is silence.
+ * A bar of four has eight steps, a bar of three has six.
+ */
+export type Sound = 'koto' | 'kalimba' | 'box' | 'keys' | 'flute' | 'pad' | 'bass' | 'taiko' | 'rim' | 'shaker';
+export type ChordId = 'C' | 'Dm' | 'Em' | 'F' | 'G' | 'Am';
+export type TuneId = 'story' | 'evening' | StopId;
+
+/** Eight bars that belong together. */
+export interface Phrase {
+  readonly chords: readonly ChordId[];
+  readonly line: string;
+}
+
+/** One time through a phrase. Without a lead only the others play, and the ear can rest. */
+export interface Part {
+  readonly phrase: 'theme' | 'answer' | 'own';
+  readonly lead?: Sound;
+  /** Plays the same line softly, an octave lower. */
+  readonly under?: Sound;
+  readonly bass?: true;
+  readonly beat?: true;
+}
+
+export interface Tune {
+  readonly bpm: number;
+  /** Steps in a bar: 8 or 6. */
+  readonly steps: 8 | 6;
+  /** The broken chords: who plays them, and which tone of the chord comes on which step. */
+  readonly picks: Sound;
+  readonly pattern: string;
+  readonly own?: Phrase;
+  readonly parts: readonly Part[];
+}
+
+/** Pitches of each chord as MIDI numbers, lowest first. */
+export const CHORDS: Readonly<Record<ChordId, readonly [number, number, number]>> = {
+  C: [48, 52, 55], Dm: [50, 53, 57], Em: [52, 55, 59], F: [53, 57, 60], G: [43, 47, 50], Am: [45, 48, 52],
+};
+
+/** Grandpa's song. It opens the story, and every place on the way knows it. */
+export const THEME: Readonly<Record<8 | 6, Phrase>> = {
+  8: {
+    chords: ['C', 'Am', 'F', 'G', 'C', 'Am', 'F', 'C'],
+    line: `G4 - C5 - D5 - E5 - | E5 - - D5 C5 - A4 - | A4 - C5 - D5 - C5 - | D5 - - - - - . . |
+           G4 - C5 - D5 - E5 - | G5 - - E5 D5 - C5 - | A4 - D5 - C5 - A4 - | C5 - - - - - . .`,
+  },
+  6: {
+    chords: ['C', 'Am', 'F', 'G', 'C', 'Am', 'F', 'C'],
+    line: `G4 - C5 - D5 - | E5 - - D5 C5 - | A4 - C5 - D5 - | D5 - - - . . |
+           G4 - C5 - E5 - | G5 - - E5 D5 - | A4 - D5 - C5 - | C5 - - - . .`,
+  },
+};
+
+/** The answer to it: the part that looks up at the sky. */
+export const ANSWER: Readonly<Record<8 | 6, Phrase>> = {
+  8: {
+    chords: ['F', 'G', 'Em', 'Am', 'F', 'G', 'F', 'G'],
+    line: `C5 - A4 - C5 - D5 - | D5 - - E5 D5 - - - | G5 - E5 - D5 - E5 - | A5 - - G5 E5 - - - |
+           A5 - G5 - E5 - D5 - | G5 - - E5 D5 - - - | C5 - D5 - E5 - C5 - | D5 - - - - - . .`,
+  },
+  6: {
+    chords: ['F', 'G', 'Em', 'Am', 'F', 'G', 'F', 'G'],
+    line: `C5 - A4 - C5 - | D5 - - - E5 - | G5 - E5 - D5 - | E5 - - - . . |
+           A5 - G5 - E5 - | G5 - - E5 D5 - | C5 - D5 - E5 - | D5 - - - . .`,
+  },
+};
+
+export const TUNES: Readonly<Record<TuneId, Tune>> = {
+  story: {
+    bpm: 60, steps: 8, picks: 'koto', pattern: '0..2..3.',
+    parts: [{ phrase: 'theme', lead: 'keys' }, { phrase: 'answer', lead: 'flute' }, { phrase: 'theme', lead: 'box', under: 'keys', bass: true }, { phrase: 'answer' }],
+  },
+  /** A lullaby in three for the shop, the guest book and the garden. */
+  evening: {
+    bpm: 72, steps: 6, picks: 'keys', pattern: '0.2.3.',
+    parts: [{ phrase: 'theme', lead: 'box', bass: true }, { phrase: 'answer', lead: 'kalimba', bass: true }, { phrase: 'theme' }, { phrase: 'answer', lead: 'box', under: 'keys' }],
+  },
+  /** Green hills in the morning. A small walk. */
+  hills: {
+    bpm: 84, steps: 8, picks: 'koto', pattern: '0.2.3.2.',
+    own: {
+      chords: ['C', 'F', 'C', 'G', 'Am', 'F', 'Dm', 'G'],
+      line: `E5 . G5 . E5 D5 C5 . | A4 . C5 . D5 - C5 . | E5 . G5 . A5 - G5 . | D5 - - - . . . . |
+             C5 . E5 . G5 - E5 . | A4 . C5 . A4 - C5 . | D5 . E5 . D5 C5 A4 . | G4 - - - . . . .`,
+    },
+    parts: [
+      { phrase: 'own', lead: 'kalimba', bass: true }, { phrase: 'own', lead: 'flute', bass: true, beat: true }, { phrase: 'answer', bass: true },
+      { phrase: 'theme', lead: 'kalimba', bass: true, beat: true }, { phrase: 'own' },
+    ],
+  },
+  /** The big city after rain, from a warm window. */
+  tokyo: {
+    bpm: 80, steps: 8, picks: 'keys', pattern: '0..3.2..',
+    own: {
+      chords: ['F', 'Em', 'Dm', 'G', 'F', 'Em', 'Dm', 'C'],
+      line: `. . A4 C5 E5 - D5 - | . . G4 A4 D5 - E5 - | . . A4 C5 D5 - C5 A4 | G4 - - - - - . . |
+             . . A4 C5 E5 - G5 - | E5 - - D5 E5 - . . | . . D5 E5 D5 - C5 A4 | C5 - - - - - . .`,
+    },
+    parts: [
+      { phrase: 'own', lead: 'box', bass: true, beat: true }, { phrase: 'own', lead: 'kalimba', bass: true, beat: true }, { phrase: 'answer', bass: true, beat: true },
+      { phrase: 'theme', lead: 'flute', bass: true }, { phrase: 'own', bass: true },
+    ],
+  },
+  /** Snow that falls in three. */
+  hokkaido: {
+    bpm: 84, steps: 6, picks: 'box', pattern: '0.2.3.',
+    own: {
+      chords: ['Am', 'F', 'C', 'G', 'Am', 'F', 'Dm', 'C'],
+      line: `E5 - - - A5 - | G5 - - - E5 - | G4 - C5 - D5 - | D5 - - - . . |
+             E5 - - - G5 - | A5 - - - G5 - | D5 - E5 - D5 - | C5 - - - . .`,
+    },
+    parts: [{ phrase: 'own', lead: 'keys' }, { phrase: 'own', lead: 'flute', bass: true }, { phrase: 'answer' }, { phrase: 'theme', lead: 'keys', bass: true }, { phrase: 'own' }],
+  },
+  /** A mountain does not hurry. */
+  fuji: {
+    bpm: 66, steps: 8, picks: 'koto', pattern: '0..2.3..',
+    own: {
+      chords: ['C', 'G', 'Am', 'F', 'C', 'G', 'F', 'C'],
+      line: `C5 - - - D5 - E5 - | G5 - - - - - E5 D5 | E5 - - - D5 - C5 - | A4 - - - - - . . |
+             C5 - - - E5 - G5 - | A5 - - G5 D5 - - - | C5 - - - D5 - A4 - | G4 - - - - - . .`,
+    },
+    parts: [{ phrase: 'own', lead: 'flute' }, { phrase: 'own', lead: 'koto', bass: true }, { phrase: 'theme' }, { phrase: 'theme', lead: 'flute', bass: true }, { phrase: 'answer' }],
+  },
+  /** Red leaves on a quiet pond, in an old Japanese scale. */
+  kyoto: {
+    bpm: 66, steps: 8, picks: 'koto', pattern: '0...3.2.',
+    own: {
+      chords: ['Am', 'Am', 'F', 'Em', 'Am', 'F', 'Dm', 'Am'],
+      line: `E5 - - F5 E5 - C5 - | B4 - A4 - - - . . | A4 - C5 - E5 - F5 - | E5 - - - - - . . |
+             A5 - - F5 E5 - C5 - | A4 - B4 - C5 - - - | D5 - C5 - A4 - F4 - | E4 - A4 - - - . .`,
+    },
+    parts: [{ phrase: 'own', lead: 'koto' }, { phrase: 'own', lead: 'flute', bass: true }, { phrase: 'answer' }, { phrase: 'theme', lead: 'koto', bass: true }, { phrase: 'own' }],
+  },
+  /** Lanterns, stalls and a small drum down the street. */
+  osaka: {
+    bpm: 92, steps: 8, picks: 'koto', pattern: '0.2.3.2.',
+    own: {
+      chords: ['C', 'C', 'F', 'G', 'C', 'Am', 'F', 'C'],
+      line: `G5 . G5 A5 G5 . E5 . | D5 . E5 . G5 - . . | A5 . A5 G5 A5 . G5 . | D5 - E5 - D5 - . . |
+             G5 . G5 A5 G5 . E5 . | D5 . C5 . A4 - . . | C5 . D5 . E5 D5 C5 . | C5 - - - . . . .`,
+    },
+    parts: [
+      { phrase: 'own', lead: 'flute', bass: true, beat: true }, { phrase: 'own', lead: 'kalimba', bass: true, beat: true }, { phrase: 'answer', bass: true },
+      { phrase: 'theme', lead: 'flute', under: 'koto', bass: true, beat: true }, { phrase: 'own', bass: true, beat: true },
+    ],
+  },
+};
+
+/** Hand percussion, one mark for each step. `feast` comes on top when friends are here or all lanterns are lit. */
+export const BEATS = {
+  8: { beat: { shaker: '..x...x.', rim: '....x...' }, feast: { taiko: 'x..x..x.', rim: '..x...xx', shaker: '.x.x.x.x' } },
+  6: { beat: { shaker: '..x.x.', rim: '' }, feast: { taiko: 'x...x.', rim: '..x..x', shaker: '.x.x.x' } },
+} as const;
