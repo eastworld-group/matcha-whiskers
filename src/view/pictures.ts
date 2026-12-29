@@ -19,7 +19,7 @@ const isFace = (name: ArtName): boolean => isTalking(name) && !/^(grandma|chasen
 const isScene = (name: ArtName): boolean => /^(story|intro|bg|wide)-/.test(name) || isFace(name);
 
 /** The garden is only seen in the evening, so its pictures wait until somebody can go there. */
-const isGarden = (name: ArtName): boolean => name.startsWith('garden-') || name.startsWith('rest-');
+const isGarden = (name: ArtName): boolean => name.startsWith('garden-') || name.startsWith('rest-') || name.startsWith('house-');
 
 /**
  * Queues every picture the game always needs, and the paintings in `scenes`. Call from a scene's preload.

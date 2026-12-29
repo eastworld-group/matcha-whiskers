@@ -478,7 +478,7 @@ export class TerraceView implements DayView {
       // The painted sip has a tea bowl in it. Tall glasses only rise from the table.
       const bowl = guest.order.some((part) => inBowl(part.item));
       if (sipping && bowl) cat.show(known(`${guest.guest}-sip`, `${guest.guest}-happy`));
-      else if (sad) cat.show(`${guest.guest}-sad`);
+      else if (sad) cat.show(known(`${guest.guest}-sad`, `${guest.guest}-wait`)); // Nagano: look still to come
       else if (glancing) cat.show(`${guest.guest}-wait`);
       else if (happy || petted || actor.brightAge < waiting.brighten.seconds) cat.show(`${guest.guest}-happy`);
       else if (guest.asleep) cat.show(known(`${guest.guest}-nap`, `${guest.guest}-wait`));
@@ -892,6 +892,7 @@ const CALM: Manner = { rock: 1, hops: 1, gaze: 1 };
 const MANNERS: Readonly<Partial<Record<HabitId, Manner>>> = {
   impatient: { rock: 2.6, hops: 3.4, gaze: 1.3 }, hurry: { rock: 1.7, hops: 2, gaze: 1.2 }, grumpy: { rock: 0.6, hops: 0.2, gaze: -0.9 },
   nap: { rock: 0.6, hops: 0.3, gaze: 0.4 }, dreamy: { rock: 0.7, hops: 0.3, gaze: -0.4 }, hum: { rock: 1.6, hops: 1.4, gaze: 0.7 },
+  late: { rock: 0.5, hops: 0.2, gaze: 0.6 }, couple: { rock: 1.3, hops: 0.9, gaze: 0.8 }, // Nagano: look still to come
   exact: { rock: 0.35, hops: 0.1, gaze: 0.9 }, two: { rock: 1.3, hops: 0.9, gaze: 0.8 }, first: { rock: 1.9, hops: 1.2, gaze: 1.3 }, byHand: { rock: 0.5, hops: 0.2, gaze: 0.6 },
   cheer: { rock: 1.5, hops: 1.8, gaze: 1 }, giving: { rock: 1, hops: 0.6, gaze: 0.5 }, encore: { rock: 1.1, hops: 1.7, gaze: 1.2 },
 };

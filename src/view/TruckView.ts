@@ -11,7 +11,7 @@ import { DEPTH, type DayView } from './View';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 
-const BACKDROP: Readonly<Record<StopId, ArtName>> = { hills: 'wide-hills', tokyo: 'wide-tokyo', hokkaido: 'wide-hokkaido', fuji: 'wide-fuji', kyoto: 'wide-kyoto', nara: 'wide-nara', osaka: 'wide-osaka', okinawa: 'wide-okinawa', yame: 'wide-yame', hiroshima: 'wide-harbour', miyajima: 'wide-gate' };
+const BACKDROP: Readonly<Record<StopId, ArtName>> = { hills: 'wide-hills', tokyo: 'wide-tokyo', hokkaido: 'wide-hokkaido', fuji: 'wide-fuji', kyoto: 'wide-kyoto', nara: 'wide-nara', osaka: 'wide-osaka', okinawa: 'wide-okinawa', yame: 'wide-yame', hiroshima: 'wide-harbour', miyajima: 'wide-gate', nagano: 'wide-inn' }; // Nagano: look still to come
 const FOGGY: Partial<Record<StopId, ArtName>> = { fuji: 'wide-fuji-fog' };
 /** Painted in the rain. Every other place only gets a cooler light. */
 const RAINY: Partial<Record<StopId, ArtName>> = { okinawa: 'wide-okinawa-rain', yame: 'wide-yame-rain', miyajima: 'wide-gate-rain' };

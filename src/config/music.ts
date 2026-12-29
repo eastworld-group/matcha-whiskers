@@ -207,6 +207,11 @@ export const TUNES: Readonly<Record<TuneId, Tune>> = {
       { phrase: 'theme', lead: 'box', under: 'koto', bass: true }, { phrase: 'own', lead: 'kalimba', bass: true },
     ],
   },
+  // Nagano: look still to come
+  nagano: {
+    bpm: 64, steps: 8, picks: 'koto', pattern: '0..3.2..',
+    parts: [{ phrase: 'theme', lead: 'box', under: 'koto', bass: true }, { phrase: 'answer', bass: true }],
+  },
   /** Slow waves and island strings, in the bright scale of the south: C E F G B. */
   okinawa: {
     bpm: 76, steps: 8, picks: 'koto', pattern: '0.3.2.3.',

@@ -150,6 +150,7 @@ export class Robot {
         else if (drink === 'ube' && !bowl.ube) this.did(run.pressStation('ube', ms) || true);
         else if (drink === 'sugar' && !bowl.sugar) this.did(run.pressStation('sugar', ms) || true);
         else if (drink === 'sesame' && !bowl.sesame) this.did(run.pressStation('sesame', ms) || true);
+        else if (drink === 'chestnut' && !bowl.chestnut) this.did(run.pressStation('chestnut', ms) || true);
         else if (drink === 'lemon' && !bowl.lemon) this.did(run.pressStation('lemon', ms) || true);
         else if (drink === 'honeylemon' && !(bowl.honey && bowl.lemon)) this.did(run.pressStation(bowl.honey ? 'lemon' : 'honey', ms) || true);
         else if (drink === 'float' && !bowl.fizz) this.did(run.pressStation('soda', ms) || true);

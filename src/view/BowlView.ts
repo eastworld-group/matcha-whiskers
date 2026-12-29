@@ -23,7 +23,7 @@ const LOOK = TUNING.foamLook;
 /** The rim that fills up, in drawing units, and its two colours. */
 const RIM = { rx: 111, ry: 76, y: -4, width: 8, steps: 120, done: 0x8cc06a, silky: 0xfbd868, water: 0x8fcfe6, near: 0xd6ecb8, right: 0x8cc06a, mark: 0x4f7f3a };
 /** Its colour while something is worked in. */
-const MIXES: Readonly<Record<MixId, number>> = { honey: 0xf6b13c, roast: 0xb57a4e, ube: 0xa978d4, soda: 0x8fd3d6, berry: 0xf2808e, sugar: 0x8a5230, sesame: 0x6d625c, lemon: 0xf2cc3e };
+const MIXES: Readonly<Record<MixId, number>> = { honey: 0xf6b13c, roast: 0xb57a4e, ube: 0xa978d4, soda: 0x8fd3d6, berry: 0xf2808e, sugar: 0x8a5230, sesame: 0x6d625c, lemon: 0xf2cc3e, chestnut: 0xc69059 }; // Nagano: look still to come
 const BUBBLES = 14;
 /** Stripes of brown sugar, side by side on the tea. */
 const STRIPES = [-34, 0, 34];

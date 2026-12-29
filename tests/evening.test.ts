@@ -90,8 +90,13 @@ describe('shelves', () => {
     expect(onShelf('truck', LAST, ALL)).toEqual([]);
   });
 
-  it('shows at most six cards on every shelf, on every day', () => {
-    for (const { id } of SHELVES) for (let day = 1; day <= LAST; day++) expect(onShelf(id, day, ALL).length, `${id}, day ${day}`).toBeLessThanOrEqual(6);
+  it('shows at most six cards per page on every shelf, on every day', () => {
+    for (const { id } of SHELVES) for (let day = 1; day <= LAST; day++) {
+      const count = onShelf(id, day, ALL).length;
+      const { each, pages } = pagesFor(count);
+      expect(each).toBeLessThanOrEqual(6);
+      expect(pages * each, `${id}, day ${day}`).toBeGreaterThanOrEqual(count);
+    }
   });
 
   it('marks what came this evening, until it is bought', () => {
