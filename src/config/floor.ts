@@ -38,6 +38,15 @@ export function ponSpot(tables: number, contest = false): Spot {
   return { u: (first + next) / 2 + 0.01, v: 0.63 };
 }
 
+// The far end of the terrace, or the last gap. Gen takes that gap at four tables.
+const GAME: readonly Spot[] = [
+  { u: 0.91, v: 0.65 }, { u: 0.946, v: 0.65 }, { u: 0.8075, v: 0.66 }, { u: 0.85, v: 0.66 },
+];
+const BESIDE_GEN = { u: 0.6125, v: 0.6 };
+export function gameSpot(tables: number, contest = false): Spot {
+  return tables === 4 && contest ? BESIDE_GEN : GAME[tables - 2] ?? GAME[0]!;
+}
+
 export function tableSpot(table: number, tables: number): Spot {
   return (TABLES[tables] ?? TABLES[2]!)[table] ?? TABLES[2]![0]!;
 }
