@@ -41,9 +41,9 @@ export const STAR_WORDS: readonly Line[] = [
 ];
 /** The second star counts bowls with the gold ring. */
 export const SILKY = 'Silky foam';
-/** On some days the goal counts silky bowls, too, on most of them fewer than the star. Then it reads as the first step on the way. */
+/** On some days the goal counts silky bowls, too, on most of them fewer than the star. Both count the same bowls. */
 export const goalWords = ({ feat, count }: { readonly feat: Feat; readonly count: number }): string =>
-  feat !== 'silky' ? FEATS[feat].text : count > 1 ? 'First silky bowls' : 'First silky bowl';
+  feat !== 'silky' ? FEATS[feat].text : count > 1 ? 'Silky bowls' : 'Silky bowl';
 /** `y` is the ground. The hired cats stand left and right of the truck. */
 export const TRUCK = { x: LEFT.x, y: 111, w: 164, h: 101, cats: 95, cat: 44 };
 /** The two outside sit behind the truck. Kiku and Pon move over to make room for the pair. */
