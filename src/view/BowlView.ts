@@ -175,7 +175,7 @@ export class BowlView implements View {
     this.stripes = STRIPES.map((x) => art.image('stripe').setPosition(x, 0).setVisible(false));
     art.add('roast', box(RX, RY), (pen) => drawBlend(pen, RX * 0.93, RY * 0.93, '#a9704a', '#d9ab84'));
     art.add('ube', box(RX, RY), (pen) => drawBlend(pen, RX * 0.93, RY * 0.93, '#b283d6', '#e4cbf3'));
-    art.add('grey', box(RX, RY), (pen) => drawBlend(pen, RX * 0.93, RY * 0.93, '#9d948c', '#d3cdc3'));
+    art.add('grey', box(RX, RY), (pen) => drawBlend(pen, RX * 0.93, RY * 0.93, '#bccb94', '#857d74'));
     art.add('pink', box(RX, RY), (pen) => drawBlend(pen, RX * 0.93, RY * 0.93, '#f0a0ad', '#fbd3d8'));
     this.blends = { roast: art.image('roast').setVisible(false), ube: art.image('ube').setVisible(false), berry: art.image('pink').setVisible(false), sesame: art.image('grey').setVisible(false) };
     art.add('seed', box(9), (pen) => {

@@ -1,20 +1,24 @@
 import type * as Phaser from 'phaser';
 import type { MuteSwitch } from '../audio/MuteSwitch';
-import { type DayPlan, FEATS } from '../config/content';
+import { CONTEST, type DayPlan, FEATS } from '../config/content';
 import { goalPlace, type Layout, onButton } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { ArtName } from '../config/art';
+import { genPaws } from '../logic/contest';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents } from '../shared/types';
 import { ArtSheet, box, ellipse, finish, type Pen } from './ArtSheet';
 import { follow, pop, smooth } from './motion';
-import { fit, picture, scaleFor, swap } from './pictures';
+import { Crisp, fit, picture, scaleFor, swap } from './pictures';
 import { INK, PAINT } from './palette';
 import { label, sharpen } from './text';
 import { DEPTH, type DayView } from './View';
 
 /** Room for the number of coins beside the coin. */
 const AMOUNT_WIDTH = 42;
+/** Where the head is in a picture, as shares of it, and how wide the whole picture would be on the pill. */
+const CHASEN_HEAD = { left: 0.17, right: 0.85, top: 0, bottom: 0.5, width: 35 };
+const GEN_HEAD = { left: 0, right: 1, top: 0, bottom: 0.545, width: 32 };
 /** The purse nods for as long as coins fall in. */
 const PURSE_SECONDS = 1;
 
@@ -26,6 +30,9 @@ export class HudView implements DayView {
   private readonly amount: Phaser.GameObjects.Text;
   private readonly goal: Phaser.GameObjects.Container;
   private readonly goalIcon: Phaser.GameObjects.Image;
+  /** The two heads on the days of the contest. */
+  private readonly small: Crisp;
+  private readonly rivals: readonly [Phaser.GameObjects.Image, Phaser.GameObjects.Image];
   private readonly goalCount: Phaser.GameObjects.Text;
   private readonly goalDone: Phaser.GameObjects.Image;
   private readonly banner: Phaser.GameObjects.Container;
@@ -90,7 +97,10 @@ export class HudView implements DayView {
     this.goalIcon = picture(scene, 'whisk').setOrigin(0.5).setPosition(-22, 0);
     this.goalCount = label(scene, 15).setPosition(14, 0);
     this.goalDone = art.image('chipDone').setVisible(false);
-    this.goal = scene.add.container(0, 0, [art.image('chip'), this.goalDone, this.goalIcon, this.goalCount]).setDepth(DEPTH.ui);
+    this.small = new Crisp(scene);
+    this.rivals = [this.small.image('chasen-stand', CHASEN_HEAD.width).setX(-31), this.small.image('gen-wait', GEN_HEAD.width).setX(31)];
+    for (const one of this.rivals) one.setVisible(false);
+    this.goal = scene.add.container(0, 0, [art.image('chip'), this.goalDone, this.goalIcon, ...this.rivals, this.goalCount]).setDepth(DEPTH.ui);
     this.title = label(scene, 20).setPosition(0, -18);
     this.task = label(scene, 14).setPosition(16, 14);
     this.taskIcon = picture(scene, 'whisk').setOrigin(0.5).setPosition(-118, 12);
@@ -130,6 +140,9 @@ export class HudView implements DayView {
   layout(layout: Layout): void {
     this.screen = layout;
     this.art.paint(layout.density);
+    this.small.paint(layout.density);
+    showHead(this.rivals[0], CHASEN_HEAD);
+    showHead(this.rivals[1], GEN_HEAD);
     sharpen([this.amount, this.goalCount, this.title, this.task, ...this.marks], layout.density);
     this.help.setPosition(layout.help.x, layout.help.y);
     this.back.setPosition(layout.stage.x + layout.stage.w / 2, layout.view.y + layout.view.h * 0.56);
@@ -191,15 +204,19 @@ export class HudView implements DayView {
     this.soundOff.setVisible(this.mute.muted).setScale(this.art.unit * (1 - TUNING.ui.pressDepth * this.squeeze));
   }
 
-  private showGoal({ goal, screen, tasting }: DaySnapshot, dt: number): void {
+  private showGoal(day: DaySnapshot, dt: number): void {
+    const { goal, screen, tasting } = day;
     this.goal.setVisible(screen === 'service' && !tasting);
     const done = goal.have >= goal.count;
-    const text = `${Math.min(goal.have, goal.count)}/${goal.count}`;
+    const contest = CONTEST.has(day.day);
+    const text = contest ? `${goal.have}:${genPaws(day)}` : `${Math.min(goal.have, goal.count)}/${goal.count}`;
     const written = goal.feat + text;
     if (written !== this.goalWritten) {
       this.goalWritten = written;
       this.goalHop = 1;
-      this.goalCount.setText(text);
+      this.goalCount.setText(text).setX(contest ? 0 : 14).setFontSize(contest ? 13 : 15);
+      this.goalIcon.setVisible(!contest);
+      for (const one of this.rivals) one.setVisible(contest);
       this.goalDone.setVisible(done);
       this.goalIcon.setScale(fit(swap(this.goalIcon, FEATS[goal.feat].icon).setOrigin(0.5), 26, 24));
     }
@@ -256,6 +273,7 @@ export class HudView implements DayView {
     this.purse.destroy();
     this.soundOn.destroy();
     this.soundOff.destroy();
+    this.small.destroy();
     this.art.destroy();
   }
 }
@@ -284,4 +302,10 @@ function drawSpeaker(pen: Pen, on: boolean): void {
     pen.lineTo(5, 4);
   }
   finish(pen, null, INK, 2.6);
+}
+
+/** Only the head of a cat, for the pill of the contest. */
+function showHead(image: Phaser.GameObjects.Image, { left, right, top, bottom }: typeof CHASEN_HEAD): void {
+  const { width, height } = image;
+  image.setOrigin((left + right) / 2, (top + bottom) / 2).setCrop(left * width, top * height, (right - left) * width, (bottom - top) * height);
 }

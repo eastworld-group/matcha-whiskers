@@ -28,7 +28,7 @@ export function hanaSpot(tables: number): Spot {
 
 /** Gen's mat on the days of the contest: far at the back, in a gap between two tables. */
 export function contestSpot(tables: number): Spot {
-  return { u: tables >= 5 ? 0.53 : tables === 4 ? 0.61 : 0.48, v: 0.62 };
+  return { u: tables >= 5 ? 0.695 : tables === 4 ? 0.81 : 0.73, v: 0.64 };
 }
 
 export function tableSpot(table: number, tables: number): Spot {
