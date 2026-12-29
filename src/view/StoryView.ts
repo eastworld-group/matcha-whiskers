@@ -355,8 +355,7 @@ export class StoryView implements DayView {
     this.shot = null;
     this.who = null;
     this.alive.rest();
-    this.before.setVisible(false);
-    this.painting.setVisible(false);
+    for (const old of [this.before, this.painting, this.stage, this.inside]) old.setVisible(false);
     for (const { part, picture: name } of RIGS) if (!part || upgrades[part] > 0) swap(this.rig, name);
     this.rig.setScale(story.rigWidth / this.rig.width).setPosition(0, CANVAS.ground);
   }
@@ -391,8 +390,11 @@ export class StoryView implements DayView {
     this.show(this.painting, name ?? null);
     this.groundFor(groundOf(shot));
     const around = !name && shot !== 'title' && shot !== 'open';
-    this.stage.setVisible(around);
-    this.inside.setVisible(shot === 'open');
+    // What was there before melts away in `playLayers`.
+    for (const [part, here] of [[this.stage, around], [this.inside, shot === 'open']] as const) {
+      part.setData('here', here).setData('melts', here && !part.visible);
+      if (here) part.setVisible(true).setAlpha(1);
+    }
     if (around) {
       const home = shot === 'home';
       this.lookAround();
@@ -477,7 +479,9 @@ export class StoryView implements DayView {
     // A slow drift keeps a painting alive.
     this.drift(painting);
     this.drift(before);
-    if (PAINTED[shot]) painting.setAlpha(shows);
+    // A painting lies below the layers of the opening: they melt away from it.
+    if (PAINTED[shot]) painting.setAlpha(this.stage.visible || this.inside.visible ? 1 : shows);
+    this.playLayers(this.waits ? 0 : shows);
     if (before.visible && !this.waits && shotAge * story.cutSpeed > 1) before.setVisible(false);
     this.playPainting(shot, shows >= 1, dt);
     if (shot === 'title') {
@@ -485,10 +489,20 @@ export class StoryView implements DayView {
       this.crest.setAlpha(shows).setRotation(Math.sin(clock * story.nextBob * 0.5) * story.tilt * 2);
       this.subtitle.setAlpha(smooth(Math.min(1, Math.max(0, shotAge * story.cutSpeed - 0.6))));
     }
-    if (this.stage.visible) this.playTruck(dt);
-    if (this.inside.visible) this.playShutter();
+    if (this.stage.getData('here')) this.playTruck(dt);
+    if (this.inside.getData('here')) this.playShutter();
     this.playAir(AIR[shot]);
     this.playSky(dt);
+  }
+
+  /** The layers of the opening melt in and out like the paintings. The inside of the truck covers its outside. */
+  private playLayers(shows: number): void {
+    for (const part of [this.stage, this.inside]) {
+      if (!part.visible) continue;
+      if (part.getData('here')) part.setAlpha(part.getData('melts') ? shows : 1);
+      else if (shows >= 1) part.setVisible(false);
+      else if (part === this.inside || !this.inside.getData('here')) part.setAlpha(Math.min(part.alpha, 1 - shows));
+    }
   }
 
   /** The first line of the river is still quiet. Then it blooms for as long as the player wants to look. */
