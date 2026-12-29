@@ -171,6 +171,10 @@ export function contestPlace(layout: Layout, tables: number): Standing {
   return { ...spotPlace(layout, contestSpot(tables)), height: guestHeight(layout, tables) * 0.8 };
 }
 
+/** An order may hang this far over a sitting guest, as a share of its height, before it hides the eyes. And how far from the middle of the face the eyes reach. */
+const BROW = 0.24;
+const CHEEK = 0.2;
+
 /** The order slip above a guest, by centre. `tall` leaves room for something high on the head, as far as the screen has it. */
 export function slipPlace(layout: Layout, table: number, tables: number, items: number, tall = 0): Box {
   const { x, y, height } = guestPlace(layout, table, tables);
@@ -179,11 +183,18 @@ export function slipPlace(layout: Layout, table: number, tables: number, items: 
   const { stage } = layout;
   const half = w / 2 + 3;
   const at = Math.min(stage.x + stage.w - half, x);
-  // The first and last tables are under the coins and the round buttons, so their orders hang a little lower.
   const { help } = layout;
   const goal = goalPlace(layout);
-  const under = at + half > help.x - help.w / 2 ? help.y + help.h / 2 + h / 2 : at - half < goal.x + goal.w / 2 ? goal.y + goal.h / 2 + h / 2 : -Infinity;
-  return { x: at, y: Math.max(under, Math.min(y - height * 0.95 - h / 2, Math.max(layout.view.y + h / 2 + 4, y - height * (0.95 + tall) - h / 2))), w, h };
+  const above = Math.min(y - height * 0.95 - h / 2, Math.max(layout.view.y + h / 2 + 4, y - height * (0.95 + tall) - h / 2));
+  // The first and last tables are under the coins and the round buttons.
+  const [from, to] = [goal.x + goal.w / 2 + half, help.x - help.w / 2 - half];
+  const side = at > to ? -1 : at < from ? 1 : 0;
+  const under = side < 0 ? help.y + help.h / 2 + h / 2 : side > 0 ? goal.y + goal.h / 2 + h / 2 : -Infinity;
+  if (under + h / 2 <= y - height * (1 - BROW)) return { x: at, y: Math.max(under, above), w, h };
+  // There an order would hang over the eyes. So it moves beside the face, or next to the buttons if that is closer.
+  const beside = w / 2 + height * CHEEK;
+  const next = side < 0 ? to : from;
+  return Math.abs(next - at) <= beside ? { x: next, y: above, w, h } : { x: at + side * beside, y: under, w, h };
 }
 
 /** Touch area of a table with its guest and slip, by centre. Tables never share a pixel. */

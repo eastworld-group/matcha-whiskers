@@ -653,10 +653,11 @@ export const TUNING = {
   /** How waiting looks. All times in seconds, distances in guest heights. */
   moods: {
     calm: 5,
-    looking: 0.72,
-    impatient: 0.4,
-    early: 0.54,
-    sad: 0.12,
+    /** Shares of warm tea. On a truck without cushions a guest looks around after 12 seconds and is sad after 40, with all of them after a minute and a half. */
+    looking: 0.8,
+    impatient: 0.6,
+    early: 0.7,
+    sad: 0.34,
     rhythm: { phase: 0.618034, spread: 0.24, twins: 0.35 },
     search: { seconds: 5.6, turn: 0.96, lean: 0.047, glance: 0.17 },
     tap: {
