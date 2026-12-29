@@ -212,8 +212,6 @@ export const TUNING = {
     /** Orders finished during the party pay this many times as much. */
     party: 2,
   },
-  /** Coins kept for the next parts of the truck: what a drink brings on a careful day, and the day from which the part after the next counts too. */
-  saving: { drink: 24, from: 50 },
   /** What the guests are like. Hearts are earned by meeting a habit. */
   habits: {
     /** Extra coins for a heart, and hearts until a guest is a friend. */
@@ -225,6 +223,8 @@ export const TUNING = {
     eating: { hurry: 0.75, nap: 1.25, impatient: 0.7, giving: 1.15, rain: 1.4 },
     /** The steam at which a sleepy guest nods off, 1 to 0. */
     napBelow: 0.75,
+    /** Seconds between the twins taking their seats on their first visit. */
+    twinGap: 1,
     /** Seconds between the two cups that still count as together. */
     twinSeconds: 16,
     /** The same for the two bowls of one guest. */
@@ -251,7 +251,7 @@ export const TUNING = {
     /** The garden opens on the evening of this day. */
     from: 7,
     /** From this evening on, the old tea house can be mended too. */
-    house: 50,
+    house: 39,
     costs: {
       stones: 60, cushion: 80, tea: 110, chime: 140, lantern: 180, fountain: 230, bench: 280, swing: 340, pond: 420, maple: 500, bath: 600, lights: 750,
       /** From the first boards to the sign over the door. */
@@ -544,6 +544,10 @@ export const TUNING = {
     wiggleTurns: 5,
     wiggleSway: 0.14,
     refuseShift: 6,
+    /** The unfinished ring swells once while the tool shakes. */
+    mixPulse: 0.045,
+    /** One reflection across silky foam, in tea drawing units. */
+    crescent: { seconds: 0.85, travel: 58, alpha: 0.85 },
     /** A price the player cannot pay yet. Still easy to read. */
     notYetAlpha: 0.7,
     /** Seconds after buying in which a second fast tap buys nothing more. */
@@ -992,6 +996,8 @@ export const TUNING = {
   hint: {
     /** Seconds of doing nothing before the hand appears, first time and later. */
     firstDelay: 1.1,
+    /** Between lifting the whisk and reaching for the paw. */
+    trayDelay: 0.25,
     /** Before a helper does it herself. */
     holdDelay: 0.5,
     laterDelay: 4.5,

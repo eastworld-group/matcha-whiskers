@@ -14,7 +14,7 @@ import { DEPTH, type View } from './View';
 
 const RX = BOWL_UNITS;
 const RY = BOWL_UNITS * BOWL_TILT;
-const motion = TUNING.bowl;
+const { bowl: motion, ui } = TUNING;
 
 type Stops = readonly (readonly [foam: number, value: number])[];
 type BubbleLook = { readonly share: Stops; readonly size: Stops; readonly alpha: Stops };
@@ -78,6 +78,8 @@ export class BowlView implements View {
   private readonly clumps: Phaser.GameObjects.Image;
   private readonly fine: Phaser.GameObjects.Image;
   private readonly cream: Phaser.GameObjects.Image;
+  private readonly crescent: Phaser.GameObjects.Image;
+  private glide = 1;
   private readonly sheen: Phaser.GameObjects.Image;
   private readonly big: Bubble[];
   private readonly small: Bubble[];
@@ -106,6 +108,8 @@ export class BowlView implements View {
   private readonly crown: Phaser.GameObjects.Image;
   private ringAt = -1;
   private crownAge = 0;
+  private refusal = 0;
+  private tools: Phaser.GameObjects.Container | null = null;
   private nextDab = 0;
   private topAge = 0;
   /** How much the soda bubbles, 0 to 1. */
@@ -145,6 +149,14 @@ export class BowlView implements View {
     art.add('fine', box(RX, RY), drawFineFoam);
     art.add('cream', box(RX, RY), drawCream);
     art.add('sheen', box(RX, RY), drawSheen);
+    art.add('crescent', box(24, 42), (pen) => {
+      pen.beginPath();
+      pen.moveTo(-17, -39);
+      pen.bezierCurveTo(32, -18, 28, 19, -15, 39);
+      pen.bezierCurveTo(10, 17, 13, -15, -17, -39);
+      finish(pen, '#fffef0', null);
+    });
+    this.crescent = art.image('crescent').setVisible(false);
     art.add('dab', box(12, 9), (pen) => {
       ellipse(pen, 0, 0, 11, 8);
       finish(pen, '#fffdf6', null);
@@ -215,6 +227,7 @@ export class BowlView implements View {
       ...this.small.map((b) => b.image),
       this.cream,
       this.sheen,
+      this.crescent,
       this.blends.roast,
       this.blends.ube,
       this.blends.berry,
@@ -244,7 +257,16 @@ export class BowlView implements View {
         this.travel = 0;
         bounce();
       }),
-      bus.on('foamStage', bounce),
+      bus.on('foamStage', ({ stage }) => {
+        bounce();
+        if (stage === 3) this.glide = 0;
+      }),
+      bus.on('notYet', ({ what }) => {
+        if (what !== 'mix') return;
+        this.refusal = 1;
+        // Both the press and the bag move with the one tools container, centred on the bowl.
+        this.tools ??= scene.children.getFirst('depth', DEPTH.tools) as Phaser.GameObjects.Container | null;
+      }),
       bus.on('ice', bounce),
       bus.on('fizz', bounce),
       bus.on('berry', bounce),
@@ -283,6 +305,11 @@ export class BowlView implements View {
     const { powder, water, foam } = snapshot;
     this.clock += dt;
 
+    if (this.refusal > 0) {
+      this.refusal = snapshot.mix ? Math.max(0, this.refusal - dt * ui.wiggleSpeed) : 0;
+      this.tools?.setRotation(Math.sin(this.refusal * Math.PI * ui.wiggleTurns) * this.refusal * ui.wiggleSway);
+      this.ring.setScale(1 + ui.mixPulse * Math.sin(this.refusal * Math.PI));
+    }
     this.moveBowl(dt);
     if (!this.bowl.visible) return;
 
@@ -299,6 +326,11 @@ export class BowlView implements View {
     this.fine.setAlpha(along(LOOK.froth, foam));
     this.cream.setAlpha(along(LOOK.cream, foam));
     this.sheen.setAlpha(along(LOOK.sheen, foam));
+    if (this.glide < 1) {
+      const { seconds, travel, alpha } = ui.crescent;
+      this.glide = Math.min(1, this.glide + dt / seconds);
+      this.crescent.setVisible(this.glide < 1).setX(lerp(-travel, travel, smooth(this.glide))).setAlpha(alpha * Math.sin(Math.PI * this.glide));
+    }
     const tint = Math.round(foam / LOOK.tintStep);
     if (tint !== this.tintedAt) {
       this.surface.setTint(teaColours[tint]!);
@@ -339,6 +371,8 @@ export class BowlView implements View {
 
   private reset(): void {
     this.lifting = false;
+    this.glide = 1;
+    this.crescent.setVisible(false);
     this.travel = this.bounce = 0;
     this.tea.setVisible(false);
     this.powder.setVisible(false);
@@ -365,12 +399,12 @@ export class BowlView implements View {
     const pours = phase === 'pour';
     const shows = pours || phase === 'whisk' || phase === 'milk';
     ring.setVisible(shows);
-    const done = shows && foamStage >= TUNING.serve.done;
+    const done = shows && !mix && foamStage >= TUNING.serve.done;
     this.crownAge = done ? this.crownAge + dt : 0;
     crown.setVisible(done).setScale(this.art.unit * pop(Math.min(1, this.crownAge * 3)));
     if (!shows) return void (this.ringAt = -1);
     // While something is worked in, the ring shows how far that is.
-    const at = pours ? -1000 - Math.round(water * RIM.steps * 2) : mix ? -2 - Math.round(mix.progress * RIM.steps) : Math.round(foam * RIM.steps);
+    const at = pours ? -1000 - Math.round(water * RIM.steps * 2) : mix ? -2 - Math.round(mix.progress * RIM.steps) : foamStage + Math.round(foam * RIM.steps);
     if (at === this.ringAt) return;
     this.ringAt = at;
     const [, fine, silky] = TUNING.foam.stages;

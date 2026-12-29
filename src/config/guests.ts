@@ -32,7 +32,7 @@ export const GUESTS: Readonly<Record<GuestId, Regular>> = {
     trait: 'Patient', says: { hello: ['No hurry at all.', 'I like it here.'], waits: ['The clouds are nice.'], glad: ['Worth every minute.'], fine: ['Thank you kindly.'] },
   },
   postie: {
-    name: 'Postie', habit: 'hurry', from: 2, likes: 'stones', about: 'Has one more letter to bring', wish: 'Serve while it steams',
+    name: 'Postie', habit: 'hurry', from: 4, likes: 'stones', about: 'Has one more letter to bring', wish: 'Serve while it steams',
     trait: 'Restless', says: { hello: ['One quick tea, please!', 'Three letters to go!'], waits: ['Tick, tock…'], glad: ['Just in time! Thank you!'], fine: ['Off I go!'] },
   },
   mochi: {
@@ -40,11 +40,11 @@ export const GUESTS: Readonly<Record<GuestId, Regular>> = {
     trait: 'Sleepy', says: { hello: ['Mmh… tea, please.', 'Is it morning yet?'], waits: ['Zz… hm? I am awake.'], glad: ['Now I am wide awake!'], fine: ['So cozy… yawn.'] },
   },
   kuri: {
-    name: 'Kuri', habit: 'twins', from: 4, likes: 'swing', about: 'Never without Goma', wish: 'Serve the twins together',
+    name: 'Kuri', habit: 'twins', from: 2, likes: 'swing', about: 'Never without Goma', wish: 'Serve the twins together',
     trait: 'Bossy', says: { hello: ['We were first!', 'I order for both.'], waits: ['Goma is hungry!'], glad: ['Ha! Told you, Goma!'], fine: ['Mine was bigger.'] },
   },
   goma: {
-    name: 'Goma', habit: 'twins', from: 4, likes: 'swing', about: 'Never without Kuri', wish: 'Serve the twins together',
+    name: 'Goma', habit: 'twins', from: 2, likes: 'swing', about: 'Never without Kuri', wish: 'Serve the twins together',
     trait: 'Shy', says: { hello: ['The same… if I may.', 'Um… hello.'], waits: ['It is all right…'], glad: ['Oh! Together!'], fine: ['Th-thank you.'] },
   },
   ohagi: {
@@ -112,7 +112,7 @@ export const GUESTS: Readonly<Record<GuestId, Regular>> = {
     trait: 'Stubborn', says: { hello: ['Ahoy! Tea at four, tea always!', 'Lemon goes in FIRST!'], waits: ['I was here before them.'], glad: ['Right on time!'], fine: ['Ha! Good.'] },
   },
   kaede: {
-    name: 'Kaede', habit: 'byHand', from: 45, likes: 'tea', about: 'Carves rice paddles, and opinions', wish: 'Your own paws, no helpers',
+    name: 'Kaede', habit: 'byHand', from: 45, likes: 'tea', about: 'Carves rice paddles, and opinions', wish: 'Add the flavour with your own paws',
     trait: 'Also stubborn', says: { hello: ['Lemon goes in last.', 'No hurry. I am carving.'], waits: ['Good things take time.'], glad: ['One can feel the paw in it.'], fine: ['Hm. Not bad.'] },
   },
   yone: {

@@ -335,9 +335,11 @@ describe('the tea garden', () => {
   });
 
   it('never takes the coins that tomorrow needs', () => {
+    // With better bowls the following days can pay for their own parts.
     const needed = TUNING.upgrades.sumi.costs[0];
-    expect(new Robot(evening(7, needed + garden.costs.stones - 1)).run.canPlant('stones')).toBe(false);
-    expect(new Robot(evening(7, needed + garden.costs.stones)).run.canPlant('stones')).toBe(true);
+    const upgrades = { ...evening(7, 0).upgrades, bowls: 4 };
+    expect(new Robot(evening(7, needed + garden.costs.stones - 1, { upgrades })).run.canPlant('stones')).toBe(false);
+    expect(new Robot(evening(7, needed + garden.costs.stones, { upgrades })).run.canPlant('stones')).toBe(true);
   });
 
   it('gives an older save its pages, and survives nonsense', () => {

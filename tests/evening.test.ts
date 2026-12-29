@@ -5,8 +5,8 @@ import { TUNING } from '../src/config/tuning';
 import type { ToolId, UpgradeId } from '../src/shared/types';
 import {
   AGAIN, beadPlace, CARD, CARD_DOTS, CARD_EFFECT, CARD_ICON, CARD_NAME, CARD_NEW, CARD_PRICE, cardPlace, CHAPTER, daysOf, DRIVE, effectOf, FLIP_FACE, flipPlace,
-  GOODNIGHT, isNew, type Line, moreToCome, onShelf, PAGE_FACE, PAGES, pagesFor, PART, PART_EFFECT, PART_ICON, PART_NAME, PART_PRICE, PURSE, reachedDay, ROAD, STAR_WORDS,
-  STAR_Y, SMALLEST, TAB_FACE, tabPlace, TABS, TITLE, type Touchable, touchAreas, TRUCK, within,
+  GOODNIGHT, goalWords, isNew, type Line, moreToCome, onShelf, PAGE_FACE, PAGES, pagesFor, PART, PART_EFFECT, PART_ICON, PART_NAME, PART_PRICE, PURSE, reachedDay, ROAD, STAR_WORDS,
+  STAR_Y, SILKY, SMALLEST, TAB_FACE, tabPlace, TABS, TITLE, type Touchable, touchAreas, TRUCK, within,
 } from '../src/view/eveningLayout';
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -223,11 +223,11 @@ describe('words', () => {
     for (const { day, title, goodnight, goal } of DAYS) {
       fits(`Day ${day} · ${title}`, TITLE);
       fits(goodnight, GOODNIGHT);
-      fits(`${FEATS[goal.feat].text} ${goal.count}/${goal.count}`, STAR_WORDS[2]!);
+      fits(`${goalWords(goal)} ${goal.count}/${goal.count}`, STAR_WORDS[2]!);
     }
     for (const { text } of Object.values(FEATS)) fits(`${text} 12/12`, STAR_WORDS[2]!);
     fits('Everyone happy', STAR_WORDS[0]!);
-    fits('Fine foam 12/12', STAR_WORDS[1]!);
+    fits(`${SILKY} 12/12`, STAR_WORDS[1]!);
   });
 
   it('fit in the shop', () => {
@@ -236,6 +236,8 @@ describe('words', () => {
       for (const effect of effects) fits(effect, CARD_EFFECT);
       for (const cost of TUNING.upgrades[id].costs) expect(13 * 1.75 + width(String(cost), 13)).toBeLessThanOrEqual(CARD_PRICE.w);
     }
+    fits('Comes on day 55', PART_EFFECT);
+    expect(width('Day 56', 13)).toBeLessThan(CARD_PRICE.w);
     for (const { name, effect } of [...PARTS, { name: 'The truck is ready!', effect: 'The road goes on soon' }]) {
       fits(name, PART_NAME);
       fits(effect, PART_EFFECT);

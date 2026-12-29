@@ -27,7 +27,7 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('awake', 'grandma', 'Mmm… Warm, all the way down to my tail.', 'happy'),
     say('awake', 'grandma', 'You know, it tastes just like his.', 'sad'),
     say('photo', 'grandma', 'Grandpa and I painted this truck. We wanted to bring our matcha to every corner of Japan.'),
-    say('photo', 'grandma', 'We never got past that hill. Now he is gone, and the truck only sleeps.', 'sad'),
+    say('photo', 'grandma', 'Together, we never got past that hill. Now he is gone, and the truck only sleeps.', 'sad'),
     say('rain', 'grandma', 'That winter, a wet kitten cried at my window. I made him one warm bowl of matcha.'),
     say('rain', 'grandma', 'He drank it all. And he never left.', 'happy'),
     say('spill', 'grandma', 'I would still make it for everyone. But my old paws shake now.', 'sad'),
@@ -100,7 +100,7 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
   13: [
     chapter('Chapter 2', 'Snow and clouds'),
     say('map', 'grandma', 'Three more crosses. All in Grandpa’s wobbly red pencil.'),
-    say('map', 'grandma', 'One summer he was gone for weeks. “Visiting my brother,” he said. He has no brother!', 'happy'),
+    say('map', 'grandma', 'The summer after our wedding, he was gone for weeks. “Visiting my brother.” He has no brother!', 'happy'),
     tell('snow', 'The first cross lies far in the north. In Hokkaido.'),
     say('snow', 'grandma', 'He promised me snow on our wedding day. But it only rained, and we danced in the kitchen.'),
     say('snow', 'grandma', 'Look, my dear. Now it is snowing.', 'sad'),
@@ -308,7 +308,7 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('drizzle', 'sumi', 'Somebody told me something once, when mine did. “Take your time.”', 'happy'),
   ],
   41: [
-    say('contest', 'fuku', 'The final! Forget the paw prints. Today only one bowl counts. Make it for somebody you know.', 'happy'),
+    say('contest', 'fuku', 'The final! The paw prints are for the crowd. The judges taste one bowl. Make it for somebody you know.', 'happy'),
     tell('contest', 'Gen holds a very small whisk today. His big paws have to be careful with it.'),
     say('contest', 'grandma', 'For somebody you know. Oh. Look at Gen.', 'sad'),
     tell('contest', 'Gen stops whisking. He has made ten thousand bowls. He does not know whom to make this one for.'),
@@ -484,8 +484,8 @@ export const ENDINGS: Readonly<Record<number, readonly StoryLine[]>> = {
   ],
   14: [
     tell('note', '“Hana. Make it warm, so nobody has to walk home cold.”'),
-    say('lodge', 'grandma', 'So that is why he always held my paws.', 'sad'),
-    say('lodge', 'yuki', 'A warm cup is a small thing. But the small things are what we remember.', 'happy'),
+    say('lodge', 'grandma', 'And he himself never wore his mittens. Not once.', 'sad'),
+    say('lodge', 'yuki', 'He warmed both cups. Always both. Even though he came alone.', 'happy'),
   ],
   16: [
     tell('fog', 'One last bowl, early in the cold morning. Nobody says a word.'),
@@ -814,7 +814,7 @@ export const ENDINGS: Readonly<Record<number, readonly StoryLine[]>> = {
     { ...say('nightstop', 'yone', 'The tea is late, I am afraid. Would you all like to come in?', 'happy'), answer: 'Forty cups, please!' },
   ],
   56: [
-    tell('wetslippers', 'The guest book gets a new page. And another one. The train will stop here every night now.'),
+    tell('wetslippers', 'The guest book gets a new page. And another one. And the train driver asks for a key. For tomorrow night.'),
     say('wetslippers', 'haru', 'We know the way home now. We are not taking it.', 'happy'),
     { ...say('wetslippers', 'natsu', 'He means that we are staying lost. With you.', 'happy'), answer: 'Climb in, you two!' },
     tell('blank', 'Before they leave, Yone brings a small paper lantern. There is nothing on it.'),
