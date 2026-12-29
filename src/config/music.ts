@@ -69,7 +69,14 @@ export const ANSWER: Readonly<Record<8 | 6, Phrase>> = {
   },
 };
 
+// Chapter 10: provisional
+const porch: Tune = {
+  bpm: 72, steps: 6, picks: 'keys', pattern: '0.2.3.',
+  parts: [{ phrase: 'theme', lead: 'box', bass: true }, { phrase: 'answer', lead: 'kalimba', bass: true }, { phrase: 'theme' }, { phrase: 'answer', lead: 'box', under: 'keys' }],
+};
+
 export const TUNES: Readonly<Record<TuneId, Tune>> = {
+  uji: porch, hilltop: porch, teahouse: porch, // Chapter 10: provisional
   story: {
     bpm: 60, steps: 8, picks: 'koto', pattern: '0..2..3.',
     parts: [{ phrase: 'theme', lead: 'keys' }, { phrase: 'answer', lead: 'flute' }, { phrase: 'theme', lead: 'box', under: 'keys', bass: true }, { phrase: 'answer' }],

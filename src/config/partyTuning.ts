@@ -71,6 +71,9 @@ interface Surroundings {
 /** What can be heard around the truck, always softer than the tea. */
 export const SURROUNDINGS: Readonly<Record<StopId | 'evening' | 'rain' | 'snow', Surroundings>> = {
   hills: { air: [0.012, 520, 0.6, 7], calls: [CALLS.sparrow, CALLS.sparrow, CALLS.warbler], every: [5, 8] },
+  uji: { air: [0.012, 520, 0.6, 7], calls: [CALLS.sparrow, CALLS.sparrow, CALLS.warbler], every: [5, 8] }, // Chapter 10: provisional
+  hilltop: { air: [0.012, 520, 0.6, 7], calls: [CALLS.sparrow, CALLS.sparrow, CALLS.warbler], every: [5, 8] }, // Chapter 10: provisional
+  teahouse: { air: [0.012, 520, 0.6, 7], calls: [CALLS.sparrow, CALLS.sparrow, CALLS.warbler], every: [5, 8] }, // Chapter 10: provisional
   tokyo: { air: [0.018, 230, 0.3, 9], calls: [CALLS.bicycle, CALLS.sparrow], every: [9, 12] },
   hokkaido: { air: [0.03, 430, 0.75, 6], calls: [CALLS.glass], every: [12, 14] },
   fuji: { air: [0.018, 480, 0.6, 9], calls: [CALLS.warbler, CALLS.glass], every: [8, 10] },

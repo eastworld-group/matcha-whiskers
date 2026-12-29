@@ -20,11 +20,14 @@ export interface Boost {
 
 /** A bowl that is not finished yet, as it is saved. */
 export interface KeptBowl extends Pick<GameSnapshot, 'phase' | 'powder' | 'water' | 'foam' | 'foamStage' | 'milk' | 'ice' | 'fizz' | 'berries' | 'honey' | 'roast' | 'ube' | 'sugar' | 'sesame' | 'lemon' | 'helped' | 'pour'> {
+  /** A repeat viewing also preserves the resting whisk, down to its position. */
+  readonly pose?: Pick<GameSnapshot, 'whisk' | 'strokeSpeed' | 'strokeQuality' | 'steadiness' | 'cracked'>;
   readonly taps: number;
   /** Where the milk went: x, y, x, y... */
   readonly dabs: readonly number[];
   /** A drawing stays, even with some cream still in the bag. */
   readonly chestnut?: boolean;
+  readonly spring?: boolean;
   readonly cream?: readonly number[];
   readonly drawn?: number;
   readonly starts?: readonly number[];
@@ -40,7 +43,7 @@ export interface KeptBowl extends Pick<GameSnapshot, 'phase' | 'powder' | 'water
   };
 }
 
-const HAND_MOVES: ReadonlySet<string> = new Set<MixId>(['honey', 'roast', 'ube', 'soda', 'berry', 'sugar', 'sesame', 'lemon', 'apple']);
+const HAND_MOVES: ReadonlySet<string> = new Set<MixId>(['honey', 'roast', 'ube', 'soda', 'berry', 'sugar', 'sesame', 'lemon', 'apple', 'spring']);
 const isShare = (value: unknown): value is number => typeof value === 'number' && value >= 0 && value <= 1;
 
 /** A flattened stroke, including a little room for rounding at the rim. */
@@ -55,7 +58,9 @@ export function validCream(points: unknown, limit: number): points is number[] {
 
 /** A damaged save loses the hand move at most, never the game. */
 const canGoOn = ({ what, progress, stripe, cracked, twist, twisted }: NonNullable<KeptBowl['mixing']>): boolean =>
-  HAND_MOVES.has(what) && isShare(progress) && isShare(stripe) && Number.isInteger(cracked) && cracked >= 0 && Number.isFinite(twist) && Number.isFinite(twisted);
+  HAND_MOVES.has(what) && isShare(progress) &&
+  (what !== 'spring' || (progress < 1 && Number.isInteger(progress * TUNING.mix.spring.shoots.length))) &&
+  isShare(stripe) && Number.isInteger(cracked) && cracked >= 0 && Number.isFinite(twist) && Number.isFinite(twisted);
 
 /**
  * One bowl of matcha, from sifting to serving. Owns the snapshot and sends every game event.
@@ -91,6 +96,7 @@ export class Session {
     cracked: 0,
     lemon: false,
     chestnut: false,
+    spring: false,
     peel: null,
     helped: false,
     pour: 0,
@@ -117,6 +123,7 @@ export class Session {
   private helpSpeed = 1;
   private helpShort = 0;
   /** Way of the finger on this stripe of syrup, in half bowls, and whether it counts already. */
+  private shootFrom: BowlPoint | null = null;
   private stripe = 0;
   /** Way of the finger since the lemon last turned the other way, and which way counted last. */
   private twist = 0;
@@ -219,7 +226,8 @@ export class Session {
       }
     } else if (!this.takes(what)) return false;
     if (state.mix?.what === what) {
-      const share = 1 / TUNING.mix.buttonTaps;
+      const share = 1 / (what === 'spring' ? TUNING.mix.spring.shoots.length : TUNING.mix.buttonTaps);
+      if (what === 'spring') this.shootFrom = null;
       if (what === 'apple') {
         this.dropRibbon();
         state.peel!.ribbon = share;
@@ -254,6 +262,13 @@ export class Session {
     this.bus.emit('mix', { what, progress: 1 });
     this.state.helped = true;
     this.putIn(what);
+    return true;
+  }
+
+  cancelMix(): boolean {
+    if (!this.state.mix || this.state.peel) return false;
+    this.held = false;
+    this.undoMix();
     return true;
   }
 
@@ -303,6 +318,11 @@ export class Session {
     // A saved partial stripe can still be finished. A full one needs a new touch.
     if (this.stripe === 1) this.stripe = 0;
     if (mix.what === 'chestnut') this.strokeStart = this.cream.length;
+    if (mix.what === 'spring') {
+      const { shoots, reach } = TUNING.mix.spring;
+      const { foot } = shoots[Math.round(mix.progress * shoots.length)]!;
+      this.shootFrom = Math.hypot(at.x - foot.x, at.y - foot.y) <= reach ? { ...at } : null;
+    }
     if (mix.what === 'berry') this.mixOn(1 / TUNING.mix.berry.taps);
     if (mix.what === 'sesame') this.crack(this.state.whisk, this.state.whisk);
   }
@@ -312,6 +332,20 @@ export class Session {
     const { mix, whisk } = this.state;
     const { x, y } = whisk;
     this.placeWhisk(at);
+    if (mix?.what === 'spring') {
+      if (!this.shootFrom) return;
+      const { shoots, reach, travel } = TUNING.mix.spring;
+      const { foot, tip } = shoots[Math.round(mix.progress * shoots.length)]!;
+      const dx = tip.x - foot.x, dy = tip.y - foot.y;
+      const sx = at.x - this.shootFrom.x, sy = at.y - this.shootFrom.y;
+      // Project the stroke along the stem. Even a fast swipe past the tip counts.
+      const along = (sx * dx + sy * dy) / (dx * dx + dy * dy);
+      if (along >= travel && Math.abs(sx * dy - sy * dx) <= reach * Math.hypot(dx, dy)) {
+        this.shootFrom = null;
+        this.mixOn(1 / shoots.length);
+      }
+      return;
+    }
     if (mix!.what === 'apple') return this.peelApple(x, y);
     if (mix!.what === 'chestnut') return this.pipe(x, y);
     if (mix!.what === 'sesame') return this.crack({ x, y }, whisk);
@@ -496,10 +530,17 @@ export class Session {
 
   /** The bowl as it is now, for saving. A bowl that is on its way out is not kept. */
   get kept(): KeptBowl | null {
+    return this.state.phase === 'served' ? null : this.keepBowl(false);
+  }
+
+  /** Keep even a bowl on its way out while the player watches the film again. */
+  keepBowl(forFilm: boolean): KeptBowl {
+    const { whisk, strokeSpeed, strokeQuality, steadiness, cracked } = this.state;
     const { phase, powder, water, foam, foamStage, milk, ice, fizz, berries, honey, roast, ube, sugar, sesame, lemon, chestnut, mix, helped, pour } = this.state;
-    if (phase === 'served') return null;
     return {
       phase, powder, water, foam, foamStage, milk, ice, fizz, berries, honey, roast, ube, sugar, sesame, lemon, helped, pour, taps: this.taps, dabs: [...this.dabs],
+      ...(forFilm && { pose: { whisk: { ...whisk }, strokeSpeed, strokeQuality, steadiness, cracked } }),
+      ...(this.state.spring && { spring: true }),
       chestnut, cream: [...this.cream], starts: [...this.starts],
       ...(this.state.peel && { peel: { ...this.state.peel, direction: this.direction, back: this.back } }),
       ...(mix && (mix.what === 'chestnut' ? { drawn: mix.progress } : {
@@ -509,11 +550,20 @@ export class Session {
   }
 
   /** Puts a saved bowl back on the counter. */
-  bringBack({ taps, dabs, cream = [], starts, drawn, mixing, peel, ...bowl }: KeptBowl): void {
+  bringBack({ taps, dabs, pose, cream = [], starts, drawn, mixing, peel, ...bowl }: KeptBowl): void {
     this.fresh();
     // Which whisk it is, the shop knows.
     const { whiskLevel, oldFoam } = this.state;
     Object.assign(this.state, bowl, { whiskLevel, oldFoam });
+    if (pose && [pose.whisk?.x, pose.whisk?.y, pose.strokeSpeed, pose.steadiness, pose.cracked].every(Number.isFinite)
+        && ['idle', 'slow', 'good', 'wild'].includes(pose.strokeQuality)) {
+      this.state.whisk.x = pose.whisk.x;
+      this.state.whisk.y = pose.whisk.y;
+      this.state.strokeSpeed = pose.strokeSpeed;
+      this.state.strokeQuality = pose.strokeQuality;
+      this.state.steadiness = pose.steadiness;
+      this.state.cracked = pose.cracked;
+    }
     this.taps = taps;
     this.dabs.push(...dabs);
     const { dabs: limit } = TUNING.mix.chestnut;
@@ -739,6 +789,8 @@ export class Session {
     state.cracked = 0;
     state.lemon = false;
     state.chestnut = false;
+    state.spring = false;
+    this.shootFrom = null;
     state.peel = null;
     this.starts.length = this.strokeStart = 0;
     state.helped = false;

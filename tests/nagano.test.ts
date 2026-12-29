@@ -369,7 +369,7 @@ describe('the longer road and the tea house', () => {
       map.run.goHome();
       expect(map.run.openDay(50)).toBe(true);
       expect(tab.saveProgress(run.progress)).toBe('saved');
-      expect(JSON.parse(text)).toMatchObject({ day: 50, road: 63, garden: ['swing'] });
+      expect(JSON.parse(text)).toMatchObject({ day: 50, road: 70, garden: ['swing'] });
     } finally {
       vi.unstubAllGlobals();
     }

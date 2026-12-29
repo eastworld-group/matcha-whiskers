@@ -119,8 +119,18 @@ export const TUNING = {
   save: { every: 1.5, remindAfter: 7, /** The word about an older copy stays. */ outdatedSeconds: 600,
     /** A word about a game that was just loaded, or one that waits in Safari. */ noteSeconds: 9,
     /** Taps on the last question count from here on. */ answerAfterMs: 350 },
+  menuBoard: { most: 6 },
   /** The hand move for each thing that goes into the tea. Generous on purpose: nearly any movement helps. */
   mix: {
+    /** In bowl radii. Take the shoots from left to right, from foot towards tip. */
+    spring: {
+      reach: 0.3, travel: 0.55,
+      shoots: [
+        { foot: { x: -0.48, y: 0.26 }, tip: { x: -0.66, y: -0.34 } },
+        { foot: { x: 0, y: 0.08 }, tip: { x: 0, y: -0.62 } },
+        { foot: { x: 0.48, y: 0.2 }, tip: { x: 0.68, y: -0.4 } },
+      ],
+    },
     /** Circles until the honey has melted. Closer to the middle than `inner` no circle can be told. */
     honey: { turns: 2, inner: 0.12 },
     /** A brief reversal leaves the hanging ribbon intact. */
@@ -296,7 +306,7 @@ export const TUNING = {
   },
   stars: {
     /** Share of the drinks that must be good for the second star. The road starts easy. */
-    foam: { hills: 0.4, tokyo: 0.5, hokkaido: 0.55, fuji: 0.55, kyoto: 0.6, nara: 0.6, osaka: 0.6, okinawa: 0.65, yame: 0.65, hiroshima: 0.65, miyajima: 0.68, nagano: 0.68, aomori: 0.68, sendai: 0.68 },
+    foam: { hills: 0.4, tokyo: 0.5, hokkaido: 0.55, fuji: 0.55, kyoto: 0.6, nara: 0.6, osaka: 0.6, okinawa: 0.65, yame: 0.65, hiroshima: 0.65, miyajima: 0.68, nagano: 0.68, aomori: 0.68, sendai: 0.68, uji: 0.65, hilltop: 0.6, teahouse: 0.6 },
     /** Share of the hearts of a day that turn three stars gold. */
     hearts: 0.85,
   },
@@ -446,6 +456,10 @@ export const TUNING = {
     chestnuts: { costs: [820], power: [0, 1] },
     lamps: { costs: [900], power: [0, 4] },
     bigLight: { costs: [790], power: [0, 1] },
+    board: { costs: [750], power: [0, 1] },
+    basket: { costs: [750, 1200, 1700], power: [0, 2, 4, 6] },
+    doorbell: { costs: [800, 1300, 1850], power: [1, 1.05, 1.1, 1.15] },
+    ladder: { costs: [900, 1450, 2050], power: [0, 1, 2, 3] },
     branch: { costs: [780], power: [0, 1] },
     oven: { costs: [540, 1000, 1750], power: [0, 3, 3, 8] },
     brush: { costs: [600, 1250, 2100], power: [0, 3, 3, 8] },
@@ -1132,12 +1146,12 @@ export const TUNING = {
     /** Murmurs per line, from and to in Hz, optional share of the usual volume and decay time. */
     voices: {
       grandma: [3, 470, 390], chasen: [2, 520, 830], tetsu: [3, 270, 220], take: [3, 330, 270], sumi: [2, 560, 500], yuki: [2, 350, 310], kumo: [2, 310, 250], tako: [3, 480, 620],
-      yama: [2, 210, 170], ringo: [3, 675, 825], sasa: [2, 525, 720],
+      yama: [2, 210, 170], ringo: [3, 675, 825], sasa: [2, 525, 720], chiyo: [3, 540, 745], mugi: [2, 480, 640],
       yone: [2, 710, 635, 0.58], haru: [3, 290, 246, 1, 1.35], natsu: [2, 585, 715, 1, 0.62], kisha: [3, 210, 158],
       cat: [2, 520, 460],
     },
     /** How high each guest hums, in Hz. */
-    guests: { kasa: 340, mochi: 560, kuri: 500, goma: 540, postie: 400, yuzu: 620, anko: 460, kabocha: 380, ohagi: 330, yuki: 350, kumo: 300, sakura: 590, tako: 430, umi: 480, goya: 260, nami: 680, tsuyu: 320, shika: 600, gen: 240, fuku: 360, minato: 230, kaede: 310, yone: 660, haru: 270, natsu: 575, yama: 220, ringo: 690, sasa: 535 },
+    guests: { kasa: 340, mochi: 560, kuri: 500, goma: 540, postie: 400, yuzu: 620, anko: 460, kabocha: 380, ohagi: 330, yuki: 350, kumo: 300, sakura: 590, tako: 430, umi: 480, goya: 260, nami: 680, tsuyu: 320, shika: 600, gen: 240, fuku: 360, minato: 230, kaede: 310, yone: 660, haru: 270, natsu: 575, yama: 220, ringo: 690, sasa: 535, chiyo: 550, mugi: 495 },
     voice: { volume: 0.06, attack: 0.02, decay: 0.09, gap: 0.12, drop: 0.94 },
     /** Overall loudness, 0 to 1. */
     volume: 0.55,
