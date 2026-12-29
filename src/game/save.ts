@@ -25,16 +25,23 @@ export function loadProgress(): Progress | undefined {
   by = writerOf(kept);
   if (!kept) return undefined;
   try {
-    if (!makesSense(kept)) throw new Error('not a save');
-    const progress = withLadders(withUbe(withTaiyaki(withFuji(withOldWhisk(withCakeDay(kept as Progress))))));
-    const lit = 'road' in kept ? progress : withFireworks(progress);
-    const along = 'tale' in kept ? lit : withHana(lit);
-    const counted = withCounts(withNara(along, Number((kept as { road?: number }).road ?? 0)));
-    return withHouse(counted);
+    return upToDate(kept);
   } catch {
     putAside();
     return undefined;
   }
+}
+
+/** A save of any age, as this version would have written it. */
+function upToDate(kept: object): Progress {
+  if (!makesSense(kept)) throw new Error('not a save');
+  const progress = withLadders(withUbe(withTaiyaki(withFuji(withOldWhisk(withCakeDay(kept as Progress))))));
+  const lit = 'road' in kept ? progress : withFireworks(progress);
+  const along = 'tale' in kept ? lit : withHana(lit);
+  const now = withHouse(withCounts(withNara(along, Number((kept as { road?: number }).road ?? 0))));
+  // Something odd inside may only show after the days have moved.
+  if (!makesSense(now)) throw new Error('not a save');
+  return now;
 }
 
 /** A save that nobody can read is not thrown away. It may still help to find out what happened. */
@@ -224,6 +231,46 @@ let closed = false;
 /** The save as it lies on this phone, for a code. */
 export const keptGame = (): object | undefined => (testing() ? undefined : read());
 
+/** Use live progress even if storage is full. Exporting must not write a new autosave. */
+export const portableGame = (progress: Progress) => ({ ...progress, road: ROAD, tale: TALE });
+
+/** The game that was here before this one. It may come from an older version, so its days move first, and only once. */
+export function previousGame(): object | undefined {
+  if (testing()) return undefined;
+  try {
+    const game = JSON.parse(localStorage.getItem(`${KEY}-before`) ?? 'null');
+    return isPlain(game) ? { ...upToDate(game), road: ROAD, tale: TALE } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+// A replay can be on day 3 with 27 evenings finished. Keep both numbers on this phone only.
+const COPY = `${KEY}-copy`;
+type Copy = { day: number; through: number };
+let temporary: Copy | undefined;
+export function lastCopy(): Copy | undefined {
+  if (temporary || testing()) return temporary;
+  try {
+    const copy = JSON.parse(localStorage.getItem(COPY) || 'null');
+    if (Number.isInteger(copy?.day) && Number.isInteger(copy.through)) return copy;
+  } catch {
+    // Private windows may refuse reads as well as writes.
+  }
+}
+
+export function rememberCopy(day: number, best: Progress['best']): void {
+  const copy = { day, through: Math.max(0, ...Object.keys(best).map(Number)) };
+  if (!testing()) {
+    try {
+      localStorage.setItem(COPY, JSON.stringify(copy));
+      temporary = undefined;
+    } catch {
+      temporary = copy;
+    }
+  } else temporary = copy;
+}
+
 /** Puts another game in the place of this one, or a new one. The page has to be loaded again after it. The old one stays aside. */
 export function replaceGame(kept?: object): boolean {
   // A test game was never kept, so a new one starts by loading the page again. The real save stays as it is.
@@ -231,13 +278,29 @@ export function replaceGame(kept?: object): boolean {
   try {
     // Another tab may have played on. It has to see that this is newer.
     const count = Math.max(saves, countOf(read())) + 1;
-    localStorage.setItem(`${KEY}-before`, localStorage.getItem(KEY) ?? '');
-    localStorage.setItem(KEY, JSON.stringify({ road: ROAD, tale: TALE, ...(kept ?? FRESH), saves: count, by: ME }));
+    const next = JSON.stringify({ road: ROAD, tale: TALE, ...(kept ?? FRESH), saves: count, by: ME });
+    const before = `${KEY}-before`;
+    const backup = localStorage.getItem(before);
+    localStorage.setItem(before, localStorage.getItem(KEY) ?? '');
+    try {
+      localStorage.setItem(KEY, next);
+    } catch {
+      // A full phone must not lose the previous game to a failed swap.
+      localStorage.setItem(before, backup ?? '');
+      return false;
+    }
     closed = true;
-    return true;
+    temporary = undefined;
   } catch {
     return false;
   }
+  // The game that is here now has no copy yet.
+  try {
+    localStorage.removeItem(COPY);
+  } catch {
+    // The swap itself already succeeded.
+  }
+  return true;
 }
 
 /** Whether another tab has played on since this page last saved. */

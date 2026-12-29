@@ -14,12 +14,12 @@ export const ROWS = SWITCHES.map(({ key, word, icon }, i) => ({
 export const TRACK = { x: 96, w: 88, h: 40, travel: 23 };
 export const GAME: Box = { x: 169, y: 24, w: 318, h: 260 };
 export const ACTIONS = [
-  { name: 'set-code', word: 'Copy to another phone', x: GAME.x, y: -8, w: 280, h: 56 },
-  { name: 'set-load', word: 'Bring a game here', x: GAME.x, y: 57, w: 280, h: 56 },
-  { name: 'set-over', word: 'Start over', x: GAME.x, y: 119, w: 144, h: 56 },
+  { name: 'set-save', word: 'Save & load', x: GAME.x, y: 34, w: 280, h: 64 },
+  { name: 'set-over', word: 'Start over', x: GAME.x, y: 110, w: 160, h: 56 },
 ] as const;
-export const QUESTION: Box = { x: 0, y: 0, w: 490, h: 228 };
+export const QUESTION: Box = { x: 0, y: 0, w: 504, h: 268 };
 export const ANSWERS = [
-  { name: 'set-no', word: 'No, keep playing', x: -96, y: 49, w: 230, h: 64 },
-  { name: 'set-sure', word: 'Yes, start over', x: 127, y: 49, w: 162, h: 56 },
+  { name: 'set-code', word: 'Copy save code first', x: 0, y: 5, w: 280, h: 56 },
+  { name: 'set-no', word: 'No, keep playing', x: 103, y: 81, w: 230, h: 64 },
+  { name: 'set-sure', word: 'Yes, start over', x: -130, y: 81, w: 178, h: 56 },
 ] as const;

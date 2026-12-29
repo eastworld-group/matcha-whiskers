@@ -12,6 +12,7 @@ import { drawSpeaker } from './SettingsView';
 
 const { board } = TUNING;
 type Button = { readonly place: PauseButton; readonly body: Phaser.GameObjects.Container };
+export const SAVE_LINK = { x: SAVED.x + 166, y: SAVED.y, w: 380, h: 56 };
 
 /** The calm page that lies over a stopped day or story. It opens and closes with `DaySnapshot.paused`. */
 export class PauseView extends Page {
@@ -29,7 +30,9 @@ export class PauseView extends Page {
     // Continue is the way back here.
     this.back.setVisible(false);
     this.small = new Crisp(scene);
-    this.saved = this.write(16, SAVED.x, SAVED.y, '', 'left');
+    this.card('save-link', SAVE_LINK.w, 44, 22, PAINT.foamLight, 2);
+    this.saved = this.write(17, SAVE_LINK.x, SAVE_LINK.y, '');
+    panel.add(art.image('save-link').setPosition(SAVE_LINK.x, SAVE_LINK.y));
     this.card('row', ROWS[0].w, ROWS[0].h, 18, '#fffdf6', 2.2);
     this.card('off', TRACK.w, TRACK.h, TRACK.h / 2, PAINT.creamShade, 2.5);
     this.card('on', TRACK.w, TRACK.h, TRACK.h / 2, PAINT.matcha, 2.5);
@@ -57,7 +60,7 @@ export class PauseView extends Page {
   /** What stands beside the title. */
   tell(words: string): void {
     this.saved.setText(words).setScale(1);
-    this.saved.setScale(Math.min(1, SAVED.w / this.saved.width));
+    this.saved.setScale(Math.min(1, (SAVE_LINK.w - 22) / this.saved.width), 1);
   }
 
   /** Gone at once: another page is already there. */
@@ -87,6 +90,7 @@ export class PauseView extends Page {
 
   protected touch(x: number, y: number): string | null {
     const asks = this.question.visible;
+    if (!asks && onButton(SAVE_LINK, x, y, this.scale)) return 'set-save';
     for (const { name, ...place } of asks ? ANSWERS : this.now) if (onButton(place, x, y, this.scale)) return name;
     if (!asks) for (const { name, ...place } of ROWS) if (onButton(place, x, y, this.scale)) return name;
     return null;

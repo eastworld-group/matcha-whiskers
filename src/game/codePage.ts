@@ -1,4 +1,10 @@
+import { DAYS, PLACES } from '../config/content';
+import type { DaySnapshot } from '../shared/types';
 import { isTurned } from './page';
+import { CODE_LIMIT, fromCode } from './saveCode';
+
+type Phone = Pick<DaySnapshot, 'day' | 'stop' | 'coins' | 'record'>;
+type Card = ReturnType<typeof card>;
 
 /** A sibling of the game. Fingers never pass through the game's pointer listeners. */
 function card(title: string, done: (game: object | null) => void) {
@@ -25,7 +31,10 @@ function card(title: string, done: (game: object | null) => void) {
   const back = document.createElement('button');
   const use = document.createElement('button');
   actions.append(back, use);
-  panel.append(heading, field, message, actions);
+  const content = document.createElement('div');
+  content.className = 'code-content';
+  content.append(field, message);
+  panel.append(heading, content, actions);
   shade.append(panel);
   frame.append(shade);
 
@@ -79,18 +88,27 @@ function card(title: string, done: (game: object | null) => void) {
   window.addEventListener('keydown', key);
   window.addEventListener('popstate', previous);
   back.onclick = () => close();
-  return { field, message, actions, use, back, close };
+  return { heading, field, message, actions, use, back, close };
 }
 
-/** Shows a code to copy. */
-export function showCode(code: string): void {
-  const { field, message, use, back } = card('Copy to another phone', () => {});
+/** PointerInput calls us synchronously from pointerup. Keep the clipboard request in that tap. */
+export function showCode(code: string, copied: () => void): void {
+  const { field, message, use, back } = card('Save a copy', () => {});
   field.readOnly = true;
   field.value = code;
-  message.textContent = 'Send it to yourself and open Settings on the other phone.';
   back.textContent = 'Done';
   use.textContent = 'Copy';
-  use.onclick = async () => {
+  let saved = false;
+  function success(): void {
+    if (!saved) copied();
+    saved = true;
+    message.textContent = 'Copied! Now paste it in your notes or send it to yourself.';
+    use.textContent = 'Copy again';
+  }
+  field.oncopy = (event) => {
+    if (event.isTrusted && field.selectionStart === 0 && field.selectionEnd === code.length) success();
+  };
+  async function copy(): Promise<void> {
     try {
       await navigator.clipboard.writeText(code);
     } catch {
@@ -98,44 +116,179 @@ export function showCode(code: string): void {
       field.focus();
       field.select();
       field.setSelectionRange(0, code.length);
-      let copied = false;
-      try {
-        copied = document.execCommand('copy');
-      } catch {
-        // Leave it selected for the phone's own Copy menu.
-      }
-      if (!copied) {
-        message.textContent = 'Choose Copy on the selected text, then send it to yourself and open Settings on the other phone.';
-        return;
-      }
+      message.textContent = 'Hold the selected text and choose Copy. Then paste it in your notes.';
+      return;
     }
-    use.textContent = 'Copied';
-  };
+    success();
+  }
+  use.onclick = copy;
+  void copy();
 }
 
-/** Asks for a code. Null when the player goes back. */
-export function askCode(read: (text: string) => object | null): Promise<object | null> {
+const place = (stop: Phone['stop']) => PLACES[stop][0]!.toUpperCase() + PLACES[stop].slice(1);
+
+/** All three ways in have the same last step. Only the left button can replace a game. */
+function compare(dialog: Card, phone: Phone, game: object, restore = false): void {
+  const { heading, field, message, actions, use, back, close } = dialog;
+  const { day, coins = 0, best = {}, now } = game as { day: number; coins?: number; best?: Record<number, number>; now?: { earned?: number } };
+  const stop = DAYS.find((plan) => plan.day === day)?.stop;
+  const say = (at: Phone['stop'] | undefined, on: number, purse: number, stars: Phone['record']) =>
+    `${at ? place(at) + ' · ' : ''}Day ${on} · ${purse} coins · ${DAYS.reduce((sum, plan) => sum + (stars[plan.day] ?? 0), 0)} stars`;
+  field.hidden = true;
+  heading.textContent = restore ? 'Bring back this game?' : 'Load this copy?';
+  message.textContent = `On this phone: ${say(phone.stop, phone.day, phone.coins, phone.record)}\n`
+    + `${restore ? 'Before' : 'This copy'}: ${say(stop, day, coins + (now?.earned ?? 0), best)}\n`
+    + 'You can bring back the game on this phone later.';
+  back.textContent = 'No, go back';
+  use.textContent = 'Yes, load it';
+  // Keep the safe answer under the finger that just tapped Paste.
+  actions.append(back);
+  use.onclick = () => close(game);
+  back.focus();
+}
+
+export function askRestore(phone: Phone, before: object): Promise<object | null> {
+  return new Promise((resolve) => compare(card('Bring back a game', resolve), phone, before, true));
+}
+
+const INCOMPLETE = 'We couldn’t read that code. Please copy all of it.';
+
+export function askCode(phone: Phone): Promise<object | null> {
   return new Promise((resolve) => {
-    const { field, message, actions, use, back, close } = card('Bring a game here', resolve);
+    const dialog = card('Load a copy', resolve);
+    const { field, message, use, back } = dialog;
     field.placeholder = 'Paste your code here';
     back.textContent = 'Back';
-    use.textContent = 'Use this game';
-    field.oninput = () => { message.textContent = ''; };
-    use.onclick = () => {
-      const game = read(field.value);
-      if (!game || !('day' in game)) {
-        message.textContent = 'This code is not complete. Copy all of it, please.';
-        return;
-      }
-      field.hidden = true;
-      message.textContent = `Day ${game.day} takes the place of the game on this phone. To keep that one, copy its code first.`;
-      back.textContent = 'No';
-      use.textContent = 'Yes';
-      // A second tap in the same place keeps the game on this phone.
-      actions.append(back);
-      use.onclick = () => close(game);
-      back.focus();
+    use.textContent = 'Paste';
+    field.oninput = () => {
+      message.textContent = '';
+      use.textContent = field.value.trim() ? 'Check code' : 'Paste';
     };
-    field.focus();
+    use.onclick = async () => {
+      if (!field.value.trim()) {
+        try {
+          const text = await navigator.clipboard.readText();
+          if (!field.isConnected || field.hidden) return;
+          if (!field.value.trim()) field.value = text;
+        } catch {
+          // The system Paste menu still works without clipboard permission.
+        }
+        if (!field.value.trim()) {
+          message.textContent = 'Hold the empty box and choose Paste.';
+          field.focus();
+          return;
+        }
+      }
+      const game = fromCode(field.value);
+      if (game) return compare(dialog, phone, game);
+      message.textContent = INCOMPLETE;
+      field.focus();
+      field.select();
+      use.textContent = 'Check code';
+    };
+    use.focus();
+  });
+}
+
+function download(file: File): void {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(file);
+  link.download = file.name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 0);
+}
+
+function cancelled(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'name' in error && error.name === 'AbortError';
+}
+
+/** A cancelled share must never turn into a download or a copy reminder reset. */
+export async function saveFile(code: string, day: number): Promise<boolean> {
+  const file = new File(['Open this file in Matcha Whiskers to load your game.\n', code, '\n'],
+    `matcha-whiskers-day-${day}.txt`, { type: 'text/plain' });
+  const data = { files: [file] };
+  let share = false;
+  try {
+    share = !!navigator.share && !!navigator.canShare?.(data);
+    if (navigator.userActivation?.isActive !== false) {
+      if (share) await navigator.share(data);
+      else download(file);
+      return true;
+    }
+  } catch (error) {
+    if (cancelled(error)) return false;
+    share = false;
+  }
+  // Some web views only allow a file action from a real button.
+  return new Promise((resolve) => {
+    const { field, message, use, back, close } = card('Save as file', (result) => resolve(!!result));
+    field.hidden = true;
+    back.textContent = 'Back';
+    message.textContent = 'Keep this file somewhere safe.';
+    use.textContent = share ? 'Save as file' : 'Download';
+    use.onclick = async () => {
+      try {
+        if (share) await navigator.share(data);
+        else download(file);
+        close(file);
+      } catch (error) {
+        if (cancelled(error)) return close();
+        if (share) {
+          share = false;
+          use.textContent = 'Download';
+        } else message.textContent = 'This browser can’t save a file. Try Copy save code instead.';
+      }
+    };
+  });
+}
+
+export async function readFile(file: File): Promise<object | null> {
+  if (file.size > CODE_LIMIT) return null;
+  const text = await file.text();
+  const start = text.search(/MW[12]\./);
+  if (start < 0) return null;
+  const rest = text.slice(start);
+  return fromCode(rest) ?? fromCode(rest.split(/[^A-Za-z0-9_.-]/, 1)[0]!);
+}
+
+/** Start the picker in the original tap. No dialog is needed if the player cancels. */
+export function openFile(phone: Phone): Promise<object | null> {
+  return new Promise((resolve) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.hidden = true;
+    input.accept = '.txt,text/plain';
+    let dialog: Card | undefined;
+    const show = () => dialog ??= card('Open a file', resolve);
+    const cancel = () => dialog ? dialog.close() : resolve(null);
+    function retry(words: string): void {
+      const { field, message, use, back } = show();
+      field.hidden = true;
+      message.textContent = words;
+      back.textContent = 'Back';
+      use.textContent = 'Choose file';
+      use.onclick = pick;
+    }
+    function pick(): void {
+      try {
+        if (input.showPicker) input.showPicker();
+        else input.click();
+      } catch (error) {
+        if (cancelled(error)) return cancel();
+        retry('Choose your Matcha Whiskers text file.');
+      }
+    }
+    input.oncancel = cancel;
+    input.onchange = async () => {
+      const file = input.files?.[0];
+      if (!file) return cancel();
+      input.value = '';
+      const game = await readFile(file).catch(() => null);
+      if (dialog && !dialog.use.isConnected) return;
+      if (game) compare(show(), phone, game);
+      else retry('We couldn’t read this file. Choose your Matcha Whiskers text file.');
+    };
+    if (navigator.userActivation?.isActive === false) retry('Choose your Matcha Whiskers text file.');
+    else pick();
   });
 }
