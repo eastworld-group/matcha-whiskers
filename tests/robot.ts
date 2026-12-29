@@ -1,11 +1,11 @@
-import { DAYS, type DayPlan, RECIPES, SPECIALS } from '../src/config/content';
+import { DAYS, type DayPlan, type Lesson, RECIPES, specialOn } from '../src/config/content';
 import { canBecome, DayRun, isDrink, pourMatters, type Progress, spoiled, nextDrink } from '../src/logic/DayRun';
 import { EventBus } from '../src/shared/events';
 import type { DaySnapshot, DrawWish, DrinkId, GameEvents, ItemId } from '../src/shared/types';
 import { circle, GOOD } from './helpers';
 
 /** Everything there is, for somebody who needs no lessons. */
-export const MENU: readonly ItemId[] = Object.keys(RECIPES) as ItemId[];
+export const MENU: readonly Lesson[] = [...Object.keys(RECIPES) as ItemId[], 'readyPie'];
 
 /** Plays whole days through the same calls the screen uses. */
 export class Robot {
@@ -155,7 +155,7 @@ export class Robot {
     const { cake } = now;
     const asks = cake && guests.some(g => g.stage === 'waiting' && !g.thinking && g.order.some(part => part.item === cake.item && !part.sent));
     if (asks && cake.slices && waitingSweet !== cake.item) return this.did(run.tapCake(ms));
-    if (asks && SPECIALS[now.stop]?.made === 'peel' && !cake.slices && !cake.progress && !bowl.mix && !this.pours) {
+    if (asks && specialOn(now)?.made === 'peel' && !cake.slices && !cake.progress && !bowl.mix && !this.pours) {
       run.pressStation('apple', ms);
       this.actions++;
     }

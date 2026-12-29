@@ -1,4 +1,4 @@
-import { CHAPTERS, type DayPlan, EXTRAS, menuOf, opensOn, PARTS, RAIN, SNOW, SPECIALS, stationsFor, type Visitor } from '../config/content';
+import { CHAPTERS, type DayPlan, EXTRAS, type Lesson, lessonOf, menuOf, opensOn, OVEN_FROM, PARTS, RAIN, SNOW, SPECIALS, specialOn, stationsFor, type Visitor } from '../config/content';
 import { GARDEN, HOUSE } from '../config/garden';
 import { GUESTS, REGULARS } from '../config/guests';
 import { ENDINGS, linesOf } from '../config/story';
@@ -145,7 +145,7 @@ export interface Progress {
   /** The day that is running, to go on with it. */
   readonly now?: Moment;
   /** Everything the player was shown how to make. */
-  readonly learned?: readonly ItemId[];
+  readonly learned?: readonly Lesson[];
   /** Left home without Hana, in an older version. She still has to catch up. */
   readonly joins?: boolean;
   /** Counted for the board at home: everything served, things done well, and guests looked after. */
@@ -203,7 +203,7 @@ export class DayRun {
   private visitors: readonly Visitor[] = [];
   /** Where two visits belong together, by their place in the line for today. */
   private partners: number[] = [];
-  private readonly learned = new Set<ItemId>();
+  private readonly learned = new Set<Lesson>();
   /** What the board at home counts, and which of its tasks were collected. */
   private readonly made: Partial<Record<ItemId, number>> = {};
   private readonly feats: Partial<Record<Feat, number>> = {};
@@ -670,7 +670,7 @@ export class DayRun {
 
   /** Shows how to make what is new today. From the start of a day those things also wait patiently until they were made once. */
   private teach(start: boolean): void {
-    const news = menuOf(this.plan).filter((item) => !this.learned.has(item));
+    const news = menuOf(this.plan).filter((item) => !this.learned.has(lessonOf(item, this.plan.stop)));
     if (start) this.state.practice = [...news];
     this.lessons = news;
     this.nextLesson();
@@ -715,7 +715,7 @@ export class DayRun {
   closeRecipe(): void {
     const { recipe } = this.state;
     if (!recipe) return;
-    if (recipe.fresh) this.learned.add(recipe.item);
+    if (recipe.fresh) this.learned.add(lessonOf(recipe.item, this.plan.stop));
     this.nextLesson();
   }
 
@@ -1824,7 +1824,9 @@ export class DayRun {
   }
 
   private sweetPrice(item: SweetId): number {
-    return (item === 'taiyaki' ? TUNING.coins.taiyaki : TUNING.coins.sweet) + this.power(TASTES[item]);
+    // On the road before the oven, the food of a place brings what a slice of cake would bring there.
+    const more = this.power(TASTES[item]) + (TASTES[item] === 'oven' && this.state.day < OVEN_FROM ? this.power('cakeTaste') : 0);
+    return (item === 'taiyaki' ? TUNING.coins.taiyaki : TUNING.coins.sweet) + more;
   }
 
   private finish(guest: Guest): void {
@@ -2081,7 +2083,7 @@ export class DayRun {
       upgrades[on] > 0 && asked(COOKERS[on].item) ? Array.from({ length: TUNING.grill.slots[upgrades[COOKERS[on].level]]! }, () => ({ stage: 'empty', progress: 0, fresh: 0 })) : null;
     state.grill = cooker('grill');
     state.iron = cooker('iron');
-    const special = SPECIALS[plan.stop];
+    const special = specialOn(plan);
     const item = special?.item ?? 'cake';
     const most = TUNING.cake.slices[upgrades.cakeUp]! + Number(!!special && upgrades.oven >= TUNING.cake.extraFromOven);
     state.cake = upgrades.cake && asked(item) ? {
@@ -2221,7 +2223,7 @@ const isAny: Kind = () => true;
 const isPart = (upgrade: UpgradeId): upgrade is PartId => PARTS.some(({ id }) => id === upgrade);
 
 /** What came to the menu after the first players were on the road. */
-const NEWER: ReadonlySet<ItemId> = new Set(['taiyaki', 'honey', 'hojicha', 'ube', 'sugar', 'sesame', 'chestnut', 'lemon', 'honeylemon', 'pie', 'zunda']);
+const NEWER: ReadonlySet<ItemId> = new Set(['taiyaki', 'honey', 'hojicha', 'ube', 'sugar', 'sesame', 'chestnut', 'lemon', 'honeylemon', 'ricecake', 'takoyaki', 'maplecake', 'pie', 'zunda']);
 const MIDDLE: BowlPoint = { x: 0, y: 0 };
 const BY_HAND: Readonly<Record<Exclude<DrinkId, 'usucha'>, Feat>> = { latte: 'art', iced: 'ice', float: 'fizz', strawberry: 'berry', honey: 'honey', hojicha: 'roast', ube: 'ube', sugar: 'sugar', sesame: 'sesame', chestnut: 'chestnut', lemon: 'lemon', honeylemon: 'lemon' };
 /** What each hot plate makes, and what improves it. */
@@ -2230,7 +2232,7 @@ const COOKERS: Readonly<Record<CookerId, { readonly item: SweetId; readonly leve
 };
 const BOTH: readonly CookerId[] = ['grill', 'iron'];
 const isEmpty = ({ stage }: CookSlot): boolean => stage === 'empty';
-const TASTES: Readonly<Record<SweetId, ToolId>> = { dango: 'dangoTaste', cake: 'cakeTaste', taiyaki: 'taiyakiTaste', pie: 'oven', zunda: 'oven' };
+const TASTES: Readonly<Record<SweetId, ToolId>> = { dango: 'dangoTaste', cake: 'cakeTaste', taiyaki: 'taiyakiTaste', ricecake: 'oven', takoyaki: 'oven', maplecake: 'oven', pie: 'oven', zunda: 'oven' };
 /** How a helping cat finishes each drink. */
 const ADD: Readonly<Record<Taste, (session: Session, timeMs: number) => boolean>> = {
   latte: (session, ms) => session.takeMilk(ms), iced: (session, ms) => session.dropIce(ms), float: (session, ms) => session.add('soda', ms),

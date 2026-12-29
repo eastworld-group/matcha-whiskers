@@ -155,20 +155,37 @@ describe('a game that never gets lost', () => {
     expect((await reload()).loadProgress()).toMatchObject({ ...sparse, road: 63 });
   });
 
-  it('opens day 57 from the 56th evening and keeps a 0.8.5 bowl ahead of the safe copy', async () => {
+  it('restarts a half-played cake plan on day 56 with the same purse, stars and upgrades', async () => {
     const db = storage();
-    const old = { ...evening(56), garden: ['sign', 'tea'], friends: { yone: 8 }, rewards: ['guests-10'], gold: [30], best: { ...best(56), 30: 3 } };
+    const day = new Robot({ ...evening(56), evening: false, best: best(55) });
+    day.playDay(() => day.now.served === 8);
+    const saved = day.run.progress;
+    expect(saved.now?.served).toBe(8);
+    // The old orders used cake in place of pie in the plan signature.
+    const now = { ...saved.now, plan: saved.now!.plan.replaceAll('pie', 'cake') };
+    db.set(key, JSON.stringify({ ...saved, now, road: 56, tale: 2, reserved: true }));
+    const back = new Robot((await reload()).loadProgress());
+    expect(back.run.resumed).toBe(false);
+    expect(back.now).toMatchObject({ day: 56, served: 0, earned: 0, coins: saved.coins, cake: { item: 'pie' } });
+    expect(back.run.progress.best).toEqual(saved.best);
+    expect(back.now.upgrades).toEqual(saved.upgrades);
+  });
+
+  it.each([50, 56])('keeps a matching day %i bowl ahead of the safe copy and opens the next day', async (dayNumber) => {
+    const db = storage();
+    const old = { ...evening(dayNumber), garden: ['sign', 'tea'], friends: { yone: 8 }, rewards: ['guests-10'], gold: [30], best: { ...best(dayNumber), 30: 3 } };
     db.set(key, JSON.stringify(old));
     const next = new Robot((await reload()).loadProgress());
     expect(next.run.openNext()).toBe(true);
-    expect(next.now.day).toBe(57);
+    expect(next.now.day).toBe(dayNumber + 1);
     const day = new Robot({ ...old, evening: false, garden: ['sign', 'tea'] });
     day.playDay(() => day.now.served >= 2 && !!day.now.bowl.mix?.progress);
     const saved = JSON.parse(JSON.stringify(day.run.progress));
     expect(saved.now.bowl).toBeTruthy();
     for (const name of ['peel', 'starts']) delete saved.now.bowl[name];
     for (const name of ['bigLight', 'branch', 'oven', 'brush', 'street']) delete saved.upgrades[name];
-    if (saved.now.cake) {
+    // Only the unchanged cake plan can come from 0.8.5, before stands recorded their item.
+    if (dayNumber === 50) {
       delete saved.now.cake.item;
       delete saved.now.cake.flowers;
     }
@@ -178,14 +195,14 @@ describe('a game that never gets lost', () => {
     const save = await reload();
     const back = new Robot(save.loadProgress());
     expect(back.run.resumed).toBe(true);
-    expect(back.now).toMatchObject({ day: 56, served: day.now.served, wishes: null, upgrades: { street: 0, branch: 0 }, bowl: { peel: null } });
+    expect(back.now).toMatchObject({ day: dayNumber, served: day.now.served, wishes: null, upgrades: { street: 0, branch: 0 }, bowl: { peel: null } });
     expect(back.run.progress).toMatchObject(saved);
     expect(db.has(key + '-before')).toBe(false);
     back.playDay();
     expect(back.run.openNext()).toBe(true);
-    expect(back.now.day).toBe(57);
+    expect(back.now.day).toBe(dayNumber + 1);
     save.saveProgress(back.run.progress);
-    expect(JSON.parse(db.get(key)!)).toMatchObject({ road: 63, day: 57 });
+    expect(JSON.parse(db.get(key)!)).toMatchObject({ road: 63, day: dayNumber + 1 });
   });
 
   it('is never touched by an older copy of the game from now on', async () => {
@@ -225,8 +242,8 @@ describe('road money for saves from before the shop changed', () => {
   const parts = Object.fromEntries(DAYS.filter(({ day, needs }) => day <= 24 && needs).map(({ needs }) => [needs!, 1]));
   const old = { ...new Robot({ day: 24, evening: true, best: { 24: 2 }, coins: 6, upgrades: parts }).run.progress, road: 56, tale: 2 };
   const tools = Object.fromEntries(EXTRAS.filter(({ from }) => from <= old.day).map(({ id }) => [id, TUNING.upgrades[id].costs.length]));
-  // With just the parts, days 25 and 26 guarantee 307 and 303 towards the drum and yams.
-  const day25 = TUNING.upgrades.drum.costs[0] + TUNING.upgrades.ube.costs[0] - 303;
+  // With just the parts, days 25 and 26 guarantee 307 each towards the drum and yams.
+  const day25 = TUNING.upgrades.drum.costs[0] + TUNING.upgrades.ube.costs[0] - 307;
   const day24 = day25 - 307;
 
   it('gives nothing to an old game before its first evening', () => {
@@ -236,8 +253,8 @@ describe('road money for saves from before the shop changed', () => {
 
   it.each([
     ['normal', {}, day24, 4, 0.35, 0.9],
-    // Without the top-up this player reaches the drum with only 570 coins.
-    ['slow', { lights: 1, dangoTaste: 2, cakeTaste: 2 }, 397, 2, 0.85, 0.55],
+    // The two sweet upgrades reduce the reserve needed for the drum and yams.
+    ['slow', { lights: 1, dangoTaste: 2, cakeTaste: 2 }, 385, 2, 0.85, 0.55],
     ['slow with everything bought', tools, old.coins, 2, 0.85, 0.55],
   ] as const)('takes six coins on evening 24 to the end without replay (%s)', async (_, extras, purse, strokes, pause, foam) => {
     const db = storage();

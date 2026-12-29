@@ -185,7 +185,7 @@ describe('two bowls together', () => {
   });
 
   it.each([true, false])('a sweet is still welcome, before the second bowl or after it (%s)', (early) => {
-    const robot = open(plan([{ ...tea('haru'), sweet: 'cake' }, tea('natsu')]));
+    const robot = open(plan([{ ...tea('haru'), sweet: 'pie' }, tea('natsu')]));
     send(robot, 'haru');
     until(robot, () => who(robot, 'haru').holds);
     if (early) expect(robot.run.tapCake(robot.ms)).toBe(true);
@@ -197,7 +197,7 @@ describe('two bowls together', () => {
     }
     robot.playDay();
     expect(robot.now.hearts.have).toBe(2);
-    expect(robot.run.progress.made).toEqual({ usucha: 2, cake: 1 });
+    expect(robot.run.progress.made).toEqual({ usucha: 2, pie: 1 });
     expect(robot.now.served).toBe(2);
   });
 
@@ -225,9 +225,9 @@ describe('two bowls together', () => {
 });
 
 describe('warm paws', () => {
-  it('Yone counts from the readable order to the tea, even when cake comes later', () => {
+  it('Yone counts from the readable order to the tea, even when pie comes later', () => {
     for (const late of [false, true]) {
-      const today = plan([{ ...tea('yone'), sweet: 'cake' }]);
+      const today = plan([{ ...tea('yone'), sweet: 'pie' }]);
       const robot = open(today);
       until(robot, () => who(robot, 'yone')?.stage === 'waiting');
       if (late) {
@@ -415,9 +415,9 @@ describe('the longer road and the tea house', () => {
 
 describe('saving for two parts in a row', () => {
   const evening = (day: number, coins: number, have: number) => new Robot({ day, evening: true, coins, best: { [day]: 3 }, upgrades: parts(have) });
-  // Both days sell 15 green cups, three small sweets and a fish. Only day 55 has the lamps.
+  // Both days sell 15 green cups, six small sweets and a fish. Only day 55 has the lamps.
   const { order, foamTip, handmade, sweet, taiyaki } = TUNING.coins;
-  const base = 15 * (order + foamTip[1] + TUNING.upgrades.teaJar.power[1]) + 3 * sweet + taiyaki + 4 * TUNING.rush.coins;
+  const base = 15 * (order + foamTip[1] + TUNING.upgrades.teaJar.power[1]) + 6 * sweet + taiyaki + 4 * TUNING.rush.coins;
   const day54 = base + 11 * handmade + 14 * TUNING.upgrades.sail.power[1];
   const day55 = base + 12 * handmade + 15 * (TUNING.upgrades.sail.power[1] + TUNING.upgrades.lamps.power[1]);
   const [lamps, couple, extra] = [TUNING.upgrades.lamps.costs[0]!, TUNING.upgrades.couple.costs[0]!, TUNING.upgrades.footbath.costs[0]!];

@@ -2,7 +2,7 @@ import type * as Phaser from 'phaser';
 import {
   BOWL_UNITS, type Box, type FoodId, foodPlace, foodsOf, guestPlace, inside, kittenPlace, type Layout, menderPlace, onButton, pawPlace, plantPlace, railPlace, staffPlace, stationPlace, trayPlace,
 } from '../config/layout';
-import { STAND_ART } from '../config/content';
+import { OVEN_FROM, STAND_ART } from '../config/content';
 import { TUNING } from '../config/tuning';
 import { nextDrink, wantedNow } from '../logic/DayRun';
 import type { EventBus } from '../shared/events';
@@ -410,7 +410,7 @@ export class KitchenView implements DayView {
   }
 
   /** The stand glows while somebody waits for cake. An empty one fills its little clock until the next cake lands. */
-  private showCake({ cake, guests }: DaySnapshot, dt: number): void {
+  private showCake({ cake, guests, day }: DaySnapshot, dt: number): void {
     this.cake.setVisible(!!cake);
     this.cakeGlow.setVisible(false);
     this.extra.clear();
@@ -421,7 +421,8 @@ export class KitchenView implements DayView {
     if (!cake) return;
     const cell = foodPlace(this.place, 'cake', this.foods, this.pairDay);
     const { x, y, w, h } = cell;
-    const local = cake.item !== 'cake';
+    // Before there is an oven on the truck, the food of a place stands there like the cake does.
+    const local = cake.item !== 'cake' && (day >= OVEN_FROM || this.upgrades.oven > 0);
     this.cakeWiggle = Math.max(0, this.cakeWiggle - dt * ui.wiggleSpeed);
     this.cakePop = Math.min(1, this.cakePop + dt * motion.popSpeed * 0.6);
     swap(this.cake, standArt(cake));

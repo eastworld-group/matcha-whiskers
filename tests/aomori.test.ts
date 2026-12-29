@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DAYS, NIGHT, SPECIALS, recipeFor, type DayPlan, type Visitor } from '../src/config/content';
+import { DAYS, NIGHT, specialOn, recipeFor, type DayPlan, type Visitor } from '../src/config/content';
 import { GUESTS } from '../src/config/guests';
 import { TUNING } from '../src/config/tuning';
 import { fits } from '../src/logic/drawWish';
@@ -120,9 +120,18 @@ describe('the sweet of the place', () => {
     expect(r.now.bowl.mix).toBeNull();
   };
 
+  it.each([
+    [23, 23, 'cake'], [24, 25, 'ricecake'], [26, 28, 'takoyaki'],
+    [45, 49, 'maplecake'], [50, 50, 'cake'], [51, 56, 'pie'],
+  ] as const)('stocks the stand on days %i through %i with %s', (first, last, item) => {
+    for (let day = first; day <= last; day++) {
+      expect(open(DAYS[day - 1]!).now.cake?.item, 'day ' + day).toBe(item);
+    }
+  });
+
   it('serves only today’s stand item and keeps every order on the counter', () => {
     for (const day of DAYS) {
-      const special = SPECIALS[day.stop];
+      const special = specialOn(day);
       const sweets = day.guests.filter(g => g.sweet && g.sweet !== 'taiyaki' && g.sweet !== 'dango');
       for (const guest of sweets) expect(guest.sweet, `day ${day.day}`).toBe(special?.item ?? 'cake');
       expect(day.stations.includes('apple')).toBe(special?.made === 'peel');
@@ -134,7 +143,45 @@ describe('the sweet of the place', () => {
     }
   });
 
-  it('shows the four steps once when pies first appear, even across a reload', () => {
+  const partsThrough57 = Object.fromEntries(DAYS.slice(0, 57).filter(d => d.needs).map(d => [d.needs!, 1]));
+
+  it('teaches the ready pie on day 51 and peeling on day 57', () => {
+    const r = new Robot({ day: 51, evening: false, coins: 0, best: {},
+      upgrades: partsThrough57,
+      learned: MENU.filter(item => item !== 'pie' && item !== 'readyPie') });
+    r.run.skipStory();
+    expect(r.now.day).toBe(51);
+    expect(r.now.recipe).toMatchObject({ item: 'pie', fresh: true });
+    expect(recipeFor('pie', r.now.stop).steps.map(step => step.icon)).toEqual(['pie-3', 'pie']);
+    r.run.closeRecipe();
+    expect(r.run.progress.learned).toContain('readyPie');
+    expect(r.run.progress.learned).not.toContain('pie');
+    for (let day = 51; day < 57; day++) {
+      expect(r.now.recipe).toBeNull();
+      r.playDay();
+      expect(r.run.openNext()).toBe(true);
+      r.run.skipStory();
+    }
+    expect(r.now.day).toBe(57);
+    expect(r.now.recipe).toMatchObject({ item: 'pie', fresh: true });
+    expect(recipeFor('pie', r.now.stop).steps[0]!.icon).toBe('apple-crate');
+    r.run.closeRecipe();
+    expect(r.run.progress.learned).toEqual(expect.arrayContaining(['readyPie', 'pie']));
+  });
+
+  it('shows the ready page once to an old save that knows how to peel', () => {
+    const today = DAYS[50]!;
+    const r = new Robot({ day: 51, evening: false, coins: 0, best: {}, upgrades: partsThrough57,
+      learned: MENU.filter(item => item !== 'readyPie') });
+    r.run.skipStory();
+    expect(r.now.recipe).toMatchObject({ item: 'pie', fresh: true });
+    r.run.closeRecipe();
+    expect(r.now.recipe).toBeNull();
+    expect(r.run.progress.learned).toEqual(expect.arrayContaining(['pie', 'readyPie']));
+    expect(open(today, {}, copy(r.run.progress)).now.recipe).toBeNull();
+  });
+
+  it('shows the four steps once when peeling first appears, even across a reload', () => {
     const r = new Robot({ day: pies.day, evening: false, coins: 0, best: {}, upgrades: { cake: 1 },
       learned: MENU.filter(item => item !== 'pie') }, 0.55, 0.35, [pies]);
     r.run.skipStory();
@@ -146,21 +193,14 @@ describe('the sweet of the place', () => {
   });
 
   it('lets another place offer ready pies by changing only its data', () => {
-    const before = Object.getOwnPropertyDescriptors(SPECIALS);
-    const ready = { ...pies, stop: 'nagano' as const, stations: DAYS[55]!.stations };
-    Object.assign(SPECIALS, { nagano: { item: 'pie', made: 'ready' } });
-    try {
-      const r = open(ready);
-      expect(r.now.stations).not.toContain('apple');
-      expect(recipeFor('pie', ready.stop).steps.some(step => step.icon === 'apple-crate')).toBe(false);
-      expect(r.now.cake).toMatchObject({ item: 'pie', slices: 3, flowers: 0 });
-      r.playDay();
-      expect(r.run.progress.made?.pie).toBe(2);
-      expect(r.run.progress.feats?.special).toBe(2);
-    } finally {
-      if (before.nagano) Object.defineProperty(SPECIALS, 'nagano', before.nagano);
-      else Reflect.deleteProperty(SPECIALS, 'nagano');
-    }
+    const ready = { ...DAYS[50]!, guests: pies.guests };
+    const r = open(ready);
+    expect(r.now.stations).not.toContain('apple');
+    expect(recipeFor('pie', ready.stop).steps.some(step => step.icon === 'apple-crate')).toBe(false);
+    expect(r.now.cake).toMatchObject({ item: 'pie', slices: 3, flowers: 0 });
+    r.playDay();
+    expect(r.run.progress.made?.pie).toBe(2);
+    expect(r.run.progress.feats?.special).toBe(2);
   });
 
   it.each(['empty', 'water', 'half whisked', 'taste', 'silky'])('leaves the %s bowl alone through a whole peel', stage => {
@@ -280,13 +320,15 @@ describe('the sweet of the place', () => {
     expect(r.run.progress.feats?.peel).toBeUndefined();
   });
 
-  it.each(['aomori', 'sendai', 'nagano'] as const)('applies the oven and cake stand independently in %s', stop => {
-    const item = SPECIALS[stop]?.item ?? 'cake';
-    const today: DayPlan = { ...pies, stop, guests: [{ ...tea('kasa'), sweet: item }] };
-    function pay(oven: number, flower = false) {
-      const r = open(today, { oven, cakeUp: 2 });
+  it.each([50, 51, 57, 62])('applies the oven and cake stand independently on day %i', day => {
+    const plan = DAYS[day - 1]!;
+    const special = specialOn(plan);
+    const item = special?.item ?? 'cake';
+    const today: DayPlan = { ...plan, lanterns: false, kitten: 0, guests: [{ ...tea('kasa'), sweet: item }] };
+    function pay(oven: number, cakeTaste = 0, flower = false) {
+      const r = open(today, { oven, cakeUp: 2, cakeTaste });
       expect(r.now.cake!.most).toBe(5 + Number(oven >= 2 && item !== 'cake'));
-      if (item === 'pie') {
+      if (special?.made === 'peel') {
         peel(r, flower);
         r.wait(TUNING.cake.pies.bakeSeconds[2] + 0.05);
         expect(r.now.cake!.slices).toBe(2);
@@ -298,8 +340,12 @@ describe('the sweet of the place', () => {
       return r.now.earned;
     }
     const base = pay(0);
-    for (const [level, bonus] of [0, 3, 3, 8].entries()) expect(pay(level)).toBe(base + (item === 'cake' ? 0 : bonus));
-    if (item === 'pie') expect(pay(0, true)).toBe(base + TUNING.coins.flower);
+    for (const [level, bonus] of [0, 3, 3, 8].entries()) {
+      const price = base + (item === 'cake' ? 0 : bonus);
+      expect(pay(level)).toBe(price);
+      expect(pay(level, 2)).toBe(price + (day < 57 ? 8 : 0));
+    }
+    if (special?.made === 'peel') expect(pay(0, 0, true)).toBe(base + TUNING.coins.flower);
   });
 
   it('refills an empty zunda stand like cake and serves paired bowls on star night', () => {

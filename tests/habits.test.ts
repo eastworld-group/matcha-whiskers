@@ -107,7 +107,7 @@ describe('habits', () => {
   });
 
   it('looks at the tea of the twins, not at the sweet', () => {
-    const table = new Table({ guest: 'kuri', drink: 'usucha' }, { guest: 'goma', drink: 'usucha', sweet: 'cake', after: 0 }).sit('kuri').sit('goma');
+    const table = new Table({ guest: 'kuri', drink: 'usucha' }, { guest: 'goma', drink: 'usucha', sweet: 'takoyaki', after: 0 }).sit('kuri').sit('goma');
     table.serve('goma').serve('kuri').eats('kuri').wait(habits.twinSeconds + 4);
     expect(table.hearts).toEqual([]);
     const tables: number[] = [];
@@ -150,7 +150,7 @@ describe('habits', () => {
   });
 
   it('brings a second bowl to whoever never has enough, and pays for both', () => {
-    const table = new Table({ guest: 'ohagi', drink: 'usucha', sweet: 'cake' }).sit('ohagi');
+    const table = new Table({ guest: 'ohagi', drink: 'usucha', sweet: 'takoyaki' }).sit('ohagi');
     const paid: number[] = [];
     table.robot.bus.on('guestDone', ({ coins }) => paid.push(coins));
     table.run.tapCake(table.robot.ms);
@@ -227,7 +227,7 @@ describe('habits', () => {
   });
 
   it('knows who wants dessert first', () => {
-    const sit = () => new Table({ guest: 'anko', drink: 'usucha', sweet: 'cake' }).sit('anko');
+    const sit = () => new Table({ guest: 'anko', drink: 'usucha', sweet: 'takoyaki' }).sit('anko');
     const first = sit();
     first.run.tapCake(first.robot.ms);
     expect(first.serve('anko').eats('anko').hearts).toEqual(['anko']);
@@ -258,7 +258,7 @@ describe('habits', () => {
   });
 
   it('warms a chilly guest with something sweet', () => {
-    const table = new Table({ guest: 'yuki', drink: 'usucha', sweet: 'cake' }).sit('yuki').wait(26);
+    const table = new Table({ guest: 'yuki', drink: 'usucha', sweet: 'takoyaki' }).sit('yuki').wait(26);
     expect(table.who('yuki').warmth).toBeLessThan(0.5);
     table.run.tapCake(table.robot.ms);
     table.until(() => table.who('yuki').order[1]!.served);

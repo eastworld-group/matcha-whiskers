@@ -2,7 +2,7 @@ import type * as Phaser from 'phaser';
 import { expect, it, vi } from 'vitest';
 import { ART, isTalking, type ArtName } from '../src/config/art';
 import { castFor, isGarden, NAMES } from '../src/config/cast';
-import { CHAPTERS, CONTEST, DAYS, EXTRAS, FEATS, menuOf, PARTS, RAIN, RECIPES, RIGS, STAND_ART } from '../src/config/content';
+import { CHAPTERS, CONTEST, DAYS, EXTRAS, FEATS, menuOf, PARTS, RAIN, isOnStand, recipeFor, RIGS, STAND_ART } from '../src/config/content';
 import { GUESTS, REGULARS } from '../src/config/guests';
 import { TASKS } from '../src/config/tasks';
 import { DayRun } from '../src/logic/DayRun';
@@ -44,10 +44,11 @@ it('covers every guest and helper pose, station, menu, upgrade and shop step acr
     for (const { icon, from } of TASKS) if (from <= plan.day + 1) need(icon);
     const levels = new DayRun(new EventBus(), DAYS).snapshot.upgrades;
     for (const item of menuOf(plan)) {
-      need(RECIPES[item].picture);
-      for (const { icon } of RECIPES[item].steps) need(icon);
+      const recipe = recipeFor(item, plan.stop);
+      need(recipe.picture);
+      for (const { icon } of recipe.steps) need(icon);
       for (const n of [0, 1, 2]) need(served(item, { ...levels, dangoTaste: n, taiyakiTaste: n, cakeTaste: n }));
-      if (item === 'cake' || item === 'pie' || item === 'zunda') for (const slices of STAND_ART[item].stand) need(slices);
+      if (isOnStand(item)) for (const slices of STAND_ART[item].stand) need(slices);
     }
     const parts = new Set(DAYS.slice(0, plan.day).map(({ needs }) => needs));
     for (const { id, icon } of PARTS) if (parts.has(id)) need(icon);
