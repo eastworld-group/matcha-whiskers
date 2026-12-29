@@ -29,6 +29,7 @@ const LIP = { x: 0.06, y: 0.16, up: 34, width: 88, aside: { x: 82, y: -74 } };
 const HANDLE = { height: 104, half: 11 };
 /** What is in hand for each move: its picture, its height, the point that touches the tea, how it leans, and how far it goes along. */
 const HELD: Readonly<Record<MixId, { readonly art: ArtName; readonly height: number; readonly x: number; readonly y: number; readonly lean: number; readonly up: number; readonly goes: { readonly x: number; readonly y: number } }>> = {
+  cheese: { art: 'cheese-spatula', ...TUNING.mix.cheese.tool },
   honey: { art: 'honey-dipper', height: 100, x: 0.5, y: 1, lean: 0.22, up: 4, goes: { x: 1, y: 1 } },
   soda: { art: 'soda', height: 88, x: 0.06, y: 0.36, lean: 0, up: 34, goes: { x: 0.25, y: 0.55 } },
   ube: { art: 'ube-jug', height: 84, x: LIP.x, y: LIP.y, lean: 0, up: 34, goes: { x: 0.45, y: 0.35 } },
@@ -164,7 +165,7 @@ export class ToolsView implements View {
     this.moveKettle(snapshot, dt);
     this.moveWhisk(snapshot, dt);
     this.moveJug(snapshot, dt);
-    if (snapshot.chestnut && !snapshot.pouringMilk) this.jug.setVisible(false);
+    if ((snapshot.chestnut || snapshot.cheese) && !snapshot.pouringMilk) this.jug.setVisible(false);
     this.moveHeld(snapshot, dt);
     this.moveLemon(snapshot, dt);
   }
@@ -220,7 +221,7 @@ export class ToolsView implements View {
     const { lean, up, goes, height } = HELD[this.shown!];
     const works = mix?.held === true;
     // While nobody holds it, it moves a little by itself: pick me up.
-    const idle = works ? 0 : Math.sin(this.clock * ui.heldIdleSpeed) * ui.heldIdle;
+    const idle = works || (CALM && what === 'cheese') ? 0 : Math.sin(this.clock * ui.heldIdleSpeed) * ui.heldIdle;
     const x = mix ? whisk.x * BOWL_UNITS * goes.x : this.heldX;
     const y = mix ? whisk.y * BOWL_UNITS * BOWL_TILT * goes.y : this.heldY;
     const speed = dt > 0 ? (x - this.heldX) / dt / BOWL_UNITS : 0;
@@ -266,7 +267,7 @@ export class ToolsView implements View {
   }
 
   /** The whisk itself never lags behind the finger. Only its lean does. */
-  private moveWhisk({ phase, whisk, whiskLevel, whisking, ice, fizz, berries, honey, ube, sugar, sesame, lemon, chestnut }: GameSnapshot, dt: number): void {
+  private moveWhisk({ phase, whisk, whiskLevel, whisking, ice, fizz, berries, honey, ube, sugar, sesame, lemon, chestnut, cheese }: GameSnapshot, dt: number): void {
     const { leanPerSpeed, leanLimit, leanLag, quickerPerLevel } = TUNING.whisk;
     const lean = whisking ? TUNING.whisk.lean : TUNING.whisk.restLean;
     this.whisk.setVisible(phase === 'whisk');
@@ -277,7 +278,7 @@ export class ToolsView implements View {
     }
     // At once under the finger, softly when it first arrives by itself.
     // Once something is in, the drink is shown without a whisk on top of it.
-    const topped = ice > 0 || fizz || berries > 0 || honey || ube || sugar || sesame || lemon || chestnut;
+    const topped = ice > 0 || fizz || berries > 0 || honey || ube || sugar || sesame || lemon || chestnut || cheese;
     this.whisk.setAlpha(whisking ? 1 : follow(this.whisk.alpha, topped ? 0 : 1, ui.whiskFade, dt));
     this.whisk.setPosition(whisk.x * BOWL_UNITS, whisk.y * BOWL_UNITS * BOWL_TILT);
     // Nobody holds it: it leans on the rim, out of the way.

@@ -152,7 +152,44 @@ describe('a game that never gets lost', () => {
     const progress = tab.loadProgress()!;
     expect(progress).toMatchObject(sparse);
     tab.saveProgress(progress);
-    expect((await reload()).loadProgress()).toMatchObject({ ...sparse, road: 63, tale: 3 });
+    expect((await reload()).loadProgress()).toMatchObject({ ...sparse, road: 63, tale: 4 });
+  });
+
+  it.each([[13, 3], [14, 3], [13, 2], [14, 2], [13, 1], [14, 1]])('continues day %i from tale %i with every old slip and tray', async (day, tale) => {
+    const db = storage();
+    const oldDrinks = day === 13
+      ? 'latte usucha latte usucha latte usucha float latte usucha usucha latte'
+      : 'usucha latte usucha iced latte latte latte float usucha latte usucha';
+    const drinks = oldDrinks.split(' ');
+    const road = DAYS.map(plan => plan.day !== day ? plan : {
+      ...plan, stations: plan.stations.filter(s => s !== 'cheese'),
+      guests: plan.guests.map((guest, i) => ({ ...guest, drink: drinks[i] as typeof guest.drink })),
+    });
+    const upgrades = { ...parts(day), tables: tale === 2 ? 1 : 0 };
+    const r = new Robot({ ...evening(day), evening: false, upgrades, best: best(day - 1) }, 0.9, 0.35, road);
+    r.playDay(() => r.now.earned > 0 && r.now.bowl.phase === 'whisk' && r.now.bowl.foamStage === 3);
+    r.run.release(r.ms);
+    expect(r.run.tapTray(0, r.ms)).toBe(true);
+    const old = r.run.progress;
+    const saved = JSON.stringify({ ...old, road: 63, tale, reserved: true }, (key, value) => key === 'cheese' ? undefined : value);
+    db.set(key, saved);
+    const save = await reload();
+    const back = new Robot(save.loadProgress());
+    expect(back.run.resumed).toBe(true);
+    expect(back.now.recipe).toBeNull();
+    expect(back.now.coins).toBe(r.now.coins);
+    expect(back.now.record).toEqual(r.now.record);
+    expect(back.now.stars).toBe(r.now.stars);
+    expect(back.now.guests).toEqual(r.now.guests);
+    expect(back.now.trays).toEqual(r.now.trays);
+    expect(back.now.stations).toEqual(expect.arrayContaining(['cheese', 'ice', 'soda', 'milk']));
+    expect(back.run.progress.now!.plan).toBe(old.now!.plan);
+    expect(save.saveProgress(back.run.progress)).toBe('saved');
+    const again = new Robot(save.loadProgress());
+    expect(again.run.resumed).toBe(true);
+    again.playDay();
+    expect(again.now.served).toBe(again.now.totalGuests);
+    expect(again.run.progress.made?.snowcheese).toBeUndefined();
   });
 
   async function resumeCakePlan(robot: Robot) {
@@ -229,7 +266,7 @@ describe('a game that never gets lost', () => {
 
   it('leaves a game from a newer version where it waits', async () => {
     const db = storage();
-    const future = JSON.stringify({ ...evening(56), road: 63, tale: 4 });
+    const future = JSON.stringify({ ...evening(56), road: 63, tale: 5 });
     db.set(`${key}-before`, future);
     const save = await reload();
     expect(save.previousGame()).toBeUndefined();
@@ -237,9 +274,9 @@ describe('a game that never gets lost', () => {
     expect([...db]).toEqual([[`${key}-before`, future]]);
   });
 
-  it.each([key, safe])('leaves tale 4 alone on the same road in %s', async (slot) => {
+  it.each([key, safe])('leaves tale 5 alone on the same road in %s', async (slot) => {
     const db = storage();
-    const future = JSON.stringify({ ...evening(56), road: 63, tale: 4 });
+    const future = JSON.stringify({ ...evening(56), road: 63, tale: 5 });
     db.set(slot, future);
     const save = await reload();
     expect(save.loadProgress()).toBeUndefined();
@@ -413,7 +450,7 @@ describe('the copy kept on this phone', () => {
     tab.rememberCopy(progress.day, progress.best);
     expect(progress).toEqual(original);
     expect(db.get(key)).toBe(before);
-    expect(fromCode(text)).toEqual({ ...progress, road: 63, tale: 3, reserved: true });
+    expect(fromCode(text)).toEqual({ ...progress, road: 63, tale: 4, reserved: true });
     const again = await reload();
     expect(again.lastCopy()).toEqual({ day: 3, through: 12 });
     expect(copyDue(progress.best, again.lastCopy()?.through)).toBe(false);
@@ -783,7 +820,7 @@ describe('the phone card', () => {
     expect(await result).toBeNull();
   });
 
-  it.each([{ road: 999, tale: 2 }, { road: 63, tale: 4 }])('rejects a newer copy %o', async (version) => {
+  it.each([{ road: 999, tale: 2 }, { road: 63, tale: 5 }])('rejects a newer copy %o', async (version) => {
     const ui = browser();
     const result = askCode(phone);
     ui.field.value = toCode({ ...game, ...version });

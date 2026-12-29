@@ -50,6 +50,7 @@ export const SCENES: Readonly<Partial<Record<Shot, LivingScene>>> = {
   bowls: { cats: [], swings: [{ x: 0.21, top: 0.1, end: 0.3, w: 0.18 }, { x: 0.5, top: 0.46, end: 0.18, w: 0.36 }] },
   map: { cats: [cat('grandma', 0.34, 0.58, 0.18, 0.34), cat('chasen', 0.68, 0.58, 0.18, 0.32)] },
   snow: { cats: [cat('grandma', 0.31, 0.76, 0.32, 0.38), cat('chasen', 0.7, 0.76, 0.33, 0.36)] },
+  snowcheese: { cats: [cat('yuki', 0.23, 0.71, 0.35, 0.37), cat('grandma', 0.5, 0.58, 0.2, 0.32), cat('chasen', 0.77, 0.71, 0.38, 0.35)] },
   lodge: { cats: [cat('yuki', 0.36, 0.78, 0.36, 0.36), cat('grandma', 0.77, 0.78, 0.35, 0.36)] },
   carver: { cats: [cat('take', 0.27, 0.73, 0.17, 0.46), cat('chasen', 0.73, 0.73, 0.2, 0.42)] },
   whisk: { cats: [cat('chasen', 0.5, 0.72, 0.05, 0.8)] },

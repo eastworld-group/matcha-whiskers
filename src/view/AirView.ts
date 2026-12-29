@@ -15,7 +15,7 @@ const { air } = TUNING;
 const { summer, paper } = TUNING.street9;
 const TAU = Math.PI * 2;
 const WISPS = 2;
-const HOT: ReadonlySet<ItemId> = new Set(['usucha', 'latte', 'honey', 'hojicha', 'sesame', 'lemon', 'honeylemon', 'chestnut']);
+const HOT: ReadonlySet<ItemId> = new Set(['usucha', 'latte', 'honey', 'hojicha', 'sesame', 'lemon', 'honeylemon', 'chestnut', 'snowcheese']);
 
 /** A second bowl can arrive before the first. A closed bowl keeps its steam. */
 export function steaming(guest: Pick<GuestSnapshot, 'order' | 'holds'>, index: number): boolean {

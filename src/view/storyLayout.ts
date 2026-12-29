@@ -78,7 +78,7 @@ const FESTIVAL: Partial<Record<Shot, number>> = {
 
 /** Which part of a painting is seen: 0 shows its top, 1 its bottom. Chosen by looking at the crop of every one of them. */
 export const FOCUS: Readonly<Partial<Record<Shot, number>>> = {
-  photo: 0, rain: 0.18, spill: 0.5, goodbye: 0.4, tokyo: 0.2, stall: 0.3, letter: 0.3, reunion: 0.35, map: 0.3, snow: 0.25, lodge: 0.35, carver: 0.2,
+  photo: 0, rain: 0.18, spill: 0.5, goodbye: 0.4, tokyo: 0.2, stall: 0.3, letter: 0.3, reunion: 0.35, map: 0.3, snow: 0.25, snowcheese: 0.51, lodge: 0.35, carver: 0.2,
   festival: 0.36, together: 0.7, note: 0.27, ferry: 0.25, storm: 0.45, warm: 0.32, friends: 0.4, song: 0.4, newphoto: 0.14, fog: 0.5, sunrise: 0.4, teahouse: 0.4,
   dance: 0.46, under: 0.2, ceiling: 0.2, crossedout: 0.3, kitchendance: 0.55, wave: 0.5,
   aboard: 0.35, over: 0.5, along: 0.2, shopping: 0.5, shelter: 0.4, wheel: 0.55, mend: 0.5, plank: 0.55, button: 0.7,

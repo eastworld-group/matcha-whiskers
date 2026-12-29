@@ -350,6 +350,11 @@ export class SoundPresenter implements Presenter {
       return;
     }
     if (what === 'chestnut') return;
+    if (what === 'cheese') {
+      this.air(day.cream);
+      if (progress >= 1) this.tap(day.cup);
+      return;
+    }
     if (what === 'soda') this.air(day.pump);
     else if (what === 'lemon') this.tap(day.squash);
     else this.tap(what === 'berry' ? day.squash : day.syrup);

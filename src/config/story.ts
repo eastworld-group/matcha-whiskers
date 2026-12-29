@@ -118,9 +118,15 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('kitchendance', 'grandma', 'He stepped on both my paws. More than once. I never danced better.', 'happy'),
     say('snow', 'grandma', 'Look, my dear. Now it is snowing.', 'sad'),
     say('snow', 'chasen', 'Mrrp?!', 'happy'),
+    tell('snowcheese', 'A cat with a blue scarf waves them in from the cold. There is a stove, and something white in a crock.'),
+    say('snowcheese', 'yuki', 'Cheese from the cows down the road. Up here, our tea wears it in winter. Like a hat.', 'happy'),
+    say('snowcheese', 'grandma', 'Cheese? On tea? ... Look, Chasen. Now the bowl has a roof with snow on it, like every house here.', 'happy'),
+    say('snowcheese', 'yuki', 'Take the crock along. It only tastes like this up here.'),
   ],
   14: [
     say('lodge', 'yuki', 'So you are Hana. He sat by this stove and told me you have the coldest paws in Japan.', 'happy'),
+    say('lodge', 'yuki', 'He wanted snow on his tea, every time. “I am practising,” he said.'),
+    say('lodge', 'yuki', '“I still owe somebody some snow.”', 'happy'),
     say('lodge', 'yuki', 'He left you a note. Finish your day first. It is a note for a quiet evening.'),
   ],
   15: [

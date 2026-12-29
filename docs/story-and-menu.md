@@ -15,6 +15,7 @@ Status: decided by the user on 30 December 2026. The new lines and the four look
 | 6 | Home | Iced matcha | One line the evening before | **Weak** |
 | 7 | Tokyo | Matcha soda | Nobody. The story is about leaving home | **Missing** |
 | 10 | Tokyo | Taiyaki | One line the evening before | **Weak** |
+| 13 | Hokkaido | Snow cheese matcha | Yuki lends the truck her crock | Good |
 | 15 | Mt Fuji | Strawberry | The map smells of strawberries | **Weak** |
 | 17 | Kyoto | Hojicha | Nobody | **Missing** |
 | 18 | Kyoto | Honey | Nobody. The story is about the smallest whisk | **Missing** |
@@ -25,7 +26,7 @@ Status: decided by the user on 30 December 2026. The new lines and the four look
 | 47 | Miyajima | Honey lemon | Nobody says that the two belong together | **Weak** |
 | 52 | Nagano | Chestnut | Gen comes out of the wood with a basket | Good |
 
-Seven are good, four are missing, five are weak.
+Eight are good, four are missing, five are weak.
 
 ## The new lines
 
@@ -100,11 +101,13 @@ An apple in the matcha is strange, so the apple stays beside the bowl, in a pie.
 
 ### The small stories behind them
 
-**Snow cheese matcha, day 13.** A farmer has more milk than he can carry, and a crock of something white.
-- Hana: “Cream cheese? On the tea? …Look, Chasen. Now the bowl has a roof, like all the houses here.”
+**Snow cheese matcha, days 13 and 14.** Yuki waves them in from the cold. She has a crock of soft cream cheese from the cows down the road. Chasen gets a dab on his nose. Hana laughs. Tea with a roof of snow!
 
-And on day 14, Yuki remembers:
-- Yuki: “He always wanted snow on his tea. ‘I am practising,’ he said. ‘I still owe somebody some snow.’”
+Whisk a warm bowl of matcha. Tap the crock and spread the cheese slowly with the spatula. Start wherever you like. A little green shows all round the white cap. Tap the paw.
+
+Yuki lends them the crock for their two days in Hokkaido. It is there again when they come back.
+
+On the second morning Yuki remembers how Grandpa wanted snow on his tea every time. “I am practising,” he said. “I still owe somebody some snow.”
 
 He had promised Hana snow for their wedding, and it only rained.
 
@@ -131,7 +134,7 @@ And on day 49, when the two old lovers talk again:
 Nobody asks why. On the evening of day 55 the night train stops for the first time in nine years, because its driver has always seen her lantern:
 - Yone: “So it was you, dear. Every evening, I baked one piece of pie too many.”
 
-Snow cheese matcha is still to come. The other four are in the game since 0.9.1, Aomori and Sendai since 0.9.0. Until the truck has an oven of its own (day 57), the food of a place pays what a slice of cake pays there.
+The four new sweets and snacks came in 0.9.1, Aomori and Sendai in 0.9.0. Until the truck has an oven of its own (day 57), the food of a place pays what a slice of cake pays there.
 
 ### Sources
 Hokkaido milk: [JETRO](https://japan-food.jetro.go.jp/en/regionalhighlights/hokkaido/100.html). Stone wall strawberries: [Shizuoka](https://www.visit-shizuoka.com/en/food/detail_22.html). Hojicha: [Wikipedia](https://en.wikipedia.org/wiki/H%C5%8Djicha). Rice cakes in Nara: [Live Japan](https://livejapan.com/en/in-kansai/in-pref-nara/in-nara_ikoma_tenri/article-a2000330/). Lemons: [Hiroshima](https://dive-hiroshima.com/en/feature/ichioshi-lemon). Purple yam: [Japan Experience](https://www.japan-experience.com/to-know/chopsticks-at-the-ready/beni-imo-sweet-potato-from-okinawa). Maple leaf cakes: [Wikipedia](https://en.wikipedia.org/wiki/Momiji_manj%C5%AB). Apples: [JETRO](https://japan-food.jetro.go.jp/en/regionalhighlights/tohoku/115.html). Zunda: [MAFF](https://www.maff.go.jp/e/policies/market/dento_syoku/menu/zunda.html). Fish waffles: [Tokyo Weekender](https://www.tokyoweekender.com/food-and-drink/history-of-taiyaki/).

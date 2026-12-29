@@ -6,6 +6,8 @@ Use rounded outlines in `#502a17`, flat pastel fills, one soft shade shape and a
 
 ## Hokkaido
 
+The morning painting is `story-snowcheese.png`.
+
 - **snowcheese.png** — Keep the 260 × 219 bowl and apricot glaze of `usucha.png`. Leave a crescent of green tea on the left. Let a thick white cap of cream cheese slip over the right rim like snow on a roof. Scatter a few crumbs on top.
 - **cheese-crock.png** — Fill a squat white crock with a pale blue foot and lip, 300 × 300. Swirl the cheese up to a soft peak. Lean a little wooden spatula against the back rim.
 - **cheese-spatula.png** — Turn that spatula upright in 160 × 260. Leave the handle bare and wrap a soft dollop around the broad lower end.

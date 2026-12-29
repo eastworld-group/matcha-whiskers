@@ -1,4 +1,4 @@
-import { CHAPTERS, type DayPlan, EXTRAS, type Lesson, lessonOf, menuOf, opensOn, OVEN_FROM, PARTS, RAIN, SNOW, SPECIALS, specialOn, stationsFor, type Visitor } from '../config/content';
+import { beforeCheese, CHAPTERS, type DayPlan, EXTRAS, type Lesson, lessonOf, menuOf, opensOn, OVEN_FROM, PARTS, RAIN, SNOW, SPECIALS, specialOn, stationsFor, type Visitor } from '../config/content';
 import { GARDEN, HOUSE } from '../config/garden';
 import { GUESTS, REGULARS } from '../config/guests';
 import { ENDINGS, linesOf } from '../config/story';
@@ -350,14 +350,14 @@ export class DayRun {
     const { earned, served, flow, lanterns, guests, tables, trays, grill, iron, cake, kitten, helper, practice, news, goal, foam, hearts, rush, water } = this.state;
     const numbers = Object.fromEntries(COUNTERS.map((name) => [name, this[name]])) as Record<Counter, number>;
     return copy({
-      plan: this.signature, target: this.state.target, lastDrink: this.lastDrink, earned, served, flow, lanterns, guests, tables, trays, grill, iron, cake, kitten, helper, practice, news, rush, water, waterWait: this.ready.water,
+      plan: this.signature(), target: this.state.target, lastDrink: this.lastDrink, earned, served, flow, lanterns, guests, tables, trays, grill, iron, cake, kitten, helper, practice, news, rush, water, waterWait: this.ready.water,
       have: [goal.have, foam.have, hearts.have] as const, numbers, twins: this.twins, window: this.window, waiter: this.waiter.kept, bowl: this.session.kept,
     });
   }
 
   /** Changes when the day itself changes, in a newer version of the game. */
-  private get signature(): string {
-    return `${this.plan.day}:${this.state.tables.length}:${this.visitors.map(({ guest, drink, sweet = '', second = '', draw = '' }) => guest + drink + sweet + second + draw).join()}`;
+  private signature(visitors = this.visitors): string {
+    return `${this.plan.day}:${this.state.tables.length}:${visitors.map(({ guest, drink, sweet = '', second = '', draw = '' }) => guest + drink + sweet + second + draw).join()}`;
   }
 
   /** The same guests with the same drinks, saved when cake still stood where the food of the place stands now. */
@@ -374,7 +374,13 @@ export class DayRun {
   private resume(kept: Moment | undefined): boolean {
     const { state } = this;
     if (!kept) return false;
-    if (kept.plan !== this.signature) {
+    const current = this.signature();
+    if (kept.plan !== current && this.plan.stop === 'hokkaido') {
+      // Keep every old slip, including future guests and the extra seats, so a parked cup still has its owner.
+      const previous = withMore(beforeCheese(this.plan), this.power('tables') * MORE_GUESTS);
+      if (kept.plan !== this.signature(previous)) return false;
+      this.visitors = previous;
+    } else if (kept.plan !== current) {
       if (!this.onlyFoodChanged(kept.plan)) return false;
       // Whoever asked for cake now gets what the place is known for. Everything else goes on as it was.
       const food = specialOn(this.plan)!.item;
@@ -687,7 +693,9 @@ export class DayRun {
 
   /** Shows how to make what is new today. From the start of a day those things also wait patiently until they were made once. */
   private teach(start: boolean): void {
-    const news = menuOf(this.plan).filter((item) => !this.learned.has(lessonOf(item, this.plan.stop)));
+    // Finish a pre-crock queue without interrupting service. Teach the new drink on its first actual visit.
+    const menu = !start && this.plan.stop === 'hokkaido' ? menuOf({ ...this.plan, guests: this.visitors }) : menuOf(this.plan);
+    const news = menu.filter((item) => !this.learned.has(lessonOf(item, this.plan.stop)));
     if (start) this.state.practice = [...news];
     this.lessons = news;
     this.nextLesson();
@@ -1115,7 +1123,7 @@ export class DayRun {
   private roadMoney(): number {
     const reached = Math.max(this.plan.day, this.farthest);
     const more = this.power('tables');
-    const { order, foamTip, handmade } = TUNING.coins;
+    const { order, foamTip } = TUNING.coins;
     let cup = order + foamTip[pawsFor(TUNING.serve.done) - 1]! + this.power('bowls') + this.power('teaJar');
     let seat = this.power('lights') + this.power('sail') + this.power('lamps');
     let shortfall = 0;
@@ -1132,10 +1140,10 @@ export class DayRun {
       const visitors = withMore(guests, more * MORE_GUESTS);
       shortfall -= (friendsIn(visitors, tables + more)?.count ?? 0) * TUNING.rush.coins;
       for (const { guest, drink, second, sweet } of visitors) {
-        const first = seat + cup + (drink === 'usucha' ? 0 : handmade);
+        const first = seat + cup + drinkExtra(drink);
         shortfall -= first;
         if (GUESTS[guest].habit === 'encore' && day >= GUESTS[guest].from) shortfall -= first;
-        if (second) shortfall -= cup + (second === 'usucha' ? 0 : handmade);
+        if (second) shortfall -= cup + drinkExtra(second);
         if (sweet) shortfall -= this.sweetPrice(sweet, day);
       }
     }
@@ -1337,7 +1345,7 @@ export class DayRun {
   }
 
   private sendDrink(guest: Guest, made: DrinkId, paws: Paws, pour: Pour, helped: boolean, from: 'bowl' | 'tray', { cream, starts }: Drawing = {}): void {
-    const { foamTip, pourTip, warmTip, handmade } = TUNING.coins;
+    const { foamTip, pourTip, warmTip } = TUNING.coins;
     const feat = made === 'usucha' ? null : BY_HAND[made];
     // The second of two bowls comes on top of the first.
     const before = guest.paws ? guest.tip + TUNING.coins.order : 0;
@@ -1347,7 +1355,7 @@ export class DayRun {
     if (guest.habit === 'other') guest.different = made !== this.lastDrink;
     this.lastDrink = made;
     const cold = RAIN.has(this.state.day) || SNOW[this.state.day] === 'heavy';
-    guest.tip = before + foamTip[paws - 1]! + pourTip[pour]! + this.power('bowls') + this.power('teaJar') + warmTip[guest.warmth > 0.5 ? 0 : guest.warmth > 0 ? 1 : 2]! + (feat ? handmade : 0) + (cold && HOT.has(made) ? TUNING.rain.hot : 0);
+    guest.tip = before + foamTip[paws - 1]! + pourTip[pour]! + this.power('bowls') + this.power('teaJar') + warmTip[guest.warmth > 0.5 ? 0 : guest.warmth > 0 ? 1 : 2]! + drinkExtra(made) + (cold && HOT.has(made) ? TUNING.rain.hot : 0);
     guest.steam = guest.warmth;
     guest.sweetFirst = guest.order.some((part) => !isDrink(part.item) && part.sent);
     if (paws === 3) this.state.foam.have += 1;
@@ -2273,9 +2281,9 @@ const isAny: Kind = () => true;
 const isPart = (upgrade: UpgradeId): upgrade is PartId => PARTS.some(({ id }) => id === upgrade);
 
 /** What came to the menu after the first players were on the road. */
-const NEWER: ReadonlySet<Lesson> = new Set(['taiyaki', 'honey', 'jar', 'ube', 'sugar', 'sesame', 'chestnut', 'lemon', 'honeylemon', 'ricecake', 'takoyaki', 'maplecake', 'pie', 'readyPie', 'zunda']);
+const NEWER: ReadonlySet<Lesson> = new Set(['taiyaki', 'honey', 'jar', 'ube', 'sugar', 'sesame', 'chestnut', 'snowcheese', 'lemon', 'honeylemon', 'ricecake', 'takoyaki', 'maplecake', 'pie', 'readyPie', 'zunda']);
 const MIDDLE: BowlPoint = { x: 0, y: 0 };
-const BY_HAND: Readonly<Record<Exclude<DrinkId, 'usucha'>, Feat>> = { latte: 'art', iced: 'ice', float: 'fizz', strawberry: 'berry', honey: 'honey', hojicha: 'roast', ube: 'ube', sugar: 'sugar', sesame: 'sesame', chestnut: 'chestnut', lemon: 'lemon', honeylemon: 'lemon' };
+const BY_HAND: Readonly<Record<Exclude<DrinkId, 'usucha'>, Feat>> = { snowcheese: 'cheese', latte: 'art', iced: 'ice', float: 'fizz', strawberry: 'berry', honey: 'honey', hojicha: 'roast', ube: 'ube', sugar: 'sugar', sesame: 'sesame', chestnut: 'chestnut', lemon: 'lemon', honeylemon: 'lemon' };
 /** What each hot plate makes, and what improves it. */
 const COOKERS: Readonly<Record<CookerId, { readonly item: SweetId; readonly level: 'grillUp' | 'ironUp'; readonly wanted: Kind }>> = {
   grill: { item: 'dango', level: 'grillUp', wanted: (item) => item === 'dango' }, iron: { item: 'taiyaki', level: 'ironUp', wanted: (item) => item === 'taiyaki' },
@@ -2287,6 +2295,7 @@ const TASTES: Readonly<Record<SweetId, ToolId>> = { dango: 'dangoTaste', cake: '
 const ADD: Readonly<Record<Exclude<Taste, 'hojicha'>, (session: Session, timeMs: number) => boolean>> = {
   latte: (session, ms) => session.takeMilk(ms), iced: (session, ms) => session.dropIce(ms), float: (session, ms) => session.add('soda', ms),
   strawberry: (session, ms) => session.add('berry', ms), honey: (session, ms) => session.add('honey', ms), ube: (session, ms) => session.add('ube', ms),
+  snowcheese: (session, ms) => session.add('cheese', ms),
   chestnut: (session, ms) => session.add('chestnut', ms),
   sugar: (session, ms) => session.add('sugar', ms), sesame: (session, ms) => session.add('sesame', ms), lemon: (session, ms) => session.add('lemon', ms),
 };
@@ -2296,12 +2305,13 @@ const TASTING_STATIONS: readonly StationId[] = ['sifter', 'kettle'];
 const MORE_GUESTS = 2;
 
 /** What the bowl has become. */
-export function kindOf({ milk, ice, fizz, berries, honey, roast, ube, sugar, sesame, chestnut, lemon }: GameSnapshot): DrinkId {
+export function kindOf({ milk, ice, fizz, berries, honey, roast, ube, sugar, sesame, chestnut, cheese, lemon }: GameSnapshot): DrinkId {
   if (roast) return 'hojicha';
   if (fizz) return 'float';
   if (berries > 0) return 'strawberry';
   if (ube) return 'ube';
   if (lemon) return honey ? 'honeylemon' : 'lemon';
+  if (cheese) return 'snowcheese';
   if (chestnut) return 'chestnut';
   if (sesame) return 'sesame';
   if (sugar) return 'sugar';
@@ -2326,7 +2336,7 @@ function freshPowder(bowl: GameSnapshot): boolean {
 }
 
 /** Matcha only, from the mildest to the strongest taste. The strongest one in the bowl names the drink, see `kindOf`. */
-export const STRENGTH: readonly DrinkId[] = ['usucha', 'latte', 'iced', 'honey', 'sugar', 'sesame', 'chestnut', 'lemon', 'honeylemon', 'ube', 'strawberry', 'float'];
+export const STRENGTH: readonly DrinkId[] = ['usucha', 'latte', 'iced', 'honey', 'sugar', 'sesame', 'chestnut', 'snowcheese', 'lemon', 'honeylemon', 'ube', 'strawberry', 'float'];
 
 /** A drink that is made with one step. */
 export type Taste = Exclude<DrinkId, 'usucha' | 'honeylemon'>;
@@ -2345,8 +2355,13 @@ export function nextTaste(drink: DrinkId | null, bowl: GameSnapshot): Taste | nu
   return drink === 'honeylemon' ? (bowl.honey ? 'lemon' : 'honey') : drink;
 }
 
+function drinkExtra(drink: DrinkId): number {
+  if (drink === 'usucha') return 0;
+  return TUNING.coins.handmade + (drink === 'snowcheese' ? TUNING.coins.snowcheese : 0);
+}
+
 /** What warms the paws. */
-const HOT: ReadonlySet<DrinkId> = new Set<DrinkId>(['usucha', 'latte', 'honey', 'hojicha', 'sesame', 'chestnut', 'lemon', 'honeylemon']);
+const HOT: ReadonlySet<DrinkId> = new Set<DrinkId>(['usucha', 'latte', 'honey', 'hojicha', 'sesame', 'chestnut', 'snowcheese', 'lemon', 'honeylemon']);
 
 /** The plant's sign and the next tap use the same countdown. */
 export const tapAgain = (day: DaySnapshot): boolean => day.confirmPour > 0;

@@ -218,6 +218,32 @@ it('shows both rings only on the plain matcha whisk step', () => {
   expect(steps.some(({ rings }) => rings.visible)).toBe(false);
 });
 
+it('spreads from the first touch, centres the full cap and reuses the sparkle and three flakes', () => {
+  const { now, bus } = new Robot();
+  const view = new BowlView(drawings(now).scene, bus);
+  vi.spyOn(ArtSheet.prototype, 'paint').mockImplementationOnce(() => {});
+  view.layout(phone);
+  vi.restoreAllMocks();
+  const gold = { ...now.bowl, phase: 'whisk', foamStage: 3, foam: 1, water: 1 } as const;
+  const mix = { what: 'cheese', held: true, progress: 0.25, origin: { x: -0.7, y: 0.2 } } as const;
+  view.update({ ...gold, mix }, 50);
+  const cap = view['cap'];
+  const crystals = [...view['crystals']];
+  expect(cap.x).toBeLessThan(0);
+  expect(cap.scaleX).toBeCloseTo(0.5);
+  expect(view['crown'].visible).toBe(false);
+  bus.emit('cheese', undefined);
+  view.update({ ...gold, cheese: true }, 100);
+  expect(cap).toMatchObject({ x: 0, y: 0, scaleX: 1, visible: true });
+  expect(view['crown'].visible).toBe(true);
+  expect(crystals.filter(s => s.visible)).toHaveLength(4);
+  view.update({ ...gold, cheese: true }, 1000);
+  expect(crystals.some(s => s.visible)).toBe(false);
+  view.update(gold, 16);
+  expect(cap.visible).toBe(false);
+  expect(view['cap']).toBe(cap);
+});
+
 it('glides once at gold, then wiggles the active tool and pulses the rim on a refused mix', () => {
   const { now, bus } = new Robot();
   const { scene, tools } = drawings(now);
