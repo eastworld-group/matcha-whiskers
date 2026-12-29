@@ -83,8 +83,8 @@ export class HandHint implements DayView {
     this.art.destroy();
   }
 
-  private playerActed({ powder, water, whisking, milk, ice, fizz, berries, honey, roast, ube, sugar, mix }: GameSnapshot): boolean {
-    const progress = (mix?.progress ?? 0) + powder + water + milk + ice + Number(fizz) + berries + Number(honey) + Number(roast) + Number(ube) + Number(sugar);
+  private playerActed({ powder, water, whisking, milk, ice, fizz, berries, honey, roast, ube, sugar, sesame, mix }: GameSnapshot): boolean {
+    const progress = (mix?.progress ?? 0) + powder + water + milk + ice + Number(fizz) + berries + Number(honey) + Number(roast) + Number(ube) + Number(sugar) + Number(sesame);
     const acted = whisking || progress > this.progress;
     this.progress = progress;
     return acted;
@@ -148,6 +148,7 @@ export class HandHint implements DayView {
       case 'mix-soda':
       case 'mix-berry':
       case 'mix-sugar':
+      case 'mix-sesame':
         return void space.setPosition(screen.bowl.x, screen.bowl.y);
       case 'paw':
         return void space.setPosition(pawPlace(screen).x, pawPlace(screen).y);
@@ -197,6 +198,13 @@ export class HandHint implements DayView {
       const t = (this.clock / tapLoop) % 1;
       const press = Math.min(smooth(t / 0.15), 1 - smooth((t - 0.75) / 0.2));
       this.press((Math.floor(this.clock / tapLoop) % 3 - 1) * 34, lerp(-30, 30, smooth(t / 0.8)), press, 0, 1);
+    } else if (lesson === 'mix-sesame') {
+      // From seed to seed.
+      const { seeds } = TUNING.mix.sesame;
+      const t = (this.clock / tapLoop) * 1.6;
+      const [from, to] = [seeds[Math.floor(t) % seeds.length]!, seeds[(Math.floor(t) + 1) % seeds.length]!];
+      const way = smooth(t % 1);
+      this.press(lerp(from.x, to.x, way) * 72, lerp(from.y, to.y, way) * 44, 1, 0, 1);
     } else if (lesson === 'whisk') {
       // Side to side, drifting slowly up and down.
       const t = this.clock / zigzagLoop;

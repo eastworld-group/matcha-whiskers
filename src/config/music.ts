@@ -168,6 +168,19 @@ export const TUNES: Readonly<Record<TuneId, Tune>> = {
       { phrase: 'theme', lead: 'flute', under: 'koto', bass: true, beat: true }, { phrase: 'own', bass: true, beat: true },
     ],
   },
+  /** Wide green hills in the mist. Slow, and it breathes between the lines. */
+  yame: {
+    bpm: 66, steps: 8, picks: 'koto', pattern: '0..2.3..',
+    own: {
+      chords: ['Am', 'F', 'C', 'G', 'Am', 'F', 'G', 'C'],
+      line: `A4 - C5 - D5 - - . | C5 - A4 - - - . . | G4 - C5 D5 E5 - - . | D5 - - - . . . . |
+             E5 - D5 - C5 - A4 . | A4 - C5 - D5 - - . | D5 - C5 - A4 G4 - . | C5 - - - - - . .`,
+    },
+    parts: [
+      { phrase: 'own', lead: 'flute' }, { phrase: 'own', lead: 'koto', bass: true }, { phrase: 'answer', bass: true },
+      { phrase: 'theme', lead: 'kalimba', under: 'koto', bass: true, beat: true }, { phrase: 'own', lead: 'flute', bass: true },
+    ],
+  },
   /** Slow waves and island strings, in the bright scale of the south: C E F G B. */
   okinawa: {
     bpm: 76, steps: 8, picks: 'koto', pattern: '0.3.2.3.',

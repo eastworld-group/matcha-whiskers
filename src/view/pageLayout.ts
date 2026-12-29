@@ -30,6 +30,11 @@ export const CHOSEN_TEXT = { x: -23, w: 226 };
 
 /** The guest book: small cards on the left, and one tall card for the chosen guest. */
 export const GRID = { x: -128, y: -80, w: 72, h: 95, columns: 6, cardW: 67, cardH: 89 };
+/** Cards on one page of the book, and the button that turns the page. */
+export const LEAF = GRID.columns * 3;
+export const TURN: Box = { x: 136, y: -140, w: 82, h: 48 };
+export const leafOf = (i: number): number => Math.floor(i / LEAF);
+export const leaves = (): number => leafOf(REGULARS.length - 1) + 1;
 export const NOTE: Box = { x: 214.5, y: 23, w: 241, h: 262 };
 
 /** The place of a garden piece in the shop, by its number. */
@@ -38,13 +43,14 @@ export function slot(i: number): Box {
   return { x: SHOP.x + ((i % columns) - (columns - 1) / 2) * w, y: SHOP.y + Math.floor(i / columns) * h, w, h };
 }
 
-/** The place of a guest in the book, by its number. A short last row stands in the middle. */
+/** The place of a guest on its page of the book, by its number. A short last row stands in the middle. */
 export function bookCard(i: number): Box {
   const { columns, w, h } = GRID;
   const row = Math.floor(i / columns);
   const inRow = Math.min(columns, REGULARS.length - row * columns);
-  return { x: GRID.x + ((i % columns) - (inRow - 1) / 2) * w, y: GRID.y + row * h, w, h };
+  return { x: GRID.x + ((i % columns) - (inRow - 1) / 2) * w, y: GRID.y + (row % 3) * h, w, h };
 }
 
 export const slots = (): readonly Box[] => GARDEN.map((_, i) => slot(i));
-export const bookCards = (): readonly Box[] => REGULARS.map((_, i) => bookCard(i));
+/** The cards of one page. */
+export const bookCards = (leaf: number): readonly Box[] => REGULARS.map((_, i) => i).filter((i) => leafOf(i) === leaf).map(bookCard);

@@ -27,6 +27,7 @@ import { SkyView } from '../view/SkyView';
 import { TerraceView } from '../view/TerraceView';
 import { ToolsView } from '../view/ToolsView';
 import { AirView } from '../view/AirView';
+import { ContestView } from '../view/ContestView';
 import { HanaView } from '../view/HanaView';
 import { RainView } from '../view/RainView';
 import { TruckView } from '../view/TruckView';
@@ -40,7 +41,7 @@ import { isBehind, loadProgress, saveProgress } from './save';
 /** Longest frame the pictures play through, so nothing jumps after a pause. */
 const LONGEST_FRAME_MS = 100;
 
-type PageButton = 'page-close' | 'plant' | `piece-${string}` | `cat-${string}` | `friend-${string}`;
+type PageButton = 'page-close' | 'page-turn' | 'plant' | `piece-${string}` | `cat-${string}` | `friend-${string}`;
 type ButtonName = 'mute' | 'help' | 'out' | RecipeButton | 'next' | 'skip' | `table-${number}` | KitchenButton | EveningButton | PageButton;
 
 /** Connects fingers to the day, and the day to everything that shows or plays it. */
@@ -121,6 +122,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       new AirView(this),
       new RainView(this),
       new HanaView(this, bus),
+      new ContestView(this),
       new TerraceView(this, bus),
       new WaiterView(this, bus),
       this.kitchen,
@@ -339,6 +341,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
 
   /** Opens the garden or the guest book over the evening, or goes back to it. */
   private turnTo(page: string): void {
+    if (page === 'turn') return this.book.turnPage();
     if (page === 'close') {
       this.garden.close();
       this.book.close();

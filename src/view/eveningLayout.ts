@@ -59,11 +59,11 @@ export const CARD_ICON: Box = { x: -80, y: -5, w: 40, h: 35 };
 export const CARD_NOW: Box = { x: -93, y: -5, w: 20, h: 26 };
 export const CARD_STEP = { x: -81.5, y: -5 };
 export const CARD_NEXT: Box = { x: -67, y: -5, w: 22, h: 34 };
-export const CARD_DOTS = { x: -80, y: 20, gap: 8.8 };
+export const CARD_DOTS = { x: -80, y: 20, gap: 7.4 };
 export const CARD_NAME: Line = { x: -54, y: -17, w: 101, size: 14, lines: 1 };
 /** By the middle of its lines. */
 export const CARD_EFFECT: Line = { x: -54, y: 11.5, w: 155, size: 13, lines: 2 };
-export const CARD_PRICE: Box = { x: 75.5, y: -15.5, w: 49, h: 22 };
+export const CARD_PRICE: Box = { x: 76, y: -15.5, w: 54, h: 22 };
 export const CARD_NEW: Box = { x: -89, y: -27, w: 34, h: 17 };
 
 const ARROW = { x: 92, y: 81, w: 58, h: 46 };

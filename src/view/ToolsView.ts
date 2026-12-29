@@ -34,6 +34,7 @@ const HELD: Readonly<Record<MixId, { readonly art: ArtName; readonly height: num
   ube: { art: 'ube-jug', height: 84, x: LIP.x, y: LIP.y, lean: 0, up: 34, goes: { x: 0.45, y: 0.35 } },
   berry: { art: 'masher', height: 104, x: 0.5, y: 0.98, lean: 0.12, up: 4, goes: { x: 0.3, y: 0.3 } },
   sugar: { art: 'sugar-spoon', height: 98, x: 0.5, y: 1, lean: 0.1, up: 2, goes: { x: 0.85, y: 0.85 } },
+  sesame: { art: 'pestle', height: 104, x: 0.5, y: 0.98, lean: 0.14, up: 2, goes: { x: 1, y: 1 } },
 };
 
 /** The things the player holds: sifter, kettle and whisk. */
@@ -199,7 +200,7 @@ export class ToolsView implements View {
   }
 
   /** The whisk itself never lags behind the finger. Only its lean does. */
-  private moveWhisk({ phase, whisk, whisking, ice, fizz, berries, honey, roast, ube, sugar }: GameSnapshot, dt: number): void {
+  private moveWhisk({ phase, whisk, whisking, ice, fizz, berries, honey, roast, ube, sugar, sesame }: GameSnapshot, dt: number): void {
     const { leanPerSpeed, leanLimit, leanLag } = TUNING.whisk;
     const lean = whisking ? TUNING.whisk.lean : TUNING.whisk.restLean;
     this.whisk.setVisible(phase === 'whisk');
@@ -210,7 +211,7 @@ export class ToolsView implements View {
     }
     // At once under the finger, softly when it first arrives by itself.
     // Once something is in, the drink is shown without a whisk on top of it.
-    const topped = ice > 0 || fizz || berries > 0 || honey || roast || ube || sugar;
+    const topped = ice > 0 || fizz || berries > 0 || honey || roast || ube || sugar || sesame;
     this.whisk.setAlpha(whisking ? 1 : follow(this.whisk.alpha, topped ? 0 : 1, ui.whiskFade, dt));
     this.whisk.setPosition(whisk.x * BOWL_UNITS, whisk.y * BOWL_UNITS * BOWL_TILT);
     // Nobody holds it: it leans on the rim, out of the way.

@@ -1,5 +1,5 @@
 import { DAYS, type DayPlan, RECIPES } from '../src/config/content';
-import { DayRun, pourMatters, type Progress, spoiled } from '../src/logic/DayRun';
+import { DayRun, pourMatters, type Progress, spoiled, nextDrink } from '../src/logic/DayRun';
 import { EventBus } from '../src/shared/events';
 import type { DaySnapshot, GameEvents, ItemId } from '../src/shared/types';
 import { GOOD } from './helpers';
@@ -128,12 +128,14 @@ export class Robot {
         }
         run.release(ms);
         if (spoiled(now)) return this.did(run.pourOut(ms));
-        if (drink === 'iced' && !bowl.ice) this.did(run.pressStation('ice', ms) || true);
+        if (drink === 'latte' && bowl.phase === 'whisk') this.did(run.pressStation('milk', ms) || true);
+        else if (drink === 'iced' && !bowl.ice) this.did(run.pressStation('ice', ms) || true);
         else if (drink === 'strawberry' && !bowl.berries) this.did(run.pressStation('berry', ms) || true);
         else if (drink === 'honey' && !bowl.honey) this.did(run.pressStation('honey', ms) || true);
         else if (drink === 'hojicha' && !bowl.roast) this.did(run.pressStation('roast', ms) || true);
         else if (drink === 'ube' && !bowl.ube) this.did(run.pressStation('ube', ms) || true);
         else if (drink === 'sugar' && !bowl.sugar) this.did(run.pressStation('sugar', ms) || true);
+        else if (drink === 'sesame' && !bowl.sesame) this.did(run.pressStation('sesame', ms) || true);
         else if (drink === 'float' && !bowl.fizz) this.did(run.pressStation('soda', ms) || true);
         else this.did(run.send(ms));
       }
@@ -141,7 +143,7 @@ export class Robot {
   }
 
   private wanted() {
-    return this.now.guests.find((guest) => guest.table === this.now.target)?.order[0]?.item;
+    return nextDrink(this.now.guests.find((guest) => guest.table === this.now.target));
   }
 
   private did(done: boolean): void {

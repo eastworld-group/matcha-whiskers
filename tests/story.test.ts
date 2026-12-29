@@ -113,8 +113,9 @@ describe('the story', () => {
 describe('the third seal', () => {
   it('can be won on every day with the orders that come', () => {
     for (const { day, guests, goal } of DAYS) {
-      const orders = (kind: string) => guests.filter(({ drink, sweet }) => drink === kind || sweet === kind).length;
-      const most = { golden: orders('dango') + orders('taiyaki'), honey: orders('honey'), cake: orders('cake'), art: orders('latte'), ice: orders('iced'), fizz: orders('float'), berry: orders('strawberry') } as Partial<Record<string, number>>;
+      const orders = (kind: string) => guests.filter(({ drink, sweet, second }) => drink === kind || sweet === kind || second === kind).length;
+      const drinks = guests.length + guests.filter(({ second }) => second).length;
+      const most = { golden: orders('dango') + orders('taiyaki'), honey: orders('honey'), cake: orders('cake'), art: orders('latte'), ice: orders('iced'), fizz: orders('float'), berry: orders('strawberry'), sesame: orders('sesame'), paws: drinks * 2 } as Partial<Record<string, number>>;
       expect(goal.count, `day ${day}`).toBeLessThanOrEqual(most[goal.feat] ?? guests.length);
     }
   });

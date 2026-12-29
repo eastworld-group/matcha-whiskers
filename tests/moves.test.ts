@@ -84,6 +84,23 @@ describe('hand moves', () => {
     expect(bowl.now).toMatchObject({ mix: null, sugar: true });
   });
 
+  it('cracks every sesame seed the finger goes over, and only those', () => {
+    const { seeds } = TUNING.mix.sesame;
+    const bowl = new Bowl();
+    bowl.session.startMix('sesame', bowl.ms);
+    bowl.session.press({ x: 0, y: -0.95 }, bowl.ms);
+    expect(bowl.now).toMatchObject({ cracked: 0, mix: { progress: 0 } });
+    bowl.session.move(seeds[0]!, bowl.ms);
+    const one = bowl.now.mix!.progress;
+    expect(one).toBeGreaterThan(0);
+    // A second time over the same seed brings nothing.
+    bowl.session.move(seeds[0]!, bowl.ms);
+    expect(bowl.now.mix!.progress).toBe(one);
+    for (const seed of seeds) bowl.session.move(seed, bowl.ms);
+    expect(bowl.now).toMatchObject({ mix: null, sesame: true });
+    expect(kindOf(bowl.now)).toBe('sesame');
+  });
+
   it('squashes strawberries with a few taps on the bowl', () => {
     const bowl = new Bowl();
     bowl.session.startMix('berry', bowl.ms);
@@ -96,7 +113,7 @@ describe('hand moves', () => {
   });
 
   it('can also be done by tapping the button, and tells its steps', () => {
-    for (const what of ['honey', 'roast', 'soda', 'ube', 'berry'] as const) {
+    for (const what of ['honey', 'roast', 'soda', 'ube', 'berry', 'sesame'] as const) {
       const bowl = new Bowl();
       const steps: number[] = [];
       bowl.bus.on('mix', ({ progress }) => steps.push(progress));

@@ -54,6 +54,10 @@ export interface GameSnapshot {
   readonly ube: boolean;
   /** Brown sugar from Okinawa runs down in stripes. */
   readonly sugar: boolean;
+  /** Ground black sesame from Kyushu is in. */
+  readonly sesame: boolean;
+  /** Which sesame seeds are cracked so far, one bit for each of `TUNING.mix.sesame.seeds`. */
+  readonly cracked: number;
   /** How well the water was poured: 0 not yet or far from the line, 1 near it, 2 just right. */
   readonly pour: Pour;
   /** Water levels this far from the fill line are just right. A better kettle makes it wider. */
@@ -63,7 +67,7 @@ export interface GameSnapshot {
 }
 
 /** Each of these has a hand move of its own, see `TUNING.mix`. */
-export type MixId = 'honey' | 'roast' | 'ube' | 'soda' | 'berry' | 'sugar';
+export type MixId = 'honey' | 'roast' | 'ube' | 'soda' | 'berry' | 'sugar' | 'sesame';
 export type Pour = 0 | 1 | 2;
 
 export interface GameEvents {
@@ -93,6 +97,7 @@ export interface GameEvents {
   roast: undefined;
   ube: undefined;
   sugar: undefined;
+  sesame: undefined;
 
   /** A group of friends comes in together, or every one of them has had their tea. */
   rush: { readonly on: boolean; readonly count: number; readonly coins: number };
@@ -145,23 +150,23 @@ export interface GameEvents {
 }
 
 export type Screen = 'story' | 'service' | 'dayEnd';
-export type GuestId = 'kasa' | 'mochi' | 'kuri' | 'goma' | 'postie' | 'yuzu' | 'anko' | 'kabocha' | 'ohagi' | 'yuki' | 'kumo' | 'sakura' | 'tako' | 'umi' | 'goya' | 'nami' | 'tsuyu' | 'shika';
-export type DrinkId = 'usucha' | 'latte' | 'iced' | 'float' | 'strawberry' | 'honey' | 'hojicha' | 'ube' | 'sugar';
+export type GuestId = 'kasa' | 'mochi' | 'kuri' | 'goma' | 'postie' | 'yuzu' | 'anko' | 'kabocha' | 'ohagi' | 'yuki' | 'kumo' | 'sakura' | 'tako' | 'umi' | 'goya' | 'nami' | 'tsuyu' | 'shika' | 'gen' | 'fuku';
+export type DrinkId = 'usucha' | 'latte' | 'iced' | 'float' | 'strawberry' | 'honey' | 'hojicha' | 'ube' | 'sugar' | 'sesame';
 export type SweetId = 'dango' | 'cake' | 'taiyaki';
 export type ItemId = DrinkId | SweetId;
-export type StationId = 'sifter' | 'kettle' | 'milk' | 'ice' | 'soda' | 'berry' | 'honey' | 'roast' | 'ube' | 'sugar';
+export type StationId = 'sifter' | 'kettle' | 'milk' | 'ice' | 'soda' | 'berry' | 'honey' | 'roast' | 'ube' | 'sugar' | 'sesame';
 /** Something hot that toasts sweets: the grill for dango, the iron for taiyaki. */
 export type CookerId = 'grill' | 'iron';
 /** Where something for a guest comes from. */
 export type Source = 'bowl' | 'tray' | CookerId | 'cake';
 /** Things done well. The day's third seal asks for some of one kind. */
-export type Feat = 'heart' | 'silky' | 'flow' | 'golden' | 'art' | 'ice' | 'fizz' | 'berry' | 'honey' | 'roast' | 'ube' | 'sugar' | 'pour' | 'pair' | 'kitten' | 'cake';
+export type Feat = 'heart' | 'silky' | 'flow' | 'golden' | 'art' | 'ice' | 'fizz' | 'berry' | 'honey' | 'roast' | 'ube' | 'sugar' | 'sesame' | 'pour' | 'pair' | 'kitten' | 'cake' | 'paws';
 /** What a guest is like. Each one asks for a slightly different way of serving. */
-export type HabitId = 'patient' | 'hurry' | 'nap' | 'twins' | 'encore' | 'sweet' | 'hum' | 'chat' | 'chilly' | 'dreamy' | 'gourmet' | 'cheer' | 'giving' | 'grumpy' | 'impatient' | 'rain' | 'bow';
+export type HabitId = 'patient' | 'hurry' | 'nap' | 'twins' | 'encore' | 'sweet' | 'hum' | 'chat' | 'chilly' | 'dreamy' | 'gourmet' | 'cheer' | 'giving' | 'grumpy' | 'impatient' | 'rain' | 'bow' | 'exact' | 'two';
 /** Pieces of the tea garden at home, bought in any order. */
 export type GardenId = 'stones' | 'cushion' | 'tea' | 'chime' | 'lantern' | 'fountain' | 'bench' | 'swing' | 'pond' | 'maple' | 'bath' | 'lights';
 /** Bought in this order. Each one changes the truck or its crew, and the next day. */
-export type PartId = 'tyres' | 'grill' | 'soba' | 'cake' | 'icebox' | 'soda' | 'sumi' | 'yoke' | 'iron' | 'longTruck' | 'stove' | 'berry' | 'teaJar' | 'honey' | 'kiku' | 'drum' | 'ube' | 'sugar' | 'sail';
+export type PartId = 'tyres' | 'grill' | 'soba' | 'cake' | 'icebox' | 'soda' | 'sumi' | 'yoke' | 'iron' | 'longTruck' | 'stove' | 'berry' | 'teaJar' | 'honey' | 'kiku' | 'drum' | 'ube' | 'sugar' | 'sail' | 'mill';
 /** Improvements in any order, with several levels. */
 export type ToolId =
   | 'whisk' | 'kettle' | 'sieve' | 'trays' | 'grillUp' | 'ironUp' | 'cakeUp'
@@ -169,7 +174,7 @@ export type ToolId =
   | 'cushions' | 'tables' | 'lights' | 'flowers' | 'chime'
   | 'shoes' | 'sobaSkill' | 'sumiSkill' | 'kikuSkill' | 'kitty';
 export type UpgradeId = PartId | ToolId;
-export type StopId = 'hills' | 'tokyo' | 'hokkaido' | 'fuji' | 'kyoto' | 'nara' | 'osaka' | 'okinawa';
+export type StopId = 'hills' | 'tokyo' | 'hokkaido' | 'fuji' | 'kyoto' | 'nara' | 'osaka' | 'okinawa' | 'yame';
 
 /**
  * line: at the gate. walking: on the way to the table. waiting: sits and shows the order.
@@ -272,6 +277,7 @@ export type Shot =
   | 'river' | 'under' | 'sparkler'
   | 'aboard' | 'over' | 'along' | 'shopping' | 'shelter' | 'wheel' | 'mend' | 'plank' | 'button'
   | 'winter' | 'nighttrain' | 'coin' | 'tin' | 'gold' | 'maples' | 'nara' | 'pillar' | 'goldcup'
+  | 'shade' | 'drizzle' | 'towelback' | 'sheet' | 'alone' | 'lend' | 'contest' | 'swap' | 'ribbon' | 'farewell'
   | 'sea' | 'beach' | 'gate' | 'boat' | 'paw' | 'cross' | 'sail' | 'towel';
 
 export interface StoryLine {

@@ -213,7 +213,7 @@ export class DayRun {
       nextDay: false,
       nextPart: null,
       upgrades: {
-        tyres: 0, grill: 0, soba: 0, cake: 0, icebox: 0, soda: 0, sumi: 0, yoke: 0, iron: 0, longTruck: 0, stove: 0, berry: 0, teaJar: 0, honey: 0, drum: 0, ube: 0, sugar: 0, sail: 0, kiku: 0,
+        tyres: 0, grill: 0, soba: 0, cake: 0, icebox: 0, soda: 0, sumi: 0, yoke: 0, iron: 0, longTruck: 0, stove: 0, berry: 0, teaJar: 0, honey: 0, drum: 0, ube: 0, sugar: 0, sail: 0, mill: 0, kiku: 0,
         whisk: 0, kettle: 0, sieve: 0, trays: 0, grillUp: 0, ironUp: 0, cakeUp: 0, bowls: 0, dangoTaste: 0, cakeTaste: 0, taiyakiTaste: 0,
         cushions: 0, tables: 0, lights: 0, flowers: 0, chime: 0, shoes: 0, sobaSkill: 0, sumiSkill: 0, kikuSkill: 0, kitty: 0,
       },
@@ -283,7 +283,7 @@ export class DayRun {
 
   /** Changes when the day itself changes, in a newer version of the game. */
   private get signature(): string {
-    return `${this.plan.day}:${this.state.tables.length}:${this.visitors.map(({ guest, drink, sweet = '' }) => guest + drink + sweet).join()}`;
+    return `${this.plan.day}:${this.state.tables.length}:${this.visitors.map(({ guest, drink, sweet = '', second = '' }) => guest + drink + sweet + second).join()}`;
   }
 
   /** Goes on with a day that was left in the middle. Returns false, with the day ready to start over, when that is not possible. */
@@ -642,7 +642,7 @@ export class DayRun {
   private unwantedTray(sure: boolean): number {
     const { trays } = this.state;
     const now = (item: DrinkId) => this.state.guests.some(({ stage, order, more }) => stage !== 'leaving' && order.some((part) => part.item === item && (more || (stage !== 'eating' && !part.sent))));
-    const later = (item: DrinkId) => this.visitors.some(({ drink }, i) => i >= this.arrived && drink === item);
+    const later = (item: DrinkId) => this.visitors.some(({ drink, second }, i) => i >= this.arrived && (drink === item || second === item));
     const useless = trays.findIndex((one) => one && !now(one.item) && !later(one.item));
     return useless >= 0 || sure ? useless : trays.findIndex((one) => one && !now(one.item));
   }
@@ -885,18 +885,21 @@ export class DayRun {
     this.sure = 0;
     const { foamTip, pourTip, warmTip, handmade } = TUNING.coins;
     const feat = made === 'usucha' ? null : BY_HAND[made];
-    guest.paws = paws;
+    // The second of two bowls comes on top of the first.
+    const before = guest.paws ? guest.tip + TUNING.coins.order : 0;
+    guest.paws = Math.max(guest.paws, paws) as Paws;
     guest.pour = pour;
-    guest.tip = foamTip[paws - 1]! + pourTip[pour]! + this.power('bowls') + this.power('teaJar') + warmTip[guest.warmth > 0.5 ? 0 : guest.warmth > 0 ? 1 : 2]! + (feat ? handmade : 0) + (RAIN.has(this.state.day) && HOT.has(made) ? TUNING.rain.hot : 0);
+    guest.tip = before + foamTip[paws - 1]! + pourTip[pour]! + this.power('bowls') + this.power('teaJar') + warmTip[guest.warmth > 0.5 ? 0 : guest.warmth > 0 ? 1 : 2]! + (feat ? handmade : 0) + (RAIN.has(this.state.day) && HOT.has(made) ? TUNING.rain.hot : 0);
     guest.steam = guest.warmth;
     guest.sweetFirst = guest.order.some((part) => !isDrink(part.item) && part.sent);
     if (paws === 3) this.state.foam.have += 1;
+    if (this.state.goal.feat === 'paws') this.state.goal.have += paws;
     if (this.chosen === guest.table) this.chosen = -1;
     const others = this.state.guests.filter((other) => other !== guest && other.stage === 'waiting' && other.paws === 0);
     for (const other of others) other.letOthers = true;
     // Alone in the end: nobody was kept waiting.
     if (others.length === 0) guest.letOthers = true;
-    this.dispatch(guest, isDrink, made, paws, from);
+    this.dispatch(guest, (item) => item === made, made, paws, from);
     if (feat) this.spark(feat, guest.table);
     if (pour === 2) this.spark('pour', guest.table);
     if (paws === 3) this.spark('silky', guest.table);
@@ -948,7 +951,7 @@ export class DayRun {
     const part = guest?.order.find((one) => one.sent && !one.served && one.item === item);
     if (!guest || !part) return;
     part.served = true;
-    if (isDrink(item)) guest.teaAt = this.time;
+    if (isDrink(item) && (guest.habit !== 'two' || !guest.teaAt)) guest.teaAt = this.time;
     this.bus.emit('guestServed', { id: guest.id, table, item, paws });
     if (!guest.order.every((one) => one.served)) {
       // Something sweet makes up for the cold.
@@ -982,6 +985,8 @@ export class DayRun {
       impatient: steams || guest.petted,
       rain: guest.paws === 3,
       bow: guest.petted,
+      exact: guest.pour === 2 && guest.paws === 3,
+      two: this.time - guest.teaAt <= TUNING.habits.twoSeconds,
       chat: this.state.guests.some((other) => other !== guest && (other.stage === 'waiting' || other.stage === 'eating')),
     };
     if (met[guest.habit]) this.please(guest.id, guest.guest, guest.table);
@@ -1170,8 +1175,8 @@ export class DayRun {
 
   /** What still has to go into the bowl for the guest it is meant for. */
   private missing(): Exclude<DrinkId, 'usucha'> | null {
-    const wanted = this.at(this.state.target)?.order[0]?.item;
-    if (!wanted || !isDrink(wanted) || wanted === 'usucha') return null;
+    const wanted = nextDrink(this.at(this.state.target));
+    if (!wanted || wanted === 'usucha') return null;
     return kindOf(this.state.bowl) === 'usucha' ? (wanted as Exclude<DrinkId, 'usucha'>) : null;
   }
 
@@ -1343,6 +1348,7 @@ export class DayRun {
     if (friend && this.arrived < group.from + group.count) this.wait = TUNING.rush.gap;
     const order: Writable<OrderPart>[] = [{ item: next.drink, sent: false, served: false }];
     if (next.sweet) order.push({ item: next.sweet, sent: false, served: false });
+    if (next.second) order.push({ item: next.second, sent: false, served: false });
     const habit = this.habitOf(next);
     const guest: Guest = {
       id: ++this.visits, guest: next.guest, stage: 'line', progress: 0, place: waiting, table: -1, warmth: 1, order, paws: 0, tip: 0, times: 1,
@@ -1447,7 +1453,7 @@ export class DayRun {
     state.earned = 0;
     state.goal = { feat: plan.goal.feat, count: plan.goal.count, have: 0 };
     const wishes = visitors.map((guest) => this.habitOf(guest));
-    const drinks = visitors.length + wishes.filter((habit) => habit === 'encore').length;
+    const drinks = visitors.length + visitors.filter(({ second }) => second).length + wishes.filter((habit) => habit === 'encore').length;
     state.foam = { count: Math.ceil(drinks * TUNING.seals.foam[plan.stop]), have: 0 };
     state.hearts = { count: Math.max(1, Math.round(wishes.filter((habit) => habit !== null).length * TUNING.seals.hearts)), have: 0 };
     state.gold = false;
@@ -1537,9 +1543,9 @@ const isAny: Kind = () => true;
 const isPart = (upgrade: UpgradeId): upgrade is PartId => PARTS.some(({ id }) => id === upgrade);
 
 /** What came to the menu after the first players were on the road. */
-const NEWER: ReadonlySet<ItemId> = new Set(['taiyaki', 'honey', 'hojicha', 'ube', 'sugar']);
+const NEWER: ReadonlySet<ItemId> = new Set(['taiyaki', 'honey', 'hojicha', 'ube', 'sugar', 'sesame']);
 const MIDDLE: BowlPoint = { x: 0, y: 0 };
-const BY_HAND: Readonly<Record<Exclude<DrinkId, 'usucha'>, Feat>> = { latte: 'art', iced: 'ice', float: 'fizz', strawberry: 'berry', honey: 'honey', hojicha: 'roast', ube: 'ube', sugar: 'sugar' };
+const BY_HAND: Readonly<Record<Exclude<DrinkId, 'usucha'>, Feat>> = { latte: 'art', iced: 'ice', float: 'fizz', strawberry: 'berry', honey: 'honey', hojicha: 'roast', ube: 'ube', sugar: 'sugar', sesame: 'sesame' };
 /** What each hot plate makes, and what improves it. */
 const COOKERS: Readonly<Record<CookerId, { readonly item: SweetId; readonly level: 'grillUp' | 'ironUp'; readonly wanted: Kind }>> = {
   grill: { item: 'dango', level: 'grillUp', wanted: (item) => item === 'dango' }, iron: { item: 'taiyaki', level: 'ironUp', wanted: (item) => item === 'taiyaki' },
@@ -1551,7 +1557,7 @@ const TASTES: Readonly<Record<SweetId, ToolId>> = { dango: 'dangoTaste', cake: '
 const ADD: Readonly<Record<Exclude<DrinkId, 'usucha'>, (session: Session, timeMs: number) => boolean>> = {
   latte: (session, ms) => session.takeMilk(ms), iced: (session, ms) => session.dropIce(ms), float: (session, ms) => session.add('soda', ms),
   strawberry: (session, ms) => session.add('berry', ms), honey: (session, ms) => session.add('honey', ms), hojicha: (session, ms) => session.add('roast', ms), ube: (session, ms) => session.add('ube', ms),
-  sugar: (session, ms) => session.add('sugar', ms),
+  sugar: (session, ms) => session.add('sugar', ms), sesame: (session, ms) => session.add('sesame', ms),
 };
 /** No helper sifts or pours the first bowl. */
 const TASTING_STATIONS: readonly StationId[] = ['sifter', 'kettle'];
@@ -1559,10 +1565,11 @@ const TASTING_STATIONS: readonly StationId[] = ['sifter', 'kettle'];
 const MORE_GUESTS = 2;
 
 /** What the bowl has become. */
-export function kindOf({ milk, ice, fizz, berries, honey, roast, ube, sugar }: GameSnapshot): DrinkId {
+export function kindOf({ milk, ice, fizz, berries, honey, roast, ube, sugar, sesame }: GameSnapshot): DrinkId {
   if (fizz) return 'float';
   if (berries > 0) return 'strawberry';
   if (ube) return 'ube';
+  if (sesame) return 'sesame';
   if (sugar) return 'sugar';
   if (roast) return 'hojicha';
   if (honey) return 'honey';
@@ -1571,10 +1578,16 @@ export function kindOf({ milk, ice, fizz, berries, honey, roast, ube, sugar }: G
 }
 
 /** From the mildest to the strongest taste. The strongest one in the bowl names the drink, see `kindOf`. */
-export const STRENGTH: readonly DrinkId[] = ['usucha', 'latte', 'iced', 'honey', 'hojicha', 'sugar', 'ube', 'strawberry', 'float'];
+export const STRENGTH: readonly DrinkId[] = ['usucha', 'latte', 'iced', 'honey', 'hojicha', 'sugar', 'sesame', 'ube', 'strawberry', 'float'];
 
 /** What warms the paws. */
-const HOT: ReadonlySet<DrinkId> = new Set<DrinkId>(['usucha', 'latte', 'honey', 'hojicha']);
+const HOT: ReadonlySet<DrinkId> = new Set<DrinkId>(['usucha', 'latte', 'honey', 'hojicha', 'sesame']);
+
+/** What a guest still waits for to drink. Some have ordered two bowls. */
+export function nextDrink(guest: Pick<GuestSnapshot, 'order'> | null | undefined): DrinkId | null {
+  const part = guest?.order.find(({ item, sent }) => !sent && isDrink(item));
+  return part && isDrink(part.item) ? part.item : null;
+}
 
 /** What is in the bowl right now is on somebody's slip, so the paw button can send it. */
 export function wantedNow({ bowl, guests }: Pick<DaySnapshot, 'bowl' | 'guests'>): boolean {
@@ -1603,7 +1616,7 @@ export function spoiled({ bowl, guests }: Pick<DaySnapshot, 'bowl' | 'guests'>):
 /** Today somebody looks closely at the water, and Sumi cannot pour that well yet. So she leaves the kettle to the player a little longer. */
 export function pourMatters({ goal, guests, upgrades, bowl }: Pick<DaySnapshot, 'goal' | 'guests' | 'upgrades' | 'bowl'>): boolean {
   if (!upgrades.sumi || TUNING.staff.pourShort[upgrades.sumiSkill]! <= bowl.band) return false;
-  return (goal.feat === 'pour' && goal.have < goal.count) || guests.some(({ habit, stage, paws }) => habit === 'grumpy' && stage !== 'eating' && stage !== 'leaving' && paws === 0);
+  return (goal.feat === 'pour' && goal.have < goal.count) || guests.some(({ habit, stage, paws }) => (habit === 'grumpy' || habit === 'exact') && stage !== 'eating' && stage !== 'leaving' && paws === 0);
 }
 
 /** The same guests with a few of them once more, in the middle of the day. The twins only come together, so they come once. */
@@ -1612,7 +1625,7 @@ function withMore(guests: readonly Visitor[], more: number): readonly Visitor[] 
   const isTwin = (one?: Visitor) => !!one && GUESTS[one.guest].habit === 'twins';
   const middle = Math.ceil(guests.length / 2);
   const half = isTwin(guests[middle - 1]) && isTwin(guests[middle]) ? middle + 1 : middle;
-  const again = guests.filter(({ guest }) => GUESTS[guest].habit !== 'twins').slice(0, more).map(({ guest, drink, sweet }): Visitor => ({ guest, drink, ...(sweet && { sweet }) }));
+  const again = guests.filter(({ guest }) => GUESTS[guest].habit !== 'twins').slice(0, more).map(({ guest, drink, second, sweet }): Visitor => ({ guest, drink, ...(second && { second }), ...(sweet && { sweet }) }));
   return [...guests.slice(0, half), ...again, ...guests.slice(half)];
 }
 
