@@ -9,6 +9,9 @@ export const NAMES = Object.keys(ART) as ArtName[];
 export const isScene = (name: ArtName): boolean =>
   /^(story|intro|bg|wide)-/.test(name) || (isTalking(name) && !/^(grandma|chasen)-/.test(name));
 
+/** Layers of the film at the end. They come and go shot by shot. */
+export const isFilm = (name: ArtName): boolean => name.startsWith('end-');
+
 /** Two house pieces also appear on the task board, before a first garden visit. */
 const icons = new Set(TASKS.map(({ icon }) => icon));
 export const isGarden = (name: ArtName): boolean => !icons.has(name) && /^(garden|house|rest)-/.test(name);

@@ -1198,4 +1198,6 @@ export const TUNING = {
     /** Shortest gap between stroke pulses, in seconds. */
     gap: 0.09,
   },
+  /** The film at the end of the road: how many shots, and in which one (from 0) Chasen leaves his paw print. */
+  film: { shots: 10, paw: 5 },
 } as const;

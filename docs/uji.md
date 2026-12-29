@@ -44,11 +44,12 @@ One line each: picture | who, mood | words. No name means the storyteller. `>` i
 - title | Chapter 10 | Every day at four
 - map | | A whole winter lies behind them. The road is dry, and the window is open. It is spring again.
 - rows | | Green hills in long, round rows. As if somebody had combed them.
-- rows | chiyo happy | Eighty-five, eighty-six, eighty-seven… Oh. Guests! Now I have to begin again.
+- rows | chiyo happy | Eighty-four, eighty-five, eighty-six… Oh. Guests! Was that eighty-six?
 - rows | grandma | What are you counting, dear?
 - rows | chiyo | The nights since the beginning of spring. On the eighty-eighth, we pick the new tea.
-- rows | chiyo happy | Two leaves and a bud. More, one does not take. Here, smell! And now, into the bowl with it.
+- rows | chiyo happy | Only the lowest row never waits for me. From that one, you may pick already. Two leaves and a bud.
 - rows | grandma happy | Oh! It tastes as if somebody had opened a window.
+- rows | chiyo | And these are our tea dumplings. Green all the way through. Have two, you have come a long way.
 - rows | chiyo | And who is this little one, there on your counter?
 - rows | | The little tea plant. It has drunk every bowl that ever went wrong.
 - rows | chiyo happy | Then you must have made very good mistakes, my boy. Look how it has grown!
@@ -58,7 +59,7 @@ One line each: picture | who, mood | words. No name means the storyteller. `>` i
 - rows | grandma | Every spring? But every spring he went fishing!
 - rows | chiyo happy | And did he ever bring you a fish?
 - rows | grandma | …He said that they were too clever for him.
-- rows | chiyo happy | We have no fish here, my dear. We hardly have water.
+- rows | chiyo happy | Very clever fish. He never even brought a rod.
 - rows | chiyo | Sleep first. Tomorrow I will show you what he caught.
 
 ### 65
@@ -72,7 +73,7 @@ One line each: picture | who, mood | words. No name means the storyteller. `>` i
 - basket10 | chasen happy | Mrrp.
 
 ### 65, evening
-- bush | | At the end of the hill, behind the last bend, stands one row alone. In front of it stands a small wooden sign.
+- bush | | One last row, all alone behind the bend. And a little sign, almost hidden in the leaves.
 - bush | | It is old, and grey from the rain. But one can still read it. Wobbly, and red.
 - bush | grandma | “Hana. Please not too much water. She does not like it.”
 - bush | chiyo | He came with five little plants in his hat. That was the spring after your wedding.
@@ -95,14 +96,13 @@ One line each: picture | who, mood | words. No name means the storyteller. `>` i
 - night88 | grandma | Two leaves and a bud. My paws are shaking, Chasen. But look. The tea does not mind.
 - night88 | chiyo | Who drinks the new tea stays well for a whole year. That is why he picked it. Always enough for one.
 - night88 | grandma sad | The green tin. Every May. “From the shop,” he said.
-- night88 | grandma | All his life he said “next year”. I thought that he only wanted to put things off.
-- night88 | grandma happy | And here he stood, every year, and planted it.
+- night88 | grandma happy | Oh, you silly old cat. So this is where you kept next year.
 - night88 | | They fill one jar for home. On the lid, Hana writes: “For two.”
 
 ### 67
 - hilltop | | A small hill, a crooked tree. They know this road. Only not from this side.
 - hilltop | | On top, the truck stops all by itself. Below lies the tea house. It looks no bigger than a cup.
-- hilltop | grandma | Here we stood on the first day. And I said, so this is what it looks like from the other side.
+- hilltop | grandma | Here we stood on the morning we left. And I said, so this is what it looks like from the other side.
 - hilltop | grandma happy | And now I look at the other side, my dear, and it is home.
 - hilltop | postie happy | Hana! HANA! You have forty-one letters! And I have read NONE of them! Almost none!
 - hilltop | grandma happy | Then sit down first, dear. All of you. One last day on the road. What a table!
@@ -111,7 +111,7 @@ One line each: picture | who, mood | words. No name means the storyteller. `>` i
 - hilltop | | The last cup is washed. Chasen turns the key. The truck coughs, once. And then it is quiet.
 - hilltop | chasen | Mrrp?
 - hilltop | | He turns it again. Nothing. All around Japan, and now, on the last hill, the truck is simply tired.
-- hilltop | grandma | Three times he tried to get over this hill, my boy. Always from down there. Always up.
+- hilltop | grandma | Do you know how often he stood down there, my boy, and looked up at this hill?
 - hilltop | grandma happy | But from here… Chasen. Let go of the brake.
 - rolling | | And the truck rolls. Without a sound, down through the evening, faster and faster.
 - rolling | grandma happy | HE WOULD HAVE LOVED THIS!
@@ -125,14 +125,14 @@ One line each: picture | who, mood | words. No name means the storyteller. `>` i
 - clothagain | grandma | It wore out by giving, my dear. Come inside. Your guests are waiting on the porch.
 - clothagain | chasen sad | …
 - clothagain | tsuyu | A porch is good. One sits dry, and hears everything.
-- clothagain | grandma happy | Out here we have room for a real board. Write down what we make today, my boy. You decide.
+- clothagain | grandma happy | Out here we have room for a real board. Six little pictures, my boy. Hang up the ones you like.
 
 ### 68, evening
 - shed10 | | In the evening, the light burns in the shed. And the door is locked.
 - shed10 | grandma | No, my dear. Not today. Go to sleep. It is nothing.
 - shed10 | | Something falls over in there. It smells of paint. Then the light goes out.
 - wetagain | | He does not go to sleep. He sits down beside the cloth. It rains all night.
-- wetagain | | He has only ever known this truck. If it does not drive any more, what is a small cat with a whisk?
+- wetagain | | He puts his whisk away. After a while, he takes it out again. Then he puts it away.
 - wetagain | grandma | …There you are. All wet. Again.
 - wetagain | | She has a bowl with her. She holds it with both paws. Half of it is on her shawl.
 - wetagain | grandma | I made it myself. Do not look at the foam. There is none.
@@ -140,7 +140,8 @@ One line each: picture | who, mood | words. No name means the storyteller. `>` i
 - wetagain | chasen sad | Mrrp.
 - wetagain | grandma sad | I did not take you in because you can whisk, my boy. You could not even hold a spoon.
 - wetagain | grandma happy | You were wet, and you were here. That was enough. It still is.
-- wetagain | | Then they sit there for a while. The rain is not cold any more.
+- wetagain | | Her paws shake. He puts one of his on top. It is quite warm.
+- wetagain | | Then they sit there for a while, and listen to the rain.
 
 ### 69
 - gate10 | | In the morning, somebody rings at the gate. With a very, very big bell.
@@ -148,13 +149,13 @@ One line each: picture | who, mood | words. No name means the storyteller. `>` i
 - gate10 | tetsu happy | My old lamp! The one with the green spot. Where else should it hang?
 - gate10 | goya | I was only passing by. Hmph. With a plank.
 - gate10 | umi happy | He was passing by for two days. On a ferry.
-- gate10 | minato happy | It is four minutes to four! Where is this engine that does not want to?
+- gate10 | minato happy | It is four minutes to four! Where is the patient? I have brought my spanners.
 - gate10 | yama sad | Oh, what a small door. Oh, how beautiful. I will stay outside, and cry here.
 - gate10 | grandma happy | But children. All of you? For a truck?
 - gate10 | gen happy | …For you.
 
 ### 69, evening
-- shed10 | | All evening they carry things into the shed. Wheels. Lamps. A pot. And each time, the door is closed again.
+- shed10 | | First they push the truck into the shed, all together. Then they carry in lamps, planks, pots. Then the door is shut.
 - shed10 | chasen | Mrrp?
 - shed10 | goma sad | We are not allowed to say anything!
 - shed10 | kuri happy | We are not even allowed to say that we are not allowed to say anything!
@@ -163,7 +164,7 @@ One line each: picture | who, mood | words. No name means the storyteller. `>` i
 
 ### 70
 - porch10 | | Opening day. The curtain hangs. The stove is warm. The bell has rung four times by mistake.
-- porch10 | grandma | I closed this door on the day he left. I thought that a tea house needs two.
+- porch10 | grandma | After he died, I still put out two cups every morning. Then I shut this door. A tea house needs two, I thought.
 - porch10 | grandma happy | And now look out there, Chasen. I was right.
 - porch10 | tetsu | Hana. If you two are off again some day. Somebody would have to look after the stove.
 - porch10 | grandma happy | I hoped that you would ask, you old waffle.
@@ -173,6 +174,7 @@ One line each: picture | who, mood | words. No name means the storyteller. `>` i
 ### 70, evening: the last bowl
 Told in the story as always, and then the player whisks, like on the first day.
 - porch10 | | The last guest has paid. And nobody goes home.
+- porch10 | | On the tray stand two bowls: hers, and his. And beside them lies the smallest whisk of all.
 - porch10 | grandma | Brr, the evening is still cool. Would you whisk me a bowl of matcha? > With pleasure!
 - (the bowl, whisked by the player)
 - porch10 | grandma happy | Mmm… Warm, all the way down to my tail.
@@ -182,46 +184,57 @@ Told in the story as always, and then the player whisks, like on the first day.
 Then the finale begins.
 
 ## The finale: ten short films
-The user's wish: "a good animation for the ending … different cut scenes, angles and stuff". Ten shots, each in a framing the game has not shown before. About two and a half minutes. Every shot is made of painted layers that code moves: a camera that glides, layers that move at different speeds, light, steam, petals, breathing and blinking. Shots melt into each other. It goes on by itself, slowly enough to read twice. One tap goes on at once. Skip is always there. With reduced motion the pictures stand still, melt gently, and wait for a tap.
+The user's wish: "a good animation for the ending … different cut scenes, angles and stuff". Ten shots, each in a framing the game has not shown before. About two minutes: the quiet ones are long, the funny ones are short. Every shot is made of painted layers that code moves: a camera that glides, layers at different speeds, light, steam, petals, breathing and blinking. Shots melt into each other. The film goes on by itself, slowly enough to read twice. One tap goes on at once. Skip is always there. With reduced motion the pictures stand still, melt gently, and wait for a tap.
 
 | # | Shot | Camera | Words |
 |---|---|---|---|
-| 1 | **The valley.** Evening. The hill, the road, the tea house, small and full of light | Very wide. Glides down from the first star to the lit door | (none, only the song, one instrument) |
-| 2 | **The door.** We stand behind Hana and Chasen and look over their ears into the garden. From the dark, ten lanterns come | From behind. Slow push forward, between the two heads | "They came because of a bowl of tea. And they stayed for the second one." |
-| 3 | **They arrive.** Friends of all ten places walk past, one after the other, each with one thing | From the side, the camera walks along with them, as in a long picture scroll | (the names of the places light up, one by one) |
-| 4 | **The table.** One long table straight from above: ten kinds of bowls, and in the middle the cup with seven gold lines. Paws reach in from every side | From above. Turns slowly, and rises | Hana: "Drink, my dears. It gets cold." |
-| 5 | **The cloth.** The kitten pulls. The wind gets curious, as it did on the first day. The cloth flies | From below, from the grass, looking up. The cloth sweeps across the whole picture | Hana: "The bones, one keeps. The paint is new." |
-| 6 | **The door of the truck.** The old truck, freshly painted. Under the window, three paw prints: a large one, faded. One beside it, faded. And a new one, still wet | Very close. Glides from the first paw to the third | "That spring, they had both pressed a paw into the wet paint. And beside it, there was still room." |
-| 7 | **The picture.** Everybody, in front of the house and the truck. Mugi pulls the string, runs, and falls into it. Flash! | The big wide one. A slow pull back until everybody fits | Kiku: "Now nobody may breathe, please." |
-| 8 | **The empty cushion.** The same picture, close: beside Hana, one cushion is free. On it lies a blue headband. A little light falls on it, from the crooked lantern | From the wide picture a slow push in | Hana: "It is not empty. We only cannot see him." |
-| 9 | **Four o'clock.** The next day. The clock, the bell, the door. Mugi: one matcha, a face like a lemon. He looks at Kiku, and lets go of the cup. She kneels down, and counts the pieces. Seven | Clock, cup and faces in quick, close pictures, side by side like a comic page | Kiku: "Do not throw it away." Hana: "Chasen, my dear. Make it for two." |
-| 10 | **The road.** Early morning. A sign on the door: "Back for tea at four." The new truck drives over the hill, with two cats and a small lantern. A fish hangs on it, made of paper | From very high up. The truck gets small, the country gets wide, the sun comes | The end. |
+| 1 | **The valley.** Evening. Two stars, the hill, and one line of warm windows down to the house | Very wide. Glides down from the two stars to the lit door | none, only one plucked string |
+| 2 | **The door.** Behind Hana and Chasen, over their ears, into the dark garden. A bell rings, and Hana's ear turns | From behind. Slow push between the two heads | Hana: "Chasen? Why is it so quiet out there?" |
+| 3 | **Out into the garden.** With lanterns, all friends walk past, in ten groups, one for each chapter. They look mysterious. Goma nearly tells | From the side. The camera walks along, as in a long picture scroll | none. The ten names light up, one by one |
+| 4 | **The table.** The cup with the seven gold lines, so close that one sees the seam. Then the whole long table, and paws reach in from every side | Starts very close, rises until it looks straight down | Hana: "Drink, my dears. It gets cold." |
+| 5 | **The cloth.** The little grill kitten tugs. And tugs again. Then the wind gets curious, as on the first day | From below, out of the grass, looking up. The cloth sweeps across the whole picture. Then stillness, to look at the truck | Hana: "The bones, one keeps. The paint is new." |
+| 6 | **The paw.** Under the window the friends left a patch of the old paint. Two paw prints, a large and a smaller one, faded. Hana pushes a saucer of paint closer. **The player taps, and Chasen presses his own paw beside them** | Very close. Glides from the first print to the free place | "That spring, they had both pressed a paw into the wet paint. And beside them, there was still room." |
+| 7 | **The picture.** Everybody, in front of house and truck, under a clear sky. Mugi pulls the string, runs, stumbles. Kiku makes room for him. Flash! | The big wide one. A slow pull back until everybody fits | Kiku: "Now nobody may breathe, please." |
+| 8 | **The three of us.** The same picture, close. Beside Hana one cushion is free. On it stands the crooked lantern with the three red faces, and it wears a blue headband. It is lit. Hana smiles | From the photograph a slow push in | Hana: "There. Now all three of us are in the picture." |
+| 9 | **Four o'clock.** The next day. The bell, the door. Mugi, a face like a lemon. He looks at Kiku, and lets go of the cup. Silence. She sits down beside him, and gently pushes the pieces together | Three quick pictures one after the other: clock, face, cup. Then a long quiet one of both | Kiku: "Do not throw it away." |
+| 10 | **The road.** Early morning. A sign on the door: "Back for tea at four." Tetsu opens the shutters behind them. The truck climbs the hill, all by itself this time, and a small paper fish swings on it | Close on the sign, then up and up. The truck gets small, the country gets wide, the sun comes | "Come again tomorrow, dear. At four." |
 
-**What nobody has to say:** in shot 5 the truck wears what the friends brought: Goya's plank, Minato's engine, Yama's leftover paint, a paper streamer of Sasa's. In shot 7 Tsuyu stands under a clear sky, with a closed umbrella.
+**The truck.** The same old truck: same body, same whisk on the roof. New paint, and over the window a small sign that Hana painted, tour by tour, and carried in the red bag, under the socks: a cat with a whisk. It is Chasen's truck now. In shot 5 the bag stands open in the grass, and nothing but socks hangs out of it.
 
-**Whose house it is:** shots 1, 7 and 9 show the tea house the player built, piece by piece. Pieces nobody has bought yet are there as well: on day 69 somebody brought them along. Nothing in the finale has to be earned, and nothing is lost by not buying.
+**The paw print stays.** From then on it is on the truck, everywhere in the game.
 
-**After it:** all friends pass by once more, small, each with a name and the hearts the player has won, and the numbers of this trip: bowls, whole peels, golden days. Then: "The end. And tomorrow we open at eight." with the button "Go on". The road stays open, every day can be played again, the truck keeps its new paint. The finale can be watched again from Chapter 10 on the map.
+**What nobody has to say:** in shot 5 the truck wears what the friends brought: Goya's plank, Minato's engine, Yama's leftover paint, a paper streamer of Sasa's. In shot 7 Tsuyu stands at the front, under a clear sky, with a closed umbrella, and looks up.
 
-**Music:** Grandpa's song in its fullest form. It begins with one plucked string in shot 1. An instrument of every stop joins as the friends of that stop walk by in shot 3. In shot 5 everybody plays. In shot 8 it is one string again, and it stops before the last note. The last note comes in shot 10, with the sun.
+**Whose house it is:** shots 1, 7 and 9 show the tea house the player built, piece by piece. Pieces nobody has bought yet are there as well, a little provisional: on day 69 somebody brought them along. Bought ones look finished. In the garden the missing ones can still be bought. Nothing in the finale has to be earned.
 
-**The rules of the pictures:** one build for every cat, also close up. Paws are short, round mittens. No arms in shot 4: only paws and a little sleeve at the edge of the table. No faces drawn new where the game already has one. The headband lies there, nobody appears, nothing floats.
+**After it:** all friends pass by once more, small, each with a name and the hearts the player has won, and the numbers of this trip: bowls, whole peels, golden days. Then "The end", with the button "Go on". The road stays open, every day can be played again, the truck keeps its new paint. The finale can be watched again from Chapter 10 on the map.
+
+**Music:** Grandpa's song in its fullest form. It begins with one plucked string in shot 1. An instrument of every stop joins as the friends of that stop walk by in shot 3. In shot 5 everybody plays. In shot 8 it is one string again, and it stops before the last note. The last note comes in shot 10, with the sun. The film has its own arrangement with a beginning and an end: when a shot is skipped, the music jumps along on the next beat.
+
+**The rules of the pictures:** one build for every cat, also close up. Paws are short, round mittens. No arms in shot 4: only paws and a little sleeve at the edge of the table. No faces drawn new where the game already has one. Nobody appears, nothing floats. The broken cup in shot 9 is a cup of the tea house, never the one with the gold lines. The kitten from the grill is small and grey-striped, so nobody takes it for young Chasen. On a screen of 568 x 320, one thing happens at a time.
 
 ## The rules
 | Day | New | Part it needs | Goal |
 |---|---|---|---|
 | 64 Two leaves and a bud | **Spring matcha**, with a hand move of its own. **Tea dumplings** on the stand, only in Uji. Chiyo's wish | none | `spring` 4 |
-| 65 The third basket | Mugi's wish | none | `flow` 8 |
-| 66 The eighty-eighth night | By lamplight. Chiyo counts the spring bowls, and at the eighth everybody cheers | none | `heart` 10 |
-| 67 Over the hill | A stop of its own, wind and a wide view. Friends from home | none | `pair` 4 |
+| 65 The third basket | Mugi's wish | none | `pair` 4 |
+| 66 The eighty-eighth night | By lamplight. Every spring bowl lights one lamp on the hill, and Chiyo counts. At the eighth the whole hill is lit. At least ten guests order it | none | `spring` 8 |
+| 67 Over the hill | A stop of its own, high above home. Every heart lights a window down there | none | `heart` 10 |
 | 68 The porch | Served from the tea house. **The menu board**: the player chooses the six tastes of the day | `board` | `heart` 10 |
-| 69 Everybody | Three groups of friends in one day, from three corners of the country | none | `drawing` 4 |
-| 70 Every day at four | Everybody's favourite. Old friends with their own wishes, six tables | none | `silky`, small |
+| 69 Everybody | Three groups of friends in one day, from three corners of the country | none | `pair` 5 |
+| 70 Every day at four | Everybody's favourite. Old friends with their own wishes. The last bowl belongs to the player | none | `silky` 3 |
 
-- **Spring matcha** (`spring`). A branch leans over the bowl. One pulls up three times, and each time two leaves and a bud come off with a small snap. They fall on the foam and open. A slow pull and a quick one are both good. Tapping the button works too.
-- **The menu board** (`board`, evening 67). Before days 68, 69 and 70 a wooden board shows every taste the player knows. Six are chosen, as always no more. "Chasen's choice" fills it with one tap. The guests of these days order from what is on the board, so no order can be impossible. A replay asks again.
-- **"The same as the last one"** (`same`, Mugi): met when the drink sent before his was the same.
+- **Spring matcha** (`spring`). A branch leans over the bowl, with three young shoots. One takes a shoot near its foot, draws gently towards its tip, and lets go: snap, two leaves and a bud fall on the foam, and the branch springs back. Then the next one. No speed is wrong. Tapping the button works too, and what is picked stays picked, also in the save.
+- **The menu board** (`board`, bought on the evening of day 67 or lent by Tetsu, so it is always there). After the morning story of days 68, 69 and 70 it shows every taste the player knows. Six are chosen, never more; plain matcha is always there. "Chasen's choice" fills the board with one tap.
+  - The planned days never change. The choice is saved on its own: day, six tastes in order. From plan and choice, one pure function makes the orders of the day, always the same ones. Menu, recipes, cast, hints, robot and save all ask this function.
+  - The signature of a saved day only grows on these three days. A reload brings the choice back before the day goes on. A replay asks again.
+  - The apple, and food of a place, are not on the board. Honey and lemon needs both. Whoever wished for something that is not there orders something that is.
+  - An unfinished hand move can be cancelled with a tap on its button's small cross, because milk and ice may be missing.
+- **Three groups** on day 69: a list of groups in the plan instead of a first and a second one.
+- **Five tables** stay the most, two more by cushions as before. More would not fit on a small phone.
+- **"The same as the last one"** (`same`, Mugi): met when the drink sent before his was the same. The plan always puts somebody with the same drink before him.
 - **Shop pieces**, small steps with a picture each: a picking basket (64, 65, 66), a door bell for the tea house (67, 68, 69), a new ladder for the board (68, 69, 70). Prices follow the money of the robots.
+- **After the last bowl.** The finished day 70 is saved first, then the bowl, then the film with its shot. Closing the game in the middle of it goes on at the same shot. The film never gives coins or stars, and never starts the day again.
 - **The new paint.** After the finale the truck looks new everywhere: at home, in the shop and on the road. In the garden, one can choose between three colours: spring green, evening blue, cherry. Only for the eye.
 - Days 1 to 63 stay as they are. No evening without buying twice in a row. The robot plays all 70 days.
 - A finished game stays a game: after day 70 the home page offers the road, and nothing is locked.
@@ -233,3 +246,14 @@ Places (2000 × 1000): `wide-uji`, `wide-uji-night`, `wide-hill`, `wide-porch`, 
 Cats: Chiyo and Mugi at the table, walking, sipping and talking.
 Things: spring matcha, the branch, tea dumplings, the basket, the board, the bell, the truck in its new paint.
 Existing paintings are used wherever they fit, above all `story-teahouse` for the look of the room, and the backs of the cats from the look-back pictures.
+
+## Threads that come home
+The red bag (shot 5), the second bowl and the smallest whisk (the last bowl), cold paws (day 68), the crooked lantern and its three faces (shot 8), the little tea plant (it moves beside the porch on day 70, and Chiyo says: in five years, I come for a bowl), Tsuyu's clear sky (shot 7), "make it for two" (told by Kiku's four words, nobody has to say more), fishing (the paper fish), four o'clock.
+
+## Who builds what
+Shared types and saved phases first (lead). Then at most three at once, one owner per file:
+1. **Rules:** content, guests, tasks, menu function, DayRun, Session, save, tests, robot.
+2. **Film:** `FinaleView`, `src/config/finale.ts`, film pictures in the queue, music for the film. First shots 5 to 8 as a proof with simple pictures.
+3. **Pictures:** cats and things, places, story paintings, film layers.
+Then the board, the hand move on screen, the house, the map, and the review by whoever did not write it.
+At most two shots are in memory at once. A layer is cut to what it shows. The strip of shot 3 comes in four pieces.
