@@ -1,11 +1,11 @@
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
-import type { BowlPoint, FoamStage, GameEvents, GameSnapshot } from '../shared/types';
+import type { BowlPoint, FoamStage, GameEvents, GameSnapshot, MixId } from '../shared/types';
 import { foamRate, pawsFor, qualityOf, stageOf } from './foam';
 import { StrokeTracker } from './StrokeTracker';
 
 type Writable<T> = { -readonly [K in keyof T]: T[K] };
-type State = Writable<Omit<GameSnapshot, 'whisk'>> & { whisk: Writable<BowlPoint> };
+type State = Writable<Omit<GameSnapshot, 'whisk' | 'mix'>> & { whisk: Writable<BowlPoint>; mix: Writable<NonNullable<GameSnapshot['mix']>> | null };
 
 /** How much faster than normal foam and water grow. Bought with coins. */
 export interface Boost {
@@ -47,6 +47,7 @@ export class Session {
     honey: false,
     roast: false,
     ube: false,
+    mix: null,
   };
   /** Where the last dab of milk landed. */
   private readonly dab = { x: 0, y: 0 };
@@ -77,6 +78,7 @@ export class Session {
   press(at: BowlPoint, timeMs: number): void {
     this.step(timeMs);
     this.held = true;
+    if (this.state.mix) return this.beginMix(at);
     switch (this.state.phase) {
       case 'sift':
         this.sift();
@@ -107,6 +109,7 @@ export class Session {
     this.held = false;
     this.readTracker();
     this.state.whisking = false;
+    this.state.mix = null;
     this.state.phase = 'milk';
     return true;
   }
@@ -120,37 +123,90 @@ export class Session {
     return true;
   }
 
-  /** A splash of soda and a scoop of ice cream. */
-  addFizz(timeMs: number): boolean {
+  /** Takes something in hand that is worked into the tea. The same button again helps along. */
+  startMix(what: MixId, timeMs: number): boolean {
     this.step(timeMs);
     const { state } = this;
-    if ((state.phase !== 'whisk' && state.phase !== 'milk') || state.fizz) return false;
-    state.fizz = true;
-    this.bus.emit('fizz', undefined);
+    if (!this.takes(what)) return false;
+    if (state.mix?.what === what) {
+      this.mixOn(1 / TUNING.mix.buttonTaps);
+      return true;
+    }
+    this.tracker.reset();
+    this.held = false;
+    this.readTracker();
+    state.whisking = state.pouringMilk = false;
+    state.whisk.x = state.whisk.y = 0;
+    state.mix = { what, progress: 0, held: false };
+    this.bus.emit('mix', { what, progress: 0 });
     return true;
   }
 
-  dropBerry(timeMs: number): boolean {
+  /** Puts something in at once, the way a helping cat does. */
+  add(what: MixId, timeMs: number): boolean {
     this.step(timeMs);
-    const { state } = this;
-    if ((state.phase !== 'whisk' && state.phase !== 'milk') || state.berries >= TUNING.berries.most) return false;
-    state.berries += 1;
-    this.bus.emit('berry', { count: state.berries });
+    if (!this.takes(what)) return false;
+    this.putIn(what);
     return true;
   }
 
-  /** Something that goes in with one spoon. */
-  stir(what: 'honey' | 'roast' | 'ube', timeMs: number): boolean {
-    this.step(timeMs);
+  private takes(what: MixId): boolean {
     const { state } = this;
-    if ((state.phase !== 'whisk' && state.phase !== 'milk') || state[what]) return false;
-    state[what] = true;
-    this.bus.emit(what, undefined);
-    return true;
+    if (state.phase !== 'whisk' && state.phase !== 'milk') return false;
+    return what === 'soda' ? !state.fizz : what === 'berry' ? state.berries === 0 : !state[what];
+  }
+
+  private putIn(what: MixId): void {
+    const { state } = this;
+    state.mix = null;
+    this.held = false;
+    if (what === 'soda') {
+      state.fizz = true;
+      this.bus.emit('fizz', undefined);
+    } else if (what === 'berry') {
+      state.berries = TUNING.berries.most;
+      this.bus.emit('berry', { count: state.berries });
+    } else {
+      state[what] = true;
+      this.bus.emit(what, undefined);
+    }
+  }
+
+  private beginMix(at: BowlPoint): void {
+    const mix = this.state.mix!;
+    mix.held = true;
+    this.placeWhisk(at);
+    if (mix.what === 'berry') this.mixOn(1 / TUNING.mix.berry.taps);
+  }
+
+  /** Every hand move is a different way of the finger. */
+  private workMix(at: BowlPoint): void {
+    const { mix, whisk } = this.state;
+    const { x, y } = whisk;
+    this.placeWhisk(at);
+    const dx = Math.abs(whisk.x - x);
+    const dy = Math.abs(whisk.y - y);
+    const { honey, roast, soda, across } = TUNING.mix;
+    if (mix!.what === 'roast') this.mixOn((dx + dy * across) / roast.way);
+    if (mix!.what === 'soda') this.mixOn((dy + dx * across) / soda.way);
+    if (mix!.what !== 'honey' || Math.min(Math.hypot(x, y), Math.hypot(whisk.x, whisk.y)) < honey.inner) return;
+    const turn = Math.abs(Math.atan2(x * whisk.y - y * whisk.x, x * whisk.x + y * whisk.y));
+    this.mixOn(turn / (honey.turns * Math.PI * 2));
+  }
+
+  private mixOn(share: number): void {
+    const mix = this.state.mix!;
+    const { steps } = TUNING.mix;
+    const before = Math.floor(mix.progress * steps + NEARLY);
+    mix.progress = Math.min(1, mix.progress + share);
+    const { what, progress } = mix;
+    if (Math.floor(progress * steps + NEARLY) > before) this.bus.emit('mix', { what, progress });
+    if (progress > 1 - NEARLY) this.putIn(what);
   }
 
   /** The bowl as it is now, for saving. A bowl that is on its way out is not kept. */
   get kept(): KeptBowl | null {
+    // A hand move that was not finished starts over: it takes a moment only.
     const { phase, powder, water, foam, foamStage, milk, ice, fizz, berries, honey, roast, ube } = this.state;
     if (phase === 'served') return null;
     return { phase, powder, water, foam, foamStage, milk, ice, fizz, berries, honey, roast, ube, taps: this.taps, dabs: [...this.dabs] };
@@ -203,6 +259,11 @@ export class Session {
   }
 
   move(at: BowlPoint, timeMs: number): void {
+    if (this.held && this.state.mix) {
+      this.step(timeMs);
+      if (this.state.mix) this.workMix(at);
+      return;
+    }
     if (this.held && this.state.phase === 'milk') {
       this.step(timeMs);
       this.pourMilk(at);
@@ -246,7 +307,9 @@ export class Session {
   step(timeMs: number): void {
     const dt = this.elapse(timeMs);
     if (dt === 0) return;
-    if (this.pouring) {
+    if (this.state.mix?.held && this.state.mix.what === 'ube') {
+      this.mixOn(growthTime(dt) / TUNING.mix.ube.seconds);
+    } else if (this.pouring) {
       const { secondsToFull } = TUNING.pour;
       const top = this.helped || this.boost.stops ? Math.max(TUNING.pour.fillLine, this.state.water) : 1;
       this.state.water = Math.min(top, this.state.water + (growthTime(dt) * this.boost.pour) / secondsToFull);
@@ -268,6 +331,7 @@ export class Session {
     if (state.phase !== 'whisk' && state.phase !== 'milk') return false;
     this.tracker.reset();
     state.phase = 'served';
+    state.mix = null;
     state.pouringMilk = false;
     state.whisking = false;
     this.readTracker();
@@ -313,6 +377,7 @@ export class Session {
     state.honey = false;
     state.roast = false;
     state.ube = false;
+    state.mix = null;
     this.dabs.length = 0;
     this.readTracker();
   }
@@ -349,6 +414,7 @@ export class Session {
     this.tracker.end();
     this.state.whisking = false;
     this.state.pouringMilk = false;
+    if (this.state.mix) this.state.mix.held = false;
   }
 
   /** Seconds since the last finger reading. Zero for repeated or late ones. */
@@ -434,6 +500,8 @@ export class Session {
 
 /** Dabs in a jug that a helping cat pours. */
 const HELP_DABS = 60;
+/** Thirds and quarters do not add up to exactly one. */
+const NEARLY = 1e-6;
 
 function growthTime(dt: number): number {
   return Math.min(dt, TUNING.time.longestStep);

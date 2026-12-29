@@ -63,12 +63,8 @@ export class StationsView implements DayView {
       bus.on('notYet', ({ what, index }) => {
         if (what === 'station' && index !== undefined && this.buttons[index]) this.buttons[index].wiggle = 1;
       }),
+      bus.on('mix', ({ what, progress }) => progress === 0 && bump(what)()),
       bus.on('ice', bump('ice')),
-      bus.on('fizz', bump('soda')),
-      bus.on('berry', bump('berry')),
-      bus.on('honey', bump('honey')),
-      bus.on('roast', bump('roast')),
-      bus.on('ube', bump('ube')),
       bus.on('sift', bump('sifter')),
     ];
   }
@@ -133,7 +129,7 @@ export function neededStation({ screen, bowl, guests, target }: DaySnapshot): St
   if (screen !== 'service') return null;
   if (bowl.phase === 'sift') return 'sifter';
   if (bowl.phase === 'pour') return 'kettle';
-  if (bowl.phase !== 'whisk' || bowl.foamStage < TUNING.serve.done) return null;
+  if (bowl.phase !== 'whisk' || bowl.mix || bowl.foamStage < TUNING.serve.done) return null;
   const drink = guests.find((guest) => guest.table === target)?.order[0]?.item;
   if (!drink || !isDrink(drink)) return null;
   // The strongest taste names the drink (see `kindOf`), so what is already in the bowl may leave nothing to add.

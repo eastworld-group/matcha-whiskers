@@ -52,7 +52,12 @@ export interface GameSnapshot {
   readonly roast: boolean;
   /** Sweet purple yam is in. */
   readonly ube: boolean;
+  /** Something that is being worked into the tea by hand. The finger is at `whisk`. */
+  readonly mix: { readonly what: MixId; readonly progress: number; readonly held: boolean } | null;
 }
+
+/** Each of these has a hand move of its own, see `TUNING.mix`. */
+export type MixId = 'honey' | 'roast' | 'ube' | 'soda' | 'berry';
 
 export interface GameEvents {
   /** First touch of the session. Audio may start from here. */
@@ -75,9 +80,16 @@ export interface GameEvents {
   fizz: undefined;
   /** A strawberry fell into the bowl. */
   berry: { readonly count: number };
+  /** One step of a hand move: 0 when it starts, then a few times until 1. */
+  mix: { readonly what: MixId; readonly progress: number };
   honey: undefined;
   roast: undefined;
   ube: undefined;
+
+  /** A group of friends comes in together, or every one of them has had their tea. */
+  rush: { readonly on: boolean; readonly count: number; readonly coins: number };
+  /** Grandma drinks the very first bowl. */
+  tasted: undefined;
 
   /** The game moved to another screen. */
   screen: { readonly screen: Screen };
@@ -192,6 +204,8 @@ export interface GuestSnapshot {
   readonly thinking: boolean;
   /** The habit was met on this visit. */
   readonly glad: boolean;
+  /** Came with a group of friends. */
+  readonly friend: boolean;
 }
 
 export interface TableSnapshot {
@@ -254,6 +268,8 @@ export interface StoryLine {
   readonly title?: string;
   /** The player's answer, on a button. */
   readonly answer?: string;
+  /** After this line the player makes a bowl for the one who asked. Then the story goes on. */
+  readonly bowl?: true;
 }
 
 /** Everything about the day around the bowl. */
@@ -323,6 +339,10 @@ export interface DaySnapshot {
   readonly lanterns: number | null;
   /** Time left of the party, 1 to 0. */
   readonly party: number;
+  /** Friends who came together: how many, and how many of them have had their tea. */
+  readonly rush: { readonly count: number; readonly have: number } | null;
+  /** The first bowl, in the middle of the story: it is made, and then Grandma drinks it. */
+  readonly tasting: 'make' | 'sip' | null;
   /** Is there a next day to open? */
   readonly nextDay: boolean;
   /** The part to buy next, or null when all are fitted. */

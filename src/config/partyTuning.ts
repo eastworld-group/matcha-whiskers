@@ -11,8 +11,8 @@ export const PARTY_LOOK = {
   spark: { pool: 12, seconds: 0.45, gap: 0.09, lift: 43, bend: 38, tail: 3, lag: 0.026,
     size: 13, radius: 0.63, sign: 0.48, shrink: 0.28 },
   // Coin fan, purse ripple and amount.
-  coin: { pool: 24, medium: 16, large: 20, counts: [3, 4, 5], seconds: 0.49, gap: 0.064,
-    lift: 76, spread: 14, height: 17, ring: 0.23, ringGrow: 1.4, rise: 45, life: 0.94 },
+  coin: { pool: 48, medium: 16, large: 24, counts: [4, 6, 8], seconds: 0.62, gap: 0.06,
+    lift: 92, spread: 16, height: 25, ring: 0.26, ringGrow: 1.9, rise: 52, life: 1.35, font: 27 },
   // Paper seals and hearts above a guest or kitten.
   happy: { seals: 9, spacing: 21, gap: 0.12, drop: 0.1, overshoot: 0.6, life: 0.85, tilt: 0.12,
     above: 12, hearts: 14, guest: 2, kitten: 6, spread: 65, rise: 48, float: 1.1, delay: 0.07,
@@ -37,6 +37,12 @@ export const DAY_SOUND = {
   wood: [245, 138, 0.096, 0.004, 0.1],
   cup: [760, 745, 0.039, 0.004, 0.19],
   berry: [620, 390, 0.066, 0.004, 0.12],
+  // Hand moves: a soft sound of the thing itself, with a note that climbs as it gets done.
+  squash: [240, 120, 0.12, 0.006, 0.13],
+  pump: [1200, 3000, 0.1, 0.03, 0.2, 0.8],
+  shake: [2600, 1900, 0.075, 0.015, 0.13, 0.7],
+  syrup: [300, 420, 0.05, 0.05, 0.2],
+  mix: { gain: 0.05, decay: 0.3 },
   parked: [480, 330, 0.064, 0.008, 0.13],
   mew: [510, 890, 0.052, 0.042, 0.19],
   reply: [690, 450, 0.046, 0.038, 0.17],
@@ -52,7 +58,7 @@ export const DAY_SOUND = {
   // Pitched rewards and kitchen signals.
   scale: [392, 440, 523.25, 659.25, 784],
   happy: { notes: [523, 659, 784], gain: 0.067, decay: 0.35 },
-  coins: { notes: [784, 880, 1046, 1175, 1318], gain: 0.044, decay: 0.18 },
+  coins: { notes: [784, 880, 1046, 1175, 1318, 1568, 1760, 2093], gain: 0.044, decay: 0.18 },
   spark: { gain: 0.074, decay: 0.48 },
   heart: { notes: [659, 880, 1046], gap: 0.13, gain: 0.05, decay: 0.7 },
   flow: { gain: 0.058, decay: 0.28, ratio: 1.5 },
@@ -66,7 +72,7 @@ export const DAY_SOUND = {
   beatLag: 0.035, beat: 0.38, drum: [175, 91, 0.046, 0.008, 0.15], rim: [460, 335, 0.027, 0.005, 0.08],
   // Soft ceiling after the compressor and optional pulses in ms.
   ceiling: 0.9, samples: 4097,
-  pulse: { pet: 14, sent: 8, spark: 11, party: 16, golden: 10 },
+  pulse: { pet: 14, sent: 8, spark: 11, party: 16, golden: 10, mix: 9 },
 } as const;
 
 /** Reserve from the last snapshot in event order. The party event resets the cursor. */

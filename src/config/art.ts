@@ -153,6 +153,8 @@ export const ART = {
   'intro-inside': { x: 0.5, y: 0.5 },
   'intro-shutter': { x: 0.5, y: 0.5 },
   'intro-nose': { x: 0.5, y: 0.5 },
+  /** A small copy of the family picture, for the counter. */
+  'family-photo': { x: 0.5, y: 0.5 },
   /** One painting for each moment of the story. */
   'story-photo': { x: 0.5, y: 0.5 },
   'story-rain': { x: 0.5, y: 0.5 },

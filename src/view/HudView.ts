@@ -3,7 +3,9 @@ import type { MuteSwitch } from '../audio/MuteSwitch';
 import { type DayPlan, FEATS } from '../config/content';
 import { goalPlace, type Layout, onButton } from '../config/layout';
 import { TUNING } from '../config/tuning';
-import type { DaySnapshot } from '../shared/types';
+import type { ArtName } from '../config/art';
+import type { EventBus } from '../shared/events';
+import type { DaySnapshot, GameEvents } from '../shared/types';
 import { ArtSheet, box, ellipse, finish, type Pen } from './ArtSheet';
 import { follow, pop, smooth } from './motion';
 import { fit, picture, scaleFor, swap } from './pictures';
@@ -13,6 +15,8 @@ import { DEPTH, type DayView } from './View';
 
 /** Room for the number of coins beside the coin. */
 const AMOUNT_WIDTH = 42;
+/** The purse nods for as long as coins fall in. */
+const PURSE_SECONDS = 1;
 
 /** The purse, the day's challenge, the sound button, and the day's name when the shutter opens. */
 export class HudView implements DayView {
@@ -48,8 +52,12 @@ export class HudView implements DayView {
   private written = -1;
   private pressed = false;
   private squeeze = 0;
+  /** Friends came together, or all of them were served. */
+  private news: 'come' | 'thank' | null = null;
+  private purseHop = 0;
+  private readonly offs: (() => void)[];
 
-  constructor(scene: Phaser.Scene, private readonly mute: MuteSwitch, private readonly days: readonly DayPlan[]) {
+  constructor(scene: Phaser.Scene, bus: EventBus<GameEvents>, private readonly mute: MuteSwitch, private readonly days: readonly DayPlan[]) {
     const art = (this.art = new ArtSheet(scene));
     art.add('pill', box(46, 21), (pen) => {
       pen.beginPath();
@@ -95,6 +103,13 @@ export class HudView implements DayView {
     const more = label(scene, 14).setText('Tap to go on').setPosition(0, 14);
     this.marks.push(this.backText, more);
     this.back = scene.add.container(0, 0, [art.image('banner'), this.backText, more]).setDepth(DEPTH.ui + 2).setVisible(false);
+    this.offs = [
+      bus.on('rush', ({ on, count, coins }) => {
+        this.news = on ? 'come' : 'thank';
+        this.tell(on ? `${count} friends are coming!` : 'Everybody is happy!', on ? 'Take your time, they love to sit together' : `The friends leave +${coins} coins`, on ? 'lantern' : 'coin');
+      }),
+      bus.on('collected', () => (this.purseHop = 1)),
+    ];
     this.soundOn = art.image('on').setDepth(DEPTH.mute);
     this.soundOff = art.image('off').setDepth(DEPTH.mute);
   }
@@ -145,8 +160,11 @@ export class HudView implements DayView {
       // A big fortune is written smaller, so it stays clear of the coin.
       this.amount.setScale(Math.min(1, AMOUNT_WIDTH / this.amount.width));
     }
-    this.purse.setVisible(screen === 'service');
-    this.help.setVisible(screen === 'service');
+    // The first bowl belongs to the story: no coins, no goals.
+    const works = screen === 'service' && !snapshot.tasting;
+    this.purseHop = Math.max(0, this.purseHop - dt / PURSE_SECONDS);
+    this.purse.setVisible(works).setScale(1 + TUNING.ui.purseHop * Math.abs(Math.sin(this.purseHop * Math.PI * 3)) * (this.purseHop > 0 ? 1 : 0));
+    this.help.setVisible(works);
     this.help.setScale(follow(this.help.scaleX, this.helpHeld ? 1 - TUNING.ui.pressDepth : 1, TUNING.ui.pressLag, dt));
     this.backShown = Math.max(0, Math.min(1, this.backShown + (this.waits ? dt : -dt) * TUNING.banner.speed));
     this.back.setVisible(this.backShown > 0).setScale(this.bannerSize * pop(this.backShown)).setAlpha(this.backShown);
@@ -158,8 +176,8 @@ export class HudView implements DayView {
     this.soundOff.setVisible(this.mute.muted).setScale(this.art.unit * (1 - TUNING.ui.pressDepth * this.squeeze));
   }
 
-  private showGoal({ goal, screen }: DaySnapshot, dt: number): void {
-    this.goal.setVisible(screen === 'service');
+  private showGoal({ goal, screen, tasting }: DaySnapshot, dt: number): void {
+    this.goal.setVisible(screen === 'service' && !tasting);
     const done = goal.have >= goal.count;
     const text = `${Math.min(goal.have, goal.count)}/${goal.count}`;
     const written = goal.feat + text;
@@ -174,30 +192,41 @@ export class HudView implements DayView {
     this.goal.setScale(1 + 0.16 * Math.sin(this.goalHop * Math.PI));
   }
 
+  private tell(title: string, text: string, icon: ArtName): void {
+    this.bannerAge = 0;
+    this.title.setText(title).setScale(1);
+    this.title.setScale(Math.min(1, 270 / this.title.width));
+    this.task.setText(text).setScale(1);
+    this.task.setScale(Math.min(1, 220 / this.task.width));
+    this.taskIcon.setScale(fit(swap(this.taskIcon, icon).setOrigin(0.5), 34, 34));
+  }
+
   /** The day's name and challenge, for a moment. It never blocks a tap. */
-  private showBanner({ screen, day, goal, recipe }: DaySnapshot, dt: number): void {
+  private showBanner({ screen, day, goal, recipe, tasting }: DaySnapshot, dt: number): void {
     // The page with a new recipe goes first.
-    const running = screen === 'service' && !recipe && !this.waits;
-    if (screen !== 'service') this.day = 0;
+    const running = screen === 'service' && !recipe && !this.waits && !tasting;
+    if (screen !== 'service') {
+      this.day = 0;
+      this.bannerAge = Infinity;
+    }
     if (running && day !== this.day) {
       this.day = day;
-      this.bannerAge = 0;
       const plan = this.days.find((one) => one.day === day);
-      this.title.setText(`Day ${day} · ${plan?.title ?? ''}`);
-      this.task.setText(`${FEATS[goal.feat].text}${goal.count > 1 ? ` ×${goal.count}` : ''}`);
-      this.task.setScale(1).setScale(Math.min(1, 220 / this.task.width));
-      this.taskIcon.setScale(fit(swap(this.taskIcon, FEATS[goal.feat].icon).setOrigin(0.5), 34, 34));
+      this.news = null;
+      this.tell(`Day ${day} · ${plan?.title ?? ''}`, `${FEATS[goal.feat].text}${goal.count > 1 ? ` ×${goal.count}` : ''}`, FEATS[goal.feat].icon);
     }
     this.bannerAge += dt;
-    const { seconds, speed } = TUNING.banner;
+    const { speed, friends } = TUNING.banner;
+    const seconds = this.news ? friends : TUNING.banner.seconds;
     const shows = running && this.bannerAge < seconds;
     this.banner.setVisible(shows);
     if (!shows) return;
     const out = smooth((seconds - this.bannerAge) * speed);
-    this.banner.setAlpha(out).setScale(this.bannerSize * pop(this.bannerAge * speed));
+    this.banner.setAlpha(out).setScale(this.bannerSize * (this.news ? 0.82 : 1) * pop(this.bannerAge * speed));
   }
 
   destroy(): void {
+    for (const off of this.offs) off();
     this.goal.destroy();
     this.help.destroy();
     this.back.destroy();

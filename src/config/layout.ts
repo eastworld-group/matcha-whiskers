@@ -132,7 +132,8 @@ export function spotPlace({ view }: Layout, { u, v }: Spot): { x: number; y: num
 
 /** Height of a guest sitting at a table. There is always room for the order above it. */
 export function guestHeight({ view }: Layout, tables: number): number {
-  return Math.min((view.w / Math.max(3, tables)) * 0.56, view.h * 0.335);
+  // One table is only there for Grandma's first bowl: everything comes closer.
+  return Math.min((view.w / Math.max(3, tables)) * 0.56, view.h * 0.335) * (tables === 1 ? 1.3 : 1);
 }
 
 /** Whoever is closer to the counter looks a little bigger. 1 at the tables. */
@@ -142,7 +143,7 @@ export function nearness(v: number): number {
 
 /** Height of a cat on its feet. Heads are as big as on the guests who sit, so nobody grows or shrinks by standing up. */
 export function walkerHeight(layout: Layout, v: number, tables: number, chasen = false): number {
-  return guestHeight(layout, tables) * (chasen ? 1.5 : 1.35) * nearness(v);
+  return guestHeight(layout, tables) * (chasen ? (tables === 1 ? 1.25 : 1.5) : 1.35) * nearness(v);
 }
 
 /** A low table, by the middle of its feet. */
@@ -160,7 +161,7 @@ export function guestPlace(layout: Layout, table: number, tables: number): Stand
 /** The order slip above a guest, by centre. */
 export function slipPlace(layout: Layout, table: number, tables: number, items: number): Box {
   const { x, y, height } = guestPlace(layout, table, tables);
-  const h = Math.max(36, height * 0.6);
+  const h = Math.max(36, height * (tables === 1 ? 0.5 : 0.6));
   const w = h * (items > 1 ? 1.62 : 0.98);
   const { stage } = layout;
   const half = w / 2 + 3;
@@ -223,7 +224,7 @@ export function pawPlace(layout: Layout): Box {
 
 /** Finished things in line for Chasen, on the edge of the counter: bottom middle. 0 is the next one he takes. */
 export function railPlace({ stage, view }: Layout, index: number): Standing {
-  return { x: stage.x + stage.w * (0.615 + index * 0.045), y: view.y + view.h + 5, height: Math.min(38, view.h * 0.15) };
+  return { x: stage.x + stage.w * (0.615 + index * 0.045), y: view.y + view.h + 5, height: Math.min(48, view.h * 0.19) };
 }
 
 /** A hired cat stands between the tools and the bowl: 0 Soba behind, 1 Sumi in front. Bottom middle. */

@@ -64,6 +64,41 @@ export const TUNING = {
   },
   /** Seconds between two saves while a day runs. */
   save: { every: 1.5 },
+  /** The hand move for each thing that goes into the tea. Generous on purpose: nearly any movement helps. */
+  mix: {
+    /** Circles until the honey has melted. Closer to the middle than `inner` no circle can be told. */
+    honey: { turns: 2, inner: 0.12 },
+    /** Way of the finger, in half bowls: the pan is rocked sideways, the bottle shaken up and down. */
+    roast: { way: 7 },
+    soda: { way: 7 },
+    /** How much a movement across the wanted way still counts. */
+    across: 0.5,
+    /** Squeezes until the strawberries are mash. */
+    berry: { taps: 3 },
+    /** Seconds of holding until the purple layer is in. */
+    ube: { seconds: 1.1 },
+    /** Tapping the button again and again does it, too. */
+    buttonTaps: 4,
+    /** Steps that can be heard. */
+    steps: 4,
+  },
+  /** Once a day a group of friends comes in together. Nobody hurries, and all of them pay a little more. */
+  rush: {
+    /** More of them than tables, and the most and fewest that count as a group. */
+    more: 1,
+    most: 6,
+    least: 3,
+    /** Where in the day, 0 to 1. */
+    at: 0.4,
+    /** Seconds between two of them. */
+    gap: 1.3,
+    /** How much slower their tea cools. */
+    cooling: 0.35,
+    /** Coins for each when everybody had tea. */
+    coins: 4,
+  },
+  /** Seconds that Grandma spends on the first bowl. */
+  tasting: { sipSeconds: 3.6 },
   /** Strawberry halves that fit into a bowl. */
   berries: { most: 3 },
   ice: {
@@ -92,6 +127,8 @@ export const TUNING = {
     calm: 1.6,
     /** An empty terrace never waits longer than this for the next guest. */
     emptyGap: 1.2,
+    /** When everybody already has their tea, the next guest comes after this. */
+    quietGap: 2.4,
     /** Guests who fit in the line. More wait out of sight. */
     line: 3,
     /** Seconds until the first cat in line walks to a free table by itself. */
@@ -114,7 +151,7 @@ export const TUNING = {
     /** Extra for a warm drink: more than half the steam, some steam, none. */
     warmTip: [2, 1, 0],
     /** For milk, ice, soda or strawberries added by hand. */
-    handmade: 2,
+    handmade: 3,
     kitten: 3,
     /** On top for taiyaki. Cake and dango pay `sweet`. */
     taiyaki: 7,
@@ -344,6 +381,13 @@ export const TUNING = {
     driveOff: 9000,
     sealGap: 0.9,
     sealSpeed: 3.2,
+    /** The purse grows this much with every coin that falls in. */
+    purseHop: 0.1,
+    /** What is in hand bobs a little until somebody takes it, and leans with its speed. */
+    heldIdle: 5,
+    heldIdleSpeed: 4,
+    heldLean: 0.35,
+    heldLeanPerSpeed: 0.05,
     wiggleSpeed: 2.5,
     wiggleTurns: 5,
     wiggleSway: 0.14,
@@ -488,6 +532,14 @@ export const TUNING = {
     tiltSeconds: 2.4,
     happyHops: 6,
     happyHop: 0.08,
+    /** The moment the tea is there: guest and cup grow for a moment, with a sunburst behind. */
+    joy: 0.24,
+    joyCup: 0.35,
+    joySeconds: 1.5,
+    burstTurn: 0.5,
+    /** Size of the cup on the table, next to the table's width and height. */
+    cupWide: 0.42,
+    cupTall: 0.95,
 /** From this height on the cup is in both paws. */
     sipFrom: 0.35,
         sipSeconds: 0.68,
@@ -547,6 +599,8 @@ export const TUNING = {
   },
   /** Trays, grill, paw button and kitten. */
   kitchen: {
+    /** How big a drink is when it leaves the bowl, next to its size on the sill. */
+    launchSize: 2.1,
     flyLag: 0.075,
     popSpeed: 5,
     readyPulse: 4,
@@ -561,7 +615,7 @@ export const TUNING = {
     kittenRun: 0.5,
   },
   /** Seconds the day's name stays up when the shutter opens. */
-  banner: { seconds: 3, speed: 3 },
+  banner: { seconds: 3, speed: 3, friends: 2.6 },
   bowl: {
     /** Travel in tea radii. Lift uses serve.clearSeconds, settle starts on replay. */
     lift: 1.32,
@@ -573,6 +627,9 @@ export const TUNING = {
     settleScale: 0.84,
     powderScale: 0.45,
     powderGone: 0.5,
+    /** Seconds in which a taste spreads, and in which a squeezed strawberry gives way. */
+    blendLag: 0.12,
+    mashLag: 0.07,
     /** Dabs of milk that can lie on the tea, and their size. */
     dabs: 220,
     dabSize: 1,
@@ -629,6 +686,8 @@ export const TUNING = {
     /** Extra lean per unit of sideways speed, and its limit. */
     leanPerSpeed: 0.055,
     leanLimit: 0.38,
+    /** Lean while nobody whisks. */
+    restLean: 1.02,
     /** Seconds for the lean to follow. Only the lean lags, never the position. */
     leanLag: 0.06,
   },

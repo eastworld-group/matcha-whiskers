@@ -1,7 +1,7 @@
 import { DAY_SOUND as day, PARTY_LOOK as look, coinCount, lanternTarget, stagger } from '../config/partyTuning';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
-import type { GameEvents, GameSnapshot, Presenter, Speaker } from '../shared/types';
+import type { GameEvents, GameSnapshot, MixId, Presenter, Speaker } from '../shared/types';
 import type { MuteSwitch } from './MuteSwitch';
 
 const { sound } = TUNING;
@@ -33,6 +33,8 @@ export class SoundPresenter implements Presenter {
   private voices: Voices | null = null;
   private readonly offs: (() => void)[];
   private partying = false;
+  /** Friends are here together. */
+  private rushing = false;
   private cursor = 0;
   private sparkWait = 0;
   private pouring = false;
@@ -61,7 +63,7 @@ export class SoundPresenter implements Presenter {
       bus.on('replay', () => this.plip(520, 0.05, 0.09)),
       bus.on('guestArrived', () => this.bells(sound.door)),
       bus.on('screen', () => {
-        this.partying = this.pouring = false;
+        this.partying = this.rushing = this.pouring = false;
         this.cursor = this.sparkWait = 0;
       }),
       bus.on('storyLine', ({ who }) => who && this.speak(who)),
@@ -107,10 +109,16 @@ export class SoundPresenter implements Presenter {
       }),
       bus.on('cake', () => this.tap(day.parked)),
       bus.on('ice', () => this.sequence(day.ice, day.ice.gap)),
-      bus.on('berry', () => this.tap(day.berry)),
-      bus.on('honey', () => this.tap(day.berry)),
-      bus.on('roast', () => this.tap(day.berry)),
-      bus.on('ube', () => this.tap(day.berry)),
+      bus.on('mix', ({ what, progress }) => this.work(what, progress)),
+      bus.on('tasted', () => {
+        this.tap(day.wood);
+        this.sequence(day.heart, day.heart.gap, day.heart.notes.length, TUNING.tasting.sipSeconds * 0.4);
+      }),
+      bus.on('rush', ({ on, coins }) => {
+        this.rushing = on;
+        if (on) this.sequence(day.phrase, day.phrase.gap);
+        else this.sequence(day.coins, look.coin.gap, coinCount(coins), look.coin.seconds);
+      }),
       bus.on('fizz', () => this.air(day.fizz)),
       bus.on('upgraded', () => this.bells(sound.upgrade)),
       bus.on('pet', () => this.purr()),
@@ -143,7 +151,7 @@ export class SoundPresenter implements Presenter {
 
     glide(voices.context, voices.master.gain, this.mute.muted ? 0 : sound.volume, 0.03);
     glide(voices.context, voices.milk.gain, snapshot.pouringMilk ? day.milk.gain : 0, day.milk.lag);
-    glide(voices.context, voices.percussion.gain, this.partying ? 1 : 0, day.beatLag);
+    glide(voices.context, voices.percussion.gain, this.partying || this.rushing ? 1 : 0, day.beatLag);
     this.shapeSwish(voices);
     this.shapePour(voices, snapshot.water, passed);
     const bubbly = Math.min(1, this.foam * 6) * (1 - this.foam);
@@ -158,6 +166,13 @@ export class SoundPresenter implements Presenter {
     document.removeEventListener('visibilitychange', this.onVisibility);
     void this.voices?.context.close().catch(ignore);
     this.voices = null;
+  }
+
+  private work(what: MixId, progress: number): void {
+    if (what === 'soda') this.air(day.pump);
+    else if (what === 'roast') this.air(day.shake);
+    else this.tap(what === 'berry' ? day.squash : day.syrup);
+    if (progress > 0) this.note(day.scale[Math.round(progress * TUNING.mix.steps)]!, day.mix);
   }
 
   /** A firework opens. `size` 1 is right above, less is far away. */

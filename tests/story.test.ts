@@ -28,10 +28,12 @@ describe('the story', () => {
   it('goes line by line, and the last tap opens the shutter', () => {
     const run = new DayRun(new EventBus<GameEvents>(), DAYS);
     expect(run.snapshot.screen).toBe('story');
-    for (let i = 0; i < STORY[1]!.length - 1; i++) run.tellMore();
-    expect(run.snapshot).toMatchObject({ screen: 'story', storyLine: STORY[1]!.length - 1 });
-    run.tellMore();
-    expect(run.snapshot.screen).toBe('service');
+    // The first bowl in the middle of day 1 has a test of its own.
+    const calm = new DayRun(new EventBus<GameEvents>(), DAYS, kept(2));
+    for (let i = 0; i < STORY[2]!.length - 1; i++) calm.tellMore();
+    expect(calm.snapshot).toMatchObject({ screen: 'story', storyLine: STORY[2]!.length - 1 });
+    calm.tellMore();
+    expect(calm.snapshot.screen).toBe('service');
   });
 
   it('ends a chapter once, before the evening, and never twice', () => {

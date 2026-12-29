@@ -48,7 +48,7 @@ describe('lantern destinations in event order', () => {
 });
 
 describe('purse', () => {
-  it.each([[0, 0], [1, 3], [12, 3], [15, 3], [16, 4], [19, 4], [20, 5], [44, 5]])(
+  it.each([[0, 0], [1, 4], [15, 4], [16, 6], [23, 6], [24, 8], [44, 8]])(
     'represents %i coins with %i pictures', (amount, count) => {
       expect(coinCount(amount)).toBe(count);
     },

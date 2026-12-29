@@ -96,7 +96,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     const lost = missingPictures(this);
     if (lost.length > 0) return showFailure(lost.flatMap((name) => fileOf(name) ?? []));
     const { bus, mute, day } = this;
-    this.hud = new HudView(this, mute, DAYS);
+    this.hud = new HudView(this, bus, mute, DAYS);
     const sound = (this.speaker = new SoundPresenter(bus, mute));
     const boom = (size: number) => sound.boom(size);
     this.story = new StoryView(this, boom);
@@ -263,7 +263,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     }
     if (this.recipe.visible) return this.recipe.buttonAt(x, y);
     if (!place || this.covered || this.waits) return null;
-    if (this.hud.onHelp(x, y)) return 'help';
+    if (!snapshot.tasting && this.hud.onHelp(x, y)) return 'help';
     const kitchen = this.kitchen.buttonAt(x, y, snapshot);
     if (kitchen) return kitchen;
     for (let i = 0; i < tables.length; i++) if (onButton(tableTouch(place, i, tables.length), x, y)) return `table-${i}`;

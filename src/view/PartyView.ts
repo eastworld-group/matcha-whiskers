@@ -76,6 +76,8 @@ export class PartyView implements DayView {
   private nextSpark = 0;
   private cursor = 0;
   private partying = false;
+  /** Friends are here together: the light gets warm, and petals drift. */
+  private rushing = false;
   private sweep = Infinity;
   private warmth = 0;
 
@@ -145,6 +147,11 @@ export class PartyView implements DayView {
       bus.on('flow', ({ count }) => {
         if (this.lastTable >= 0) this.floatLabel(this.lastTable, count, true);
       }),
+      bus.on('tasted', () => this.cherish(0)),
+      bus.on('rush', ({ on, coins }) => {
+        this.rushing = on;
+        if (!on) this.thank(coins);
+      }),
       bus.on('kitten', ({ stage }) => {
         if (stage !== 'caught') return;
         const { x, y, height } = kittenPlace(this.room, this.foods);
@@ -175,6 +182,7 @@ export class PartyView implements DayView {
 
   private reset(): void {
     this.party(false);
+    this.rushing = false;
     this.lastTable = -1;
     this.cursor = this.nextSpark = this.warmth = 0;
     this.sweep = Infinity;
@@ -196,9 +204,10 @@ export class PartyView implements DayView {
       if (guest.stage === 'waiting') this.occupied[guest.table] = true;
     }
     if (this.partying !== (snapshot.party > 0)) this.party(snapshot.party > 0);
+    this.rushing = snapshot.rush !== null;
     this.cursor = snapshot.lanterns ?? 0;
     this.header.setVisible(snapshot.lanterns !== null);
-    this.warmth = clamp01(this.warmth + (this.partying ? dt : -dt) / lamps.settle);
+    this.warmth = clamp01(this.warmth + (this.partying || this.rushing ? dt : -dt) / lamps.settle);
     this.flights();
     this.animateLanterns();
     this.driftPaper();
@@ -340,13 +349,26 @@ export class PartyView implements DayView {
     if (count) this.floatLabel(table, amount, false);
   }
 
+  /** All the friends say thank you: coins from every table, and one big number in the middle. */
+  private thank(coins: number): void {
+    const count = coinCount(coins);
+    for (let i = 0; i < count; i++) {
+      const { x, y, h } = tablePlace(this.room, i % this.tables, this.tables);
+      launch(this.coins.take(), this.now + stagger(i, coin.gap), x, y - badge.tableTop * h, (i % 2 ? 1 : -1) * coin.spread);
+    }
+    for (let i = 0; i < this.tables; i++) {
+      const { x, y, height } = guestPlace(this.room, i, this.tables);
+      this.puff(x, y - height * 0.6, happy.guest);
+    }
+  }
+
   private floatLabel(table: number, value: number, flow: boolean): void {
     const { x, y, w, h } = tablePlace(this.room, table, this.tables);
     const bit = this.labels.take();
     const side = x > this.room.bowl.x ? -1 : 1;
     launch(bit, this.now, x + (flow ? side * badge.side * w : 0), y - badge.tableTop * h);
     bit.flow = flow;
-    bit.text.setText((flow ? '×' : '+') + value).setStroke(PAINT.paper, flow ? 0 : badge.border);
+    bit.text.setText((flow ? '×' : '+') + value).setFontSize(flow ? badge.font : coin.font).setStroke(PAINT.paper, flow ? 0 : badge.border * 2);
   }
 
   private stamp(table: number, paws: number): void {

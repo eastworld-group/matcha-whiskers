@@ -2,10 +2,10 @@ import type * as Phaser from 'phaser';
 import { BOWL_TILT, BOWL_UNITS, type Layout, teaDepth, teaSize } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
-import type { BowlPoint, GameEvents, GameSnapshot } from '../shared/types';
+import type { BowlPoint, GameEvents, GameSnapshot, MixId } from '../shared/types';
 import { ArtSheet, box, drawPaw, ellipse, finish, type Pen } from './ArtSheet';
 import { drawBlend, drawCurl } from './honeyCurl';
-import { along, clamp01, lerp, mixColour, pop, seeded, smooth } from './motion';
+import { along, clamp01, follow, lerp, mixColour, pop, seeded, smooth } from './motion';
 import { COLOUR, INK, LEVELS, PAINT } from './palette';
 import { fit, picture } from './pictures';
 import { DEPTH, type View } from './View';
@@ -20,6 +20,9 @@ type BubbleLook = { readonly share: Stops; readonly size: Stops; readonly alpha:
 const LOOK = TUNING.foamLook;
 /** The rim that fills up, in drawing units, and its two colours. */
 const RIM = { rx: 111, ry: 76, y: -4, width: 8, steps: 120, done: 0x8cc06a, silky: 0xfbd868 };
+/** Its colour while something is worked in. */
+const MIXES: Readonly<Record<MixId, number>> = { honey: 0xf6b13c, roast: 0xb57a4e, ube: 0xa978d4, soda: 0x8fd3d6, berry: 0xf2808e };
+const BUBBLES = 14;
 /** Radius each bubble picture is drawn at. */
 const BIG = 16;
 const SMALL = 6.5;
@@ -81,7 +84,9 @@ export class BowlView implements View {
   private readonly scoop: Phaser.GameObjects.Image;
   private readonly curl: Phaser.GameObjects.Image;
   /** Roasted tea and purple yam colour all of the tea. */
-  private readonly blends: Readonly<Record<'roast' | 'ube', Phaser.GameObjects.Image>>;
+  private readonly blends: Readonly<Record<'roast' | 'ube' | 'berry', Phaser.GameObjects.Image>>;
+  /** Soda bubbles that rise and pop. */
+  private readonly bubbles: readonly Phaser.GameObjects.Image[];
   /** The rim of the bowl fills up while the player whisks: green until the tea is done, then gold until it is silky. */
   private readonly ring: Phaser.GameObjects.Graphics;
   private readonly crown: Phaser.GameObjects.Image;
@@ -89,6 +94,8 @@ export class BowlView implements View {
   private crownAge = 0;
   private nextDab = 0;
   private topAge = 0;
+  /** How much the soda bubbles, 0 to 1. */
+  private fizzing = 0;
   private clock = 0;
   private readonly offs: (() => void)[];
 
@@ -156,7 +163,9 @@ export class BowlView implements View {
     this.curl = art.image('curl').setPosition(0, 2).setVisible(false);
     art.add('roast', box(RX, RY), (pen) => drawBlend(pen, RX * 0.93, RY * 0.93, '#a9704a', '#d9ab84'));
     art.add('ube', box(RX, RY), (pen) => drawBlend(pen, RX * 0.93, RY * 0.93, '#b283d6', '#e4cbf3'));
-    this.blends = { roast: art.image('roast').setVisible(false), ube: art.image('ube').setVisible(false) };
+    art.add('pink', box(RX, RY), (pen) => drawBlend(pen, RX * 0.93, RY * 0.93, '#f0a0ad', '#fbd3d8'));
+    this.blends = { roast: art.image('roast').setVisible(false), ube: art.image('ube').setVisible(false), berry: art.image('pink').setVisible(false) };
+    this.bubbles = Array.from({ length: BUBBLES }, () => art.image('small').setVisible(false));
     art.add('done', box(19), (pen) => {
       ellipse(pen, 0, 0, 16, 16);
       finish(pen, PAINT.matcha, INK, 2.6);
@@ -174,7 +183,9 @@ export class BowlView implements View {
       this.sheen,
       this.blends.roast,
       this.blends.ube,
+      this.blends.berry,
       this.curl,
+      ...this.bubbles,
       ...this.dabs,
       ...this.blushes,
       ...this.cubes,
@@ -280,7 +291,8 @@ export class BowlView implements View {
     this.travel = this.bounce = 0;
     this.tea.setVisible(false);
     this.powder.setVisible(false);
-    for (const image of [...this.dabs, ...this.cubes, this.scoop, this.curl, this.blends.roast, this.blends.ube]) image.setVisible(false);
+    for (const image of [...this.dabs, ...this.cubes, this.scoop, this.curl, ...this.berries, ...this.blushes, ...this.bubbles, ...Object.values(this.blends)]) image.setVisible(false);
+    this.fizzing = 0;
     for (const ripple of this.ripples) {
       ripple.age = 1;
       ripple.image.setVisible(false);
@@ -292,7 +304,7 @@ export class BowlView implements View {
   }
 
   /** One turn of the rim is a finished matcha, a second one in gold is silky foam. */
-  private showRing({ phase, foam, foamStage }: GameSnapshot, dt: number): void {
+  private showRing({ phase, foam, foamStage, mix }: GameSnapshot, dt: number): void {
     const { ring, crown } = this;
     const shows = phase === 'whisk' || phase === 'milk';
     ring.setVisible(shows);
@@ -300,13 +312,15 @@ export class BowlView implements View {
     this.crownAge = done ? this.crownAge + dt : 0;
     crown.setVisible(done).setScale(this.art.unit * pop(Math.min(1, this.crownAge * 3)));
     if (!shows) return void (this.ringAt = -1);
-    const at = Math.round(foam * RIM.steps);
+    // While something is worked in, the ring shows how far that is.
+    const at = mix ? -2 - Math.round(mix.progress * RIM.steps) : Math.round(foam * RIM.steps);
     if (at === this.ringAt) return;
     this.ringAt = at;
     const [, fine, silky] = TUNING.foam.stages;
     ring.clear();
     arc(ring, 1, RIM.width + 5, COLOUR.ink);
     arc(ring, 1, RIM.width, COLOUR.wallLight);
+    if (mix) return arc(ring, mix.progress, RIM.width, MIXES[mix.what]);
     arc(ring, clamp01(foam / fine), RIM.width, RIM.done);
     arc(ring, clamp01((foam - fine) / (silky - fine)), RIM.width, RIM.silky);
   }
@@ -319,30 +333,47 @@ export class BowlView implements View {
     image.setPosition((at.x / out / size) * RX, (at.y / out / size) * RY).setScale(this.art.unit * motion.dabSize).setVisible(true);
   }
 
-  private showToppings({ ice, fizz, berries, honey, roast, ube }: GameSnapshot, dt: number): void {
-    this.topAge = ice > 0 || fizz || berries > 0 || honey || roast || ube ? this.topAge + dt : 0;
+  private showToppings({ ice, fizz, berries, honey, roast, ube, mix }: GameSnapshot, dt: number): void {
+    this.topAge = ice > 0 || fizz || berries > 0 || honey || roast || ube || mix ? this.topAge + dt : 0;
+    /** How much of it is in: some while it is worked in, and then all of it. */
+    const share = (what: MixId, done: boolean) => (done ? 1 : mix?.what === what ? mix.progress : 0);
+    const mash = share('berry', berries > 0);
     this.cubes.forEach((cube, i) => this.drop(cube, CUBES[i]!, i, ice, 40));
     this.berries.forEach((berry, i) => {
-      this.drop(berry, BERRIES[i]!, i, berries, 44);
-      // The tea blushes around each one once it has landed.
-      const t = berry.visible ? clamp01((this.topAge - (berry.getData('from') as number) - 0.25) * 2) : 0;
-      this.blushes[i]!.setVisible(t > 0).setScale(this.art.unit * smooth(t)).setAlpha(0.85);
+      this.drop(berry, BERRIES[i]!, i, mix?.what === 'berry' ? TUNING.berries.most : berries, 44);
+      // Each squeeze makes them flatter, and the tea blushes around them.
+      const flat = Math.max((berry.getData('flat') as number | undefined) ?? 0, 0);
+      const now = berry.visible ? follow(flat, mash, motion.mashLag, dt) : 0;
+      berry.setData('flat', now);
+      if (berry.visible) berry.setScale(berry.scaleX * (1 + now * 0.12), berry.scaleY * (1 - now * 0.42));
+      this.blushes[i]!.setVisible(now > 0.02).setScale(this.art.unit * now).setAlpha(0.85);
     });
-    this.blend(this.blends.roast, roast);
-    this.blend(this.blends.ube, ube);
-    this.curl.setVisible(honey);
-    if (honey) this.curl.setScale(this.art.unit * smooth(clamp01(this.topAge * 1.2)));
+    this.blend(this.blends.roast, share('roast', roast), dt);
+    this.blend(this.blends.ube, share('ube', ube), dt);
+    this.blend(this.blends.berry, mash, dt);
+    this.blend(this.curl, share('honey', honey), dt);
+    this.showFizz(share('soda', fizz), fizz, dt);
     if (fizz && !this.scoop.visible) this.scoop.setVisible(true).setData('from', this.topAge);
     if (!fizz) this.scoop.setVisible(false);
     else this.scoop.setScale(this.art.unit * pop((this.topAge - (this.scoop.getData('from') as number)) * 3)).setY(-8 + Math.sin(this.clock * 2) * 1.5);
   }
 
-  /** Spreads from the middle, turning a little as if it was stirred. */
-  private blend(image: Phaser.GameObjects.Image, on: boolean): void {
-    if (!on) return void image.setVisible(false);
-    if (!image.visible) image.setVisible(true).setData('from', this.topAge);
-    const t = smooth(clamp01((this.topAge - (image.getData('from') as number)) * 1.6));
-    image.setScale(this.art.unit * Math.max(0.05, t)).setAlpha(clamp01(t * 3));
+  /** Spreads from the middle as far as it is worked in. */
+  private blend(image: Phaser.GameObjects.Image, share: number, dt: number): void {
+    if (share <= 0) return void image.setVisible(false).setData('size', 0);
+    const size = follow((image.getData('size') as number | undefined) ?? 0, share, motion.blendLag, dt);
+    image.setVisible(true).setData('size', size).setScale(this.art.unit * Math.max(0.05, size)).setAlpha(clamp01(size * 3));
+  }
+
+  /** Bubbles rise faster and faster while the bottle is pumped, and calm down in the finished soda. */
+  private showFizz(share: number, done: boolean, dt: number): void {
+    this.fizzing = follow(this.fizzing, done ? 0.35 : share > 0 ? 0.35 + share * 0.65 : 0, motion.blendLag * 2, dt);
+    this.bubbles.forEach((bubble, i) => {
+      const t = (this.clock * (0.7 + (i % 5) * 0.16) + i * 0.37) % 1;
+      const turn = i * 2.4;
+      const out = Math.sqrt((i + 0.5) / BUBBLES) * 0.82;
+      bubble.setVisible(i < this.fizzing * BUBBLES).setPosition(Math.cos(turn) * out * RX, Math.sin(turn) * out * RY - t * 9).setScale(this.art.unit * (0.5 + t * 0.9)).setAlpha(Math.min(1, t * 5, (1 - t) * 4));
+    });
   }
 
   /** Something falls into the tea and floats there. `count` of its kind are in the bowl. */

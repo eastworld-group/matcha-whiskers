@@ -68,6 +68,8 @@ export class KitchenView implements DayView {
   private readonly cake: Image;
   private readonly cakeGlow: Image;
   private readonly extra: Phaser.GameObjects.Graphics;
+  /** Grandma and Grandpa's picture keeps the empty shelf company until the first stand comes. */
+  private readonly photo: Image;
   private cakePop = 1;
   private cakeWiggle = 0;
   private readonly timer: Phaser.GameObjects.Graphics;
@@ -117,6 +119,7 @@ export class KitchenView implements DayView {
     this.cakeGlow = art.image('glow').setDepth(DEPTH.trays - 0.1).setVisible(false);
     this.cake = picture(scene, 'cake-3').setDepth(DEPTH.trays).setVisible(false);
     this.extra = scene.add.graphics().setDepth(DEPTH.trays + 0.1);
+    this.photo = picture(scene, 'family-photo').setOrigin(0.5).setDepth(DEPTH.trays - 0.1).setVisible(false);
     this.timer = scene.add.graphics().setDepth(DEPTH.kitchen + 0.2);
     this.pawGlow = art.image('glow').setDepth(DEPTH.kitchen);
     this.paw = picture(scene, 'paw-button').setDepth(DEPTH.kitchen + 0.1);
@@ -185,6 +188,7 @@ export class KitchenView implements DayView {
     this.showTrays(day, dt);
     for (const cooker of this.cookers) this.showCooker(cooker, day[cooker.id], dt);
     this.showCake(day, dt);
+    this.showPhoto(day);
     this.showPaw(day, dt);
     this.showParcels(day, dt);
     this.showKitten(day, dt);
@@ -195,7 +199,7 @@ export class KitchenView implements DayView {
     for (const off of this.offs) off();
     for (const { tray, cup } of this.trays) [tray, cup].forEach((image) => image.destroy());
     for (const { plates, foods, steam, glow } of this.cookers) for (const image of [...plates, ...foods, ...steam, glow]) image.destroy();
-    for (const image of [this.cake, this.cakeGlow, this.paw, this.pawGlow, this.kitten]) image.destroy();
+    for (const image of [this.cake, this.cakeGlow, this.paw, this.pawGlow, this.kitten, this.photo]) image.destroy();
     for (const { image } of this.flyers) image.destroy();
     for (const { cat } of this.helpers) cat.destroy();
     this.timer.destroy();
@@ -313,6 +317,14 @@ export class KitchenView implements DayView {
     }
   }
 
+  private showPhoto({ screen }: DaySnapshot): void {
+    const { photo, place } = this;
+    photo.setVisible(screen === 'service' && this.foods.length === 0);
+    if (!photo.visible) return;
+    const { x, y, w, h } = foodPlace(place, 'cake', []);
+    photo.setPosition(x, y).setScale(fit(photo, w, h * 0.98)).setRotation(-0.04);
+  }
+
   /** A small clock that fills up, so the player can plan. */
   private pie(x: number, y: number, r: number, progress: number): void {
     this.timer.fillStyle(0xfffdf6).fillCircle(x, y, r).fillStyle(0xfbd868).slice(x, y, r, -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2).fillPath();
@@ -322,7 +334,7 @@ export class KitchenView implements DayView {
   private showPaw({ bowl, target }: DaySnapshot, dt: number): void {
     const { x, y, w, h } = pawPlace(this.place);
     // Pale until the ring around the tea is full.
-    const can = (bowl.phase === 'whisk' || bowl.phase === 'milk') && bowl.foamStage >= TUNING.serve.done;
+    const can = !bowl.mix && (bowl.phase === 'whisk' || bowl.phase === 'milk') && bowl.foamStage >= TUNING.serve.done;
     const ready = can && target >= 0;
     this.pawWiggle = Math.max(0, this.pawWiggle - dt * ui.wiggleSpeed);
     this.press = follow(this.press, this.held === 'paw' ? 1 : 0, ui.pressLag, dt);
@@ -384,7 +396,7 @@ export class KitchenView implements DayView {
       const dango = item === 'dango';
       const middle = dango ? 0.3 : item === 'taiyaki' ? 0.45 : 0;
       image.setPosition(flyer.x, flyer.y - Math.sin(near * Math.PI) * size * 0.5 - size * middle);
-      image.setDepth(DEPTH.trays + 2).setScale(fit(image, size * (dango ? 4 : 1.15), size * (dango ? 1.25 : 1)) * lerp(1.35, 1, near));
+      image.setDepth(DEPTH.trays + 2).setScale(fit(image, size * (dango ? 4 : 1.15), size * (dango ? 1.25 : 1)) * lerp(motion.launchSize, 1, near));
     }
   }
 
