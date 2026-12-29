@@ -40,6 +40,11 @@ export const SCENES: Readonly<Partial<Record<Shot, LivingScene>>> = {
   goodbye: { cats: [cat('grandma', 0.21, 0.79, 0.38, 0.36), cat('chasen', 0.78, 0.56, 0.34, 0.18)] },
   tokyo: { cats: [cat(undefined, 0.52, 0.72, 0.28, 0.56)] },
   stall: { cats: [cat('tetsu', 0.33, 0.66, 0.39, 0.3), cat('chasen', 0.78, 0.8, 0.45, 0.28)], swings: [{ x: 0.76, top: 0.32, end: 0.44, w: 0.14 }] },
+  // Long ago. Whoever remembers looks over the box, so nobody in these pictures has a name.
+  ceiling: { cats: [cat(undefined, 0.278, 0.67, 0.3, 0.42), cat(undefined, 0.725, 0.67, 0.325, 0.38)] },
+  crossedout: { cats: [cat(undefined, 0.633, 0.69, 0.22, 0.52)], swings: [{ x: 0.17, top: 0.05, end: 0.28, w: 0.18 }] },
+  kitchendance: { cats: [dancer(undefined, 0.272, 0.815, 0.29, 0.44), dancer(undefined, 0.716, 0.815, 0.29, 0.44)], swings: [{ x: 0.327, top: 0, end: 0.235, w: 0.18 }] },
+  wave: { cats: [cat(undefined, 0.416, 0.705, 0.41, 0.27)], swings: [{ x: 0.68, top: 0.65, end: 0.54, w: 0.12 }] },
   letter: { cats: [cat('chasen', 0.48, 0.8, 0.11, 0.66)] },
   reunion: { cats: [cat('grandma', 0.28, 0.78, 0.38, 0.32), cat('chasen', 0.51, 0.78, 0.39, 0.24), cat('tetsu', 0.82, 0.7, 0.36, 0.3)] },
   bowls: { cats: [], swings: [{ x: 0.21, top: 0.1, end: 0.3, w: 0.18 }, { x: 0.5, top: 0.46, end: 0.18, w: 0.36 }] },

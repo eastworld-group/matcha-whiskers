@@ -16,6 +16,7 @@ export const TUNING = {
     drop: { x: 434, y: 1106, ground: 1196, wait: 0.65, seconds: 0.88, radius: 10 },
     cloth: { x: 0.63, y: 0.43, width: 0.095, height: 0.085, lift: 10, seconds: 5.4 },
     stars: { left: 1606, right: 1683, y: 280, height: 130, travel: 15, seconds: 9 },
+  },
   /** Aomori counter. Distances over the bowl in drawing units, times in seconds. */
   applePeel: {
     size: 140, y: -7, roll: 0.17, dim: 0.74, contact: 36, knife: 54, bladeAngle: 0.72,

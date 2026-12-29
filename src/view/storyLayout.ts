@@ -12,7 +12,7 @@ export const SHEET = { w: 2324, h: 1300, part: 1024 };
 export type Side = 'left' | 'right';
 /** Most scenes open to the right. These open to the left, some because a truck or a house drives out of them on the right. */
 const LEFTWARD: ReadonlySet<Shot> = new Set<Shot>([
-  'goodbye', 'rain', 'warm', 'fog', 'sunrise', 'teahouse', 'under', 'sparkler', 'reunion', 'snow', 'storm', 'river', 'beach', 'boat', 'cross', 'towel', 'aboard', 'shopping', 'mend', 'plank', 'coin', 'gold', 'maples', 'goldcup', 'shade', 'drizzle', 'sheet', 'farewell', 'contest', 'swap', 'harbour', 'lemonface', 'workshop', 'mrrp', 'late', 'stand', 'inn', 'slippers', 'basket', 'guestbook', 'woodgame', 'carried', 'nightstop', 'wetslippers',
+  'goodbye', 'rain', 'warm', 'crossedout', 'wave', 'fog', 'sunrise', 'teahouse', 'under', 'sparkler', 'reunion', 'snow', 'storm', 'river', 'beach', 'boat', 'cross', 'towel', 'aboard', 'shopping', 'mend', 'plank', 'coin', 'gold', 'maples', 'goldcup', 'shade', 'drizzle', 'sheet', 'farewell', 'contest', 'swap', 'harbour', 'lemonface', 'workshop', 'mrrp', 'late', 'stand', 'inn', 'slippers', 'basket', 'guestbook', 'woodgame', 'carried', 'nightstop', 'wetslippers',
   'shed', 'peel', 'paste', 'colours', 'covered', 'walk', 'streamers', 'draw',
 ]);
 export const sideOf = (shot: Shot): Side => (LEFTWARD.has(shot) ? 'left' : 'right');
@@ -80,7 +80,7 @@ const FESTIVAL: Partial<Record<Shot, number>> = {
 export const FOCUS: Readonly<Partial<Record<Shot, number>>> = {
   photo: 0, rain: 0.18, spill: 0.5, goodbye: 0.4, tokyo: 0.2, stall: 0.3, letter: 0.3, reunion: 0.35, map: 0.3, snow: 0.25, lodge: 0.35, carver: 0.2,
   festival: 0.36, together: 0.7, note: 0.27, ferry: 0.25, storm: 0.45, warm: 0.32, friends: 0.4, song: 0.4, newphoto: 0.14, fog: 0.5, sunrise: 0.4, teahouse: 0.4,
-  dance: 0.46, under: 0.2,
+  dance: 0.46, under: 0.2, ceiling: 0.2, crossedout: 0.3, kitchendance: 0.55, wave: 0.5,
   aboard: 0.35, over: 0.5, along: 0.2, shopping: 0.5, shelter: 0.4, wheel: 0.55, mend: 0.5, plank: 0.55, button: 0.7,
   sea: 0.5, beach: 0.3, gate: 0.7, boat: 0.75, paw: 0.55, cross: 0.4, sail: 0.4, towel: 0.4,
   winter: 0.3, nighttrain: 0.5, coin: 0.7, tin: 0.6, gold: 0.4, maples: 0.6, nara: 0.5, pillar: 0.6, goldcup: 0.65,

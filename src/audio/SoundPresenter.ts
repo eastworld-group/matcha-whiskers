@@ -165,7 +165,7 @@ export class SoundPresenter implements Presenter {
         this.tap(day.cup);
         this.tap(day.reply, day.mewGap);
       }),
-      bus.on('paused', ({ on }) => this.pauseCounter(on)),
+      bus.on('paused', ({ on }) => void (this.paused = on)),
       bus.on('peeled', ({ whole }) => {
         if (this.paused) return;
         if (whole) this.sequence(peel.whole, peel.whole.gap);
@@ -231,12 +231,11 @@ export class SoundPresenter implements Presenter {
     this.lastTurn = turn;
     if (!voices || voices.context.state !== 'running') return;
 
-    const silent = this.mute.muted || this.counterPaused;
-    glide(voices.context, voices.master.gain, silent ? 0 : sound.volume, 0.03);
+    glide(voices.context, voices.master.gain, this.mute.muted ? 0 : sound.volume, 0.03);
     if (snapshot.peel) {
       // The tea is at rest. Reuse the whisk's noise bed, with a narrower,
       // dry tone and no stroke accents or gurgles.
-      const strength = !silent && !this.paused && snapshot.mix?.held ? Math.min(1, rate / peel.speed) : 0;
+      const strength = !this.mute.muted && !this.paused && snapshot.mix?.held ? Math.min(1, rate / peel.speed) : 0;
       const { context, swish, swishTone, swishTop, milk, pour } = voices;
       glide(context, swish.gain, peel.gain * strength, peel.lag);
       glide(context, swishTone.frequency, peel.low + (peel.high - peel.low) * strength, peel.lag);
@@ -254,20 +253,6 @@ export class SoundPresenter implements Presenter {
     }
   }
 
-  private get counterPaused(): boolean {
-    return this.paused && (this.stand === 'pie' || this.stand === 'zunda');
-  }
-
-  private pauseCounter(on: boolean): void {
-    if (this.paused === on) return;
-    this.paused = on;
-    if (this.counterPaused && this.voices) {
-      const { context, master } = this.voices;
-      master.gain.cancelScheduledValues(0);
-      master.gain.setValueAtTime(0, context.currentTime);
-    }
-  }
-
   /** The mute button works at once, also for everything that is already planned. */
   obeyMute(): void {
     if (!this.voices || !this.mute.muted) return;
@@ -282,7 +267,7 @@ export class SoundPresenter implements Presenter {
     const dt = dtMs / 1000;
     this.clock += dt;
     this.stand = now.cake?.item ?? null;
-    this.pauseCounter(now.paused);
+    this.paused = now.paused;
     const still = now.home || now.paused;
     const serving = !still && now.screen === 'service';
     this.guests = still ? NOBODY : now.guests;
@@ -410,7 +395,7 @@ export class SoundPresenter implements Presenter {
   /** Ready for a short sound? The very first one may queue up while the sound is still starting. */
   private ready(): Voices | null {
     const { voices } = this;
-    if (!voices || this.mute.muted || this.counterPaused) return null;
+    if (!voices || this.mute.muted) return null;
     const { state, currentTime } = voices.context;
     if (state === 'running') return voices;
     if (currentTime > 0 || this.queued) return null;

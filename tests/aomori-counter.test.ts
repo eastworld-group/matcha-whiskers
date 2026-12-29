@@ -262,7 +262,6 @@ it('follows the turn speed, goes quiet at rest and suppresses all new cues on mu
   bus.emit('paused', { on: true });
   cues();
   expect(volume(0.4)).toBe(0);
-  expect(master.gain.setValueAtTime).toHaveBeenCalledWith(0, context.currentTime);
   expect(tone).not.toHaveBeenCalled();
   expect(paper).not.toHaveBeenCalled();
   speaker.destroy();
