@@ -20,3 +20,10 @@ Each story PNG is 2324 × 1300 RGB. The side below holds the action in 1024 colu
 For **wide-okinawa-rain.png** I kept the original 2000 × 1000 RGB framing and recoloured the original pixels with Sharp. The sea is cooler and darker, the sky grey-blue and the sand light. An SVG layer adds three lamps and five shallow puddles. The game supplies the rain lines.
 
 Pixel comparisons against the originals put all changes to Tokyo inside x 291–409, y 581–699, and all changes to Sail inside x 110–961, y 867–992. Coordinates start at zero.
+
+## Wheel and Aboard repairs
+
+- **Wheel** — Lean Chasen toward the bumper with his ears low. Keep the back of his head clear of drops and rain strokes. Press two short white paws against the bumper below the chin at shoulder height. Shift his body, tail and ground shadow with the pose.
+- **Aboard** — Follow Goodbye’s three-quarter wheel and rig-3’s curved arch. Draw one ground shadow beneath both tyres. Run one smooth cream and green boundary behind the headlights and redraw the bumper over the wheels.
+
+I checked both full frames and inspected the repaired areas at 200% zoom.

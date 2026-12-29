@@ -82,7 +82,7 @@ export const SCENES: Readonly<Partial<Record<Shot, LivingScene>>> = {
   button: { cats: [cat('grandma', 0.265, 0.834, 0.305, 0.47), cat('chasen', 0.73, 0.834, 0.27, 0.49)] },
   // Seen from behind, so whoever speaks looks over the box as well.
   over: { cats: [cat('grandma', 0.61, 0.75, 0.48, 0.23), cat('chasen', 0.843, 0.745, 0.47, 0.23)] },
-  wheel: { cats: [cat('chasen', 0.225, 0.83, 0.63, 0.19)] },
+  wheel: { cats: [cat('chasen', 0.215, 0.773, 0.57, 0.19)] },
   sea: { cats: [cat('grandma', 0.3, 0.87, 0.53, 0.29), cat('chasen', 0.67, 0.87, 0.53, 0.28)] },
   gate: { cats: [cat('goya', 0.38, 0.475, 0.24, 0.2), cat('grandma', 0.4, 0.92, 0.62, 0.28), cat('chasen', 0.75, 0.92, 0.62, 0.25)] },
   boat: { cats: [cat('goya', 0.27, 0.85, 0.48, 0.3), cat('grandma', 0.65, 0.86, 0.49, 0.3)] },
