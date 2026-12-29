@@ -14,6 +14,8 @@ const REFRESH = 0.03;
 const GESTURES = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const;
 /** Notes that sit well together in any order (C major pentatonic, in Hz). */
 const NOTES = [523.25, 659.25, 783.99, 1046.5] as const;
+const NOBODY: DaySnapshot['guests'] = [];
+const STILL = [0, 400, 0, 1] as const;
 
 /** The running sounds: one bed of noise shaped into swishes and a trickle. */
 interface Voices {
@@ -107,6 +109,7 @@ export class SoundPresenter implements Presenter {
         this.hum(id, day.thanks);
       }),
       bus.on('collected', ({ coins }) => this.sequence(day.coins, look.coin.gap, coinCount(coins), look.coin.seconds)),
+      bus.on('rewarded', ({ coins }) => this.sequence(day.coins, look.coin.gap, coinCount(coins), look.coin.seconds)),
       bus.on('parked', () => this.tap(day.parked)),
       bus.on('spark', () => {
         const target = lanternTarget(this.cursor, this.partying);
@@ -204,18 +207,20 @@ export class SoundPresenter implements Presenter {
     const { voices } = this;
     const dt = dtMs / 1000;
     this.clock += dt;
-    this.guests = now.guests;
-    this.stepIn = now.waiter.walking && now.screen === 'service' ? this.stepIn - dt : day.stepGap / 2;
+    const serving = !now.home && now.screen === 'service';
+    this.guests = now.home ? NOBODY : now.guests;
+    this.stepIn = serving && now.waiter.walking ? this.stepIn - dt : day.stepGap / 2;
     this.callIn -= dt;
+    voices?.music.listen(this.mute.music);
     if (!voices || this.mute.muted || voices.context.state !== 'running') return;
-    const works = now.bowl.whisking || this.pouring || now.bowl.mix?.held === true;
-    voices.music.update(tuneFor(now), works, now.screen === 'service' && (now.party > 0 || now.rush !== null));
+    const works = !now.home && (now.bowl.whisking || this.pouring || now.bowl.mix?.held === true);
+    voices.music.update(now.home ? 'hills' : tuneFor(now), works, serving && (now.party > 0 || now.rush !== null));
     if (this.stepIn <= 0) {
       this.stepIn = day.stepGap;
       this.tap(day.step);
     }
-    const around = now.screen === 'story' ? null : SURROUNDINGS[now.screen === 'dayEnd' ? 'evening' : RAIN.has(now.day) ? 'rain' : now.stop];
-    const [gain, hz, swell, seconds] = around?.air ?? [0, 400, 0, 1];
+    const around = now.home ? SURROUNDINGS.hills : now.screen === 'story' ? null : SURROUNDINGS[now.screen === 'dayEnd' ? 'evening' : RAIN.has(now.day) ? 'rain' : now.stop];
+    const [gain, hz, swell, seconds] = around?.air ?? STILL;
     glide(voices.context, voices.place.gain, gain * (1 - swell * (0.5 + 0.5 * Math.sin((this.clock * Math.PI * 2) / seconds))), 0.6);
     glide(voices.context, voices.placeTone.frequency, hz, 0.8);
     if (!around || this.callIn > 0) return;
