@@ -11,13 +11,27 @@ export function showProgress(share: number): void {
 const AGAIN_WITHIN = 8000;
 
 /** Files the game cannot do without did not arrive, or arrived damaged. */
-export function showFailure(files: readonly string[]): void {
+export function showFailure(files: readonly string[], retry?: () => void): void {
   at('loading')?.classList.add('failed');
   at('again')?.addEventListener('click', () => {
     // 'reload' goes past every kept copy, which may be the damaged one.
     const again = Promise.allSettled(files.map((file) => fetch(file, { cache: 'reload' }).then((answer) => answer.blob())));
-    void Promise.race([again, new Promise((done) => setTimeout(done, AGAIN_WITHIN))]).then(() => location.reload());
+    void Promise.race([again, new Promise((done) => setTimeout(done, AGAIN_WITHIN))]).then(() => {
+      if (!retry) return location.reload();
+      showLoading();
+      retry();
+    });
   }, { once: true });
+}
+
+export function showLoading(): void {
+  const page = at('loading');
+  if (!page) return;
+  page.classList.remove('failed');
+  page.style.opacity = '1';
+  page.style.pointerEvents = 'auto';
+  page.removeAttribute('inert');
+  showProgress(0);
 }
 
 export function hideLoading(): void {
@@ -25,7 +39,7 @@ export function hideLoading(): void {
   if (!page) return;
   page.style.opacity = '0';
   page.style.pointerEvents = 'none';
-  setTimeout(() => page.remove(), 450);
+  page.setAttribute('inert', '');
 }
 
 let noteTimer = 0;

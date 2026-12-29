@@ -15,6 +15,8 @@ export interface KeptWaiter {
   readonly job: Job;
   readonly busy: number;
   readonly rail: readonly Parcel[];
+  /** First parcel of each double delivery still on the sill. */
+  readonly pairs?: readonly number[];
   readonly carrying: readonly Parcel[];
 }
 
@@ -22,6 +24,7 @@ export interface KeptWaiter {
 export class Waiter {
   /** Parcels on the sill, first in line first. */
   readonly rail: Parcel[] = [];
+  private readonly pairs: number[] = [];
   /** How much faster than normal he walks. */
   pace = 1;
   /** Parcels he can carry at once. */
@@ -45,6 +48,7 @@ export class Waiter {
   reset(tables: number): void {
     this.tables = tables;
     this.rail.length = 0;
+    this.pairs.length = 0;
     this.carrying.length = 0;
     this.job = 'rest';
     this.busy = 0;
@@ -55,15 +59,29 @@ export class Waiter {
 
   get kept(): KeptWaiter {
     const { u, v, facing, walking } = this.state;
-    return { u, v, facing, walking, job: this.job, busy: this.busy, rail: [...this.rail], carrying: [...this.carrying] };
+    return { u, v, facing, walking, job: this.job, busy: this.busy, rail: [...this.rail], carrying: [...this.carrying], pairs: [...this.pairs] };
   }
 
-  bringBack({ job, busy, rail, carrying, ...place }: KeptWaiter): void {
+  bringBack({ job, busy, rail, carrying, pairs, ...place }: KeptWaiter): void {
     Object.assign(this.state, place);
     this.job = job;
     this.busy = busy;
     this.rail.push(...rail);
+    if (Array.isArray(pairs)) {
+      for (let i = 0; i + 1 < rail.length; i++) {
+        const id = rail[i]!.id;
+        if (!pairs.includes(id)) continue;
+        this.pairs.push(id);
+        i++; // The next parcel is its partner.
+      }
+    }
     this.carrying.push(...carrying);
+  }
+
+  /** The two drinks just sent belong on the same trip, even if the party
+   * ends or a single parcel is waiting ahead of them. */
+  joinLastTwo(): void {
+    this.pairs.push(this.rail[this.rail.length - 2]!.id);
   }
 
   step(dt: number): void {
@@ -75,14 +93,20 @@ export class Waiter {
         // With room for two he looks over his shoulder for a moment.
         this.busy = this.hands > 1 && this.rail.length < 2 ? pairSeconds : takeSeconds;
         return;
-      case 'take':
+      case 'take': {
         this.busy -= dt;
         if (this.hands > 1 && this.rail.length > 1) this.busy = Math.min(this.busy, takeSeconds);
         if (this.busy > 0) return;
-        this.carrying.push(...this.rail.splice(0, this.hands));
+        let take = this.hands;
+        if (this.pairs.length && this.rail[0]!.id === this.pairs[0]) {
+          this.pairs.shift();
+          take = 2;
+        } else if (this.pairs.length && this.rail[1]?.id === this.pairs[0]) take = 1;
+        this.carrying.push(...this.rail.splice(0, take));
         this.took(this.carrying.length);
         this.job = 'go';
         return;
+      }
       case 'go':
         if (!this.walk(serveSpot(this.carrying[0]!.table, this.tables), dt)) return;
         this.job = 'give';

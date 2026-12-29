@@ -1,21 +1,24 @@
 import type * as Phaser from 'phaser';
+import { MOST_TABLES } from '../config/floor';
 import {
   foodPlace, foodsOf, guestPlace, kittenPlace, lanternPlace, slipPlace, spotPlace, tablePlace,
   type Box, type FoodId, type Layout, type Standing,
 } from '../config/layout';
 import { PARTY_LOOK, coinCount, lanternTarget, stagger } from '../config/partyTuning';
 import type { EventBus } from '../shared/events';
-import type { DaySnapshot, Feat, GameEvents } from '../shared/types';
+import type { DaySnapshot, Feat, GameEvents, GuestId } from '../shared/types';
 import { ArtSheet, box, drawPaw, ellipse, finish, line, type Pen } from './ArtSheet';
 import { drawChestnut } from './bowls';
 import { drawHeart } from './hearts';
 import { clamp01, lerp, pop, smooth } from './motion';
+import { newFriend, PortraitPath } from './moments';
 import { COLOUR, INK, PAINT } from './palette';
-import { picture, scaleFor } from './pictures';
+import { fit, picture, scaleFor, swap } from './pictures';
 import { label, sharpen } from './text';
 import { DEPTH, type DayView } from './View';
 
-const { lamps, drift, spark, coin, happy, badge, art } = PARTY_LOOK;
+const { lamps, drift, spark, coin, happy, badge, art, portrait } = PARTY_LOOK;
+const depart = portrait.heart + 2 * portrait.fold + portrait.hold;
 type Image = Phaser.GameObjects.Image;
 const signs = ['heart', 'silky', 'flow', 'golden', 'art', 'ice', 'fizz', 'berry', 'honey', 'roast', 'ube', 'sugar', 'sesame', 'lemon', 'chestnut', 'pour', 'pair', 'kitten', 'cake', 'paws'] as const satisfies readonly Feat[];
 
@@ -62,6 +65,7 @@ export class PartyView implements DayView {
   private readonly seals;
   private readonly hearts;
   private readonly love;
+  private readonly portraits;
   private readonly labels;
   private readonly texts: Phaser.GameObjects.Text[] = [];
   private readonly offs: (() => void)[];
@@ -71,6 +75,7 @@ export class PartyView implements DayView {
   private readonly occupied: boolean[] = [];
   private waiter?: DaySnapshot['waiter'];
   private foods: readonly FoodId[] = [];
+  private pairDay = false;
   private lastTable = -1;
   private now = 0;
   private nextSpark = 0;
@@ -119,6 +124,13 @@ export class PartyView implements DayView {
     this.seals = pool(happy.seals, () => particle(sprite('seal')));
     this.hearts = pool(happy.hearts, () => particle(sprite('puff')));
     this.love = particle(sprite('love'));
+    this.portraits = pool(MOST_TABLES, () => {
+      const heart = sheet.image('love');
+      const frame = sheet.image('page');
+      const face = picture(scene, 'kasa-happy');
+      const body = scene.add.container(0, 0, [heart, frame, face]).setVisible(false);
+      return { body, heart, frame, face, path: new PortraitPath(), start: -Infinity, table: -1 };
+    });
     this.labels = pool(badge.pool, () => {
       const ribbon = particle(sprite('ribbon'));
       const text = label(scene, badge.font).setVisible(false);
@@ -135,7 +147,7 @@ export class PartyView implements DayView {
       bus.on('party', ({ on }) => this.party(on)),
       bus.on('guestDone', ({ table, paws }) => this.stamp(table, paws)),
       bus.on('collected', ({ table, coins }) => this.collect(table, coins)),
-      bus.on('heart', ({ table }) => this.cherish(table)),
+      bus.on('heart', ({ table, guest, hearts }) => newFriend(hearts) ? this.recognise(table, guest) : this.cherish(table)),
       bus.on('pet', ({ table }) => {
         if (table < 0) return;
         const { x, y, height } = guestPlace(this.room, table, this.tables);
@@ -151,7 +163,7 @@ export class PartyView implements DayView {
       }),
       bus.on('kitten', ({ stage }) => {
         if (stage !== 'caught') return;
-        const { x, y, height } = kittenPlace(this.room, this.foods);
+        const { x, y, height } = kittenPlace(this.room, this.foods, this.pairDay);
         this.puff(x, y - height / 2, happy.kitten);
       }),
     ];
@@ -169,6 +181,9 @@ export class PartyView implements DayView {
     const last = this.lanterns[lamps.count - 1]!.place!;
     this.thread.setPosition((first.x + last.x) / 2, first.y).setDisplaySize(last.x - first.x, art.thread);
     this.cacheSlips(this.tables);
+    for (const card of this.portraits.items) {
+      if (card.start > -Infinity) card.path.layout(room, card.table, this.tables);
+    }
   }
 
   private cacheSlips(count: number): void {
@@ -184,6 +199,7 @@ export class PartyView implements DayView {
     this.cursor = this.nextSpark = this.warmth = 0;
     this.sweep = Infinity;
     this.love.start = -Infinity;
+    for (const card of this.portraits.items) card.start = -Infinity;
     for (const lamp of this.lanterns) lamp.pending = lamp.bounce = -Infinity;
     for (const group of [this.stars, this.coins, this.hearts, this.seals, this.labels]) {
       for (const bit of group.items) bit.start = -Infinity;
@@ -192,9 +208,10 @@ export class PartyView implements DayView {
 
   update(snapshot: DaySnapshot, dtMs: number): void {
     const dt = dtMs / 1000;
-    this.now += dt;
+    if (!snapshot.home && !snapshot.paused && !snapshot.recipe) this.now += dt;
     this.waiter = snapshot.waiter;
     this.foods = foodsOf(snapshot);
+    this.pairDay = snapshot.goal.feat === 'pair';
     if (snapshot.tables.length !== this.tables) this.cacheSlips(snapshot.tables.length);
     this.occupied.fill(false);
     for (const guest of snapshot.guests) {
@@ -209,12 +226,14 @@ export class PartyView implements DayView {
     this.animateLanterns();
     this.driftPaper();
     this.reactions();
+    this.showPortraits();
   }
 
   destroy(): void {
     for (const off of this.offs) off();
     this.sky.destroy();
     this.header.destroy();
+    for (const card of this.portraits.items) card.body.destroy();
     this.sheet.destroy();
   }
 
@@ -233,7 +252,7 @@ export class PartyView implements DayView {
 
   private fly(why: Feat, table: number): void {
     const source = table >= 0 ? tablePlace(this.room, table, this.tables)
-      : why === 'pair' && this.waiter ? spotPlace(this.room, this.waiter) : foodPlace(this.room, why === 'cake' ? 'cake' : 'grill', this.foods);
+      : why === 'pair' && this.waiter ? spotPlace(this.room, this.waiter) : foodPlace(this.room, why === 'cake' ? 'cake' : 'grill', this.foods, this.pairDay);
     const star = this.stars.take();
     const target = lanternTarget(this.cursor, this.partying);
     const lamp = this.lanterns[target]!;
@@ -388,6 +407,44 @@ export class PartyView implements DayView {
     this.puff(x, y - height * 0.95, happy.cherish);
   }
 
+  private recognise(table: number, guest: GuestId): void {
+    // The first twin may have left. Both hearts then rise from the same seat.
+    let start = this.now;
+    for (const other of this.portraits.items) {
+      if (other.table === table) start = Math.max(start, other.start + depart);
+    }
+    const card = this.portraits.take();
+    card.start = start;
+    card.table = table;
+    card.path.layout(this.room, table, this.tables);
+    const inner = 2 * (portrait.half - portrait.inset) - portrait.spine;
+    const face = swap(card.face, `${guest}-happy`).setOrigin(0.5).setX(portrait.spine / 2);
+    face.setScale(fit(face, inner, inner + portrait.spine));
+  }
+
+  private showPortraits(): void {
+    for (const card of this.portraits.items) {
+      const { body, heart, frame, face, path } = card;
+      const age = this.now - card.start;
+      const flight = clamp01((age - depart) / portrait.fly);
+      body.setVisible(age >= 0 && flight < 1);
+      if (!body.visible) continue;
+      const fold = (age - portrait.heart) / portrait.fold;
+      const open = fold >= 1;
+      heart.setVisible(!open);
+      frame.setVisible(open);
+      face.setVisible(open);
+      path.trace(age, flight);
+      const width = open ? smooth(fold - 1) : 1 - smooth(fold);
+      const size = path.scale * pop(age / badge.pop) * (1 - portrait.shrink * flight);
+      // Below slips and flying rewards, over the counter only once clear of the tables.
+      body.setDepth(path.y + size * portrait.half < this.room.kitchenY ? DEPTH.slips - 0.2 : DEPTH.effects - 1)
+        .setPosition(path.x, path.y).setScale(size * width, size)
+        .setRotation(-portrait.tilt * Math.sin(flight * Math.PI))
+        .setAlpha(smooth((1 - flight) / badge.fade));
+    }
+  }
+
   private puff(x: number, y: number, count: number): void {
     for (let i = 0; i < count; i++) {
       const bend = (i / (count - 1) - 0.5) * happy.spread;
@@ -463,6 +520,13 @@ function paintRewards(sheet: ArtSheet): void {
     drawPaw(p, print, PAINT.seal);
   });
   sheet.add('love', box(happy.love * 1.4), p => drawHeart(p, happy.love, PAINT.heart));
+  const { half, spine, radius } = portrait;
+  sheet.add('page', box(half + edge), p => {
+    p.beginPath();
+    p.roundRect(-half, -half, half * 2, half * 2, radius);
+    finish(p, PAINT.cream, INK, edge);
+    line(p, [spine - half, radius - half, spine - half, half - radius], PAINT.seal, edge * 2);
+  });
   sheet.add('puff', box(heart * 1.4), p => drawHeart(p, heart, PAINT.heart));
   sheet.add('ribbon', box(ribbon + edge, band + edge), p => {
     p.beginPath();

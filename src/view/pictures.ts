@@ -1,7 +1,7 @@
 import type * as Phaser from 'phaser';
-import { ART, isTalking, type ArtName } from '../config/art';
-import { EXTRAS } from '../config/content';
-import { TASKS } from '../config/tasks';
+import { ART, type ArtName } from '../config/art';
+import { DAYS, EXTRAS } from '../config/content';
+import { castFor, isGarden, isScene, NAMES, SWEETS } from '../config/cast';
 import { TUNING } from '../config/tuning';
 import type { DaySnapshot, ItemId, ToolId } from '../shared/types';
 
@@ -13,46 +13,127 @@ export const PICTURE_FILES: readonly string[] = Object.values(FILES);
 /** Where the picture with this name is. */
 export const fileOf = (name: ArtName): string | undefined => FILES[`../../assets/web/${name}.webp`];
 
-/** Hana and Chasen speak every day. Everybody else brings a face for the days they speak on. */
-const isFace = (name: ArtName): boolean => isTalking(name) && !/^(grandma|chasen)-/.test(name);
+const SCENES = NAMES.filter(isScene);
+const GARDEN = NAMES.filter((name) => isGarden(name) || name.startsWith('house-'));
 
-/** Large pictures need a lot of memory, so they come and go with their day. See `StoryView`. */
-const isScene = (name: ArtName): boolean => /^(story|intro|bg|wide)-/.test(name) || isFace(name);
-
-/** The task board needs its icons even before the first visit to the garden. */
-const TASK_ICONS = new Set(TASKS.map(({ icon }) => icon));
-const isGarden = (name: ArtName): boolean => !TASK_ICONS.has(name) && (name.startsWith('garden-') || name.startsWith('rest-') || name.startsWith('house-'));
-
-/**
- * Queues every picture the game always needs, and the paintings in `scenes`. Call from a scene's preload.
- * Faces come later, with `keepScenes`: a line waits for its speaker, but the game does not.
- */
-export function loadPictures(scene: Phaser.Scene, scenes: ReadonlySet<ArtName>): void {
-  for (const name of Object.keys(ART) as ArtName[]) if (!isScene(name) && !isGarden(name)) queue(scene, name);
-  for (const name of scenes) if (!isFace(name)) queue(scene, name);
+/** Queue the opening pictures in preload, or the missing ones for a later day. */
+export function loadPictures(scene: Phaser.Scene, names: Iterable<ArtName>): void {
+  for (const name of names) queue(scene, name);
 }
 
-/** Fetches these scenes in the background and forgets all others. Nothing on show may still use one of those. */
-export function keepScenes(scene: Phaser.Scene, scenes: ReadonlySet<ArtName>): void {
-  let news = false;
-  for (const name of Object.keys(ART) as ArtName[]) {
-    if (!isScene(name)) continue;
-    const here = scene.textures.exists(name);
-    if (here && !scenes.has(name)) scene.textures.remove(name);
-    if (!here && scenes.has(name)) news = queue(scene, name) || news;
+export function missingPictures(scene: Phaser.Scene, names: Iterable<ArtName> = NAMES.filter((name) => !isScene(name) && !isGarden(name))): ArtName[] {
+  return Array.from(names).filter((name) => !scene.textures.exists(name));
+}
+
+/** Build just one day's list at a time, away from Start and the frame that opens a day.
+ * Wrap around for old saves. Yield even on an empty day to bound the work per idle turn. */
+function* roadAfter(day: number): Generator<ArtName | null> {
+  const seen = new Set<ArtName>();
+  const start = DAYS.findIndex((plan) => plan.day === day);
+  for (let i = 1; i <= DAYS.length; i++) {
+    for (const name of castFor(DAYS[(start + i) % DAYS.length]!)) {
+      if (seen.has(name)) continue;
+      seen.add(name);
+      yield name;
+    }
+    yield null;
   }
-  if (news) scene.load.start();
+  yield* GARDEN;
 }
 
-/** The pictures without which nobody can play, and that are not here. */
-export function missingPictures(scene: Phaser.Scene): readonly ArtName[] {
-  return (Object.keys(ART) as ArtName[]).filter((name) => !isScene(name) && !isGarden(name) && !scene.textures.exists(name));
+/** A selected day takes priority over the road, even in the middle of a background request. */
+export class PictureQueue {
+  private road?: Generator<ArtName | null>;
+  private tomorrow = true;
+  private paintings: ArtName[] = [];
+  private page: ArtName[] = [];
+  private pending = false;
+  private scheduled = false;
+  private stopped = false;
+
+  constructor(private readonly scene: Phaser.Scene) {}
+
+  after(day: number): void {
+    this.road = roadAfter(day);
+    this.tomorrow = true;
+    this.paintings = [];
+    this.page = [];
+  }
+
+  /** An open page should not have to wait for the last stop of the road. */
+  preview(names: readonly ArtName[]): void {
+    this.page = missingPictures(this.scene, names);
+  }
+
+  /** Called after StoryView has detached the paintings that are leaving. */
+  keep(scenes: ReadonlySet<ArtName>): void {
+    const { textures } = this.scene;
+    for (const name of SCENES) if (!scenes.has(name) && textures.exists(name)) textures.remove(name);
+    this.paintings = missingPictures(this.scene, scenes);
+  }
+
+  /** Safari without idle callbacks gets the same one-file limit. */
+  schedule(): void {
+    if (this.stopped || this.scheduled || this.pending || (!this.road && !this.paintings.length && !this.page.length) || this.scene.load.isLoading()) return;
+    this.scheduled = true;
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(this.idle);
+    else requestAnimationFrame(this.idle);
+  }
+
+  stop(): void {
+    this.stopped = true;
+  }
+
+  private readonly idle = (): void => {
+    this.scheduled = false;
+    if (this.stopped || this.pending || this.scene.load.isLoading()) return;
+    let name = this.page.shift() ?? (this.tomorrow ? undefined : this.paintings.shift());
+    while (!name && this.road) {
+      const next = this.road.next();
+      if (next.done) {
+        this.road = undefined;
+        return;
+      }
+      if (!next.value) {
+        this.tomorrow = false;
+        return;
+      }
+      if (!this.scene.textures.exists(next.value)) name = next.value;
+    }
+    if (name && !this.scene.textures.exists(name) && queue(this.scene, name)) this.scene.load.start();
+  };
+
+  /** Nothing changes in DayRun until every required texture has actually been installed. */
+  require(names: ReadonlySet<ArtName>, waiting: () => void, ready: () => void, failed: (lost: ArtName[], retry: () => void) => void): void {
+    const { scene } = this;
+    if (this.pending || this.stopped) return;
+    if (!missingPictures(scene, names).length) return ready();
+    this.pending = true;
+    waiting();
+    const check = () => {
+      if (this.stopped) return;
+      const lost = missingPictures(scene, names);
+      if (lost.length) return failed(lost, run);
+      this.pending = false;
+      ready();
+    };
+    const run = () => {
+      if (this.stopped) return;
+      if (scene.load.isLoading()) return void scene.load.once('complete', run);
+      const lost = missingPictures(scene, names);
+      if (!lost.length) return check();
+      loadPictures(scene, lost);
+      scene.load.once('complete', check);
+      scene.load.start();
+    };
+    run();
+  }
 }
 
 /** Fetches the garden in the background. Returns true once everything is there that will come. */
 export function loadGarden(scene: Phaser.Scene): boolean {
   if (scene.load.isLoading()) return false;
-  const missing = (Object.keys(ART) as ArtName[]).filter((name) => isGarden(name) && !scene.textures.exists(name) && (gardenTries.get(name) ?? 0) < GARDEN_TRIES);
+  const missing = GARDEN.filter((name) => !scene.textures.exists(name) && (gardenTries.get(name) ?? 0) < GARDEN_TRIES);
   if (missing.length === 0) return true;
   for (const name of missing) {
     gardenTries.set(name, (gardenTries.get(name) ?? 0) + 1);
@@ -65,28 +146,48 @@ export function loadGarden(scene: Phaser.Scene): boolean {
 const GARDEN_TRIES = 3;
 const gardenTries = new Map<ArtName, number>();
 
-/** Whether a painting that nobody needs any more has arrived late. */
-export function hasStray(scene: Phaser.Scene, scenes: ReadonlySet<ArtName>): boolean {
-  return (Object.keys(ART) as ArtName[]).some((name) => isScene(name) && !scenes.has(name) && scene.textures.exists(name));
-}
-
 function queue(scene: Phaser.Scene, name: ArtName): boolean {
   const url = fileOf(name);
-  if (url) scene.load.image(name, url);
+  if (url) scene.load.image(name, url, { responseType: 'blob', timeout: 30000 });
   else console.warn(`Missing picture: ${name}`);
   return !!url;
 }
 
-/** One painted picture, held at the anchor given in ART. */
-export function picture(scene: Phaser.Scene, name: ArtName): Phaser.GameObjects.Image {
+type Image = Phaser.GameObjects.Image;
+interface Waiting { name: ArtName; width?: number; height?: number }
+const waiting = new WeakMap<Image, Waiting>();
+
+/** Preserve the origin and sizing a view gives a hidden image before its day.
+ * A swap cancels any earlier request, so a late icon cannot overwrite a newer one. */
+function defer(image: Image, name: ArtName, width?: number): void {
+  const request: Waiting = { name, width };
+  waiting.set(image, request);
+  image.scene.textures.once(`addtexture-${name}`, () => {
+    if (!image.scene || waiting.get(image) !== request) return;
+    waiting.delete(image);
+    const { originX, originY } = image;
+    image.setTexture(name).setOrigin(originX, originY);
+    if (request.width) image.setScale(request.height ? fit(image, request.width, request.height) : request.width / image.width);
+  });
+}
+
+export function picture(scene: Phaser.Scene, name: ArtName, width?: number): Image {
   const { x, y } = ART[name];
-  return scene.add.image(0, 0, name).setOrigin(x, y);
+  const late = scene.textures.exists?.(name) === false;
+  const image = scene.add.image(0, 0, late ? '__DEFAULT' : name).setOrigin(x, y);
+  if (late) defer(image, name, width);
+  return image;
 }
 
 /** Shows another picture on the same image, with its own anchor. */
-export function swap(image: Phaser.GameObjects.Image, name: ArtName): Phaser.GameObjects.Image {
-  if (image.texture.key === name) return image;
+export function swap(image: Image, name: ArtName): Image {
+  if (image.texture.key === name || waiting.get(image)?.name === name) return image;
+  waiting.delete(image);
   const { x, y } = ART[name];
+  if (image.scene?.textures.exists(name) === false) {
+    defer(image, name);
+    return image.setTexture('__DEFAULT').setOrigin(x, y);
+  }
   return image.setTexture(name).setOrigin(x, y);
 }
 
@@ -96,13 +197,6 @@ export function blink(name: ArtName, seconds: number, phase: number): ArtName {
   const closedEyes = `${name}-blink`;
   return (seconds + phase * every) % every < closed && closedEyes in ART ? (closedEyes as ArtName) : name;
 }
-
-/** How something to eat looks once it is ready, by the level of its recipe. */
-const SWEETS: Readonly<Partial<Record<ItemId, readonly ArtName[]>>> = {
-  dango: ['dango-golden', 'dango-2', 'dango-3'],
-  cake: ['cake-slice', 'cake-slice-2', 'cake-slice-3'],
-  taiyaki: ['taiyaki-golden', 'taiyaki-2', 'taiyaki-3'],
-};
 
 /** How something to eat or drink looks once it is ready. A better recipe can be seen. */
 export function served(item: ItemId, upgrades?: DaySnapshot['upgrades']): ArtName {
@@ -135,6 +229,11 @@ export function scaleFor(image: Phaser.GameObjects.Image, height: number): numbe
 
 /** The scale that fits a picture into a box. */
 export function fit(image: Phaser.GameObjects.Image, width: number, height: number): number {
+  const request = waiting.get(image);
+  if (request) {
+    request.width = width;
+    request.height = height;
+  }
   return Math.min(width / image.width, height / image.height);
 }
 
@@ -156,40 +255,56 @@ let crisps = 0;
  */
 export class Crisp {
   private readonly prefix = `crisp${crisps++}-`;
-  private readonly shown: { readonly image: Phaser.GameObjects.Image; readonly name: ArtName; readonly width: number }[] = [];
+  private readonly shown: { readonly image: Phaser.GameObjects.Image; readonly name: ArtName; readonly width: number; readonly height?: number }[] = [];
+  private arrived = false;
   private sharpness = 0;
   /** Scale that shows an image at the width it was given. */
   unit = 1;
 
   constructor(private readonly scene: Phaser.Scene) {}
 
-  /** A picture of this width. Call `paint` before it is shown. */
-  image(name: ArtName, width: number): Phaser.GameObjects.Image {
-    const image = picture(this.scene, name);
-    this.shown.push({ image, name, width });
+  /** Fit within width and optional height, once the source dimensions are known. */
+  image(name: ArtName, width: number, height?: number): Image {
+    const { x, y } = ART[name];
+    const late = this.scene.textures.exists?.(name) === false;
+    const image = this.scene.add.image(0, 0, late ? '__DEFAULT' : name).setOrigin(x, y);
+    const i = this.shown.push({ image, name, width, height }) - 1;
+    if (late) this.scene.textures.once(`addtexture-${name}`, () => {
+      if (!this.sharpness || !this.shown[i]) return;
+      this.draw(i);
+      this.arrived = true;
+    });
     return image;
   }
 
-  /** Repaints for `sharpness` canvas pixels per drawing unit. Returns whether anything changed. */
+  /** Repaint for a new density. Late portraits are painted individually on arrival. */
   paint(sharpness: number): boolean {
-    if (Math.abs(sharpness / this.sharpness - 1) < 0.01) return false;
+    const arrived = this.arrived;
+    this.arrived = false;
+    if (Math.abs(sharpness / this.sharpness - 1) < 0.01) return arrived;
     this.sharpness = sharpness;
     this.unit = 1 / sharpness;
-    this.shown.forEach(({ image, name, width }, i) => {
-      const source = this.scene.textures.get(name).getSourceImage() as HTMLImageElement;
-      const w = Math.max(1, Math.round(width * sharpness));
-      const h = Math.max(1, Math.round((w * source.height) / source.width));
-      const key = `${this.prefix}${i}`;
-      const texture = (this.scene.textures.exists(key) ? this.scene.textures.get(key) : this.scene.textures.createCanvas(key, w, h)) as Phaser.Textures.CanvasTexture;
-      texture.setSize(w, h);
-      const pen = texture.context;
-      pen.clearRect(0, 0, w, h);
-      pen.imageSmoothingQuality = 'high';
-      pen.drawImage(halved(source, w * 2), 0, 0, w, h);
-      texture.refresh();
-      image.setTexture(key).setScale(this.unit);
+    this.shown.forEach(({ name }, i) => {
+      if (this.scene.textures.exists(name)) this.draw(i);
     });
     return true;
+  }
+
+  private draw(i: number): void {
+    const { image, name, width, height } = this.shown[i]!;
+    const { sharpness } = this;
+    const source = this.scene.textures.get(name).getSourceImage() as HTMLImageElement;
+    const w = Math.max(1, Math.round((height ? Math.min(width, height * source.width / source.height) : width) * sharpness));
+    const h = Math.max(1, Math.round((w * source.height) / source.width));
+    const key = `${this.prefix}${i}`;
+    const texture = (this.scene.textures.exists(key) ? this.scene.textures.get(key) : this.scene.textures.createCanvas(key, w, h)) as Phaser.Textures.CanvasTexture;
+    texture.setSize(w, h);
+    const pen = texture.context;
+    pen.clearRect(0, 0, w, h);
+    pen.imageSmoothingQuality = 'high';
+    pen.drawImage(halved(source, w * 2), 0, 0, w, h);
+    texture.refresh();
+    image.setTexture(key).setScale(this.unit);
   }
 
   /** Where the paint is in an image made here. Needs `paint` first. */
@@ -220,7 +335,10 @@ export class Crisp {
   }
 
   destroy(): void {
-    this.shown.forEach((_, i) => this.scene.textures.remove(`${this.prefix}${i}`));
+    this.shown.forEach((_, i) => {
+      const key = `${this.prefix}${i}`;
+      if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
+    });
     this.shown.length = 0;
   }
 }

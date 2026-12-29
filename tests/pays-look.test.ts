@@ -12,6 +12,7 @@ import { BowlView } from '../src/view/BowlView';
 import { DayEndView } from '../src/view/DayEndView';
 import { isNew, nameOf, PART, waitsUntil } from '../src/view/eveningLayout';
 import { HandHint, twinTray } from '../src/view/HandHint';
+import { pairPlace } from '../src/view/KitchenView';
 import { houseOpen, UNDER_PURSE } from '../src/view/pageLayout';
 import { RecipeView } from '../src/view/RecipeView';
 import { bubblePlace } from '../src/view/TalkView';
@@ -144,6 +145,29 @@ describe('tea for two', () => {
   const ready: DaySnapshot = { ...now, day: 2, guests: [kuri, goma], trays: [null, null],
     bowl: { ...now.bowl, phase: 'whisk', foamStage: 2 } };
   const parked: DaySnapshot = { ...ready, trays: [null, { id: 1, item: 'usucha', paws: 2, pour: 1 }] };
+
+  it('points once at the join and shows the extra picture only on pair days', () => {
+    const day: DaySnapshot = { ...parked, day: 11, goal: { feat: 'pair', count: 3, have: 0 }, pair: { tray: 1, tables: [0, 1] } };
+    const { scene } = drawings(day);
+    const hand = new HandHint(scene);
+    vi.spyOn(ArtSheet.prototype, 'paint').mockImplementationOnce(() => {});
+    hand.layout(phone);
+    vi.restoreAllMocks();
+    hand.update(day, TUNING.hint.trayDelay * 1000 + 16);
+    const { x, y } = pairPlace(phone);
+    expect(hand['space']).toMatchObject({ visible: true, x, y });
+    hand.update(day, TUNING.hint.tapLoop * 1000);
+    hand.update(day, 16);
+    expect(hand['space'].visible).toBe(false);
+    expect(hand['lesson']).not.toBe('pair');
+    const help = new RecipeView(scene);
+    const recipe = { item: 'usucha', fresh: false, more: true } as const;
+    help.update({ ...day, recipe }, 1000);
+    expect(help['pair'].visible).toBe(true);
+    help.update(ready, 1000);
+    help.update({ ...ready, recipe }, 1000);
+    expect(help['pair'].visible).toBe(false);
+  });
 
   it('shows each gesture once and accepts a different tray', () => {
     const hand = new HandHint(drawings(now).scene);

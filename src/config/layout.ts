@@ -235,12 +235,19 @@ function pawWidth({ right }: Layout): number {
   return Math.max(54, Math.min(right.w * 0.3, right.h * 0.62));
 }
 
-function cell(layout: Layout, column: number, columns: number, row: 0 | 1): Box {
+/** On two-cup days leave a lane between the rows all day. The extra room
+ * on large counters lets a tall glass bounce on its tray below the link. */
+function pairBand({ right }: Layout): number {
+  return Math.max(GAP, Math.min(right.h - 2 * 36, Math.max(40, 28 + Math.ceil(right.h / 10))));
+}
+
+function cell(layout: Layout, column: number, columns: number, row: 0 | 1, pairDay: boolean): Box {
   const { right } = layout;
   const room = right.w - pawWidth(layout) - GAP;
   const w = Math.min((room - (columns - 1) * GAP) / columns, right.h * 0.62);
-  const h = (right.h - GAP) / 2;
-  return { x: right.x + room / 2 + (column - (columns - 1) / 2) * (w + GAP), y: right.y + h / 2 + row * (h + GAP), w, h };
+  const between = pairDay ? pairBand(layout) : GAP;
+  const h = (right.h - between) / 2;
+  return { x: right.x + room / 2 + (column - (columns - 1) / 2) * (w + GAP), y: right.y + h / 2 + row * (h + between), w, h };
 }
 
 /** What stands in the upper row, from the bowl to the paw button: only what the truck has. */
@@ -252,13 +259,13 @@ export function foodsOf(has: Readonly<Record<FoodId, unknown>>): readonly FoodId
 }
 
 /** A cake stand, a grill or an iron, by centre. `foods` are those that are there today. */
-export function foodPlace(layout: Layout, food: FoodId, foods: readonly FoodId[]): Box {
-  return cell(layout, Math.max(0, foods.indexOf(food)), Math.max(1, foods.length), 0);
+export function foodPlace(layout: Layout, food: FoodId, foods: readonly FoodId[], pairDay = false): Box {
+  return cell(layout, Math.max(0, foods.indexOf(food)), Math.max(1, foods.length), 0, pairDay);
 }
 
 /** A tray in the lower row, by centre. */
-export function trayPlace(layout: Layout, index: number, count: number): Box {
-  return cell(layout, index, count, 1);
+export function trayPlace(layout: Layout, index: number, count: number, pairDay = false): Box {
+  return cell(layout, index, count, 1, pairDay);
 }
 
 /** The paw button that sends the drink, by centre. */
@@ -294,8 +301,8 @@ export function menderPlace(layout: Layout): Standing {
 }
 
 /** The kitten peeks out from behind the grill: bottom middle of the picture. */
-export function kittenPlace(layout: Layout, foods: readonly FoodId[]): Standing {
-  const grill = foodPlace(layout, 'grill', foods);
+export function kittenPlace(layout: Layout, foods: readonly FoodId[], pairDay = false): Standing {
+  const grill = foodPlace(layout, 'grill', foods, pairDay);
   return { x: grill.x, y: grill.y - grill.h * 0.24, height: Math.max(46, grill.h * 0.8) };
 }
 
@@ -340,8 +347,14 @@ export function inBox(box: Box, x: number, y: number): boolean {
 /** No button is smaller than this under a finger, however small it is drawn. */
 const FINGER = 44;
 
+/** Keep both edges inclusive even for fractional positions on a scaled screen. */
+export function inside({ x, y, w, h }: Box, px: number, py: number, least = 0): boolean {
+  const rx = Math.max(w, least) / 2;
+  const ry = Math.max(h, least) / 2;
+  return px >= x - rx && px <= x + rx && py >= y - ry && py <= y + ry;
+}
+
 /** Is this point on a button given by its centre? `scale` is the size of one unit on the screen. */
 export function onButton(button: Box, x: number, y: number, scale = 1): boolean {
-  const least = FINGER / scale;
-  return Math.abs(x - button.x) <= Math.max(button.w, least) / 2 && Math.abs(y - button.y) <= Math.max(button.h, least) / 2;
+  return inside(button, x, y, FINGER / scale);
 }

@@ -1,5 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
+import { PICTURE_FILES } from '../src/view/pictures';
 
 const HOME = 'https://play.test/game/';
 const page = (script) => `<script src="./assets/${script}"></script>`;
@@ -165,4 +166,16 @@ it('still plays online when the browser keeps nothing', async () => {
   const { get } = start({ net: first(), broken: true });
   expect(await get('')).toBe(page('a.js'));
   expect(await get('assets/cat.webp')).toBe('cat');
+});
+
+it('caches the entire picture manifest, including cast and scenes never opened online', async () => {
+  const net = first();
+  const names = PICTURE_FILES.map((url) => url.split('/').at(-1));
+  expect(names.slice().sort()).toEqual(readdirSync('assets/web').filter((name) => name.endsWith('.webp')).sort());
+  for (const name of names) net.set(HOME + 'assets/' + name, name);
+  const { get, tell } = start({ net });
+  await tell('a.js', names);
+  net.offline = true;
+  expect(await get('')).toBe(page('a.js'));
+  for (const name of names) expect(await get('assets/' + name)).toBe(name);
 });

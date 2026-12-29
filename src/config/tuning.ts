@@ -102,7 +102,7 @@ export const TUNING = {
     /** Turns of the lemon, back and forth, and how far one goes, in half bowls. */
     lemon: { turns: 6, sweep: 0.45 },
     /** Way in half bowls until the bag is empty, dabs along it, and the turns and reach of a helper's spiral. */
-    chestnut: { way: 6, dabs: 120, turns: 2, reach: 0.78 },
+    chestnut: { way: 6, dabs: 120, turns: 2, reach: 0.78, kept: 60 },
     /** Tapping the button again and again does it, too. */
     buttonTaps: 4,
     /** Steps that can be heard. */
@@ -521,6 +521,8 @@ export const TUNING = {
     panelRise: 40,
     /** How fast the truck drives off the page. */
     driveOff: 9000,
+    /** A third heart turns like a page. Times in seconds. */
+    portrait: { heart: 0.48, fold: 0.2, hold: 1.32, fly: 1.05, across: 0.62, rise: 0.18, tilt: 0.11, shrink: 0.7 },
     starGap: 0.9,
     starSpeed: 3.2,
     /** The purse grows this much with every coin that falls in. */
@@ -727,6 +729,9 @@ export const TUNING = {
     },
   },
   terrace: {
+    /** Seconds before a greeting, between neighbours and until a guest repeats it. */
+    greeting: { settle: 0.58, gap: 0.24, rest: 8.5, lean: 0.075, tilt: 0.19, dip: 1.25,
+      hop: 0.065, lower: 0.052, closed: 0.55, driftOff: 0.4, wake: 0.72 },
     /** A shared glance before the first sip. Waiting partners look back often. */
     couple: { turn: 0.62, every: 3.7, gaze: 2.55, lean: 0.06, tilt: 0.085 },
     late: { rock: 0.32, hops: 0.12, gaze: 0.28 }, pair: { rock: 0.85, hops: 0.7, gaze: 0.85 },
@@ -772,6 +777,8 @@ export const TUNING = {
     drumEvery: 0.9,
     drum: 0.5,
     sipNod: 0.8,
+    /** Lower the bowl and take in the drawing within the first sip. */
+    drawing: { land: 0.24, drop: 0.32, look: 0.6, nod: 1.35, lower: 0.055, size: 1.18, forward: 0.16 },
     startle: 1.6,
     /** A stroked cat closes its eyes and leans into the hand. */
     petSeconds: 1.1,
@@ -828,6 +835,17 @@ export const TUNING = {
   },
   /** How Chasen looks while he works. */
   chasen: {
+    /** Set the tray beside him, then bow once as the last guest stands. */
+    farewell: {
+      lower: 0.55, turn: 0.48, seconds: 1.42, lean: 0.105, tilt: 0.13, dip: 1.35,
+      lowerBody: 0.09, closeEyes: 0.25,
+      /** Share of the trip to the gate drawn by TerraceView before the guest disappears. */
+      walkToGate: 0.62,
+      /** Maximum height and clearance above the counter, in terrace heights. */
+      height: 0.5, footGap: 0.035, trayGap: 0.02,
+      /** Slide sideways for this share of the lowering time, by this many cat heights. */
+      slide: 0.45, beside: 1,
+    },
     /** One of the four drawn steps. */
     stepSeconds: 0.105,
     bob: 0.045,

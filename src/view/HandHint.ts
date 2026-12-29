@@ -7,12 +7,14 @@ import { TUNING } from '../config/tuning';
 import { kindOf, nextDrink, pourMatters, spoiled } from '../logic/DayRun';
 import type { CookerId, DaySnapshot, GameSnapshot, ItemId, MixId, StationId } from '../shared/types';
 import { ArtSheet, box, ellipse, finish, line, type Pen } from './ArtSheet';
+import { pairPlace } from './KitchenView';
+import { lastGuest } from './moments';
 import { clamp01, lerp, smooth } from './motion';
 import { INK, PAINT } from './palette';
 import { neededStation } from './StationsView';
 import { DEPTH, type DayView } from './View';
 
-type Lesson = StationId | 'clear' | 'whisk' | 'pour' | 'paw' | 'cake' | 'kitten' | 'tray' | 'park' | 'release' | 'out' | 'hold' | `mix-${MixId}` | `start-${CookerId}` | `take-${CookerId}`;
+type Lesson = StationId | 'clear' | 'whisk' | 'pour' | 'paw' | 'pair' | 'cake' | 'kitten' | 'tray' | 'park' | 'release' | 'out' | 'hold' | `mix-${MixId}` | `start-${CookerId}` | `take-${CookerId}`;
 const MIX_HINT: Readonly<Record<MixId, Lesson>> = {
   honey: 'mix-honey', roast: 'mix-roast', ube: 'mix-ube', soda: 'mix-soda', berry: 'mix-berry',
   sugar: 'mix-sugar', sesame: 'mix-sesame', lemon: 'mix-lemon', chestnut: 'mix-chestnut',
@@ -104,7 +106,7 @@ export class HandHint implements DayView {
     }
     this.quiet += dt;
 
-    const tray = lesson === 'park' || lesson === 'release';
+    const tray = lesson === 'park' || lesson === 'release' || lesson === 'pair';
     const delay = tray ? trayDelay : lesson === 'hold' ? holdDelay : lesson && this.learned.has(lesson) ? laterDelay : firstDelay;
     const wanted = lesson !== null && this.quiet > delay;
     if (wanted && this.shown === 0) this.clock = 0;
@@ -132,9 +134,10 @@ export class HandHint implements DayView {
   /** What the player could do next, or null when there is nothing to teach. New things come before known ones. */
   private lessonFor(day: DaySnapshot): Lesson | null {
     const { screen, bowl, guests, tables, trays, cake, kitten, target, upgrades } = day;
-    if (screen !== 'service' || day.recipe) return null;
+    if (screen !== 'service' || day.recipe || lastGuest(day) !== undefined) return null;
     if (kitten?.stage === 'sneak' && !this.learned.has('kitten')) return 'kitten';
     if (bowl.mix) return MIX_HINT[bowl.mix.what];
+    if (day.pair && !bowl.whisking && !bowl.pouringMilk && !this.learned.has('pair')) return 'pair';
     if (spoiled(day)) return 'out';
     const twin = twinTray(day);
     if (twin >= 0) {
@@ -175,7 +178,7 @@ export class HandHint implements DayView {
     const { tables, trays, stations } = day;
     const { index, space } = this;
     const food = (id: FoodId) => {
-      const { x, y } = foodPlace(screen, id, foodsOf(day));
+      const { x, y } = foodPlace(screen, id, foodsOf(day), day.goal.feat === 'pair');
       space.setPosition(x, y);
     };
     switch (lesson) {
@@ -198,6 +201,10 @@ export class HandHint implements DayView {
         return void space.setPosition(screen.bowl.x, screen.bowl.y);
       case 'paw':
         return void space.setPosition(pawPlace(screen).x, pawPlace(screen).y);
+      case 'pair': {
+        const { x, y } = pairPlace(screen);
+        return void space.setPosition(x, y);
+      }
       case 'out':
         return void space.setPosition(plantPlace(screen).x, plantPlace(screen).y);
       case 'start-grill':
@@ -209,13 +216,15 @@ export class HandHint implements DayView {
       case 'cake':
         return food('cake');
       case 'kitten': {
-        const { x, y, height } = kittenPlace(screen, foodsOf(day));
+        const { x, y, height } = kittenPlace(screen, foodsOf(day), day.goal.feat === 'pair');
         return void space.setPosition(x, y - height * 0.45);
       }
       case 'park':
       case 'release':
-      case 'tray':
-        return void space.setPosition(trayPlace(screen, index, trays.length).x, trayPlace(screen, index, trays.length).y);
+      case 'tray': {
+        const { x, y } = trayPlace(screen, index, trays.length, day.goal.feat === 'pair');
+        return void space.setPosition(x, y);
+      }
       default: {
         const { x, y } = stationPlace(screen, stations.indexOf(lesson as StationId), stations.length);
         // The hand hangs below the finger, so it points at the upper part of a low button.

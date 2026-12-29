@@ -93,11 +93,11 @@ export class ToolsView implements View {
     this.whisk = picture(scene, 'whisk-1').setAlpha(0);
     this.milk = art.image('milk').setVisible(false);
     this.cream = art.image('cream').setVisible(false);
-    this.jug = picture(scene, 'milk').setOrigin(LIP.x, LIP.y).setAlpha(0);
+    this.jug = picture(scene, 'milk', LIP.width).setOrigin(LIP.x, LIP.y).setAlpha(0);
     this.jug.setScale(LIP.width / this.jug.width);
     this.held = picture(scene, 'honey-dipper').setAlpha(0).setVisible(false);
-    const press = picture(scene, 'squeezer');
-    this.half = picture(scene, 'lemon-half');
+    const press = picture(scene, 'squeezer', PRESS.width);
+    this.half = picture(scene, 'lemon-half', PRESS.half);
     this.half.setScale(PRESS.half / this.half.width);
     this.press = scene.add.container(0, PRESS.y, [press.setScale(PRESS.width / press.width), this.half]).setAlpha(0).setVisible(false);
     this.sifter.setScale(SIFTER_WIDTH / this.sifter.width);
