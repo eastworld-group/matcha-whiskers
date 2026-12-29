@@ -3,7 +3,7 @@ import { DAYS, EXTRAS, opensOn, PARTS, SHELVES, type DayPlan } from '../src/conf
 import { GARDEN, HOUSE } from '../src/config/garden';
 import { GUESTS } from '../src/config/guests';
 import { TUNING } from '../src/config/tuning';
-import type { Progress } from '../src/logic/DayRun';
+import { kindOf, type Progress } from '../src/logic/DayRun';
 import type { GameEvents, MixId } from '../src/shared/types';
 import { onShelf } from '../src/view/eveningLayout';
 import { zigzag } from './helpers';
@@ -106,6 +106,22 @@ it('keeps old purchases and recorded seals, even before their new dates', () => 
   }
 });
 
+it('keeps the twins together and a step apart even when a free table is tapped on day 2', () => {
+  const robot = new Robot({ day: 2, evening: false, upgrades: parts(2), best: { 1: 2 }, coins: 0, learned: MENU });
+  const { run, now } = robot;
+  run.skipStory();
+  robot.wait(15);
+  const free = () => now.tables.findIndex((table) => table.state === 'free');
+  expect(now.guests.filter((cat) => cat.stage === 'line').map((cat) => cat.guest)).toEqual(['kuri', 'goma']);
+  expect(free()).toBe(1);
+  expect(run.tapTable(free(), robot.ms)).toBe(false);
+  robot.playDay(() => now.guests.some((cat) => cat.guest === 'kuri' && cat.stage === 'walking'));
+  expect(free()).toBeGreaterThanOrEqual(0);
+  expect(run.tapTable(free(), robot.ms)).toBe(false);
+  robot.wait(TUNING.habits.twinGap + 0.1);
+  expect(now.guests.find((cat) => cat.guest === 'goma')?.stage).toBe('walking');
+});
+
 it.each([2, 4])('keeps a live day %i and its seated guests through a reload', (day) => {
   const robot = new Robot({ day, evening: false, upgrades: parts(day), best: { [day - 1]: 2 }, coins: 40, learned: MENU });
   robot.playDay(() => robot.now.guests.some((cat) => cat.guest === 'goma' && cat.stage === 'waiting'));
@@ -146,7 +162,7 @@ const counter = (what: MixId): DayPlan[] => [{
   guests: [{ guest: 'kasa', drink: 'usucha' }, { guest: 'mochi', drink: 'chestnut', after: 1 }],
 }];
 
-function inProgress(what: MixId) {
+function inProgress(what: MixId, started = true) {
   const robot = new Robot({ day: 1, best: {}, evening: false, coins: 0, upgrades: { tyres: 1 }, learned: MENU }, 0.55, 0.35, counter(what));
   const { run, now } = robot;
   const green = () => now.bowl.phase === 'whisk' && now.bowl.foamStage >= TUNING.serve.done;
@@ -158,14 +174,33 @@ function inProgress(what: MixId) {
   expect(run.tapTable(0, robot.ms)).toBe(true);
   expect(now.target).toBe(0);
   run.pressStation(what, robot.ms);
-  run.pressStation(what, robot.ms);
-  expect(now.bowl.mix?.progress).toBeGreaterThan(0);
+  if (started) run.pressStation(what, robot.ms);
+  expect(now.bowl.mix?.progress).toBe(started ? 1 / TUNING.mix.buttonTaps : 0);
   return robot;
 }
 
-it.each(mixes)('protects unfinished %s from the paw and empty tray while plain tea is wanted', (what) => {
-  const robot = inProgress(what);
+it.each(['ice', 'milk', 'plant'] as const)('protects a mix before the first stroke but lets %s undo it', (undo) => {
+  const { run, now, ms } = inProgress('honey', false);
+  expect(run.send(ms)).toBe(false);
+  expect(run.tapTray(1, ms)).toBe(false);
+  expect(now.bowl.mix).toMatchObject({ what: 'honey', progress: 0 });
+  if (undo === 'plant') {
+    expect(run.pourOut(ms)).toBe(false);
+    expect(run.pourOut(ms)).toBe(true);
+  } else {
+    run.pressStation(undo, ms);
+    expect(now.bowl).toMatchObject(undo === 'ice' ? { ice: 1 } : { phase: 'milk' });
+  }
+  expect(now.bowl.mix).toBeNull();
+});
+
+it.each(mixes)('restores unfinished %s and protects it from the paw and empty tray until finished', (what) => {
+  const first = inProgress(what);
+  const robot = new Robot(JSON.parse(JSON.stringify(first.run.progress)), 0.55, 0.35, counter(what));
   const { run, now, ms } = robot;
+  expect(run.resumed).toBe(true);
+  expect(now.bowl.mix).toEqual(first.now.bowl.mix);
+  expect(now.bowl.cracked).toBe(first.now.bowl.cracked);
   const warnings: GameEvents['notYet'][] = [];
   robot.bus.on('notYet', (one) => warnings.push(one));
   const before = structuredClone(now.bowl);
@@ -177,6 +212,9 @@ it.each(mixes)('protects unfinished %s from the paw and empty tray while plain t
   expect(run.tapTray(0, ms)).toBe(true);
   expect(now.rail[0]).toMatchObject({ item: 'usucha', table: 0 });
   expect(now.bowl).toEqual(before);
+  for (let i = 0; i < TUNING.mix.buttonTaps && now.bowl.mix; i++) run.pressStation(what, ms);
+  expect(now.bowl.mix).toBeNull();
+  expect(kindOf(now.bowl)).not.toBe('usucha');
 });
 
 it('resumes piping with the same drawing and target, and can finish the order', () => {
@@ -184,6 +222,8 @@ it('resumes piping with the same drawing and target, and can finish the order', 
   expect(robot.run.tapTable(1, robot.ms)).toBe(true);
   robot.run.pressStation('chestnut', robot.ms);
   const saved = robot.run.progress;
+  expect(saved.now!.bowl!.drawn).toBe(robot.now.bowl.mix!.progress);
+  expect(saved.now!.bowl!.mixing).toBeUndefined();
   const { run, now, ms } = new Robot(JSON.parse(JSON.stringify(saved)), 0.55, 0.35, counter('chestnut'));
   expect(run.resumed).toBe(true);
   expect(now.target).toBe(1);

@@ -55,7 +55,7 @@ describe('at home after the climb', () => {
     }
   });
 
-  it('previews a piece, pops it in and keeps it moving across both leaves', () => {
+  function gardenScene() {
     // Stand in for the canvas only. Use the real page, button routing and purchase events.
     class Drawing {
       visible = true;
@@ -93,6 +93,30 @@ describe('at home after the climb', () => {
       load: { isLoading: () => false },
     } as unknown as Phaser.Scene;
     vi.spyOn(Crisp.prototype, 'paint').mockReturnValue(false);
+    return { scene, words, lamps, glows };
+  }
+
+  it('only promises a piece tonight when the road money will be left over', () => {
+    const { scene, words } = gardenScene();
+    const robot = new Robot({ day: 50, evening: false, best: { 49: 3 }, coins: 0, upgrades }, 0.9);
+    const { run, now, bus } = robot;
+    const page = new GardenView(scene, bus, (piece, tonight) => run.canPlant(piece, tonight));
+    const hint = words.find(({ text }) => text === 'You can buy this tonight')!;
+    const cost = TUNING.garden.costs.stones;
+    for (const reserve of [0, 618]) {
+      robot.playDay(() => now.earned >= cost + reserve);
+      run.goHome(robot.ms);
+      page.show();
+      page.update(now, 1000);
+      expect(page.piece).toBe('stones');
+      expect(hint.visible).toBe(reserve > 0);
+      run.goOn();
+    }
+    page.destroy();
+  });
+
+  it('previews a piece, pops it in and keeps it moving across both leaves', () => {
+    const { scene, words, lamps, glows } = gardenScene();
     const { run, bus, now } = new Robot({ day: 50, evening: true, best: { 50: 1 }, coins: 5000, upgrades });
     const page = new GardenView(scene, bus, (piece) => run.canPlant(piece));
     const tap = ({ x, y }: Box) => page.buttonAt(x, y);

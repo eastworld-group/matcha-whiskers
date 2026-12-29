@@ -30,6 +30,12 @@ class Bowl {
     this.session.release(this.ms);
   }
   get now() { return this.session.snapshot; }
+  reload(): Bowl {
+    const back = new Bowl();
+    back.session.bringBack(JSON.parse(JSON.stringify(this.session.kept)));
+    expect(back.now.mix?.held).toBe(false);
+    return back;
+  }
   run(seconds: number, at?: (t: number) => BowlPoint): this {
     const start = this.ms;
     while (this.ms - start < seconds * 1000) {
@@ -84,9 +90,21 @@ describe('hand moves', () => {
     expect(bowl.now).toMatchObject({ mix: null, sugar: true });
   });
 
-  it('cracks every sesame seed the finger goes over, and only those', () => {
-    const { seeds } = TUNING.mix.sesame;
+  it('finishes only the rest of a sugar stripe after reopening mid-stroke', () => {
     const bowl = new Bowl();
+    const { way, stripes } = TUNING.mix.sugar;
+    bowl.session.startMix('sugar', bowl.ms);
+    bowl.session.press(still(), bowl.ms);
+    bowl.session.move({ x: way / 2, y: 0 }, bowl.ms);
+    const back = bowl.reload();
+    back.session.press(still(), back.ms);
+    back.session.move({ x: way, y: 0 }, back.ms);
+    expect(back.now.mix!.progress).toBeCloseTo(1 / stripes);
+  });
+
+  it('cracks each sesame seed only once, even after reopening the bowl', () => {
+    const { seeds } = TUNING.mix.sesame;
+    let bowl = new Bowl();
     bowl.session.startMix('sesame', bowl.ms);
     bowl.session.press({ x: 0, y: -0.95 }, bowl.ms);
     expect(bowl.now).toMatchObject({ cracked: 0, mix: { progress: 0 } });
@@ -94,7 +112,8 @@ describe('hand moves', () => {
     const one = bowl.now.mix!.progress;
     expect(one).toBeGreaterThan(0);
     // A second time over the same seed brings nothing.
-    bowl.session.move(seeds[0]!, bowl.ms);
+    bowl = bowl.reload();
+    bowl.session.press(seeds[0]!, bowl.ms);
     expect(bowl.now.mix!.progress).toBe(one);
     for (const seed of seeds) bowl.session.move(seed, bowl.ms);
     expect(bowl.now).toMatchObject({ mix: null, sesame: true });
@@ -111,6 +130,23 @@ describe('hand moves', () => {
     expect(round.now.lemon).toBe(false);
     expect(both.now).toMatchObject({ mix: null, lemon: true });
     expect(kindOf(both.now)).toBe('lemon');
+  });
+
+  it('remembers the last lemon turn and the distance into the next one', () => {
+    const { sweep, turns } = TUNING.mix.lemon;
+    let bowl = new Bowl();
+    bowl.session.startMix('lemon', bowl.ms);
+    bowl.session.press(still(), bowl.ms);
+    bowl.session.move({ x: sweep, y: 0 }, bowl.ms);
+    bowl = bowl.reload();
+    bowl.session.press(still(), bowl.ms);
+    bowl.session.move({ x: sweep, y: 0 }, bowl.ms);
+    expect(bowl.now.mix!.progress).toBeCloseTo(1 / turns);
+    bowl.session.move({ x: sweep / 2, y: 0 }, bowl.ms);
+    bowl = bowl.reload();
+    bowl.session.press({ x: sweep / 2, y: 0 }, bowl.ms);
+    bowl.session.move(still(), bowl.ms);
+    expect(bowl.now.mix!.progress).toBeCloseTo(2 / turns);
   });
 
   it('squashes strawberries with a few taps on the bowl', () => {

@@ -41,7 +41,8 @@ function upToDate(kept: object): Progress {
   const now = withHouse(withCounts(withNara(along, Number((kept as { road?: number }).road ?? 0))));
   // Something odd inside may only show after the days have moved.
   if (!makesSense(now)) throw new Error('not a save');
-  return now;
+  // Only a game opened from an older save needs coins set aside on its first visit.
+  return { ...now, reserved: now.reserved === true };
 }
 
 /** A save that nobody can read is not thrown away. It may still help to find out what happened. */
@@ -215,7 +216,7 @@ export function saveProgress(progress: Progress): 'saved' | 'old' | 'blocked' {
   if (testing() || closed) return 'saved';
   if (isBehind()) return 'old';
   try {
-    localStorage.setItem(KEY, JSON.stringify({ ...progress, saves: saves + 1, by: ME, road: ROAD, tale: TALE }));
+    localStorage.setItem(KEY, JSON.stringify({ ...portableGame(progress), saves: saves + 1, by: ME }));
     saves += 1;
     by = ME;
   } catch {
@@ -232,7 +233,7 @@ let closed = false;
 export const keptGame = (): object | undefined => (testing() ? undefined : read());
 
 /** Use live progress even if storage is full. Exporting must not write a new autosave. */
-export const portableGame = (progress: Progress) => ({ ...progress, road: ROAD, tale: TALE });
+export const portableGame = (progress: Progress) => ({ ...progress, road: ROAD, tale: TALE, reserved: true });
 
 /** The game that was here before this one. It may come from an older version, so its days move first, and only once. */
 export function previousGame(): object | undefined {
@@ -278,7 +279,8 @@ export function replaceGame(kept?: object): boolean {
   try {
     // Another tab may have played on. It has to see that this is newer.
     const count = Math.max(saves, countOf(read())) + 1;
-    const next = JSON.stringify({ road: ROAD, tale: TALE, ...(kept ?? FRESH), saves: count, by: ME });
+    // An old copy still needs its reserve when the page reloads. A fresh start never does.
+    const next = JSON.stringify({ road: ROAD, tale: TALE, reserved: !kept, ...(kept ?? FRESH), saves: count, by: ME });
     const before = `${KEY}-before`;
     const backup = localStorage.getItem(before);
     localStorage.setItem(before, localStorage.getItem(KEY) ?? '');

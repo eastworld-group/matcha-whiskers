@@ -97,6 +97,8 @@ export interface Progress {
   /** What that evening showed. */
   readonly tonight?: { readonly earned: number; readonly seals: number; readonly have: number; readonly foam?: number; readonly hearts?: number; /** What was asked for on that day. A table bought in the evening must not ask for more. */ readonly foamOf?: number; readonly heartsOf?: number };
   readonly coins: number;
+  /** The save loader marks an old purse that was free to spend the road money. */
+  readonly reserved?: boolean;
   /** Most stars on each day, by day number. They were called seals once, and still are in `tonight`. */
   readonly best: Readonly<Record<number, number>>;
   readonly upgrades: Readonly<Partial<Record<UpgradeId, number>>>;
@@ -286,7 +288,7 @@ export class DayRun {
     }
     if (this.state.screen === 'story') this.state.storyLine = Math.min(whole(kept?.line), this.lines.length - 1);
     this.resumed = resumed;
-    this.lookAhead();
+    this.lookAhead(kept?.reserved === false);
   }
 
   get snapshot(): DaySnapshot {
@@ -690,10 +692,7 @@ export class DayRun {
     }
     if (place.state === 'free') {
       const front = this.state.guests.find((guest) => guest.place === 0);
-      if (front) {
-        this.seat(front, table);
-        return true;
-      }
+      if (front && this.seat(front, table)) return true;
     } else {
       const guest = this.state.guests.find((one) => one.table === table && (one.stage === 'waiting' || one.stage === 'eating'));
       if (guest) {
@@ -733,7 +732,7 @@ export class DayRun {
   /** Until the last stroke, the bowl can still look like somebody else's plain tea. */
   private mixingByHand(): boolean {
     const { mix } = this.state.bowl;
-    if (!mix || mix.progress <= 0) return false;
+    if (!mix) return false;
     this.bus.emit('notYet', { what: 'mix' });
     return true;
   }
@@ -950,11 +949,12 @@ export class DayRun {
     return most;
   }
 
-  canPlant(piece: GardenId): boolean {
+  canPlant(piece: GardenId, tonight = false): boolean {
     const { garden, gardenOpen } = this.state;
     const house = HOUSE.find(({ id }) => id === piece);
     if (house && this.farthest < house.from) return false;
-    return this.atRest && gardenOpen && !garden[piece] && this.purse - this.aside >= TUNING.garden.costs[piece];
+    const purse = tonight ? this.state.coins : this.purse;
+    return this.atRest && gardenOpen && !garden[piece] && purse - this.aside >= TUNING.garden.costs[piece];
   }
 
   /** Time to buy something: in the evening, and at home. */
@@ -1643,14 +1643,24 @@ export class DayRun {
     this.bus.emit('collected', { table, coins });
   }
 
-  private seat(guest: Guest, table: number): void {
+  private seat(guest: Guest, table: number): boolean {
+    const { guests, tables } = this.state;
+    // On their first visit the twins wait for two seats, then follow one another a second apart.
+    if (guest.habit === 'twins' && this.plan.day === GUESTS[guest.guest].from) {
+      const other = guests.find((one) => one !== guest && one.habit === 'twins');
+      const next = this.visitors[this.arrived];
+      if (!other && next && GUESTS[next.guest].habit === 'twins') return false;
+      if (other?.stage === 'line' && !tables.some((one, i) => i !== table && one.state === 'free')) return false;
+      if (other?.stage === 'walking' && other.progress * TUNING.day.walkSeconds < TUNING.habits.twinGap) return false;
+    }
     guest.stage = 'walking';
     guest.progress = 0;
     guest.table = table;
     guest.place = -1;
-    this.state.tables[table] = { state: 'taken', coins: 0 };
-    for (const other of this.state.guests) if (other.place > 0) other.place -= 1;
+    tables[table] = { state: 'taken', coins: 0 };
+    for (const other of guests) if (other.place > 0) other.place -= 1;
     this.bus.emit('seated', { id: guest.id, table });
+    return true;
   }
 
   private seeOff(): void {
@@ -1667,16 +1677,7 @@ export class DayRun {
     const front = table < 0 ? undefined : guests.find((guest) => guest.place === 0 && guest.stage === 'line');
     this.ready.seat = front ? this.ready.seat + dt : 0;
     if (!front || this.ready.seat < TUNING.day.seatDelay) return;
-    // On their first visit the twins wait for two seats, then follow one another a second apart.
-    if (front.habit === 'twins' && this.plan.day === GUESTS[front.guest].from) {
-      const other = guests.find((one) => one !== front && one.habit === 'twins');
-      const next = this.visitors[this.arrived];
-      if (!other && next && GUESTS[next.guest].habit === 'twins') return;
-      if (other?.stage === 'line' && !tables.some((one, i) => i !== table && one.state === 'free')) return;
-      if (other?.stage === 'walking' && other.progress * TUNING.day.walkSeconds < TUNING.habits.twinGap) return;
-    }
-    this.ready.seat = 0;
-    this.seat(front, table);
+    if (this.seat(front, table)) this.ready.seat = 0;
   }
 
   /** Lets the next guest join the line, and closes the day after the last one. */
@@ -1864,13 +1865,15 @@ export class DayRun {
   }
 
   /** What to buy next, and whether the road is free. */
-  private lookAhead(): void {
+  private lookAhead(fillPurse = false): void {
     const { state } = this;
     if (state.home) this.countTasks();
     state.gardenOpen = this.farthest >= TUNING.garden.from;
     const part = PARTS.find(({ id }) => state.upgrades[id] === 0);
     // All the cards share one calculation until a purchase or a new evening changes it.
     this.aside = part ? this.roadMoney() : 0;
+    // Today's earnings belong to the open day and may be left behind on the map.
+    if (fillPurse) state.coins += Math.max(0, this.aside - this.purse);
     // The story comes first: a part is sold on the evening before the first day that needs it.
     const opens = (this.days.find(({ needs }) => needs === part?.id)?.day ?? 1) - 1;
     state.nextPart = part && opens <= this.farthest ? part.id : null;

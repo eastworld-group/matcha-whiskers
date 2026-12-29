@@ -75,7 +75,7 @@ export class GardenView extends Page {
   private changed = true;
   private unlocked = false;
 
-  constructor(scene: Phaser.Scene, bus: EventBus<GameEvents>, private readonly canPlant: (piece: GardenId) => boolean) {
+  constructor(scene: Phaser.Scene, bus: EventBus<GameEvents>, private readonly canPlant: (piece: GardenId, tonight?: boolean) => boolean) {
     super(scene, 'Tea garden', GARDEN_TITLE);
     const { art } = this;
     this.small = new Crisp(scene);
@@ -322,7 +322,7 @@ export class GardenView extends Page {
     this.name.setText(chosen.name);
     this.about.setText(house ? chosen.about : lovedBy(chosen, friends));
     const waits = !has && house && !houseOpen(day.record, chosen.from);
-    this.tonight.setVisible(!has && !waits && purse < cost && coins >= cost);
+    this.tonight.setVisible(!has && !waits && screen === 'service' && !this.canPlant(chosen.id) && this.canPlant(chosen.id, true));
     this.priceCoin.setVisible(!waits);
     this.cost.setPosition(waits ? 0 : 12, 0).setText(waits ? `Day ${chosen.from}` : String(cost));
     this.plant.setY(unlocked ? UNDER_PURSE.y : PLANT.y);

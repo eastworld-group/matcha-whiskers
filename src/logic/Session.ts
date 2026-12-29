@@ -25,6 +25,15 @@ export interface KeptBowl extends Pick<GameSnapshot, 'phase' | 'powder' | 'water
   readonly chestnut?: boolean;
   readonly cream?: readonly number[];
   readonly drawn?: number;
+  /** Enough to continue a hand move with the finger lifted. Piping still uses drawn and cream. */
+  readonly mixing?: {
+    readonly what: MixId;
+    readonly progress: number;
+    readonly stripe: number;
+    readonly cracked: number;
+    readonly twist: number;
+    readonly twisted: number;
+  };
 }
 
 /**
@@ -170,7 +179,7 @@ export class Session {
     state.whisk.x = state.whisk.y = 0;
     state.mix = { what, progress: 0, held: false };
     state.cracked = 0;
-    this.twist = this.twisted = 0;
+    this.stripe = this.twist = this.twisted = 0;
     this.bus.emit('mix', { what, progress: 0 });
     return true;
   }
@@ -219,7 +228,8 @@ export class Session {
     const mix = this.state.mix!;
     mix.held = true;
     this.placeWhisk(at);
-    this.stripe = 0;
+    // A saved partial stripe can still be finished. A full one needs a new touch.
+    if (this.stripe === 1) this.stripe = 0;
     if (mix.what === 'berry') this.mixOn(1 / TUNING.mix.berry.taps);
     if (mix.what === 'sesame') this.crack(this.state.whisk, this.state.whisk);
   }
@@ -337,22 +347,31 @@ export class Session {
 
   /** The bowl as it is now, for saving. A bowl that is on its way out is not kept. */
   get kept(): KeptBowl | null {
-    // Other unfinished hand moves start over. A drawing belongs to its player.
     const { phase, powder, water, foam, foamStage, milk, ice, fizz, berries, honey, roast, ube, sugar, sesame, lemon, chestnut, mix, helped, pour } = this.state;
     if (phase === 'served') return null;
     return {
       phase, powder, water, foam, foamStage, milk, ice, fizz, berries, honey, roast, ube, sugar, sesame, lemon, helped, pour, taps: this.taps, dabs: [...this.dabs],
-      chestnut, cream: [...this.cream], ...(mix?.what === 'chestnut' && { drawn: mix.progress }),
+      chestnut, cream: [...this.cream],
+      ...(mix && (mix.what === 'chestnut' ? { drawn: mix.progress } : {
+        mixing: { what: mix.what, progress: mix.progress, stripe: this.stripe, cracked: this.state.cracked, twist: this.twist, twisted: this.twisted },
+      })),
     };
   }
 
   /** Puts a saved bowl back on the counter. */
-  bringBack({ taps, dabs, cream = [], drawn, ...bowl }: KeptBowl): void {
+  bringBack({ taps, dabs, cream = [], drawn, mixing, ...bowl }: KeptBowl): void {
     this.fresh();
     Object.assign(this.state, bowl);
     this.taps = taps;
     this.dabs.push(...dabs);
     this.cream.push(...cream);
+    if (mixing) {
+      this.state.mix = { what: mixing.what, progress: mixing.progress, held: false };
+      this.state.cracked = mixing.cracked;
+      this.stripe = mixing.stripe;
+      this.twist = mixing.twist;
+      this.twisted = mixing.twisted;
+    }
     if (drawn !== undefined) this.state.mix = { what: 'chestnut', progress: drawn, held: false };
   }
 
@@ -572,7 +591,10 @@ export class Session {
     this.tracker.end();
     this.state.whisking = false;
     this.state.pouringMilk = false;
-    if (this.state.mix) this.state.mix.held = false;
+    if (this.state.mix) {
+      if (onPurpose && this.state.mix.held) this.stripe = 0;
+      this.state.mix.held = false;
+    }
   }
 
   /** Seconds since the last finger reading. Zero for repeated or late ones. */

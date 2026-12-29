@@ -1,4 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DAYS, EXTRAS } from '../src/config/content';
+import { GARDEN } from '../src/config/garden';
+import { TUNING } from '../src/config/tuning';
 import { type Box, computeLayout, PAGE, pagePlace } from '../src/config/layout';
 import { askCode, askRestore, openFile, readFile, saveFile, showCode } from '../src/game/codePage';
 import { DayScene } from '../src/game/DayScene';
@@ -10,6 +13,7 @@ import { SAVE_LINK } from '../src/view/PauseView';
 import { BUTTONS, CARDS, FOOT, HEADING, PLACE, RESTORE, STATUS } from '../src/view/saveLayout';
 import { SaveView } from '../src/view/SaveView';
 import { ACTIONS, ANSWERS } from '../src/view/settingsLayout';
+import { zigzag } from './helpers';
 import { Robot } from './robot';
 
 vi.mock('phaser', () => ({ Scene: class {} }));
@@ -37,6 +41,72 @@ async function reload() {
   return import('../src/game/save');
 }
 
+describe('road money for saves from before the shop changed', () => {
+  const parts = Object.fromEntries(DAYS.filter(({ day, needs }) => day <= 24 && needs).map(({ needs }) => [needs!, 1]));
+  const old = { ...new Robot({ day: 24, evening: true, best: { 24: 2 }, coins: 6, upgrades: parts }).run.progress, road: 56, tale: 2 };
+  const tools = Object.fromEntries(EXTRAS.filter(({ from }) => from <= old.day).map(({ id }) => [id, TUNING.upgrades[id].costs.length]));
+  // With just the parts, days 25 and 26 guarantee 307 and 303 towards the drum and yams.
+  const day25 = TUNING.upgrades.drum.costs[0] + TUNING.upgrades.ube.costs[0] - 303;
+  const day24 = day25 - 307;
+
+  it.each([
+    ['normal', {}, day24, 4, 0.35, 0.9],
+    // Without the top-up this player reaches the drum with only 570 coins.
+    ['slow', { lights: 1, dangoTaste: 2, cakeTaste: 2 }, 397, 2, 0.85, 0.55],
+    ['slow with everything bought', tools, old.coins, 2, 0.85, 0.55],
+  ] as const)('takes six coins on evening 24 to the end without replay (%s)', async (_, extras, purse, strokes, pause, foam) => {
+    const db = storage();
+    db.set(key, JSON.stringify({ ...old, upgrades: { ...old.upgrades, ...extras }, garden: GARDEN.map(({ id }) => id) }));
+    const tab = await reload();
+    const robot = new Robot(tab.loadProgress(), foam, pause, DAYS, zigzag(0.5, strokes));
+    const { run, now } = robot;
+    expect(run.purse).toBe(purse);
+    for (const { day, needs } of DAYS.slice(old.day)) {
+      expect(run.openNext(), 'day ' + day).toBe(true);
+      if (needs) expect(now.upgrades[needs]).toBe(1);
+      if (day === 25) {
+        // The reserve is higher once the day starts. Reloading must not add the difference.
+        expect(tab.saveProgress(run.progress)).toBe('saved');
+        expect(new Robot((await reload()).loadProgress()).run.purse).toBe(run.purse);
+      }
+      robot.playDay();
+      for (const { id } of EXTRAS) while (run.canBuy(id)) run.buy(id);
+    }
+    expect(now.screen).toBe('dayEnd');
+  });
+
+  it('fills only the purse of an old running day and leaves its earnings alone', async () => {
+    const db = storage();
+    const robot = new Robot(old);
+    robot.run.openNext();
+    robot.playDay(() => robot.now.served === 2);
+    db.set(key, JSON.stringify({ ...robot.run.progress, road: 56, tale: 2 }));
+    const tab = await reload();
+    const back = new Robot(tab.loadProgress());
+    expect(back.run.resumed).toBe(true);
+    expect(back.run.purse).toBe(day25);
+    expect(back.now).toMatchObject({ earned: robot.now.earned, coins: day25 + robot.now.earned, served: 2 });
+    expect(tab.saveProgress(back.run.progress)).toBe('saved');
+    expect(new Robot((await reload()).loadProgress()).now.coins).toBe(back.now.coins);
+  });
+
+  it.each(['code', 'file'])('keeps the age of a %s through import and restore', async (via) => {
+    const db = storage();
+    const tab = await reload();
+    db.set(key, JSON.stringify(old));
+    for (const game of [tab.portableGame(old), old]) {
+      const text = toCode(game);
+      const copy = via === 'code' ? fromCode(text) : await readFile(new File([text], 'matcha.txt'));
+      expect(copy).not.toBeNull();
+      expect((await reload()).replaceGame(copy!)).toBe(true);
+      const loaded = await reload();
+      expect(new Robot(loaded.loadProgress()).run.purse).toBe(game === old ? day24 : old.coins);
+      expect(loaded.replaceGame(loaded.previousGame())).toBe(true);
+      expect(new Robot((await reload()).loadProgress()).run.purse).toBe(day24);
+    }
+  });
+});
+
 describe('the copy kept on this phone', () => {
   it('waits for day seven, then only lights up for newly finished chapters', () => {
     expect(copyDue({})).toBe(false);
@@ -63,7 +133,7 @@ describe('the copy kept on this phone', () => {
     tab.rememberCopy(progress.day, progress.best);
     expect(progress).toEqual(original);
     expect(db.get(key)).toBe(before);
-    expect(fromCode(text)).toEqual({ ...progress, road: 56, tale: 2 });
+    expect(fromCode(text)).toEqual({ ...progress, road: 56, tale: 2, reserved: true });
     const again = await reload();
     expect(again.lastCopy()).toEqual({ day: 3, through: 12 });
     expect(copyDue(progress.best, again.lastCopy()?.through)).toBe(false);
