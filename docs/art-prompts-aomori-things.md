@@ -46,3 +46,13 @@ The points below are fractions of the full branch width and height. Put the top 
 - **icon-dots, icon-stripes and icon-ring** — On 120 × 120 green foam rounds, pipe three beads, three straight strokes or one closed circle in chestnut cream.
 
 I checked the pictures at full size, at 40 px and beside the earlier artwork. Every edge has at least eight clear pixels. The two apples share an identical alpha channel, as do the two lantern heads.
+
+## Ovens on the counter
+
+Draw each oven with rounded SVG paths, even brown outlines and one soft shadow along the lower edge. Use Sharp to reduce the 900 × 900 renders to transparent 300 × 300 PNGs. Keep the foot at (150, 300) and leave at least eight clear pixels on every side.
+
+- **oven-1 · Small oven** — Stand a pale blue tin box on four stubby feet. Give the round window a cream rim and a dim amber glow. Press a little dent into the tin below the single honey-coloured knob.
+- **oven-2 · Stone oven** — Curve pale stones over a glowing arch. Let the light catch the hearth and lean a small wooden lid against the right side.
+- **oven-3 · Big oven** — Roll matcha-green enamel around the top and bottom of a cream oven. Stack two warm arched windows and cap the short chimney on the left.
+- **oven-4 · Grandma’s oven** — Hang a lilac cloth with a white flower over the upper handle. Paint a little red heart by hand on the lower door. Set a clay pot with two green leaves beside the chimney.
+- **oven-glow** — Centre a round pool of light at (150, 150). Fade pale yellow through amber to clear, leaving the glow free of outlines so it can sit behind a window.
