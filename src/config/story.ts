@@ -439,7 +439,9 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     tell('shed', 'The door opens. And somebody has to duck to come out.'),
     say('shed', 'yama', 'Oh. Visitors. And one of them is so small. Forgive me, small things always make me cry.', 'sad'),
     say('shed', 'grandma', 'Then sit down with us, my dear. We will make you a very big bowl.', 'happy'),
-    say('shed', 'ringo', 'And I brought you a whole crate! Peel one in one go, and you may think of somebody. That is the rule!', 'happy'),
+    say('shed', 'ringo', 'And I brought you a whole crate! The builders forget to eat until the big light walks.', 'happy'),
+    say('shed', 'grandma', 'Mm. Sweet first, and then a little sour. This one goes into the tea. Then they can drink their apple.', 'happy'),
+    say('shed', 'ringo', 'But peel it in one go! Then you may think of somebody. That is the rule!', 'happy'),
   ],
   58: [
     say('peel', 'ringo', 'Now you, Grandma! In one go, all the way around!', 'happy'),

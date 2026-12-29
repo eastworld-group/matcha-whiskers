@@ -15,7 +15,7 @@ describe('A light of your own', () => {
   it('opens each morning and evening, with an answer at the truck and on the road home', () => {
     expect(STORY[57]![0]).toEqual({ shot: 'title', title: 'Chapter 9', text: 'A light of your own' });
     expect(days.map((day) => [STORY[day]!.length, ENDINGS[day]!.length])).toEqual([
-      [8, 10], [6, 8], [6, 6], [7, 11], [5, 15], [8, 8], [4, 17],
+      [10, 10], [6, 8], [6, 6], [7, 11], [5, 15], [8, 8], [4, 17],
     ]);
     expect(ENDINGS[60]!.at(-1)).toMatchObject({ shot: 'torn', answer: 'It can carry!' });
     expect(ENDINGS[63]!.at(-1)).toMatchObject({ shot: 'map', answer: 'Let us go home!' });

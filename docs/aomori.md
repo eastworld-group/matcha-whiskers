@@ -75,7 +75,9 @@ One line each: picture | who, mood | words. No name means the storyteller. `>` i
 - shed | | The door opens. And somebody has to duck to come out.
 - shed | yama sad | Oh. Visitors. And one of them is so small. Forgive me, small things always make me cry.
 - shed | grandma happy | Then sit down with us, my dear. We will make you a very big bowl.
-- shed | ringo happy | And I brought you a whole crate! Peel one in one go, and you may think of somebody. That is the rule!
+- shed | ringo happy | And I brought you a whole crate! The builders forget to eat until the big light walks.
+- shed | grandma happy | Mm. Sweet first, and then a little sour. This one goes into the tea. Then they can drink their apple.
+- shed | ringo happy | But peel it in one go! Then you may think of somebody. That is the rule!
 
 ### 57, evening
 - bones | | In the evening, Yama lights one lamp in the shed. Wire and wood, all the way up to the roof.
