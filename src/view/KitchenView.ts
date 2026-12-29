@@ -235,7 +235,7 @@ export class KitchenView implements DayView {
       one.tray.setRotation(sway).setY(y + h * 0.16 + down);
       one.cup.setVisible(!!kept);
       if (!kept) return;
-      swap(one.cup, kept.item);
+      swap(one.cup, served(kept.item, this.upgrades));
       // A drink that suits the guest it would go to nods: tap me.
       const wanted = guests.find((guest) => guest.table === target)?.order[0]?.item === kept.item;
       const nod = wanted ? Math.abs(Math.sin(this.clock * motion.readyPulse)) * motion.readySize : 0;

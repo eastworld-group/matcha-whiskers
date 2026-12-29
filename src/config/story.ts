@@ -4,7 +4,7 @@ import type { Mood, Speaker, StoryLine } from '../shared/types';
 export const CAST: Readonly<Record<Speaker, string>> = {
   grandma: 'Grandma Hana', chasen: 'Chasen', tetsu: 'Old Tetsu', take: 'Master Take', soba: 'Soba', sumi: 'Sumi',
   kasa: 'Kasa', mochi: 'Mochi', kuri: 'Kuri', goma: 'Goma', postie: 'Postie', yuzu: 'Yuzu', anko: 'Anko', kabocha: 'Kabocha', ohagi: 'Ohagi',
-  yuki: 'Yuki', kumo: 'Kumo', sakura: 'Sakura', tako: 'Tako',
+  yuki: 'Yuki', kumo: 'Kumo', sakura: 'Sakura', tako: 'Tako', umi: 'Umi', goya: 'Goya', nami: 'Nami',
 };
 
 /** Told by nobody. */
@@ -165,6 +165,44 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('festival', 'grandma', 'In front of everyone? With these paws?', 'sad'),
     say('festival', 'chasen', 'Mrrp.'),
   ],
+  22: [
+    chapter('Chapter 3', 'The wide blue sea'),
+    tell('ferry', 'The ferry hums all night. In the morning, the whole world is blue.'),
+    say('sea', 'grandma', 'So this is the sea. Grandpa said it is like the sky, only it says hello.', 'happy'),
+    say('map', 'grandma', 'And look. No cross down here. His pencil stopped before the water. Where do we go now, my dear?', 'sad'),
+    say('beach', 'umi', 'Nowhere! You sit down and eat something. I am Umi. I sent you those purple yams.', 'happy'),
+    say('beach', 'umi', 'Stay as long as you like. The sea is free, and so is the shade.', 'happy'),
+  ],
+  23: [
+    say('beach', 'goya', 'Hmph. A truck. On my beach.'),
+    say('beach', 'umi', 'It is everybody’s beach, Goya.', 'happy'),
+    say('beach', 'goya', 'Too loud. Too green. And much too bitter. Hmph.'),
+    say('beach', 'umi', 'Says the cat who grows bitter melons! Here, my brown sugar. Nobody stays grumpy with that.', 'happy'),
+  ],
+  24: [
+    say('beach', 'nami', 'Is it ready? Is it ready now? And now?', 'happy'),
+    say('beach', 'nami', 'I am Nami! I can swim to the big rock. Almost! Do you want to see? Now?', 'happy'),
+    say('beach', 'grandma', 'Slowly, little wave. Tea needs a moment. And so do I.', 'happy'),
+  ],
+  25: [
+    say('beach', 'umi', 'The wind turns tonight. Tie everything down, my dears.'),
+    say('beach', 'goya', 'That truck will fly like a paper bag. Not my problem. Hmph.'),
+  ],
+  26: [
+    say('boat', 'goya', 'Her old sail is no good for the sea. You need shade for that truck? Hmph. Take it.'),
+    say('boat', 'umi', 'He washed it. Twice. And look, he sewed on patches!', 'happy'),
+    say('boat', 'goya', 'That was the wind.'),
+  ],
+  27: [
+    say('boat', 'nami', 'Is she ready? Is she ready now?'),
+    say('boat', 'goya', 'Paint dries when it dries.'),
+    say('boat', 'umi', 'He smiled this morning. I saw it! He says it was only the sun.', 'happy'),
+  ],
+  28: [
+    say('beach', 'goya', 'I looked at the sky. I looked at the boat. Maybe next year.'),
+    say('beach', 'grandma', 'Goya. We wash the last cup, and then we go. Not next year.', 'happy'),
+    say('beach', 'goya', '…Hmph. Then make the tea strong.'),
+  ],
 };
 
 /** After a day, before its evening. Told once. */
@@ -235,5 +273,57 @@ export const ENDINGS: Readonly<Record<number, readonly StoryLine[]>> = {
     tell('ferry', 'In the morning, a ferry leaves for the warm south. For Okinawa.'),
     say('ferry', 'chasen', 'Mrrp!', 'happy'),
     { ...say('ferry', 'grandma', 'Every corner of Japan, we said. Are you coming?', 'happy'), answer: 'Of course!' },
+  ],
+  22: [
+    say('sea', 'umi', 'You sit so far up here, Hana. Do you not want to go in?'),
+    say('sea', 'grandma', 'Oh, no. I only look.'),
+    say('sea', 'umi', 'And what do you want?', 'happy'),
+    say('sea', 'grandma', 'What do I want? Nobody has asked me that for a very long time.', 'sad'),
+    tell('sea', 'She thinks about it until the stars come out.'),
+  ],
+  24: [
+    say('sea', 'nami', 'Why do you always sit up here? Are you scared?'),
+    say('sea', 'grandma', 'When I was as small as you, I told everybody that one day I would sail on it.', 'happy'),
+    say('sea', 'grandma', 'Then came the tea house. And Grandpa. And Chasen. All of it good. And one day I was old.'),
+    say('sea', 'nami', 'So you forgot it?'),
+    say('sea', 'grandma', 'No, little wave. I only put it away. Very carefully.', 'sad'),
+  ],
+  25: [
+    tell('gate', 'That night the storm comes. And in all the dark, one gate stands open.'),
+    say('gate', 'goya', 'What are you waiting for? You are letting the rain in. Hmph.'),
+    say('gate', 'grandma', 'Goya! You have cooked for twelve.', 'happy'),
+    say('gate', 'goya', 'I always cook too much. Sit. Eat.'),
+    tell('boat', 'Behind his kitchen, something sleeps under a cloth.'),
+    say('boat', 'grandma', 'Oh. I know that kind of cloth.', 'sad'),
+    say('boat', 'goya', 'I built her forty years ago. Every spring I said, next year I will sail her.'),
+    say('boat', 'grandma', '“Next year.” I knew a cat who always said that.', 'sad'),
+    say('boat', 'goya', 'And? Did it ever come, his next year?'),
+    say('boat', 'grandma', 'It did. But it needed a little help.', 'happy'),
+  ],
+  26: [
+    say('paw', 'nami', 'Only one paw! Only one! Now!', 'happy'),
+    say('paw', 'grandma', 'One paw, then. Oh! It is warm!', 'happy'),
+    tell('paw', 'Chasen stays where he is. Somebody has to guard the dry rock.'),
+    say('paw', 'grandma', 'All these years I was sure it would be cold.'),
+  ],
+  27: [
+    tell('cross', 'In the evening, Hana takes out the map. And Grandpa’s red pencil, short as a bean.'),
+    say('cross', 'grandma', 'All these crosses are his. I followed every one, and I would do it again.'),
+    say('cross', 'grandma', 'But this one is mine.', 'happy'),
+    tell('cross', 'It is not a cross. It is a small, wobbly heart, right by the sea.'),
+    say('cross', 'chasen', 'Mrrp!', 'happy'),
+  ],
+  28: [
+    tell('beach', 'The last cup is washed. Chasen takes down the awning. Now it is a sail again.'),
+    tell('sail', 'And before the sun is up, five cats sail out on the quiet sea.'),
+    say('sail', 'goya', 'She floats. Forty years I was afraid she would not. And she simply floats.', 'happy'),
+    say('sail', 'grandma', 'You were right, my dear old cat. It does say hello.', 'happy'),
+    say('sail', 'nami', 'Are we there? Are we there now?', 'happy'),
+    say('sail', 'grandma', 'Yes, little wave. We are there now.', 'happy'),
+    say('sail', 'umi', 'So, Hana. What do you want next?', 'happy'),
+    say('sail', 'grandma', 'A cup of tea. And then, everything else.', 'happy'),
+    tell('towel', 'Back at the truck, somebody has been here. One empty bowl, one coin, and a towel with three wavy lines.'),
+    say('towel', 'chasen', 'Mrrp?'),
+    { ...say('towel', 'grandma', 'Steam! That is the sign of a hot spring, up in Kyushu. Shall we bring it back?', 'happy'), answer: 'Let us go!' },
   ],
 };

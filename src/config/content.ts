@@ -39,6 +39,7 @@ const BERRY: readonly StationId[] = ['sifter', 'kettle', 'milk', 'ice', 'soda', 
 const ROAST: readonly StationId[] = ['sifter', 'kettle', 'milk', 'ice', 'soda', 'berry', 'roast'];
 const HONEY: readonly StationId[] = ['sifter', 'kettle', 'milk', 'ice', 'soda', 'berry', 'roast', 'honey'];
 const UBE: readonly StationId[] = ['sifter', 'kettle', 'milk', 'ice', 'soda', 'berry', 'roast', 'ube'];
+const SUGAR: readonly StationId[] = ['sifter', 'kettle', 'milk', 'ice', 'soda', 'berry', 'ube', 'sugar'];
 
 export const DAYS: readonly DayPlan[] = [
   {
@@ -398,6 +399,142 @@ export const DAYS: readonly DayPlan[] = [
     goal: { feat: 'pair', count: 3 },
     goodnight: 'The ferry to Okinawa leaves at sunrise.',
   },
+  {
+    day: 22, stop: 'okinawa', title: 'So much blue', tables: 3, stations: UBE, lanterns: true, kitten: 1,
+    guests: [
+      { guest: 'umi', drink: 'ube', sweet: 'dango' },
+      { guest: 'postie', drink: 'iced', after: 3 },
+      { guest: 'mochi', drink: 'usucha', sweet: 'cake', after: 3 },
+      { guest: 'tako', drink: 'float', sweet: 'dango', after: 9 },
+      { guest: 'kasa', drink: 'latte', after: 1 },
+      { guest: 'umi', drink: 'iced', sweet: 'cake', after: 6 },
+      { guest: 'yuzu', drink: 'strawberry', after: 4 },
+      { guest: 'kuri', drink: 'ube', sweet: 'taiyaki', after: 2 },
+      { guest: 'goma', drink: 'float', after: 1 },
+      { guest: 'anko', drink: 'iced', sweet: 'dango', after: 6 },
+      { guest: 'ohagi', drink: 'ube', sweet: 'cake', after: 3 },
+      { guest: 'sakura', drink: 'hojicha', sweet: 'dango', after: 3 },
+    ],
+    goal: { feat: 'pour', count: 5 },
+    goodnight: 'Umi has brown sugar in her kitchen. The whole beach smells of it.',
+  },
+  {
+    day: 23, stop: 'okinawa', title: 'Too sweet, too hot', tables: 3, needs: 'sugar', stations: SUGAR, lanterns: true, kitten: 2,
+    guests: [
+      { guest: 'goya', drink: 'sugar', sweet: 'dango' },
+      { guest: 'umi', drink: 'ube', after: 3 },
+      { guest: 'kabocha', drink: 'sugar', sweet: 'cake', after: 3 },
+      { guest: 'yuki', drink: 'iced', after: 9 },
+      { guest: 'goya', drink: 'sugar', after: 3 },
+      { guest: 'postie', drink: 'float', sweet: 'taiyaki', after: 4 },
+      { guest: 'kasa', drink: 'usucha', sweet: 'cake', after: 3 },
+      { guest: 'umi', drink: 'sugar', sweet: 'dango', after: 5 },
+      { guest: 'anko', drink: 'sugar', sweet: 'dango', after: 2 },
+      { guest: 'mochi', drink: 'latte', after: 5 },
+      { guest: 'goya', drink: 'sugar', sweet: 'cake', after: 3 },
+      { guest: 'kumo', drink: 'strawberry', sweet: 'taiyaki', after: 2 },
+    ],
+    goal: { feat: 'sugar', count: 5 },
+    goodnight: 'Goya drank three bowls. He did not like any of them.',
+  },
+  {
+    day: 24, stop: 'okinawa', title: 'Now, now, now', tables: 3, stations: SUGAR, lanterns: true, kitten: 1,
+    guests: [
+      { guest: 'nami', drink: 'iced', sweet: 'taiyaki' },
+      { guest: 'kuri', drink: 'sugar', after: 3 },
+      { guest: 'goma', drink: 'sugar', sweet: 'cake', after: 1 },
+      { guest: 'umi', drink: 'usucha', after: 9 },
+      { guest: 'nami', drink: 'float', sweet: 'dango', after: 3 },
+      { guest: 'goya', drink: 'sugar', sweet: 'cake', after: 3 },
+      { guest: 'sakura', drink: 'strawberry', sweet: 'dango', after: 5 },
+      { guest: 'tako', drink: 'ube', sweet: 'dango', after: 2 },
+      { guest: 'ohagi', drink: 'sugar', sweet: 'cake', after: 5 },
+      { guest: 'yuzu', drink: 'iced', after: 2 },
+      { guest: 'nami', drink: 'sugar', sweet: 'taiyaki', after: 4 },
+      { guest: 'kasa', drink: 'latte', after: 2 },
+    ],
+    goal: { feat: 'flow', count: 9 },
+    goodnight: 'Red clouds in the west. The wind is making plans.',
+  },
+  {
+    day: 25, stop: 'okinawa', title: 'One open gate', tables: 3, stations: SUGAR, lanterns: true, kitten: 2,
+    guests: [
+      { guest: 'goya', drink: 'usucha', sweet: 'dango' },
+      { guest: 'umi', drink: 'sugar', sweet: 'cake', after: 2 },
+      { guest: 'postie', drink: 'ube', sweet: 'taiyaki', after: 3 },
+      { guest: 'yuki', drink: 'latte', sweet: 'cake', after: 9 },
+      { guest: 'nami', drink: 'iced', after: 2 },
+      { guest: 'kabocha', drink: 'float', sweet: 'dango', after: 4 },
+      { guest: 'mochi', drink: 'sugar', sweet: 'cake', after: 4 },
+      { guest: 'anko', drink: 'strawberry', sweet: 'dango', after: 2 },
+      { guest: 'goya', drink: 'latte', after: 5 },
+      { guest: 'kuri', drink: 'iced', sweet: 'taiyaki', after: 3 },
+      { guest: 'goma', drink: 'ube', after: 1 },
+      { guest: 'umi', drink: 'iced', sweet: 'dango', after: 5 },
+    ],
+    goal: { feat: 'pair', count: 3 },
+    goodnight: 'The storm is over. In the shed, something is waiting for a new sail.',
+  },
+  {
+    day: 26, stop: 'okinawa', title: 'The old blue sail', tables: 3, needs: 'sail', stations: SUGAR, lanterns: true, kitten: 1,
+    guests: [
+      { guest: 'nami', drink: 'sugar', sweet: 'taiyaki' },
+      { guest: 'tako', drink: 'iced', sweet: 'dango', after: 2 },
+      { guest: 'umi', drink: 'ube', sweet: 'cake', after: 3 },
+      { guest: 'goya', drink: 'sugar', sweet: 'dango', after: 9 },
+      { guest: 'sakura', drink: 'latte', sweet: 'cake', after: 2 },
+      { guest: 'kumo', drink: 'sugar', after: 4 },
+      { guest: 'ohagi', drink: 'ube', sweet: 'cake', after: 4 },
+      { guest: 'nami', drink: 'float', sweet: 'dango', after: 2 },
+      { guest: 'kasa', drink: 'iced', sweet: 'taiyaki', after: 5 },
+      { guest: 'yuzu', drink: 'sugar', after: 2 },
+      { guest: 'goya', drink: 'usucha', sweet: 'cake', after: 4 },
+      { guest: 'postie', drink: 'strawberry', sweet: 'taiyaki', after: 2 },
+    ],
+    goal: { feat: 'golden', count: 5 },
+    goodnight: 'The boat is almost ready. Goya sands her once more. And once more.',
+  },
+  {
+    day: 27, stop: 'okinawa', title: 'Slow blue paint', tables: 3, stations: SUGAR, lanterns: true, kitten: 2,
+    guests: [
+      { guest: 'umi', drink: 'sugar', sweet: 'dango' },
+      { guest: 'goya', drink: 'ube', sweet: 'cake', after: 2 },
+      { guest: 'nami', drink: 'strawberry', sweet: 'taiyaki', after: 2 },
+      { guest: 'kabocha', drink: 'iced', sweet: 'dango', after: 9 },
+      { guest: 'mochi', drink: 'latte', sweet: 'cake', after: 1 },
+      { guest: 'yuki', drink: 'sugar', after: 4 },
+      { guest: 'kuri', drink: 'float', sweet: 'taiyaki', after: 3 },
+      { guest: 'goma', drink: 'sugar', after: 1 },
+      { guest: 'goya', drink: 'sugar', sweet: 'dango', after: 5 },
+      { guest: 'anko', drink: 'iced', sweet: 'cake', after: 2 },
+      { guest: 'umi', drink: 'usucha', sweet: 'cake', after: 4 },
+      { guest: 'tako', drink: 'ube', sweet: 'dango', after: 2 },
+      { guest: 'nami', drink: 'iced', after: 3 },
+    ],
+    goal: { feat: 'silky', count: 8 },
+    goodnight: 'No wind, no clouds. Even Goya cannot find anything to complain about.',
+  },
+  {
+    day: 28, stop: 'okinawa', title: 'Next year is today', tables: 3, stations: SUGAR, lanterns: true, kitten: 2,
+    guests: [
+      { guest: 'goya', drink: 'sugar', sweet: 'dango' },
+      { guest: 'nami', drink: 'sugar', sweet: 'taiyaki', after: 2 },
+      { guest: 'umi', drink: 'iced', sweet: 'cake', after: 2 },
+      { guest: 'sakura', drink: 'ube', sweet: 'dango', after: 9 },
+      { guest: 'tako', drink: 'float', sweet: 'dango', after: 1 },
+      { guest: 'kumo', drink: 'latte', sweet: 'cake', after: 4 },
+      { guest: 'yuki', drink: 'sugar', sweet: 'taiyaki', after: 3 },
+      { guest: 'ohagi', drink: 'iced', sweet: 'cake', after: 4 },
+      { guest: 'postie', drink: 'ube', after: 2 },
+      { guest: 'yuzu', drink: 'strawberry', sweet: 'taiyaki', after: 4 },
+      { guest: 'goya', drink: 'usucha', sweet: 'cake', after: 2 },
+      { guest: 'kasa', drink: 'sugar', sweet: 'dango', after: 4 },
+      { guest: 'nami', drink: 'float', after: 2 },
+      { guest: 'umi', drink: 'sugar', sweet: 'dango', after: 3 },
+    ],
+    goal: { feat: 'heart', count: 9 },
+    goodnight: 'On the road north, steam rises from the hills of Kyushu.',
+  },
 ];
 
 export interface Part {
@@ -425,6 +562,8 @@ export const PARTS: readonly Part[] = [
   { id: 'honey', icon: 'honey-pot', name: 'Honey pot', effect: 'Honey matcha' },
   { id: 'drum', icon: 'drum', name: 'Festival drum', effect: 'Parties last longer' },
   { id: 'ube', icon: 'ube-yam', name: 'Purple yams', effect: 'Ube matcha' },
+  { id: 'sugar', icon: 'sugar-jar', name: 'Brown sugar', effect: 'Brown sugar matcha' },
+  { id: 'sail', icon: 'sail', name: 'The old blue sail', effect: 'Shade: every guest pays 3 more' },
 ];
 
 /** The shop has one page for the truck, and one for each kind of improvement. */
@@ -435,6 +574,8 @@ export interface Extra {
   readonly shelf: ShelfId;
   readonly icon: ArtName;
   readonly name: string;
+  /** Every step has a picture and a name of its own, from the one the player starts with. */
+  readonly steps?: readonly { readonly icon: ArtName; readonly name: string }[];
   /** What each level brings, in order. */
   readonly effects: readonly string[];
   /** On the shelf from the evening of this day on. */
@@ -443,26 +584,51 @@ export interface Extra {
   readonly with?: PartId;
 }
 
+/** The ladder of one tool. Its pictures are numbered from 1. */
+const steps = (art: 'whisk' | 'kettle' | 'sifter' | 'bowl' | 'seat', names: readonly string[]): Extra['steps'] =>
+  names.map((name, i) => ({ icon: `${art}-${i + 1}` as ArtName, name }));
+
 export const EXTRAS: readonly Extra[] = [
-  { id: 'whisk', shelf: 'kitchen', icon: 'whisk', name: 'Bamboo whisk', from: 1, effects: ['Foam builds 25% faster', 'Foam builds 50% faster', 'Foam builds 80% faster', 'Foam builds twice as fast', 'The finest whisk there is'] },
-  { id: 'kettle', shelf: 'kitchen', icon: 'up-kettle', name: 'Iron kettle', from: 2, effects: ['Stops at the line by itself', 'Pours much faster'] },
-  { id: 'grillUp', shelf: 'kitchen', icon: 'grill', name: 'Dango grill', from: 3, with: 'grill', effects: ['Two skewers at once', 'Toasts much faster', 'Three, and starts by itself'] },
-  { id: 'cakeUp', shelf: 'kitchen', icon: 'cake-3', name: 'Cake stand', from: 5, with: 'cake', effects: ['Four slices', 'Five, and bakes faster', 'Six, and bakes in no time'] },
+  {
+    id: 'whisk', shelf: 'kitchen', icon: 'whisk-1', name: 'Whisk', from: 1,
+    steps: steps('whisk', ['Basic whisk', 'Bamboo whisk', 'Fine whisk', 'Smoked whisk', 'Master’s whisk', 'Golden whisk']),
+    effects: ['Foams a little faster', '80 thin tines, finer foam', 'Strong and springy', 'Carved by Master Take', 'The finest there is'],
+  },
+  {
+    id: 'kettle', shelf: 'kitchen', icon: 'kettle-1', name: 'Kettle', from: 2,
+    steps: steps('kettle', ['Old tin kettle', 'Copper kettle', 'Iron kettle', 'Master’s kettle']),
+    effects: ['Easier to pour just right', 'Slows down near the line', 'The calmest water there is'],
+  },
+  {
+    id: 'sieve', shelf: 'kitchen', icon: 'sifter-1', name: 'Sieve', from: 3,
+    steps: steps('sifter', ['Old sieve', 'Steel sieve', 'Silk sieve']),
+    effects: ['Two shakes, not three', 'One shake is enough'],
+  },
+  { id: 'grillUp', shelf: 'kitchen', icon: 'grill', name: 'Dango grill', from: 3, with: 'grill', effects: ['Toasts a little faster', 'Two skewers at once', 'Toasts faster again', 'Three skewers at once', 'Dango stay golden longer'] },
+  { id: 'cakeUp', shelf: 'food', icon: 'cake-3', name: 'Cake stand', from: 5, with: 'cake', effects: ['Four slices', 'Five, and bakes faster', 'Six, and bakes in no time'] },
   { id: 'trays', shelf: 'kitchen', icon: 'up-trays', name: 'Third tray', from: 7, with: 'tyres', effects: ['Keep three drinks ready'] },
-  { id: 'ironUp', shelf: 'kitchen', icon: 'iron', name: 'Taiyaki iron', from: 10, with: 'iron', effects: ['Two fish at once', 'Bakes much faster', 'Three, and starts by itself'] },
-  { id: 'bowls', shelf: 'food', icon: 'usucha', name: 'Tea bowls', from: 1, effects: ['Every drink pays 1 more', 'Every drink pays 2 more', 'Every drink pays 4 more', 'Every drink pays 6 more', 'Every drink pays 9 more'] },
+  { id: 'ironUp', shelf: 'kitchen', icon: 'iron', name: 'Taiyaki iron', from: 10, with: 'iron', effects: ['Bakes a little faster', 'Two fish at once', 'Bakes faster again', 'Three fish at once', 'Fish stay golden longer'] },
+  {
+    id: 'bowls', shelf: 'food', icon: 'bowl-1', name: 'Tea bowls', from: 1,
+    steps: steps('bowl', ['Clay bowl', 'Cream bowl', 'Wave bowl', 'Leaf bowl', 'Gold seam bowl', 'Moon bowl']),
+    effects: ['Every drink pays 1 more', 'Every drink pays 2 more', 'Every drink pays 3 more', 'Every drink pays 5 more', 'Every drink pays 7 more'],
+  },
   { id: 'dangoTaste', shelf: 'food', icon: 'dango-golden', name: 'Dango recipe', from: 3, with: 'grill', effects: ['Sweet soy glaze: pays 3 more', 'Three colours: pays 7 more'] },
   { id: 'cakeTaste', shelf: 'food', icon: 'cake-slice', name: 'Cake recipe', from: 5, with: 'cake', effects: ['With strawberries: pays 3 more', 'Three layers: pays 8 more'] },
   { id: 'taiyakiTaste', shelf: 'food', icon: 'taiyaki-golden', name: 'Taiyaki recipe', from: 10, with: 'iron', effects: ['Custard inside: pays 4 more', 'Cream and berries: pays 9 more'] },
-  { id: 'cushions', shelf: 'room', icon: 'cushion', name: 'Soft cushions', from: 1, effects: ['Tea stays warm 30% longer', 'Tea stays warm 60% longer', 'Tea stays warm twice as long', 'Tea stays warm even longer', 'Nobody ever hurries'] },
+  {
+    id: 'cushions', shelf: 'room', icon: 'seat-1', name: 'Cushions', from: 1,
+    steps: steps('seat', ['Straw mats', 'Cotton cushions', 'Plump cushions', 'Royal cushions']),
+    effects: ['Guests wait a little longer', 'Guests wait even longer', 'Nobody wants to get up'],
+  },
   { id: 'lights', shelf: 'room', icon: 'up-lights', name: 'Paper lanterns', from: 2, effects: ['Every guest pays 1 more', 'Every guest pays 3 more', 'Every guest pays 5 more'] },
   { id: 'flowers', shelf: 'room', icon: 'up-flowers', name: 'Flower pots', from: 4, effects: ['Hearts bring 3 more coins', 'Hearts bring 6 more coins', 'Hearts bring 10 more coins'] },
   { id: 'chime', shelf: 'room', icon: 'up-chime', name: 'Wind chime', from: 6, effects: ['More time for the next in a row', 'Even more time', 'All the time in the world'] },
   { id: 'tables', shelf: 'room', icon: 'up-tables', name: 'One more table', from: 8, effects: ['One table more every day', 'Two tables more every day'] },
-  { id: 'shoes', shelf: 'crew', icon: 'chasen-stand', name: 'Quick paws', from: 1, effects: ['Chasen walks 25% faster', 'Chasen walks 50% faster', 'Chasen walks 80% faster', 'Chasen walks twice as fast', 'Faster than his own tail'] },
+  { id: 'shoes', shelf: 'crew', icon: 'chasen-stand', name: 'Quick paws', from: 1, effects: ['Chasen walks 10% faster', 'Chasen walks 20% faster', 'Chasen walks 30% faster', 'Chasen walks 45% faster', 'Faster than his own tail'] },
   { id: 'kitty', shelf: 'crew', icon: 'helper-sit', name: 'Hire the kitten', from: 4, effects: ['Collects the coins', 'Collects faster', 'Is there at once'] },
-  { id: 'sobaSkill', shelf: 'crew', icon: 'soba-happy', name: 'Teach Soba', from: 5, with: 'soba', effects: ['He whisks when you do not', 'He whisks twice as fast'] },
-  { id: 'sumiSkill', shelf: 'crew', icon: 'sumi-happy', name: 'Teach Sumi', from: 9, with: 'sumi', effects: ['She pours twice as fast', 'She adds milk, ice and fruit'] },
+  { id: 'sobaSkill', shelf: 'crew', icon: 'soba-happy', name: 'Teach Soba', from: 5, with: 'soba', effects: ['He sifts faster', 'He whisks when you rest', 'He whisks faster'] },
+  { id: 'sumiSkill', shelf: 'crew', icon: 'sumi-happy', name: 'Teach Sumi', from: 9, with: 'sumi', effects: ['She pours faster', 'She pours just right', 'She adds milk, ice and fruit'] },
 ];
 
 export const SHELVES: readonly { readonly id: ShelfId; readonly name: string }[] = [
@@ -492,7 +658,7 @@ const SEND = { icon: 'paw-button', text: 'Tap the paw' } as const;
 export const RECIPES: Readonly<Record<ItemId, Recipe>> = {
   usucha: {
     name: 'Matcha', picture: 'usucha',
-    steps: [{ icon: 'sifter', text: 'Tap to sift' }, { icon: 'kettle', text: 'Hold to pour' }, { icon: 'whisk', text: 'Whisk until the ring is full' }, SEND],
+    steps: [{ icon: 'sifter', text: 'Tap to sift' }, { icon: 'kettle', text: 'Hold, let go at the line' }, { icon: 'whisk', text: 'Whisk until the ring is full' }, SEND],
   },
   latte: { name: 'Matcha latte', picture: 'latte', steps: [TEA, { icon: 'milk', text: 'Tap the milk' }, { icon: 'latte', text: 'Draw on the tea' }, SEND] },
   iced: { name: 'Iced matcha', picture: 'iced', steps: [TEA, { icon: 'ice', text: 'Tap to drop in ice' }, SEND] },
@@ -501,6 +667,7 @@ export const RECIPES: Readonly<Record<ItemId, Recipe>> = {
   honey: { name: 'Honey matcha', picture: 'honey', steps: [TEA, { icon: 'honey-pot', text: 'Tap the honey' }, { icon: 'honey-dipper', text: 'Swirl it round and round' }, SEND] },
   hojicha: { name: 'Hojicha latte', picture: 'hojicha', steps: [TEA, { icon: 'roast', text: 'Tap the roasted tea' }, { icon: 'hojicha', text: 'Shake it side to side' }, SEND] },
   ube: { name: 'Ube matcha', picture: 'ube', steps: [TEA, { icon: 'ube-yam', text: 'Tap the purple yam' }, { icon: 'ube', text: 'Hold to pour the cream' }, SEND] },
+  sugar: { name: 'Brown sugar matcha', picture: 'sugar', steps: [TEA, { icon: 'sugar-jar', text: 'Tap the brown sugar' }, { icon: 'sugar-spoon', text: 'Draw three stripes' }, SEND] },
   dango: {
     name: 'Sweet dango', picture: 'dango-golden',
     steps: [{ icon: 'grill', text: 'Tap to toast' }, { icon: 'dango-raw', text: 'Wait until golden' }, { icon: 'dango-golden', text: 'Tap again to send' }],
@@ -521,19 +688,21 @@ export const RIGS: readonly { readonly part: PartId | null; readonly picture: Ar
   { part: 'stove', picture: 'rig-5' },
   { part: 'teaJar', picture: 'rig-6' },
   { part: 'drum', picture: 'rig-7' },
+  { part: 'sail', picture: 'rig-8' },
 ];
 /** Days when the place hides in fog: all day, or until the story after that day has opened the sky. */
 export const FOG: Readonly<Partial<Record<number, 'stays' | 'lifts'>>> = { 15: 'stays', 16: 'lifts' };
 /** Nights with the big fireworks over the river. */
 export const FIREWORKS: ReadonlySet<number> = new Set([20]);
 /** How the places are called on the drive button. */
-export const PLACES: Readonly<Record<StopId, string>> = { hills: 'Home', tokyo: 'Tokyo', hokkaido: 'Hokkaido', fuji: 'Mt Fuji', kyoto: 'Kyoto', osaka: 'Osaka' };
+export const PLACES: Readonly<Record<StopId, string>> = { hills: 'Home', tokyo: 'Tokyo', hokkaido: 'Hokkaido', fuji: 'Mt Fuji', kyoto: 'Kyoto', osaka: 'Osaka', okinawa: 'Okinawa' };
 /** The road is shown one chapter at a time. */
 export const CHAPTERS: readonly { readonly stops: readonly StopId[]; readonly name: string; readonly short: string; readonly next: string }[] = [
   { stops: ['hills'], name: 'The promise', short: 'Home', next: 'Tokyo' },
   { stops: ['tokyo'], name: 'Chapter 1 · Tokyo', short: 'Tokyo', next: 'North' },
   { stops: ['hokkaido', 'fuji'], name: 'Chapter 2 · Snow and clouds', short: 'North', next: 'Kyoto' },
   { stops: ['kyoto', 'osaka'], name: 'Chapter 2 · Leaves and lights', short: 'Kyoto', next: 'Okinawa' },
+  { stops: ['okinawa'], name: 'Chapter 3 · The wide blue sea', short: 'Okinawa', next: 'Kyushu' },
 ];
 
 /** What the day's challenge asks for, and its picture. */
@@ -549,6 +718,8 @@ export const FEATS: Readonly<Record<Feat, { readonly icon: ArtName; readonly tex
   honey: { icon: 'honey', text: 'Add honey by hand' },
   roast: { icon: 'hojicha', text: 'Add hojicha by hand' },
   ube: { icon: 'ube', text: 'Add purple yam by hand' },
+  sugar: { icon: 'sugar', text: 'Draw syrup by hand' },
+  pour: { icon: 'kettle', text: 'Pour just to the line' },
   cake: { icon: 'cake-slice', text: 'Serve slices of cake' },
   pair: { icon: 'yoke', text: 'Let Chasen carry two' },
   kitten: { icon: 'kitten-sneak', text: 'Catch the kitten' },

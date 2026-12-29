@@ -17,6 +17,8 @@ import { HandHint } from '../view/HandHint';
 import { HudView } from '../view/HudView';
 import { type KitchenButton, KitchenView } from '../view/KitchenView';
 import { PartyView } from '../view/PartyView';
+import { PlantView } from '../view/PlantView';
+import { TalkView } from '../view/TalkView';
 import { type RecipeButton, RecipeView } from '../view/RecipeView';
 import { fileOf, loadPictures, missingPictures, PICTURE_FILES } from '../view/pictures';
 import { StationsView } from '../view/StationsView';
@@ -37,7 +39,7 @@ import { isBehind, loadProgress, saveProgress } from './save';
 const LONGEST_FRAME_MS = 100;
 
 type PageButton = 'page-close' | 'plant' | `piece-${string}` | `cat-${string}` | `friend-${string}`;
-type ButtonName = 'mute' | 'help' | RecipeButton | 'next' | 'skip' | `table-${number}` | KitchenButton | EveningButton | PageButton;
+type ButtonName = 'mute' | 'help' | 'out' | RecipeButton | 'next' | 'skip' | `table-${number}` | KitchenButton | EveningButton | PageButton;
 
 /** Connects fingers to the day, and the day to everything that shows or plays it. */
 /** Buttons that only turn a page or choose something. */
@@ -59,6 +61,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   private garden!: GardenView;
   private book!: BookView;
   private kitchen!: KitchenView;
+  private tea!: PlantView;
   private bowl!: BowlView;
   private tools!: ToolsView;
   private pointers!: PointerInput<ButtonName>;
@@ -105,6 +108,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     this.story = new StoryView(this, boom);
     this.stations = new StationsView(this, bus);
     this.kitchen = new KitchenView(this, bus);
+    this.tea = new PlantView(this, bus);
     this.evening = new DayEndView(this, bus, DAYS, (upgrade) => day.canBuy(upgrade), (one) => day.canVisit(one), (one) => day.wasGold(one));
     this.garden = new GardenView(this, bus, (piece) => day.canPlant(piece));
     this.book = new BookView(this);
@@ -116,6 +120,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       new TerraceView(this, bus),
       new WaiterView(this, bus),
       this.kitchen,
+      this.tea,
+      new TalkView(this, bus),
       new PartyView(this, bus),
       this.stations,
       this.hud,
@@ -143,7 +149,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       this.save();
     });
     // Everything that happens is kept, and in between the running day every moment or two.
-    for (const event of ['storyLine', 'recipe', 'seated', 'sent', 'parked', 'guestDone', 'collected'] as const) bus.on(event, () => (this.sinceSave = Infinity));
+    for (const event of ['storyLine', 'recipe', 'seated', 'sent', 'parked', 'guestDone', 'collected', 'pouredOut'] as const) bus.on(event, () => (this.sinceSave = Infinity));
     bus.on('upgraded', () => this.save());
     bus.on('planted', () => this.save());
 
@@ -207,7 +213,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     if (this.sinceSave > (screen === 'service' ? TUNING.save.every : Number.MAX_VALUE) && screen !== 'dayEnd' && !this.waits) this.save();
     const { snapshot } = this;
     this.bowl.setLevel(snapshot.upgrades.bowls);
-    this.tools.setLevel(snapshot.upgrades.whisk);
+    this.tools.setTools(snapshot.upgrades);
     for (const view of this.dayViews) view.update(snapshot, dt);
     for (const presenter of this.bowlPresenters) presenter.update(snapshot.bowl, dt);
     this.speaker.follow(snapshot, dt);
@@ -269,6 +275,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     if (this.recipe.visible) return this.recipe.buttonAt(x, y);
     if (!place || this.covered || this.waits) return null;
     if (!snapshot.tasting && this.hud.onHelp(x, y)) return 'help';
+    if (this.tea.at(x, y)) return 'out';
     const kitchen = this.kitchen.buttonAt(x, y, snapshot);
     if (kitchen) return kitchen;
     for (let i = 0; i < tables.length; i++) if (onButton(tableTouch(place, i, tables.length), x, y)) return `table-${i}`;
@@ -280,6 +287,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     this.hud.setPressed(button === 'mute' || button === 'help' ? button : null);
     this.recipe.setHeld(button);
     this.kitchen.setHeld(button);
+    this.tea.setHeld(button);
     this.evening.setHeld(button);
     this.garden.setHeld(button);
     this.book.setHeld(button);
@@ -300,6 +308,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       case 'table': return void day.tapTable(Number(what), timeMs);
       case 'tray': return void day.tapTray(Number(what), timeMs);
       case 'paw': return void day.send(timeMs);
+      case 'out': return void day.pourOut(timeMs);
       case 'grill':
       case 'iron': return void day.tapCooker(kind as CookerId, timeMs);
       case 'cake': return void day.tapCake(timeMs);

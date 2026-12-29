@@ -29,7 +29,7 @@ export const PLANT: Box = { x: 267, y: 98, w: 104, h: 48 };
 export const CHOSEN_TEXT = { x: -23, w: 226 };
 
 /** The guest book: small cards on the left, and one tall card for the chosen guest. */
-export const GRID = { x: -128, y: -80, w: 84, h: 95, columns: 5, cardW: 78, cardH: 89 };
+export const GRID = { x: -128, y: -80, w: 72, h: 95, columns: 6, cardW: 67, cardH: 89 };
 export const NOTE: Box = { x: 214.5, y: 23, w: 241, h: 262 };
 
 /** The place of a garden piece in the shop, by its number. */

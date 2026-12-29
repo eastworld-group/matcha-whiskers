@@ -1,22 +1,23 @@
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
-import type { BowlPoint, FoamStage, GameEvents, GameSnapshot, MixId } from '../shared/types';
+import type { BowlPoint, FoamStage, GameEvents, GameSnapshot, MixId, Pour } from '../shared/types';
 import { foamRate, pawsFor, qualityOf, stageOf } from './foam';
 import { StrokeTracker } from './StrokeTracker';
 
 type Writable<T> = { -readonly [K in keyof T]: T[K] };
 type State = Writable<Omit<GameSnapshot, 'whisk' | 'mix'>> & { whisk: Writable<BowlPoint>; mix: Writable<NonNullable<GameSnapshot['mix']>> | null };
 
-/** How much faster than normal foam and water grow. Bought with coins. */
+/** What the tools bought with coins do. */
 export interface Boost {
+  /** How much faster than normal foam grows. */
   foam: number;
-  pour: number;
-  /** The kettle stops at the fill line by itself. */
-  stops?: boolean;
+  /** Levels of the kettle and the sieve. */
+  kettle: number;
+  sieve: number;
 }
 
 /** A bowl that is not finished yet, as it is saved. */
-export interface KeptBowl extends Pick<GameSnapshot, 'phase' | 'powder' | 'water' | 'foam' | 'foamStage' | 'milk' | 'ice' | 'fizz' | 'berries' | 'honey' | 'roast' | 'ube'> {
+export interface KeptBowl extends Pick<GameSnapshot, 'phase' | 'powder' | 'water' | 'foam' | 'foamStage' | 'milk' | 'ice' | 'fizz' | 'berries' | 'honey' | 'roast' | 'ube' | 'sugar' | 'pour'> {
   readonly taps: number;
   /** Where the milk went: x, y, x, y... */
   readonly dabs: readonly number[];
@@ -47,6 +48,9 @@ export class Session {
     honey: false,
     roast: false,
     ube: false,
+    sugar: false,
+    pour: 0,
+    band: 0,
     mix: null,
   };
   /** Where the last dab of milk landed. */
@@ -57,15 +61,19 @@ export class Session {
   private reading = 0;
   private held = false;
   private pouring = false;
-  /** A helper pours: stops by itself at the fill line. */
+  /** A helper pours and stops by itself: how fast, and how far below the fill line. */
   private helped = false;
+  private helpSpeed = 1;
+  private helpShort = 0;
+  /** Way of the finger on this stripe of syrup, in half bowls, and whether it counts already. */
+  private stripe = 0;
   private taps = 0;
   private servedAt = 0;
   private lastSplash = -Infinity;
 
   constructor(
     private readonly bus: EventBus<GameEvents>,
-    private readonly boost: Readonly<Boost> = { foam: 1, pour: 1 },
+    private readonly boost: Readonly<Boost> = { foam: 1, kettle: 0, sieve: 0 },
   ) {
     this.fresh();
   }
@@ -184,6 +192,7 @@ export class Session {
     const mix = this.state.mix!;
     mix.held = true;
     this.placeWhisk(at);
+    this.stripe = 0;
     if (mix.what === 'berry') this.mixOn(1 / TUNING.mix.berry.taps);
   }
 
@@ -194,12 +203,20 @@ export class Session {
     this.placeWhisk(at);
     const dx = Math.abs(whisk.x - x);
     const dy = Math.abs(whisk.y - y);
-    const { honey, roast, soda, across } = TUNING.mix;
+    const { honey, roast, soda, sugar, across } = TUNING.mix;
+    if (mix!.what === 'sugar') return this.drawStripe(Math.hypot(dx, dy) / sugar.way);
     if (mix!.what === 'roast') this.mixOn((dx + dy * across) / roast.way);
     if (mix!.what === 'soda') this.mixOn((dy + dx * across) / soda.way);
     if (mix!.what !== 'honey' || Math.min(Math.hypot(x, y), Math.hypot(whisk.x, whisk.y)) < honey.inner) return;
     const turn = Math.abs(Math.atan2(x * whisk.y - y * whisk.x, x * whisk.x + y * whisk.y));
     this.mixOn(turn / (honey.turns * Math.PI * 2));
+  }
+
+  /** One long stroke is one stripe, however long it gets. The next one needs a new touch. */
+  private drawStripe(share: number): void {
+    const before = this.stripe;
+    this.stripe = Math.min(1, before + share);
+    this.mixOn((this.stripe - before) / TUNING.mix.sugar.stripes);
   }
 
   private mixOn(share: number): void {
@@ -215,9 +232,9 @@ export class Session {
   /** The bowl as it is now, for saving. A bowl that is on its way out is not kept. */
   get kept(): KeptBowl | null {
     // A hand move that was not finished starts over: it takes a moment only.
-    const { phase, powder, water, foam, foamStage, milk, ice, fizz, berries, honey, roast, ube } = this.state;
+    const { phase, powder, water, foam, foamStage, milk, ice, fizz, berries, honey, roast, ube, sugar, pour } = this.state;
     if (phase === 'served') return null;
-    return { phase, powder, water, foam, foamStage, milk, ice, fizz, berries, honey, roast, ube, taps: this.taps, dabs: [...this.dabs] };
+    return { phase, powder, water, foam, foamStage, milk, ice, fizz, berries, honey, roast, ube, sugar, pour, taps: this.taps, dabs: [...this.dabs] };
   }
 
   /** Puts a saved bowl back on the counter. */
@@ -258,11 +275,13 @@ export class Session {
     if (this.state.phase === 'sift') this.sift();
   }
 
-  /** A helping cat pours up to the fill line. */
-  helpPour(): void {
+  /** A helping cat pours, at her own speed, and stops this far below the fill line. */
+  helpPour(speed: number, short: number): void {
     if (this.state.phase !== 'pour' || this.pouring) return;
     this.pouring = true;
     this.helped = true;
+    this.helpSpeed = speed;
+    this.helpShort = short;
     this.bus.emit('pourStart', undefined);
   }
 
@@ -318,9 +337,11 @@ export class Session {
     if (this.state.mix?.held && this.state.mix.what === 'ube') {
       this.mixOn(growthTime(dt) / TUNING.mix.ube.seconds);
     } else if (this.pouring) {
-      const { secondsToFull } = TUNING.pour;
-      const top = this.helped || this.boost.stops ? Math.max(TUNING.pour.fillLine, this.state.water) : 1;
-      this.state.water = Math.min(top, this.state.water + (growthTime(dt) * this.boost.pour) / secondsToFull);
+      const { secondsToFull, fillLine, slow, slowFrom } = TUNING.pour;
+      const { water } = this.state;
+      const top = this.helped ? Math.max(fillLine - this.helpShort, water) : 1;
+      const speed = this.helped ? this.helpSpeed : Math.abs(water - fillLine) < slowFrom ? slow[this.boost.kettle]! : 1;
+      this.state.water = Math.min(top, water + (growthTime(dt) * speed) / secondsToFull);
       if (this.state.water >= top) this.endPour();
     } else if (this.state.pouringMilk) {
       this.state.milk = Math.min(1, this.state.milk + dt / TUNING.milk.secondsToEmpty);
@@ -385,6 +406,9 @@ export class Session {
     state.honey = false;
     state.roast = false;
     state.ube = false;
+    state.sugar = false;
+    state.pour = 0;
+    state.band = TUNING.pour.band[this.boost.kettle]!;
     state.mix = null;
     this.dabs.length = 0;
     this.readTracker();
@@ -442,18 +466,26 @@ export class Session {
 
   private sift(): void {
     this.taps += 1;
-    this.state.powder = Math.min(1, this.taps / TUNING.sift.taps);
-    if (this.taps >= TUNING.sift.taps) this.state.phase = 'pour';
+    const taps = TUNING.sift.taps[this.boost.sieve]!;
+    this.state.powder = Math.min(1, this.taps / taps);
+    if (this.taps >= taps) this.state.phase = 'pour';
     this.bus.emit('sift', { powder: this.state.powder });
   }
 
   private endPour(onPurpose = true): void {
-    const { water } = this.state;
+    const { water, band } = this.state;
     const { fillLine, nearRange, minimum } = TUNING.pour;
+    const { helped } = this;
     this.pouring = false;
     this.helped = false;
-    if (onPurpose && water >= minimum) this.state.phase = 'whisk';
-    this.bus.emit('pourEnd', { water, nearLine: onPurpose && Math.abs(water - fillLine) <= nearRange });
+    const done = onPurpose && water >= minimum;
+    const far = Math.abs(water - fillLine) - NEARLY;
+    const pour: Pour = !done || far > nearRange ? 0 : far > band ? 1 : 2;
+    if (done) {
+      this.state.phase = 'whisk';
+      this.state.pour = pour;
+    }
+    this.bus.emit('pourEnd', { water, nearLine: pour > 0, helped, pour });
   }
 
   private beginWhisking(at: BowlPoint, timeMs: number): void {

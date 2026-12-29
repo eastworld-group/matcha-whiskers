@@ -2,25 +2,24 @@ import type * as Phaser from 'phaser';
 import type { ArtName } from '../config/art';
 import { type Layout, onButton, stationPlace } from '../config/layout';
 import { TUNING } from '../config/tuning';
-import { isDrink, kindOf } from '../logic/DayRun';
+import { isDrink, kindOf, STRENGTH } from '../logic/DayRun';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, DrinkId, GameEvents, StationId } from '../shared/types';
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
 import { follow } from './motion';
 import { INK, PAINT } from './palette';
-import { fit, picture, swap } from './pictures';
+import { fit, owned, picture, swap } from './pictures';
 import { DEPTH, type DayView } from './View';
 
 const { ui } = TUNING;
 const RADIUS = 50;
 const MOST = 6;
-/** Two drinks are named after what goes in, so the pictures for that are called differently. */
-const iconOf = (station: StationId): ArtName => (station === 'honey' ? 'honey-pot' : station === 'ube' ? 'ube-yam' : station);
+/** Some drinks are named after what goes in, so the pictures for that are called differently. */
+const iconOf = (station: StationId, upgrades: DaySnapshot['upgrades']): ArtName =>
+  station === 'honey' ? 'honey-pot' : station === 'ube' ? 'ube-yam' : station === 'sugar' ? 'sugar-jar' : owned(station, upgrades);
 /** What finishes each drink. */
-const FINISH: Partial<Record<DrinkId, StationId>> = { latte: 'milk', iced: 'ice', float: 'soda', strawberry: 'berry', honey: 'honey', hojicha: 'roast', ube: 'ube' };
+const FINISH: Partial<Record<DrinkId, StationId>> = { latte: 'milk', iced: 'ice', float: 'soda', strawberry: 'berry', honey: 'honey', hojicha: 'roast', ube: 'ube', sugar: 'sugar' };
 
-/** From the mildest to the strongest taste. */
-const STRENGTH: readonly DrinkId[] = ['usucha', 'latte', 'iced', 'honey', 'hojicha', 'ube', 'strawberry', 'float'];
 
 /** Round buttons in thumb reach. The one the drink needs next glows softly. */
 export class StationsView implements DayView {
@@ -35,6 +34,7 @@ export class StationsView implements DayView {
   private readonly offs: (() => void)[];
   private screen: Layout | null = null;
   private stations: readonly StationId[] = [];
+  private upgrades!: DaySnapshot['upgrades'];
   private held: StationId | null = null;
   private clock = 0;
   private scale = 1;
@@ -89,6 +89,7 @@ export class StationsView implements DayView {
   update(day: DaySnapshot, dtMs: number): void {
     const dt = dtMs / 1000;
     this.clock += dt;
+    this.upgrades = day.upgrades;
     if (day.stations !== this.stations) this.place(day.stations);
     const needed = neededStation(day);
     this.stations.forEach((station, i) => {
@@ -118,7 +119,7 @@ export class StationsView implements DayView {
       const place = stationPlace(this.screen!, i, stations.length);
       this.scale = place.w / (RADIUS * 2);
       body.setPosition(place.x, place.y);
-      icon.setScale(fit(swap(icon, iconOf(station)).setOrigin(0.5), 74, 66));
+      icon.setScale(fit(swap(icon, iconOf(station, this.upgrades)).setOrigin(0.5), 74, 66));
     });
     this.art.paint(this.scale * this.screen.density);
   }

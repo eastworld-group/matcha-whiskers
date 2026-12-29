@@ -1,8 +1,9 @@
 import type * as Phaser from 'phaser';
 import {
-  BOWL_UNITS, type FoodId, foodPlace, foodsOf, guestPlace, kittenPlace, type Layout, pawPlace, stationPlace, trayPlace,
+  BOWL_UNITS, type FoodId, foodPlace, foodsOf, guestPlace, kittenPlace, type Layout, pawPlace, plantPlace, stationPlace, trayPlace,
 } from '../config/layout';
 import { TUNING } from '../config/tuning';
+import { spoiled } from '../logic/DayRun';
 import type { CookerId, DaySnapshot, GameSnapshot, ItemId, MixId, StationId } from '../shared/types';
 import { ArtSheet, box, ellipse, finish, line, type Pen } from './ArtSheet';
 import { clamp01, lerp, smooth } from './motion';
@@ -10,7 +11,7 @@ import { INK, PAINT } from './palette';
 import { neededStation } from './StationsView';
 import { DEPTH, type DayView } from './View';
 
-type Lesson = StationId | 'clear' | 'whisk' | 'pour' | 'paw' | 'cake' | 'kitten' | 'tray' | `mix-${MixId}` | `start-${CookerId}` | `take-${CookerId}`;
+type Lesson = StationId | 'clear' | 'whisk' | 'pour' | 'paw' | 'cake' | 'kitten' | 'tray' | 'out' | `mix-${MixId}` | `start-${CookerId}` | `take-${CookerId}`;
 const COOKS: readonly (readonly [CookerId, ItemId])[] = [['grill', 'dango'], ['iron', 'taiyaki']];
 
 /** One small hand that shows what to do after a quiet moment, and leaves when the player acts. */
@@ -82,8 +83,8 @@ export class HandHint implements DayView {
     this.art.destroy();
   }
 
-  private playerActed({ powder, water, whisking, milk, ice, fizz, berries, honey, roast, ube, mix }: GameSnapshot): boolean {
-    const progress = (mix?.progress ?? 0) + powder + water + milk + ice + Number(fizz) + berries + Number(honey) + Number(roast) + Number(ube);
+  private playerActed({ powder, water, whisking, milk, ice, fizz, berries, honey, roast, ube, sugar, mix }: GameSnapshot): boolean {
+    const progress = (mix?.progress ?? 0) + powder + water + milk + ice + Number(fizz) + berries + Number(honey) + Number(roast) + Number(ube) + Number(sugar);
     const acted = whisking || progress > this.progress;
     this.progress = progress;
     return acted;
@@ -95,6 +96,7 @@ export class HandHint implements DayView {
     if (screen !== 'service' || day.recipe) return null;
     if (kitten?.stage === 'sneak' && !this.learned.has('kitten')) return 'kitten';
     if (bowl.mix) return `mix-${bowl.mix.what}`;
+    if (spoiled(day)) return 'out';
     const dirty = tables.findIndex((table) => table.state === 'dirty');
     if (dirty >= 0 && !upgrades.kitty && (!this.learned.has('clear') || guests.some((guest) => guest.stage === 'line'))) return this.at('clear', dirty);
     const asks = (item: ItemId) => guests.some((guest) => guest.stage === 'waiting' && !guest.thinking && guest.order.some((part) => part.item === item && !part.sent));
@@ -141,9 +143,12 @@ export class HandHint implements DayView {
       case 'mix-ube':
       case 'mix-soda':
       case 'mix-berry':
+      case 'mix-sugar':
         return void space.setPosition(screen.bowl.x, screen.bowl.y);
       case 'paw':
         return void space.setPosition(pawPlace(screen).x, pawPlace(screen).y);
+      case 'out':
+        return void space.setPosition(plantPlace(screen).x, plantPlace(screen).y);
       case 'start-grill':
       case 'take-grill':
         return food('grill');
@@ -183,6 +188,11 @@ export class HandHint implements DayView {
       this.press(Math.cos((this.clock / zigzagLoop) * Math.PI * 2) * 48, 0, 1, 0, 1);
     } else if (lesson === 'mix-soda') {
       this.press(0, Math.cos((this.clock / zigzagLoop) * Math.PI * 2) * 32, 1, 0, 1);
+    } else if (lesson === 'mix-sugar') {
+      // One stripe after the other, each with a touch of its own.
+      const t = (this.clock / tapLoop) % 1;
+      const press = Math.min(smooth(t / 0.15), 1 - smooth((t - 0.75) / 0.2));
+      this.press((Math.floor(this.clock / tapLoop) % 3 - 1) * 34, lerp(-30, 30, smooth(t / 0.8)), press, 0, 1);
     } else if (lesson === 'whisk') {
       // Side to side, drifting slowly up and down.
       const t = this.clock / zigzagLoop;

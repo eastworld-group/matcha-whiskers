@@ -160,8 +160,9 @@ describe('habits', () => {
     expect(table.who('ohagi').order).toEqual([{ item: 'usucha', sent: false, served: false }]);
     table.serve('ohagi').eats('ohagi').until(() => table.now.served === 1);
     expect(table.hearts).toEqual(['ohagi']);
-    const { order, sweet, foamTip, warmTip } = TUNING.coins;
-    const total = 2 * (order + foamTip[1] + warmTip[0]) + sweet + habits.tip;
+    const { order, sweet, foamTip, pourTip, warmTip } = TUNING.coins;
+    // Sumi pours close to the line, but not on it.
+    const total = 2 * (order + foamTip[1] + pourTip[1] + warmTip[0]) + sweet + habits.tip;
     expect(paid).toEqual([total]);
     expect(table.now.coins).toBe(total);
   });

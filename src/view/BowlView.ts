@@ -6,7 +6,8 @@ import type { BowlPoint, GameEvents, GameSnapshot, MixId } from '../shared/types
 import { ArtSheet, box, drawPaw, ellipse, finish, type Pen } from './ArtSheet';
 import { drawBlend, drawCurl } from './honeyCurl';
 import { along, clamp01, follow, lerp, mixColour, pop, seeded, smooth } from './motion';
-import { COLOUR, INK, LEVELS, PAINT } from './palette';
+import { BOWLS, drawBowl } from './bowls';
+import { COLOUR, INK, PAINT } from './palette';
 import { fit, picture } from './pictures';
 import { DEPTH, type View } from './View';
 
@@ -19,10 +20,12 @@ type BubbleLook = { readonly share: Stops; readonly size: Stops; readonly alpha:
 
 const LOOK = TUNING.foamLook;
 /** The rim that fills up, in drawing units, and its two colours. */
-const RIM = { rx: 111, ry: 76, y: -4, width: 8, steps: 120, done: 0x8cc06a, silky: 0xfbd868 };
+const RIM = { rx: 111, ry: 76, y: -4, width: 8, steps: 120, done: 0x8cc06a, silky: 0xfbd868, water: 0x8fcfe6, near: 0xd6ecb8, right: 0x8cc06a, mark: 0x4f7f3a };
 /** Its colour while something is worked in. */
-const MIXES: Readonly<Record<MixId, number>> = { honey: 0xf6b13c, roast: 0xb57a4e, ube: 0xa978d4, soda: 0x8fd3d6, berry: 0xf2808e };
+const MIXES: Readonly<Record<MixId, number>> = { honey: 0xf6b13c, roast: 0xb57a4e, ube: 0xa978d4, soda: 0x8fd3d6, berry: 0xf2808e, sugar: 0x8a5230 };
 const BUBBLES = 14;
+/** Stripes of brown sugar, side by side on the tea. */
+const STRIPES = [-34, 0, 34];
 /** Radius each bubble picture is drawn at. */
 const BIG = 16;
 const SMALL = 6.5;
@@ -64,7 +67,7 @@ interface Ripple {
 export class BowlView implements View {
   private readonly art: ArtSheet;
   private readonly bowl: Phaser.GameObjects.Container;
-  /** One for each level of the bowls, told apart by the glaze. */
+  /** One for each level of the bowls. */
   private readonly bowls: Phaser.GameObjects.Image[];
   private readonly tea: Phaser.GameObjects.Container;
   private readonly surface: Phaser.GameObjects.Image;
@@ -83,6 +86,7 @@ export class BowlView implements View {
   private readonly blushes: Phaser.GameObjects.Image[];
   private readonly scoop: Phaser.GameObjects.Image;
   private readonly curl: Phaser.GameObjects.Image;
+  private readonly stripes: readonly Phaser.GameObjects.Image[];
   /** Roasted tea and purple yam colour all of the tea. */
   private readonly blends: Readonly<Record<'roast' | 'ube' | 'berry', Phaser.GameObjects.Image>>;
   /** Soda bubbles that rise and pop. */
@@ -118,8 +122,8 @@ export class BowlView implements View {
 
   constructor(scene: Phaser.Scene, bus: EventBus<GameEvents>) {
     const art = (this.art = new ArtSheet(scene));
-    this.bowls = [PAINT.glaze, ...LEVELS].map((glaze, i) => {
-      art.add(`bowl${i}`, { left: -120, top: -92, right: 120, bottom: 110 }, (pen) => drawBowl(pen, glaze));
+    this.bowls = BOWLS.map((look, i) => {
+      art.add(`bowl${i}`, { left: -120, top: -92, right: 120, bottom: 110 }, (pen) => drawBowl(pen, look));
       return art.image(`bowl${i}`).setVisible(i === 0);
     });
     art.add('powder', box(52, 30), drawPowder);
@@ -161,6 +165,8 @@ export class BowlView implements View {
     this.scoop = art.image('scoop').setPosition(22, -8).setVisible(false);
     art.add('curl', box(60, 40), drawCurl);
     this.curl = art.image('curl').setPosition(0, 2).setVisible(false);
+    art.add('stripe', box(14, 48), drawStripe);
+    this.stripes = STRIPES.map((x) => art.image('stripe').setPosition(x, 0).setVisible(false));
     art.add('roast', box(RX, RY), (pen) => drawBlend(pen, RX * 0.93, RY * 0.93, '#a9704a', '#d9ab84'));
     art.add('ube', box(RX, RY), (pen) => drawBlend(pen, RX * 0.93, RY * 0.93, '#b283d6', '#e4cbf3'));
     art.add('pink', box(RX, RY), (pen) => drawBlend(pen, RX * 0.93, RY * 0.93, '#f0a0ad', '#fbd3d8'));
@@ -185,6 +191,7 @@ export class BowlView implements View {
       this.blends.ube,
       this.blends.berry,
       this.curl,
+      ...this.stripes,
       ...this.bubbles,
       ...this.dabs,
       ...this.blushes,
@@ -212,6 +219,8 @@ export class BowlView implements View {
       bus.on('honey', bounce),
       bus.on('roast', bounce),
       bus.on('ube', bounce),
+      bus.on('sugar', bounce),
+      bus.on('pourEnd', ({ pour }) => pour === 2 && bounce()),
       bus.on('milk', ({ at }) => this.dab(at)),
       bus.on('replay', () => this.reset()),
     ];
@@ -291,7 +300,7 @@ export class BowlView implements View {
     this.travel = this.bounce = 0;
     this.tea.setVisible(false);
     this.powder.setVisible(false);
-    for (const image of [...this.dabs, ...this.cubes, this.scoop, this.curl, ...this.berries, ...this.blushes, ...this.bubbles, ...Object.values(this.blends)]) image.setVisible(false);
+    for (const image of [...this.dabs, ...this.cubes, this.scoop, this.curl, ...this.stripes, ...this.berries, ...this.blushes, ...this.bubbles, ...Object.values(this.blends)]) image.setVisible(false);
     this.fizzing = 0;
     for (const ripple of this.ripples) {
       ripple.age = 1;
@@ -303,23 +312,31 @@ export class BowlView implements View {
     this.tintedAt = -1;
   }
 
-  /** One turn of the rim is a finished matcha, a second one in gold is silky foam. */
-  private showRing({ phase, foam, foamStage, mix }: GameSnapshot, dt: number): void {
+  /** First the rim tells how much water is in, with a green part where it is just right. Then one turn is a finished matcha, and a second one in gold is silky foam. */
+  private showRing({ phase, foam, foamStage, mix, water, band }: GameSnapshot, dt: number): void {
     const { ring, crown } = this;
-    const shows = phase === 'whisk' || phase === 'milk';
+    const pours = phase === 'pour';
+    const shows = pours || phase === 'whisk' || phase === 'milk';
     ring.setVisible(shows);
     const done = shows && foamStage >= TUNING.serve.done;
     this.crownAge = done ? this.crownAge + dt : 0;
     crown.setVisible(done).setScale(this.art.unit * pop(Math.min(1, this.crownAge * 3)));
     if (!shows) return void (this.ringAt = -1);
     // While something is worked in, the ring shows how far that is.
-    const at = mix ? -2 - Math.round(mix.progress * RIM.steps) : Math.round(foam * RIM.steps);
+    const at = pours ? -1000 - Math.round(water * RIM.steps * 2) : mix ? -2 - Math.round(mix.progress * RIM.steps) : Math.round(foam * RIM.steps);
     if (at === this.ringAt) return;
     this.ringAt = at;
     const [, fine, silky] = TUNING.foam.stages;
     ring.clear();
     arc(ring, 1, RIM.width + 5, COLOUR.ink);
     arc(ring, 1, RIM.width, COLOUR.wallLight);
+    if (pours) {
+      const { fillLine, nearRange } = TUNING.pour;
+      arc(ring, fillLine + nearRange, RIM.width, RIM.near, fillLine - nearRange);
+      arc(ring, water, RIM.width, RIM.water);
+      arc(ring, fillLine + band, RIM.width + 5, RIM.mark, fillLine - band);
+      return arc(ring, fillLine + band - 0.006, RIM.width, RIM.right, fillLine - band + 0.006);
+    }
     if (mix) return arc(ring, mix.progress, RIM.width, MIXES[mix.what]);
     arc(ring, clamp01(foam / fine), RIM.width, RIM.done);
     arc(ring, clamp01((foam - fine) / (silky - fine)), RIM.width, RIM.silky);
@@ -333,8 +350,8 @@ export class BowlView implements View {
     image.setPosition((at.x / out / size) * RX, (at.y / out / size) * RY).setScale(this.art.unit * motion.dabSize).setVisible(true);
   }
 
-  private showToppings({ ice, fizz, berries, honey, roast, ube, mix }: GameSnapshot, dt: number): void {
-    this.topAge = ice > 0 || fizz || berries > 0 || honey || roast || ube || mix ? this.topAge + dt : 0;
+  private showToppings({ ice, fizz, berries, honey, roast, ube, sugar, mix }: GameSnapshot, dt: number): void {
+    this.topAge = ice > 0 || fizz || berries > 0 || honey || roast || ube || sugar || mix ? this.topAge + dt : 0;
     /** How much of it is in: some while it is worked in, and then all of it. */
     const share = (what: MixId, done: boolean) => (done ? 1 : mix?.what === what ? mix.progress : 0);
     const mash = share('berry', berries > 0);
@@ -352,6 +369,12 @@ export class BowlView implements View {
     this.blend(this.blends.ube, share('ube', ube), dt);
     this.blend(this.blends.berry, mash, dt);
     this.blend(this.curl, share('honey', honey), dt);
+    // One stripe after the other, from the far rim to the near one.
+    const drawn = share('sugar', sugar) * STRIPES.length;
+    this.stripes.forEach((stripe, i) => {
+      const part = clamp01(drawn - i);
+      stripe.setVisible(part > 0).setScale(this.art.unit, this.art.unit * Math.max(0.05, part)).setY(-(1 - part) * 40);
+    });
     this.showFizz(share('soda', fizz), fizz, dt);
     if (fizz && !this.scoop.visible) this.scoop.setVisible(true).setData('from', this.topAge);
     if (!fizz) this.scoop.setVisible(false);
@@ -477,17 +500,18 @@ export class BowlView implements View {
 }
 
 /** Part of the bowl's rim, from the back middle once around, clockwise. */
-function arc(pen: Phaser.GameObjects.Graphics, share: number, width: number, colour: number): void {
-  if (share <= 0) return;
-  const steps = Math.max(2, Math.round(RIM.steps * share));
+/** A part of the rim, clockwise from the top: `from` one share of it to another. */
+function arc(pen: Phaser.GameObjects.Graphics, share: number, width: number, colour: number, from = 0): void {
+  if (share <= from) return;
+  const steps = Math.max(2, Math.round(RIM.steps * (share - from)));
   pen.lineStyle(width, colour).beginPath();
   for (let i = 0; i <= steps; i++) {
-    const turn = -Math.PI / 2 + (i / RIM.steps) * Math.PI * 2;
+    const turn = -Math.PI / 2 + (from + (i / steps) * (share - from)) * Math.PI * 2;
     const [x, y] = [Math.cos(turn) * RIM.rx, RIM.y + Math.sin(turn) * RIM.ry];
     if (i === 0) pen.moveTo(x, y);
     else pen.lineTo(x, y);
   }
-  if (share >= 1) pen.closePath();
+  if (share - from >= 1) pen.closePath();
   pen.strokePath();
 }
 
@@ -524,64 +548,14 @@ function drawScoop(pen: Pen): void {
 }
 
 /** Fine enough that the runs of glaze look round. */
-const GLAZE_STEPS = 90;
 
-function drawBowl(pen: Pen, glaze: string): void {
-  pen.globalAlpha = 0.17;
-  ellipse(pen, 3, 94, 94, 14);
-  finish(pen, INK, null);
-  pen.globalAlpha = 1;
-  // Low foot, tucked underneath the bowl.
-  ellipse(pen, 0, 90, 48, 14);
-  finish(pen, PAINT.creamShade, INK, 3);
-  const side = () => {
+/** A thick, soft line of syrup. */
+function drawStripe(pen: Pen): void {
+  for (const [colour, width] of [['#6b3d22', 11], ['#96592f', 7.5], ['#c98a52', 2]] as const) {
     pen.beginPath();
-    pen.moveTo(-114, -4);
-    pen.bezierCurveTo(-114, 53, -72, 94, 0, 94);
-    pen.bezierCurveTo(72, 94, 114, 53, 114, -4);
-    pen.closePath();
-  };
-  side();
-  finish(pen, PAINT.cream, null);
-  pen.save();
-  pen.clip();
-  // One soft shadow on the right, and a scalloped run of honey glaze.
-  pen.beginPath();
-  pen.moveTo(100, 9);
-  pen.quadraticCurveTo(82, 87, -20, 94);
-  pen.lineTo(120, 100);
-  pen.lineTo(120, 0);
-  finish(pen, PAINT.creamShade, null);
-  // The glaze runs down from the lip, so its edge follows the lip's curve.
-  pen.beginPath();
-  pen.moveTo(-120, -4);
-  for (let i = 0; i <= GLAZE_STEPS; i++) {
-    const turn = Math.PI * (1 - i / GLAZE_STEPS);
-    const run = 8 + 7 * Math.sin(i * 0.52) + 4 * Math.sin(i * 0.23 + 1);
-    pen.lineTo(Math.cos(turn) * 120, -4 + Math.sin(turn) * 78 + run * (0.4 + 0.6 * Math.sin(turn)));
+    for (let i = 0; i <= 24; i++) pen.lineTo(Math.sin(i * 0.62) * 4, -41 + (i / 24) * 82);
+    finish(pen, null, colour, width);
   }
-  pen.lineTo(120, -4);
-  finish(pen, glaze, null);
-  pen.restore();
-  side();
-  finish(pen, null, INK, 3);
-
-  // The near lip stays cream, continuous with the outside.
-  ellipse(pen, 0, -4, 114, 78);
-  finish(pen, PAINT.cream, null);
-  pen.beginPath();
-  pen.ellipse(0, -4, 114, 78, 0, Math.PI, Math.PI * 2);
-  finish(pen, null, INK, 3);
-  ellipse(pen, 0, -4, 106, 72);
-  finish(pen, PAINT.creamShade, null);
-  // Fill line on the far wall, where a surface at that level will touch it.
-  const level = TUNING.pour.fillLine;
-  const size = teaSize(level);
-  pen.beginPath();
-  pen.ellipse(0, teaDepth(level), RX * size, RY * size, 0, Math.PI * 1.2, Math.PI * 1.8);
-  pen.setLineDash([7, 7]);
-  finish(pen, null, PAINT.matchaDark, 3);
-  pen.setLineDash([]);
 }
 
 function drawPowder(pen: Pen): void {

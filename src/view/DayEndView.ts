@@ -7,8 +7,8 @@ import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents, PartId, UpgradeId } from '../shared/types';
 import { ArtSheet, box, drawPaw, ellipse, finish, type Pen } from './ArtSheet';
 import {
-  AGAIN, arrowPlace, beadPlace, CARD, CARD_DOTS, CARD_EFFECT, CARD_ICON, CARD_NAME, CARD_NEW, CARD_PRICE, cardPlace, CHAPTER, daysOf, DRIVE, effectOf, type EveningButton,
-  FLIP_FACE, flipPlace, GOODNIGHT, isNew, type Line, moreToCome, onShelf, PAGE_DOTS, PAGE_FACE, PAGES, pagesFor, PART, PART_EFFECT, PART_ICON, PART_NAME, PART_PRICE, PURSE,
+  AGAIN, arrowPlace, beadPlace, CARD, CARD_DOTS, CARD_EFFECT, CARD_ICON, CARD_NAME, CARD_NEW, CARD_NEXT, CARD_NOW, CARD_PRICE, cardPlace, CHAPTER, daysOf, DRIVE, effectOf, type EveningButton,
+  FLIP_FACE, flipPlace, GOODNIGHT, isNew, type Line, moreToCome, nameOf, onShelf, PAGE_DOTS, PAGE_FACE, PAGES, pagesFor, PART, PART_EFFECT, PART_ICON, PART_NAME, PART_PRICE, PURSE,
   reachedDay, ROAD, SEAL_WORDS, SEAL_Y, type ShelfTab, SMALLEST, TAB_FACE, tabPlace, TABS, TITLE, touchAreas, TRUCK, within,
 } from './eveningLayout';
 import { drawHeart } from './hearts';
@@ -42,6 +42,10 @@ interface Card {
 
 interface ExtraCard extends Card {
   readonly extra: Extra;
+  readonly name: Text;
+  /** What is for sale, and beside it what the player has now. */
+  readonly icon: Image;
+  readonly now: Image;
   readonly dots: readonly Image[];
   readonly done: Text;
   readonly fresh: Container;
@@ -457,11 +461,24 @@ export class DayEndView implements DayView {
       card.price.setVisible(next !== undefined);
       card.done.setVisible(next === undefined);
       card.effect.setText(effectOf(card.extra, level));
+      this.showSteps(card, level);
       card.dots.forEach((image, i) => image.setVisible(i < level));
     }
     if (!card.body.visible) return;
     card.price.setAlpha(this.canBuy(id) ? 1 : ui.notYetAlpha);
     this.bounce(card, id, dt);
+  }
+
+  /** A tool shows the step it has and the one that comes next, so everybody can see what the coins are for. */
+  private showSteps({ extra, name, icon, now }: ExtraCard, level: number): void {
+    const { steps } = extra;
+    const next = steps?.[level + 1];
+    now.setVisible(!!next);
+    if (!steps) return;
+    this.put(name, CARD_NAME, nameOf(extra, level));
+    const place = next ? CARD_NEXT : CARD_ICON;
+    swap(icon, (next ?? steps[steps.length - 1]!).icon).setOrigin(0.5).setPosition(place.x, place.y).setScale(fit(icon, place.w, place.h));
+    if (next) swap(now, steps[level]!.icon).setOrigin(0.5).setPosition(CARD_NOW.x, CARD_NOW.y).setScale(fit(now, CARD_NOW.w, CARD_NOW.h));
   }
 
   private bounce(card: Card, id: string, dt: number): void {
@@ -531,6 +548,7 @@ export class DayEndView implements DayView {
     const { art, scene } = this;
     const icon = picture(scene, extra.icon).setOrigin(0.5).setPosition(CARD_ICON.x, CARD_ICON.y);
     icon.setScale(fit(icon, CARD_ICON.w, CARD_ICON.h));
+    const now = picture(scene, extra.icon).setAlpha(0.6).setVisible(false);
     const name = this.put(this.line(CARD_NAME, 'left'), CARD_NAME, extra.name);
     const effect = this.line(CARD_EFFECT, 'left');
     const { price, cost } = this.makePrice(CARD_PRICE, 'priceSmall', 13);
@@ -538,14 +556,14 @@ export class DayEndView implements DayView {
     const fresh = scene.add.container(CARD_NEW.x, CARD_NEW.y, [art.image('new'), this.write(SMALLEST, 0, 0, 'New')]);
     const levels = TUNING.upgrades[extra.id].costs.length;
     const dots: Image[] = [];
-    const parts: Phaser.GameObjects.GameObject[] = [art.image('extra'), icon, name, effect, price, done];
+    const parts: Phaser.GameObjects.GameObject[] = [art.image('extra'), now, icon, name, effect, price, done];
     for (let d = 0; d < levels; d++) {
       const x = CARD_DOTS.x + (d - (levels - 1) / 2) * CARD_DOTS.gap;
       const on = art.image('dotOn').setPosition(x, CARD_DOTS.y).setVisible(false);
       dots.push(on);
       parts.push(art.image('dot').setPosition(x, CARD_DOTS.y), on);
     }
-    return { extra, body: scene.add.container(0, 0, [...parts, fresh]).setVisible(false), price, cost, effect, dots, done, fresh, level: -1, hop: 0 };
+    return { extra, name, icon, now, body: scene.add.container(0, 0, [...parts, fresh]).setVisible(false), price, cost, effect, dots, done, fresh, level: -1, hop: 0 };
   }
 
   private makePrice({ x, y }: Box, back: string, size: number): { price: Container; cost: Text } {

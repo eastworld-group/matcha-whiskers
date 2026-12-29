@@ -3,11 +3,11 @@ import type { ArtName } from '../config/art';
 import { BOWL_TILT, BOWL_UNITS, type Layout, teaDepth } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
-import type { GameEvents, GameSnapshot, MixId, Phase } from '../shared/types';
+import type { DaySnapshot, GameEvents, GameSnapshot, MixId, Phase } from '../shared/types';
 import { ArtSheet, finish, line, type Pen } from './ArtSheet';
 import { follow } from './motion';
-import { picture, scaleFor, swap } from './pictures';
-import { INK, LEVELS, PAINT } from './palette';
+import { picture, scaleFor, swap, toolArt } from './pictures';
+import { INK, PAINT } from './palette';
 import { DEPTH, type View } from './View';
 
 const { ui } = TUNING;
@@ -33,6 +33,7 @@ const HELD: Readonly<Record<MixId, { readonly art: ArtName; readonly height: num
   soda: { art: 'soda', height: 88, x: 0.06, y: 0.36, lean: 0, up: 34, goes: { x: 0.25, y: 0.55 } },
   ube: { art: 'ube-jug', height: 84, x: LIP.x, y: LIP.y, lean: 0, up: 34, goes: { x: 0.45, y: 0.35 } },
   berry: { art: 'masher', height: 104, x: 0.5, y: 0.98, lean: 0.12, up: 4, goes: { x: 0.3, y: 0.3 } },
+  sugar: { art: 'sugar-spoon', height: 98, x: 0.5, y: 1, lean: 0.1, up: 2, goes: { x: 0.85, y: 0.85 } },
 };
 
 /** The things the player holds: sifter, kettle and whisk. */
@@ -46,8 +47,6 @@ export class ToolsView implements View {
   private readonly jug: Phaser.GameObjects.Image;
   private readonly milk: Phaser.GameObjects.Image;
   private readonly cream: Phaser.GameObjects.Image;
-  /** The cord around the whisk, one colour for each level bought. */
-  private readonly cords: Phaser.GameObjects.Image[];
   /** Whatever is worked into the tea right now. */
   private readonly held: Phaser.GameObjects.Image;
   private heldX = 0;
@@ -56,7 +55,6 @@ export class ToolsView implements View {
   /** The masher has just come down, from 1. */
   private mash = 0;
   private clock = 0;
-  private level = 0;
   private readonly offs: (() => void)[];
 
   private shake = 0;
@@ -77,14 +75,10 @@ export class ToolsView implements View {
       line(pen, [0, 2, 0, LIP.up - 3], INK, 9);
       line(pen, [0, 2, 0, LIP.up - 3], '#d2ace9', 6);
     });
-    this.cords = LEVELS.map((colour, i) => {
-      art.add(`cord${i}`, { left: -24, top: -76, right: 24, bottom: -58 }, (pen) => drawCord(pen, colour));
-      return art.image(`cord${i}`).setVisible(false);
-    });
-    this.sifter = picture(scene, 'sifter').setPosition(0, SIFTER_Y).setAlpha(0);
+    this.sifter = picture(scene, 'sifter-1').setPosition(0, SIFTER_Y).setAlpha(0);
     this.stream = art.image('stream').setPosition(SPOUT.x, SPOUT.y).setVisible(false);
-    this.kettle = picture(scene, 'kettle').setOrigin(SPOUT_TIP.x, SPOUT_TIP.y).setPosition(SPOUT.x, SPOUT.y).setAlpha(0);
-    this.whisk = picture(scene, 'whisk').setAlpha(0);
+    this.kettle = picture(scene, 'kettle-1').setOrigin(SPOUT_TIP.x, SPOUT_TIP.y).setPosition(SPOUT.x, SPOUT.y).setAlpha(0);
+    this.whisk = picture(scene, 'whisk-1').setAlpha(0);
     this.milk = art.image('milk').setVisible(false);
     this.cream = art.image('cream').setVisible(false);
     this.jug = picture(scene, 'milk').setOrigin(LIP.x, LIP.y).setAlpha(0);
@@ -93,7 +87,7 @@ export class ToolsView implements View {
     this.sifter.setScale(SIFTER_WIDTH / this.sifter.width);
     this.kettle.setScale(KETTLE_WIDTH / this.kettle.width);
     this.whisk.setScale(scaleFor(this.whisk, WHISK_HEIGHT));
-    this.tools = scene.add.container(0, 0, [this.stream, this.kettle, this.sifter, this.whisk, ...this.cords, this.milk, this.jug, this.cream, this.held]);
+    this.tools = scene.add.container(0, 0, [this.stream, this.kettle, this.sifter, this.whisk, this.milk, this.jug, this.cream, this.held]);
     this.tools.setDepth(DEPTH.tools);
     this.offs = [
       bus.on('sift', () => (this.shake = 1)),
@@ -112,9 +106,11 @@ export class ToolsView implements View {
     this.kettle.x = this.stream.x = Math.min(SPOUT.x, this.edge - KETTLE_WIDTH);
   }
 
-  /** How fine the whisk is, from 0. */
-  setLevel(level: number): void {
-    this.level = level;
+  /** Every step of a tool is another picture in hand. */
+  setTools(upgrades: DaySnapshot['upgrades']): void {
+    swap(this.sifter, toolArt('sieve', upgrades));
+    swap(this.whisk, toolArt('whisk', upgrades));
+    if (this.kettle.texture.key !== toolArt('kettle', upgrades)) swap(this.kettle, toolArt('kettle', upgrades)).setOrigin(SPOUT_TIP.x, SPOUT_TIP.y);
   }
 
   update(snapshot: GameSnapshot, dtMs: number): void {
@@ -126,10 +122,6 @@ export class ToolsView implements View {
     this.moveWhisk(snapshot, dt);
     this.moveJug(snapshot, dt);
     this.moveHeld(snapshot, dt);
-    this.cords.forEach((cord, i) => {
-      cord.setVisible(this.whisk.visible && i + 1 === this.level);
-      cord.setPosition(this.whisk.x, this.whisk.y).setRotation(this.whisk.rotation).setAlpha(this.whisk.alpha);
-    });
   }
 
   destroy(): void {
@@ -204,7 +196,7 @@ export class ToolsView implements View {
   }
 
   /** The whisk itself never lags behind the finger. Only its lean does. */
-  private moveWhisk({ phase, whisk, whisking, ice, fizz, berries, honey, roast, ube }: GameSnapshot, dt: number): void {
+  private moveWhisk({ phase, whisk, whisking, ice, fizz, berries, honey, roast, ube, sugar }: GameSnapshot, dt: number): void {
     const { leanPerSpeed, leanLimit, leanLag } = TUNING.whisk;
     const lean = whisking ? TUNING.whisk.lean : TUNING.whisk.restLean;
     this.whisk.setVisible(phase === 'whisk');
@@ -215,7 +207,7 @@ export class ToolsView implements View {
     }
     // At once under the finger, softly when it first arrives by itself.
     // Once something is in, the drink is shown without a whisk on top of it.
-    const topped = ice > 0 || fizz || berries > 0 || honey || roast || ube;
+    const topped = ice > 0 || fizz || berries > 0 || honey || roast || ube || sugar;
     this.whisk.setAlpha(whisking ? 1 : follow(this.whisk.alpha, topped ? 0 : 1, ui.whiskFade, dt));
     this.whisk.setPosition(whisk.x * BOWL_UNITS, whisk.y * BOWL_UNITS * BOWL_TILT);
     // Nobody holds it: it leans on the rim, out of the way.
@@ -227,12 +219,6 @@ export class ToolsView implements View {
     this.lean = Math.min(room, follow(this.lean, Math.min(room, lean + extra), whisking ? leanLag : ui.kettleLag, dt));
     this.whisk.rotation = this.lean;
   }
-}
-
-function drawCord(pen: Pen, colour: string): void {
-  pen.beginPath();
-  pen.roundRect(-21.5, -73.5, 43, 13, 5);
-  finish(pen, colour, INK, 2.4);
 }
 
 function drawStream(pen: Pen): void {

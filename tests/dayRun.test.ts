@@ -38,10 +38,10 @@ class Hand {
     throw new Error('never happened');
   }
   /** Tea with `strokes` seconds of whisking. */
-  tea(strokes = 2.4): this {
+  tea(strokes = 2.8): this {
     this.until(() => this.now.bowl.phase !== 'served');
-    if (this.now.bowl.phase === 'sift') { this.run.pressStation('sifter', this.ms); this.wait(0.05); this.run.release(this.ms); }
-    if (this.now.bowl.phase === 'pour') { this.run.pressStation('kettle', this.ms); this.wait(1); this.run.release(this.ms); }
+    while (this.now.bowl.phase === 'sift') { this.run.pressStation('sifter', this.ms); this.wait(0.05); this.run.release(this.ms); }
+    if (this.now.bowl.phase === 'pour') { this.run.pressStation('kettle', this.ms); while (this.now.bowl.water < TUNING.pour.fillLine) this.wait(1 / 60); this.run.release(this.ms); }
     const start = this.ms;
     this.run.press(GOOD(0), start);
     while (this.ms - start < strokes * 1000) { this.wait(1 / 60); this.run.move(GOOD((this.ms - start) / 1000), this.ms); }
@@ -88,7 +88,7 @@ describe('a guest from the gate to the coins', () => {
     expect(early.run.tapTray(0, early.ms)).toBe(false);
     early.run.pressStation('ice', early.ms);
     expect(early.now.bowl.ice).toBe(0);
-    early.tea(2);
+    early.tea(2.4);
     early.run.pressStation('ice', early.ms);
     expect(early.now.bowl.ice).toBe(1);
     expect(early.run.send(early.ms)).toBe(true);
@@ -125,17 +125,25 @@ describe('a guest from the gate to the coins', () => {
 });
 
 describe('drinks, grill and kitten', () => {
-  it('serves the drink that was ordered, and adding it by hand pays more', () => {
-    const paid = (byHand: boolean) => {
-      const hand = new Hand(on(6)).seated().tea();
-      expect(hand.now.guests[0]!.order[0]!.item).toBe('iced');
-      if (byHand) hand.run.pressStation('ice', hand.ms);
-      hand.run.send(hand.ms);
-      hand.until(() => hand.count('guestDone') === 1);
-      expect(hand.log.find(({ name }) => name === 'sent')!.payload).toMatchObject({ parcel: { item: 'iced' } });
-      return hand.now.coins;
-    };
-    expect(paid(true) - paid(false)).toBe(TUNING.coins.handmade);
+  it('keeps a drink that is not the one on the slip, until it is put right', () => {
+    const hand = new Hand(on(6)).seated().tea();
+    expect(hand.now.guests[0]!.order[0]!.item).toBe('iced');
+    expect(hand.run.send(hand.ms)).toBe(false);
+    expect(hand.log.at(-1)).toMatchObject({ name: 'notYet', payload: { what: 'wrong', index: 0 } });
+    expect(hand.now.bowl.phase).toBe('whisk');
+    hand.run.pressStation('ice', hand.ms);
+    expect(hand.run.send(hand.ms)).toBe(true);
+    hand.until(() => hand.count('guestDone') === 1);
+  });
+
+  it('pays more for a drink that was made by hand', () => {
+    const hand = new Hand(on(6)).seated().tea();
+    hand.run.pressStation('ice', hand.ms);
+    hand.run.send(hand.ms);
+    hand.until(() => hand.count('guestDone') === 1);
+    const { order, foamTip, pourTip, warmTip, handmade } = TUNING.coins;
+    expect(hand.now.coins).toBeGreaterThanOrEqual(order + foamTip[0] + pourTip[0] + warmTip[2] + handmade);
+    expect(hand.log.some(({ name, payload }) => name === 'spark' && (payload as GameEvents['spark']).why === 'ice')).toBe(true);
   });
 
   it('makes strawberry matcha by hand, from the bowl or from a tray', () => {
@@ -205,13 +213,15 @@ describe('drinks, grill and kitten', () => {
     expect(fresh).toBeGreaterThan(0);
   });
 
-  it('gives a drink that nobody ordered to somebody, so no tray stays full', () => {
+  it('keeps a drink that nobody ordered on its tray, until it goes to the plant', () => {
     const hand = new Hand(on(7)).seated().tea();
     hand.run.pressStation('ice', hand.ms);
     hand.run.tapTray(0, hand.ms);
     expect(hand.now.trays[0]).toMatchObject({ item: 'iced' });
-    expect(hand.run.tapTray(0, hand.ms)).toBe(true);
+    expect(hand.run.tapTray(0, hand.ms)).toBe(false);
+    expect(hand.run.pourOut(hand.ms)).toBe(true);
     expect(hand.now.trays[0]).toBeNull();
+    expect(hand.now.plant).toBe(1);
   });
 
   it('pays for a caught kitten, and a missed one takes nothing', () => {
@@ -234,10 +244,10 @@ describe('drinks, grill and kitten', () => {
 
 describe('the evening shop and the road', () => {
   it('fits parts in order only', () => {
-    const { run, now } = new Robot({ ...on(1, { evening: true, coins: 5000, best: { 1: 1 } }) });
+    const { run, now } = new Robot({ ...on(1, { evening: true, coins: 9000, best: { 1: 1 } }) });
     expect(now.screen).toBe('dayEnd');
     expect(run.buy('grill')).toBe(false);
-    for (const id of ALL) expect(run.buy(id), id).toBe(true);
+    for (const id of ALL) expect(run.buy(id), `${id}, ${now.coins} coins`).toBe(true);
     expect(now.nextPart).toBeNull();
   });
 
@@ -419,11 +429,12 @@ describe('lessons', () => {
 describe('improvements', () => {
   const better = (day: number, upgrades: Progress['upgrades']) => new Hand(on(day, { upgrades: { ...upTo(day), ...upgrades } }));
 
-  it('puts more on the grill, and lets it start by itself', () => {
-    const two = better(3, { grillUp: 1 });
+  it('puts more on the grill, step by step, and it never starts by itself', () => {
+    const two = better(3, { grillUp: 2 });
     expect([two.run.tapCooker('grill', two.ms), two.run.tapCooker('grill', two.ms), two.run.tapCooker('grill', two.ms)]).toEqual([true, true, false]);
-    const auto = better(3, { grillUp: 3 }).wait(4);
-    expect(auto.now.grill!.map(({ stage }) => stage)).toEqual(['golden', 'golden', 'golden']);
+    expect(better(3, { grillUp: 1 }).now.grill).toHaveLength(1);
+    const best = better(3, { grillUp: 5 }).wait(8);
+    expect(best.now.grill!.map(({ stage }) => stage)).toEqual(['empty', 'empty', 'empty']);
   });
 
   it('bakes taiyaki in an iron of its own', () => {
@@ -446,7 +457,8 @@ describe('improvements', () => {
   it('lets the hired kitten bring the coins', () => {
     const hand = better(4, { kitty: 1 }).seated().tea();
     hand.run.pressStation('milk', hand.ms);
-    hand.run.send(hand.ms);
+    hand.run.press({ x: 0, y: 0 }, hand.ms); hand.wait(3).run.release(hand.ms);
+    expect(hand.run.send(hand.ms)).toBe(true);
     hand.until(() => hand.now.helper !== null).until(() => hand.count('collected') === 1);
     expect(hand.now.tables[0]!.state).not.toBe('dirty');
     expect(hand.now.kitten).toBeNull();
@@ -462,18 +474,32 @@ describe('improvements', () => {
 
   it('lets Sumi add what the guest ordered', () => {
     for (const day of [6, 7, 15, 18]) {
-      const hand = better(day, { soba: 1, sumi: 1, sobaSkill: 2, sumiSkill: 2 });
+      const hand = better(day, { soba: 1, sumi: 1, sobaSkill: 3, sumiSkill: 3 });
       hand.until(() => hand.now.target >= 0 && hand.now.bowl.foamStage >= 2 && hand.now.guests.find(({ table }) => table === hand.now.target)!.order[0]!.item !== 'usucha').wait(3);
       const wanted = hand.now.guests.find(({ table }) => table === hand.now.target)!.order[0]!.item;
       expect(kindOf(hand.now.bowl), `day ${day}`).toBe(wanted);
     }
   });
 
-  it('stops the better kettle at the line', () => {
-    const hand = better(2, { kettle: 1 });
-    hand.run.pressStation('sifter', hand.ms); hand.wait(0.05).run.release(hand.ms);
-    hand.run.pressStation('kettle', hand.ms); hand.wait(3);
-    expect(hand.now.bowl).toMatchObject({ phase: 'whisk', water: TUNING.pour.fillLine });
+  it('never stops a kettle by itself, but a better one gives more time and a wider mark', () => {
+    const { fillLine } = TUNING.pour;
+    const seconds = [0, 1, 2, 3].map((kettle) => {
+      const hand = better(2, { kettle });
+      while (hand.now.bowl.phase === 'sift') { hand.run.pressStation('sifter', hand.ms); hand.wait(0.05).run.release(hand.ms); }
+      hand.run.pressStation('kettle', hand.ms);
+      const inside = () => Math.abs(hand.now.bowl.water - fillLine) <= hand.now.bowl.band;
+      hand.until(inside);
+      const start = hand.ms;
+      while (inside()) hand.wait(1 / 60);
+      const time = (hand.ms - start) / 1000;
+      hand.wait(4);
+      expect(hand.now.bowl.water).toBe(1);
+      return time;
+    });
+    expect(seconds).toEqual([...seconds].sort((a, b) => a - b));
+    expect(seconds[0]).toBeGreaterThan(0.12);
+    expect(seconds[0]).toBeLessThan(0.6);
+    expect(seconds[3]).toBeLessThan(1.6);
   });
 
   it('has a price and a strength for every level, each dearer than the one before', () => {
