@@ -83,8 +83,8 @@ export class HandHint implements DayView {
     this.art.destroy();
   }
 
-  private playerActed({ powder, water, whisking, milk, ice, fizz, berries, honey, roast, ube, sugar, sesame, mix }: GameSnapshot): boolean {
-    const progress = (mix?.progress ?? 0) + powder + water + milk + ice + Number(fizz) + berries + Number(honey) + Number(roast) + Number(ube) + Number(sugar) + Number(sesame);
+  private playerActed({ powder, water, whisking, milk, ice, fizz, berries, honey, roast, ube, sugar, sesame, lemon, mix }: GameSnapshot): boolean {
+    const progress = (mix?.progress ?? 0) + powder + water + milk + ice + Number(fizz) + berries + Number(honey) + Number(roast) + Number(ube) + Number(sugar) + Number(sesame) + Number(lemon);
     const acted = whisking || progress > this.progress;
     this.progress = progress;
     return acted;
@@ -149,6 +149,7 @@ export class HandHint implements DayView {
       case 'mix-berry':
       case 'mix-sugar':
       case 'mix-sesame':
+      case 'mix-lemon':
         return void space.setPosition(screen.bowl.x, screen.bowl.y);
       case 'paw':
         return void space.setPosition(pawPlace(screen).x, pawPlace(screen).y);
@@ -189,7 +190,7 @@ export class HandHint implements DayView {
     } else if (lesson === 'mix-honey') {
       const t = this.clock / (zigzagLoop * 1.3);
       this.press(Math.cos(t * Math.PI * 2) * 44, Math.sin(t * Math.PI * 2) * 28, 1, 0, 1);
-    } else if (lesson === 'mix-roast') {
+    } else if (lesson === 'mix-roast' || lesson === 'mix-lemon') {
       this.press(Math.cos((this.clock / zigzagLoop) * Math.PI * 2) * 48, 0, 1, 0, 1);
     } else if (lesson === 'mix-soda') {
       this.press(0, Math.cos((this.clock / zigzagLoop) * Math.PI * 2) * 32, 1, 0, 1);

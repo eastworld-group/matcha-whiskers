@@ -1,20 +1,23 @@
 import type * as Phaser from 'phaser';
 import type { ArtName } from '../config/art';
-import { DAYS, FIREWORKS, FOG, RAIN } from '../config/content';
+import { DAYS, FIREWORKS, FOG, RAIN, TIDE } from '../config/content';
 import { ENDINGS } from '../config/story';
 import type { Layout } from '../config/layout';
 import type { DaySnapshot, GameEvents, StopId } from '../shared/types';
 import { picture, swap } from './pictures';
+import { follow } from './motion';
 import { COLOUR } from './palette';
 import { DEPTH, type DayView } from './View';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 
-const BACKDROP: Readonly<Record<StopId, ArtName>> = { hills: 'wide-hills', tokyo: 'wide-tokyo', hokkaido: 'wide-hokkaido', fuji: 'wide-fuji', kyoto: 'wide-kyoto', nara: 'wide-nara', osaka: 'wide-osaka', okinawa: 'wide-okinawa', yame: 'wide-yame' };
+const BACKDROP: Readonly<Record<StopId, ArtName>> = { hills: 'wide-hills', tokyo: 'wide-tokyo', hokkaido: 'wide-hokkaido', fuji: 'wide-fuji', kyoto: 'wide-kyoto', nara: 'wide-nara', osaka: 'wide-osaka', okinawa: 'wide-okinawa', yame: 'wide-yame', hiroshima: 'wide-harbour', miyajima: 'wide-gate' };
 const FOGGY: Partial<Record<StopId, ArtName>> = { fuji: 'wide-fuji-fog' };
 /** Painted in the rain. Every other place only gets a cooler light. */
-const RAINY: Partial<Record<StopId, ArtName>> = { okinawa: 'wide-okinawa-rain', yame: 'wide-yame-rain' };
-const outside = (stop: StopId, day: number): ArtName => (RAIN.has(day) && RAINY[stop]) || BACKDROP[stop];
+const RAINY: Partial<Record<StopId, ArtName>> = { okinawa: 'wide-okinawa-rain', yame: 'wide-yame-rain', miyajima: 'wide-gate-rain' };
+/** The same place when the sea has gone away. */
+const LOW: Partial<Record<StopId, ArtName>> = { miyajima: 'wide-gate-low' };
+const outside = (stop: StopId, day: number): ArtName => (TIDE[day] === 'low' && LOW[stop]) || (RAIN.has(day) && RAINY[stop]) || BACKDROP[stop];
 /** Phaser's own clear picture. */
 const NOTHING = '__DEFAULT';
 
@@ -23,7 +26,8 @@ export function backdropsFor(day: number): readonly ArtName[] {
   const stop = DAYS.find((plan) => plan.day === day)?.stop;
   if (!stop) return [];
   const foggy = FOG[day] ? FOGGY[stop] : undefined;
-  return [outside(stop, day), ...(foggy ? [foggy] : [])];
+  const low = TIDE[day] === 'falls' ? LOW[stop] : undefined;
+  return [outside(stop, day), ...(foggy ? [foggy] : []), ...(low ? [low] : [])];
 }
 
 /** Where the terrace floor starts in the painted backdrops, from the top. */
@@ -39,6 +43,8 @@ const EDGE = 9;
 /** The truck around the player: what lies outside, the short curtain along the top, and the counter. */
 export class TruckView implements DayView {
   private readonly backdrop: Phaser.GameObjects.Image;
+  /** The same place at low tide, coming through while the guests are served. */
+  private readonly ebb: Phaser.GameObjects.Image;
   /** The curtain hangs in pieces that swing on their own. */
   private readonly curtain: readonly Phaser.GameObjects.Image[];
   private readonly offs: (() => void)[];
@@ -52,6 +58,7 @@ export class TruckView implements DayView {
 
   constructor(private readonly scene: Phaser.Scene, bus: EventBus<GameEvents>) {
     this.backdrop = scene.add.image(0, 0, NOTHING).setDepth(DEPTH.scenery).setVisible(false);
+    this.ebb = scene.add.image(0, 0, NOTHING).setDepth(DEPTH.scenery + 0.01).setVisible(false);
     this.curtain = Array.from({ length: PIECES }, () => picture(scene, 'valance').setDepth(DEPTH.hatch));
     this.offs = [bus.on('guestArrived', () => (this.gust = 1)), bus.on('party', () => (this.gust = 1))];
     this.counter = scene.add.graphics().setDepth(DEPTH.sill);
@@ -77,7 +84,7 @@ export class TruckView implements DayView {
     g.lineStyle(2, COLOUR.wallLight, 0.8).strokeRoundedRect(bowl.x - half + 6, top + 6, half * 2 - 12, height - top + 30, 12);
   }
 
-  update({ stop, day, screen, storyLine, ending }: DaySnapshot, dtMs: number): void {
+  update({ stop, day, screen, storyLine, ending, served, totalGuests }: DaySnapshot, dtMs: number): void {
     const { curtainSeconds, curtainStretch, gustSeconds, gust } = TUNING.air;
     this.clock += dtMs / 1000;
     this.gust = Math.max(0, this.gust - dtMs / 1000 / gustSeconds);
@@ -86,6 +93,7 @@ export class TruckView implements DayView {
       const flap = Math.sin(this.clock * 9 + i * 0.8) * this.gust * this.gust * gust;
       piece.scaleY = this.size * (1 + Math.sin((this.clock / curtainSeconds) * Math.PI * 2 + i * 0.9) * curtainStretch + flap);
     });
+    this.showEbb(TIDE[day] === 'falls' ? LOW[stop] : undefined, screen === 'dayEnd' || ending ? 1 : totalGuests > 0 ? served / totalGuests : 0, dtMs / 1000);
     const fog = FOG[day];
     const clear = screen === 'dayEnd' || (ending && storyLine >= sunriseOf(day));
     const hidden = fog === 'stays' || (fog === 'lifts' && !clear);
@@ -104,9 +112,20 @@ export class TruckView implements DayView {
 
   destroy(): void {
     this.backdrop.destroy();
+    this.ebb.destroy();
     for (const off of this.offs) off();
     for (const piece of this.curtain) piece.destroy();
     this.counter.destroy();
+  }
+
+  /** The sea goes away a little with every guest, slower than anybody can see. */
+  private showEbb(name: ArtName | undefined, out: number, dt: number): void {
+    const { ebb } = this;
+    const here = !!name && this.scene.textures.exists(name);
+    if (!here) return void (ebb.visible && ebb.setVisible(false).setAlpha(0).setTexture(NOTHING));
+    if (ebb.texture.key !== name) swap(ebb, name).setAlpha(out);
+    const alpha = follow(ebb.alpha, out, TUNING.air.tideSeconds, dt);
+    ebb.setAlpha(alpha).setVisible(alpha > 0.01).setPosition(this.backdrop.x, this.backdrop.y).setScale(this.backdrop.scaleX);
   }
 
   /** Fills the screen above the counter, with the floor always starting at the same height. */

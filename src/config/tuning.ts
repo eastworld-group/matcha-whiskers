@@ -88,6 +88,8 @@ export const TUNING = {
       seeds: [{ x: -0.62, y: -0.1 }, { x: -0.3, y: 0.42 }, { x: -0.26, y: -0.5 }, { x: 0.04, y: 0.02 }, { x: 0.2, y: 0.6 }, { x: 0.3, y: -0.48 }, { x: 0.6, y: 0.24 }, { x: 0.66, y: -0.2 }],
       reach: 0.2,
     },
+    /** Turns of the lemon, back and forth, and how far one goes, in half bowls. */
+    lemon: { turns: 6, sweep: 0.45 },
     /** Tapping the button again and again does it, too. */
     buttonTaps: 4,
     /** Steps that can be heard. */
@@ -203,7 +205,7 @@ export const TUNING = {
     tip: 3,
     friend: 3,
     /** How fast tea cools for guests like these. 1 is normal. */
-    cooling: { two: 0.6, exact: 0.7, hurry: 1.3, patient: 0.5, chilly: 1.4, impatient: 1.4, giving: 0.7, rain: 0.4 },
+    cooling: { first: 1, byHand: 0.5, two: 0.6, exact: 0.7, hurry: 1.3, patient: 0.5, chilly: 1.4, impatient: 1.4, giving: 0.7, rain: 0.4 },
     /** How long these stay with their tea. */
     eating: { hurry: 0.75, nap: 1.25, impatient: 0.7, giving: 1.15, rain: 1.4 },
     /** The steam at which a sleepy guest nods off, 1 to 0. */
@@ -223,7 +225,7 @@ export const TUNING = {
   },
   seals: {
     /** Share of the drinks that must be good for the second seal. The road starts easy. */
-    foam: { hills: 0.4, tokyo: 0.5, hokkaido: 0.55, fuji: 0.55, kyoto: 0.6, nara: 0.6, osaka: 0.6, okinawa: 0.65, yame: 0.65 },
+    foam: { hills: 0.4, tokyo: 0.5, hokkaido: 0.55, fuji: 0.55, kyoto: 0.6, nara: 0.6, osaka: 0.6, okinawa: 0.65, yame: 0.65, hiroshima: 0.65, miyajima: 0.68 },
     /** Share of the hearts of a day that turn three seals gold. */
     hearts: 0.85,
   },
@@ -356,6 +358,9 @@ export const TUNING = {
     sumiSkill: { costs: [150, 420, 980], power: [0, 1, 2, 3] },
     kiku: { costs: [260], power: [0, 1] },
     mill: { costs: [720], power: [0, 1] },
+    lemons: { costs: [760], power: [0, 1] },
+    pon: { costs: [680], power: [0, 1] },
+    ponSkill: { costs: [700, 1300, 2200], power: [0, 1, 2, 3] },
     kikuSkill: { costs: [260, 560, 980], power: [0, 1, 2, 3] },
     /** Seconds the kitten needs for one table. */
     kitty: { costs: [150, 360, 700], power: [0, 3.4, 2.1, 1.1] },
@@ -388,6 +393,8 @@ export const TUNING = {
     milkSeconds: 0.8,
     /** Seconds the coins lie on the table before the kitten sets off. */
     kittyWait: 0.5,
+    /** Pon, by level: seconds between two glasses, seconds on the way, how much warmer the wait gets, and for whom he sets off: whoever has less left than this. */
+    water: { every: [18, 14, 14, 9], walk: [3.4, 2.6, 2.6, 2.2], warms: [0.25, 0.25, 0.4, 0.4], below: [0.94, 0.95, 0.96, 0.97] },
     swingSeconds: 3.4,
     tilt: 0.07,
     look: 0.6,
@@ -475,6 +482,11 @@ export const TUNING = {
     heldIdleSpeed: 4,
     heldLean: 0.35,
     heldLeanPerSpeed: 0.05,
+    /** Half a lemon on the press: how far it turns with the finger, how it rocks untouched, how fast it follows, and how deep it is pushed. */
+    lemonTurn: 2.6,
+    lemonIdle: 0.18,
+    lemonLag: 0.05,
+    lemonPush: 3,
     /** How high the masher is held, and how fast it comes up again after a squeeze. */
     mashLift: 30,
     mashSpeed: 4,
@@ -524,6 +536,11 @@ export const TUNING = {
     umbrella: 1.9,
   },
   /** Grandma on her cushion. */
+  /** Pon with his glass: he arrives a little early, stands beside the guest, and goes back at `speed` views a second. The glass is a share of his height, and on the table one of the table's. */
+  pon: {
+    canvas: 560, early: 1.25, beside: { u: 0.062, v: -0.05, last: 0.85 }, blink: 0.8, breath: 0.012, breathing: 2.4, pop: 4, speed: 0.11, near: 0.004, steps: 3.4, hop: 0.03, joy: 7, happySeconds: 1.3,
+    glass: { x: 0.2, y: 0.2, tall: 0.3 }, table: { x: -0.3, y: 0.62, tall: 0.62 },
+  },
   /** Gen at the contest: how he bends over his bowl, and how long he looks up. */
   contest: { /** Paw prints Gen stays behind at most. */ behind: 4, stirSeconds: 0.55, bend: 0.12, stir: 0.05, look: 0.09, lookSeconds: 0.9 },
   hana: {
@@ -542,6 +559,8 @@ export const TUNING = {
     curtain: 0.035,
     curtainSeconds: 3.4,
     curtainStretch: 0.03,
+    /** The tide follows the guests served, this many seconds behind. */
+    tideSeconds: 9,
     /** A gust when a guest walks in or leaves, and seconds until it calms down. */
     gust: 0.07,
     gustSeconds: 1.4,
@@ -892,7 +911,7 @@ export const TUNING = {
       cat: [2, 520, 460],
     },
     /** How high each guest hums, in Hz. */
-    guests: { kasa: 340, mochi: 560, kuri: 500, goma: 540, postie: 400, yuzu: 620, anko: 460, kabocha: 380, ohagi: 330, yuki: 350, kumo: 300, sakura: 590, tako: 430, umi: 480, goya: 260, nami: 680, tsuyu: 320, shika: 600, gen: 240, fuku: 360 },
+    guests: { kasa: 340, mochi: 560, kuri: 500, goma: 540, postie: 400, yuzu: 620, anko: 460, kabocha: 380, ohagi: 330, yuki: 350, kumo: 300, sakura: 590, tako: 430, umi: 480, goya: 260, nami: 680, tsuyu: 320, shika: 600, gen: 240, fuku: 360, minato: 230, kaede: 310 },
     voice: { volume: 0.06, attack: 0.02, decay: 0.09, gap: 0.12, drop: 0.94 },
     /** Overall loudness, 0 to 1. */
     volume: 0.55,

@@ -23,7 +23,7 @@ const LOOK = TUNING.foamLook;
 /** The rim that fills up, in drawing units, and its two colours. */
 const RIM = { rx: 111, ry: 76, y: -4, width: 8, steps: 120, done: 0x8cc06a, silky: 0xfbd868, water: 0x8fcfe6, near: 0xd6ecb8, right: 0x8cc06a, mark: 0x4f7f3a };
 /** Its colour while something is worked in. */
-const MIXES: Readonly<Record<MixId, number>> = { honey: 0xf6b13c, roast: 0xb57a4e, ube: 0xa978d4, soda: 0x8fd3d6, berry: 0xf2808e, sugar: 0x8a5230, sesame: 0x6d625c };
+const MIXES: Readonly<Record<MixId, number>> = { honey: 0xf6b13c, roast: 0xb57a4e, ube: 0xa978d4, soda: 0x8fd3d6, berry: 0xf2808e, sugar: 0x8a5230, sesame: 0x6d625c, lemon: 0xf2cc3e };
 const BUBBLES = 14;
 /** Stripes of brown sugar, side by side on the tea. */
 const STRIPES = [-34, 0, 34];
@@ -93,7 +93,7 @@ export class BowlView implements View {
   private readonly stripes: readonly Phaser.GameObjects.Image[];
   /** Roasted tea and purple yam colour all of the tea. */
   private readonly seeds: { readonly whole: Phaser.GameObjects.Image; readonly crumb: Phaser.GameObjects.Image; age: number }[];
-  private readonly blends: Readonly<Record<'roast' | 'ube' | 'berry' | 'sesame', Phaser.GameObjects.Image>>;
+  private readonly blends: Readonly<Record<'roast' | 'ube' | 'berry' | 'sesame' | 'lemon', Phaser.GameObjects.Image>>;
   /** Soda bubbles that rise and pop. */
   private readonly bubbles: readonly Phaser.GameObjects.Image[];
   /** The rim of the bowl fills up while the player whisks: green until the tea is done, then gold until it is silky. */
@@ -176,8 +176,9 @@ export class BowlView implements View {
     art.add('roast', box(RX, RY), (pen) => drawBlend(pen, RX * 0.93, RY * 0.93, '#a9704a', '#d9ab84'));
     art.add('ube', box(RX, RY), (pen) => drawBlend(pen, RX * 0.93, RY * 0.93, '#b283d6', '#e4cbf3'));
     art.add('grey', box(RX, RY), (pen) => drawBlend(pen, RX * 0.93, RY * 0.93, '#bccb94', '#857d74'));
+    art.add('lemon', box(RX, RY), (pen) => drawBlend(pen, RX * 0.93, RY * 0.93, '#c6d868', '#f4e58c'));
     art.add('pink', box(RX, RY), (pen) => drawBlend(pen, RX * 0.93, RY * 0.93, '#f0a0ad', '#fbd3d8'));
-    this.blends = { roast: art.image('roast').setVisible(false), ube: art.image('ube').setVisible(false), berry: art.image('pink').setVisible(false), sesame: art.image('grey').setVisible(false) };
+    this.blends = { roast: art.image('roast').setVisible(false), ube: art.image('ube').setVisible(false), berry: art.image('pink').setVisible(false), sesame: art.image('grey').setVisible(false), lemon: art.image('lemon').setVisible(false) };
     art.add('seed', box(9), (pen) => {
       ellipse(pen, 0, 0, 6.6, 4.4);
       finish(pen, '#4b433f', INK, 1.6);
@@ -209,6 +210,7 @@ export class BowlView implements View {
       this.blends.ube,
       this.blends.berry,
       this.blends.sesame,
+      this.blends.lemon,
       this.curl,
       ...this.stripes,
       ...this.seeds.flatMap(({ crumb, whole }) => [crumb, whole]),
@@ -242,6 +244,7 @@ export class BowlView implements View {
       bus.on('ube', bounce),
       bus.on('sugar', bounce),
       bus.on('sesame', bounce),
+      bus.on('lemon', bounce),
       bus.on('pourEnd', ({ pour }) => pour === 2 && bounce()),
       bus.on('milk', ({ at }) => this.dab(at)),
       bus.on('replay', () => this.reset()),
@@ -384,8 +387,8 @@ export class BowlView implements View {
     }
   }
 
-  private showToppings({ ice, fizz, berries, honey, roast, ube, sugar, sesame, cracked, mix }: GameSnapshot, dt: number): void {
-    this.topAge = ice > 0 || fizz || berries > 0 || honey || roast || ube || sugar || sesame || mix ? this.topAge + dt : 0;
+  private showToppings({ ice, fizz, berries, honey, roast, ube, sugar, sesame, lemon, cracked, mix }: GameSnapshot, dt: number): void {
+    this.topAge = ice > 0 || fizz || berries > 0 || honey || roast || ube || sugar || sesame || lemon || mix ? this.topAge + dt : 0;
     /** How much of it is in: some while it is worked in, and then all of it. */
     const share = (what: MixId, done: boolean) => (done ? 1 : mix?.what === what ? mix.progress : 0);
     const mash = share('berry', berries > 0);
@@ -411,6 +414,7 @@ export class BowlView implements View {
     });
     this.showSeeds(mix?.what === 'sesame', sesame, cracked, dt);
     this.blend(this.blends.sesame, share('sesame', sesame), dt);
+    this.blend(this.blends.lemon, share('lemon', lemon), dt);
     this.showFizz(share('soda', fizz), fizz, dt);
     if (fizz && !this.scoop.visible) this.scoop.setVisible(true).setData('from', this.topAge);
     if (!fizz) this.scoop.setVisible(false);

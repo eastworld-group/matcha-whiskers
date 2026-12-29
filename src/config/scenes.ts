@@ -116,6 +116,19 @@ export const SCENES: Readonly<Partial<Record<Shot, LivingScene>>> = {
   paw: { cats: [cat('chasen', 0.29, 0.43, 0.14, 0.24), cat('grandma', 0.29, 0.8, 0.47, 0.27), cat('nami', 0.77, 0.74, 0.47, 0.3)] },
   cross: { cats: [cat('grandma', 0.28, 0.6, 0.25, 0.4), cat('chasen', 0.74, 0.6, 0.23, 0.36)], swings: [{ x: 0.23, top: 0.02, end: 0.22, w: 0.28 }] },
   sail: { cats: [cat('goya', 0.16, 0.63, 0.48, 0.18), cat('umi', 0.34, 0.64, 0.5, 0.17), cat('nami', 0.51, 0.64, 0.52, 0.16), cat('chasen', 0.67, 0.62, 0.47, 0.17), cat('grandma', 0.845, 0.62, 0.48, 0.18)] },
+  // The harbour and the island.
+  harbour: { cats: [cat('minato', 0.264, 0.634, 0.168, 0.378), cat('grandma', 0.800, 0.766, 0.344, 0.342), cat('chasen', 0.491, 0.901, 0.538, 0.292)] },
+  bag: { cats: [cat('pon', 0.236, 0.638, 0.218, 0.340), cat('chasen', 0.773, 0.802, 0.335, 0.373)] },
+  lemonface: { cats: [cat('minato', 0.592, 0.555, 0.132, 0.341), cat('grandma', 0.246, 0.832, 0.381, 0.376), cat('chasen', 0.795, 0.854, 0.484, 0.295)] },
+  ferrygate: { cats: [cat('grandma', 0.210, 0.593, 0.175, 0.338), cat('minato', 0.648, 0.742, 0.272, 0.387)] },
+  workshop: { cats: [cat('kaede', 0.500, 0.618, 0.188, 0.351), cat('grandma', 0.204, 0.880, 0.468, 0.334), cat('chasen', 0.783, 0.912, 0.550, 0.291)] },
+  paddles: { cats: [cat('kaede', 0.798, 0.625, 0.215, 0.333), cat('grandma', 0.235, 0.756, 0.278, 0.387), cat('chasen', 0.538, 0.847, 0.487, 0.288)] },
+  mrrp: { cats: [cat('pon', 0.853, 0.562, 0.258, 0.243), cat('kaede', 0.219, 0.693, 0.249, 0.356), cat('chasen', 0.559, 0.829, 0.410, 0.311)] },
+  pier: { cats: [cat('minato', 0.273, 0.663, 0.145, 0.416), cat('pon', 0.743, 0.807, 0.391, 0.309)] },
+  late: { cats: [cat('grandma', 0.630, 0.685, 0.301, 0.313), cat('kaede', 0.239, 0.792, 0.335, 0.342), cat('chasen', 0.847, 0.812, 0.508, 0.246)] },
+  lantern: { cats: [cat('minato', 0.325, 0.752, 0.349, 0.299), cat('kaede', 0.675, 0.755, 0.357, 0.299)] },
+  stand: { cats: [cat('minato', 0.292, 0.640, 0.188, 0.365), cat('kaede', 0.708, 0.640, 0.188, 0.365), cat('pon', 0.791, 0.904, 0.564, 0.254)] },
+  kept: { cats: [cat('grandma', 0.489, 0.802, 0.313, 0.396), cat('chasen', 0.813, 0.815, 0.448, 0.293)] },
 };
 
 /** From this width on, as a share of the columns with the cats, a cat is seen from so close that it speaks for itself. */

@@ -1,6 +1,6 @@
 # The tour and the growth plan
 
-Status: the opening and the road up to the tea hills of Yame (Chapter 6) are built, 42 days. Everything under "Next" is a plan.
+Status: the opening and the road up to the tea hills of Yame (Chapter 6) and the island with the gate in the sea (Chapter 7) are built, 49 days. Everything under "Next" is a plan.
 
 ## The story so far
 Grandma Hana and Grandpa painted a little truck to bring their matcha to every corner of Japan. They never got past the hill, and Grandpa is gone now. Hana rides along from the first day of the tour (day 7). Chasen was a wet kitten she once warmed with a bowl of tea. Her paws shake too much to whisk, so he picks up the whisk, and she asks the player for help.
@@ -107,7 +107,7 @@ The tour stays in Japan. The last chapter ends where the tour began, so there is
 | 4 (built) | Nara and Osaka | Summer night | Ube | The storm, the friends, the fireworks, the song |
 | 5 (built) | Okinawa | Summer | Brown sugar: draw three stripes of syrup | Hana's own dream |
 | 6 (built) | Kyushu, the tea hills of Yame | Rainy season | Black sesame: crack every seed | A friendly matcha contest, and a proud, silent rival. Grandpa's tea was never made to win |
-| 7 | Hiroshima and the island shrine | Late summer | Citrus: squeeze | Two friends who stopped talking |
+| 7 (built) | Hiroshima and the island shrine | Late summer | Citrus: squeeze | Two friends who stopped talking |
 | 8 | Nagano, a hot spring town | Deep winter | Chestnut: pipe a spiral | The rival's family inn is about to close. Everybody clears the path and lights it again. The towel comes home |
 | 9 | Aomori and Sendai | Winter to lantern nights | Apple: turn the peeler | Chasen paints his own lantern, for the first time |
 | 10 | Uji at harvest time, then home | The next spring | New tea, picked by hand | The tea house opens again. All friends come, and Hana paints a new truck for Chasen |
@@ -168,3 +168,6 @@ Only data and pictures: a `StopId`, a backdrop, days in `src/config/content.ts`,
 
 ## What we do not do
 No ads, no energy, no paid currency, no countdown that takes something away, no messages that call the player back.
+
+## Coins after Chapter 7
+Quick players have bought everything by about day 40, and from then on their coins pile up. From Chapter 8 on they build **the tea house at home**, piece by piece: roof, floor, stove, windows, sign. Big prices, always optional, and every piece is seen in the painting of the garden. When the house opens at the end, it is the one they built.

@@ -4,7 +4,7 @@ import type { UpgradeId } from '../shared/types';
 const KEY = 'matcha-whiskers-progress-2';
 
 /** The number of days on the road when this was saved. Lets a longer road move old days. */
-const ROAD = 42;
+const ROAD = 49;
 /** Which telling of the story this was. The second one has Hana on the trip. */
 const TALE = 2;
 

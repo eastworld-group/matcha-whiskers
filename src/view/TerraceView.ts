@@ -1,4 +1,5 @@
 import type * as Phaser from 'phaser';
+import { QUARREL } from '../config/content';
 import { GUESTS } from '../config/guests';
 import { GATE, kittySpot, lineSpot, MOST_TABLES, tableSpot } from '../config/floor';
 import { guestHeight, guestPlace, type Layout, slipPlace, spotPlace, tablePlace, walkerHeight } from '../config/layout';
@@ -440,8 +441,11 @@ export class TerraceView implements DayView {
       // All eyes on the waiter.
       if (!happy && !guest.asleep) {
         const glad = this.actors.find((one) => one !== actor && one.id && one.seat >= 0 && one.joyAge < motion.joySeconds);
+        // Two who do not speak look the other way.
+        const other = day.day < QUARREL.until && QUARREL.cats.includes(guest.guest) && this.actors.find((one) => one !== actor && one.seat >= 0 && one.id && day.guests.some(({ id, guest: who }) => id === one.id && who !== guest.guest && QUARREL.cats.includes(who)));
         // A new place: look around first. And who would not turn to somebody who is so happy?
         if (actor.satAge < motion.aroundSeconds) look = Math.sin((actor.satAge / motion.aroundSeconds) * TAU) * motion.look;
+        else if (other) look = -Math.sign(other.x - seat.x) * motion.look;
         else if (glad) look = Math.sign(glad.x - seat.x) * motion.look * Math.abs(gaze);
         else look = Math.max(-1, Math.min(1, (spotPlace(place, day.waiter).x - seat.x) / (place.stage.w * 0.3))) * motion.look * gaze;
       }
@@ -690,7 +694,7 @@ const CALM: Manner = { rock: 1, hops: 1, gaze: 1 };
 const MANNERS: Readonly<Partial<Record<HabitId, Manner>>> = {
   impatient: { rock: 2.6, hops: 3.4, gaze: 1.3 }, hurry: { rock: 1.7, hops: 2, gaze: 1.2 }, grumpy: { rock: 0.6, hops: 0.2, gaze: -0.9 },
   nap: { rock: 0.6, hops: 0.3, gaze: 0.4 }, dreamy: { rock: 0.7, hops: 0.3, gaze: -0.4 }, hum: { rock: 1.6, hops: 1.4, gaze: 0.7 },
-  exact: { rock: 0.35, hops: 0.1, gaze: 0.9 }, two: { rock: 1.3, hops: 0.9, gaze: 0.8 },
+  exact: { rock: 0.35, hops: 0.1, gaze: 0.9 }, two: { rock: 1.3, hops: 0.9, gaze: 0.8 }, first: { rock: 1.9, hops: 1.2, gaze: 1.3 }, byHand: { rock: 0.5, hops: 0.2, gaze: 0.6 },
   cheer: { rock: 1.5, hops: 1.8, gaze: 1 }, giving: { rock: 1, hops: 0.6, gaze: 0.5 }, encore: { rock: 1.1, hops: 1.7, gaze: 1.2 },
 };
 

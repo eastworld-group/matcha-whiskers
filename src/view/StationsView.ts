@@ -2,9 +2,9 @@ import type * as Phaser from 'phaser';
 import type { ArtName } from '../config/art';
 import { type Layout, onButton, stationPlace } from '../config/layout';
 import { TUNING } from '../config/tuning';
-import { kindOf, nextDrink, STRENGTH } from '../logic/DayRun';
+import { nextDrink, nextTaste, type Taste } from '../logic/DayRun';
 import type { EventBus } from '../shared/events';
-import type { DaySnapshot, DrinkId, GameEvents, StationId } from '../shared/types';
+import type { DaySnapshot, GameEvents, StationId } from '../shared/types';
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
 import { follow } from './motion';
 import { INK, PAINT } from './palette';
@@ -16,9 +16,9 @@ const RADIUS = 50;
 const MOST = 6;
 /** Some drinks are named after what goes in, so the pictures for that are called differently. */
 const iconOf = (station: StationId, upgrades: DaySnapshot['upgrades']): ArtName =>
-  station === 'honey' ? 'honey-pot' : station === 'ube' ? 'ube-yam' : station === 'sugar' ? 'sugar-jar' : station === 'sesame' ? 'sesame-jar' : owned(station, upgrades);
-/** What finishes each drink. */
-const FINISH: Partial<Record<DrinkId, StationId>> = { latte: 'milk', iced: 'ice', float: 'soda', strawberry: 'berry', honey: 'honey', hojicha: 'roast', ube: 'ube', sugar: 'sugar', sesame: 'sesame' };
+  station === 'honey' ? 'honey-pot' : station === 'ube' ? 'ube-yam' : station === 'sugar' ? 'sugar-jar' : station === 'sesame' ? 'sesame-jar' : station === 'lemon' ? 'lemon-crate' : owned(station, upgrades);
+/** Where each taste comes from. */
+const FROM: Readonly<Record<Taste, StationId>> = { latte: 'milk', iced: 'ice', float: 'soda', strawberry: 'berry', honey: 'honey', hojicha: 'roast', ube: 'ube', sugar: 'sugar', sesame: 'sesame', lemon: 'lemon' };
 
 
 /** Round buttons in thumb reach. The one the drink needs next glows softly. */
@@ -131,9 +131,6 @@ export function neededStation({ screen, bowl, guests, target }: DaySnapshot): St
   if (bowl.phase === 'sift') return 'sifter';
   if (bowl.phase === 'pour') return 'kettle';
   if (bowl.phase !== 'whisk' || bowl.mix || bowl.foamStage < TUNING.serve.done) return null;
-  const drink = nextDrink(guests.find((guest) => guest.table === target));
-  if (!drink) return null;
-  // The strongest taste names the drink (see `kindOf`), so what is already in the bowl may leave nothing to add.
-  const made = STRENGTH.indexOf(kindOf(bowl));
-  return made >= STRENGTH.indexOf(drink) ? null : (FINISH[drink] ?? null);
+  const taste = nextTaste(nextDrink(guests.find((guest) => guest.table === target)), bowl);
+  return taste && FROM[taste];
 }
