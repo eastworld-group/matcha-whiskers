@@ -388,6 +388,9 @@ export const TUNING = {
     heldIdleSpeed: 4,
     heldLean: 0.35,
     heldLeanPerSpeed: 0.05,
+    /** How high the masher is held, and how fast it comes up again after a squeeze. */
+    mashLift: 30,
+    mashSpeed: 4,
     wiggleSpeed: 2.5,
     wiggleTurns: 5,
     wiggleSway: 0.14,

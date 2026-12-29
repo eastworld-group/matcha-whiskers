@@ -106,11 +106,38 @@ describe('hand moves', () => {
     expect(bowl.now.mix).toBeNull();
   });
 
+  it('is given up for ice or milk, so a wrong tap can be undone', () => {
+    const bowl = new Bowl();
+    bowl.session.startMix('soda', bowl.ms);
+    bowl.session.dropIce(bowl.ms);
+    expect(bowl.now).toMatchObject({ mix: null, ice: 1 });
+    const other = new Bowl();
+    other.session.takeMilk(other.ms);
+    other.session.startMix('honey', other.ms);
+    expect(other.session.takeMilk(other.ms)).toBe(true);
+    expect(other.now).toMatchObject({ mix: null, phase: 'milk' });
+  });
+
   it('can be served in the middle of it: the tea goes out as it is', () => {
     const bowl = new Bowl();
     bowl.session.startMix('soda', bowl.ms);
     expect(bowl.session.serve(bowl.ms)).toBe(true);
     expect(bowl.now.mix).toBeNull();
+  });
+});
+
+describe('Sumi and the hand moves', () => {
+  it('waits while the player reaches for the bowl, and helps only when nobody goes on', () => {
+    for (const day of [9, 15, 18]) {
+      const robot = new Robot(on(day, { upgrades: { ...all, sumiSkill: 3 } }));
+      robot.playDay(() => robot.now.bowl.mix !== null);
+      expect(robot.now.bowl.mix, `day ${day}`).toMatchObject({ progress: 0 });
+      robot.wait(TUNING.staff.latteDelay - 0.3);
+      expect(robot.now.bowl.mix, `day ${day}`).toMatchObject({ progress: 0 });
+      robot.wait(0.6);
+      expect(robot.now.bowl.mix).toBeNull();
+      expect(kindOf(robot.now.bowl)).not.toBe('usucha');
+    }
   });
 });
 

@@ -52,8 +52,11 @@ export class HudView implements DayView {
   private written = -1;
   private pressed = false;
   private squeeze = 0;
-  /** Friends came together, or all of them were served. */
-  private news: 'come' | 'thank' | null = null;
+  /** Word of friends who come together: a slim ribbon on the edge of the counter, so nobody is hidden behind it. */
+  private readonly ribbon: Phaser.GameObjects.Container;
+  private readonly ribbonText: Phaser.GameObjects.Text;
+  private readonly ribbonIcon: Phaser.GameObjects.Image;
+  private ribbonAge = Infinity;
   private purseHop = 0;
   private readonly offs: (() => void)[];
 
@@ -103,10 +106,20 @@ export class HudView implements DayView {
     const more = label(scene, 14).setText('Tap to go on').setPosition(0, 14);
     this.marks.push(this.backText, more);
     this.back = scene.add.container(0, 0, [art.image('banner'), this.backText, more]).setDepth(DEPTH.ui + 2).setVisible(false);
+    art.add('ribbon', box(132, 22), (pen) => {
+      pen.beginPath();
+      pen.roundRect(-129, -18, 258, 36, 18);
+      finish(pen, PAINT.foam, INK, 2.6);
+    });
+    this.ribbonIcon = picture(scene, 'friends').setOrigin(0.5).setPosition(-100, 0);
+    this.ribbonText = label(scene, 16).setPosition(14, 0);
+    this.marks.push(this.ribbonText);
+    this.ribbon = scene.add.container(0, 0, [art.image('ribbon'), this.ribbonIcon, this.ribbonText]).setDepth(DEPTH.ui + 1).setVisible(false);
     this.offs = [
       bus.on('rush', ({ on, count, coins }) => {
-        this.news = on ? 'come' : 'thank';
-        this.tell(on ? `${count} friends are coming!` : 'Everybody is happy!', on ? 'Take your time, they love to sit together' : `The friends leave +${coins} coins`, on ? 'lantern' : 'coin');
+        this.ribbonAge = 0;
+        this.ribbonText.setText(on ? `${count} friends are coming!` : `Everybody is happy! +${coins}`);
+        this.ribbonIcon.setScale(fit(swap(this.ribbonIcon, on ? 'friends' : 'coin').setOrigin(0.5), 50, 30));
       }),
       bus.on('collected', () => (this.purseHop = 1)),
     ];
@@ -124,6 +137,7 @@ export class HudView implements DayView {
     this.goal.setPosition(chip.x, chip.y);
     this.bannerSize = Math.min(1.15, (layout.stage.w - 40) / 300);
     this.banner.setPosition(layout.stage.x + layout.stage.w / 2, layout.view.y + layout.view.h * 0.56);
+    this.ribbon.setPosition(layout.stage.x + layout.stage.w / 2, layout.kitchenY - 6);
     this.purse.setPosition(layout.purse.x, layout.purse.y);
     this.coin.setScale(scaleFor(this.coin, 28));
     this.soundOn.setPosition(layout.mute.x, layout.mute.y);
@@ -170,6 +184,7 @@ export class HudView implements DayView {
     this.back.setVisible(this.backShown > 0).setScale(this.bannerSize * pop(this.backShown)).setAlpha(this.backShown);
     this.showGoal(snapshot, dt);
     this.showBanner(snapshot, dt);
+    this.showRibbon(works, dt);
 
     this.squeeze = follow(this.squeeze, this.pressed ? 1 : 0, TUNING.ui.pressLag, dt);
     this.soundOn.setVisible(!this.mute.muted).setScale(this.art.unit * (1 - TUNING.ui.pressDepth * this.squeeze));
@@ -192,6 +207,14 @@ export class HudView implements DayView {
     this.goal.setScale(1 + 0.16 * Math.sin(this.goalHop * Math.PI));
   }
 
+  private showRibbon(works: boolean, dt: number): void {
+    const { speed, friends } = TUNING.banner;
+    this.ribbonAge = works ? this.ribbonAge + dt : Infinity;
+    const shows = this.ribbonAge < friends;
+    this.ribbon.setVisible(shows);
+    if (shows) this.ribbon.setAlpha(smooth((friends - this.ribbonAge) * speed)).setScale(pop(this.ribbonAge * speed));
+  }
+
   private tell(title: string, text: string, icon: ArtName): void {
     this.bannerAge = 0;
     this.title.setText(title).setScale(1);
@@ -212,17 +235,15 @@ export class HudView implements DayView {
     if (running && day !== this.day) {
       this.day = day;
       const plan = this.days.find((one) => one.day === day);
-      this.news = null;
       this.tell(`Day ${day} · ${plan?.title ?? ''}`, `${FEATS[goal.feat].text}${goal.count > 1 ? ` ×${goal.count}` : ''}`, FEATS[goal.feat].icon);
     }
     this.bannerAge += dt;
-    const { speed, friends } = TUNING.banner;
-    const seconds = this.news ? friends : TUNING.banner.seconds;
+    const { seconds, speed } = TUNING.banner;
     const shows = running && this.bannerAge < seconds;
     this.banner.setVisible(shows);
     if (!shows) return;
     const out = smooth((seconds - this.bannerAge) * speed);
-    this.banner.setAlpha(out).setScale(this.bannerSize * (this.news ? 0.82 : 1) * pop(this.bannerAge * speed));
+    this.banner.setAlpha(out).setScale(this.bannerSize * pop(this.bannerAge * speed));
   }
 
   destroy(): void {
@@ -231,6 +252,7 @@ export class HudView implements DayView {
     this.help.destroy();
     this.back.destroy();
     this.banner.destroy();
+    this.ribbon.destroy();
     this.purse.destroy();
     this.soundOn.destroy();
     this.soundOff.destroy();

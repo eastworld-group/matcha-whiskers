@@ -22,17 +22,17 @@ const SIFTER_WIDTH = 124;
 const KETTLE_WIDTH = 92;
 const WHISK_HEIGHT = 112;
 const STREAM = 100;
-/** Top of the whisk handle above its tip, and half its width. */
 /** Where the milk leaves the jug, as shares of its picture, and how high it is held. */
 const LIP = { x: 0.06, y: 0.16, up: 34, width: 88 };
+/** Top of the whisk handle above its tip, and half its width. */
 const HANDLE = { height: 104, half: 11 };
 /** What is in hand for each move: its picture, its height, the point that touches the tea, how it leans, and how far it goes along. */
 const HELD: Readonly<Record<MixId, { readonly art: ArtName; readonly height: number; readonly x: number; readonly y: number; readonly lean: number; readonly up: number; readonly goes: { readonly x: number; readonly y: number } }>> = {
   honey: { art: 'honey-dipper', height: 100, x: 0.5, y: 1, lean: 0.22, up: 4, goes: { x: 1, y: 1 } },
-  roast: { art: 'roast', height: 74, x: 0.5, y: 0.1, lean: -2.2, up: 30, goes: { x: 0.7, y: 0.25 } },
+  roast: { art: 'roast-pan', height: 74, x: 0.42, y: 0.6, lean: 0, up: 26, goes: { x: 0.55, y: 0.25 } },
   soda: { art: 'soda', height: 88, x: 0.06, y: 0.36, lean: 0, up: 34, goes: { x: 0.25, y: 0.55 } },
-  ube: { art: 'ube-yam', height: 74, x: 0.5, y: 0.86, lean: 0, up: 0, goes: { x: 0.45, y: 0.35 } },
-  berry: { art: 'berry-one', height: 0, x: 0.5, y: 0.5, lean: 0, up: 0, goes: { x: 0, y: 0 } },
+  ube: { art: 'ube-jug', height: 84, x: LIP.x, y: LIP.y, lean: 0, up: 34, goes: { x: 0.45, y: 0.35 } },
+  berry: { art: 'masher', height: 104, x: 0.5, y: 0.98, lean: 0.12, up: 4, goes: { x: 0.3, y: 0.3 } },
 };
 
 /** The things the player holds: sifter, kettle and whisk. */
@@ -45,6 +45,7 @@ export class ToolsView implements View {
   private readonly whisk: Phaser.GameObjects.Image;
   private readonly jug: Phaser.GameObjects.Image;
   private readonly milk: Phaser.GameObjects.Image;
+  private readonly cream: Phaser.GameObjects.Image;
   /** The cord around the whisk, one colour for each level bought. */
   private readonly cords: Phaser.GameObjects.Image[];
   /** Whatever is worked into the tea right now. */
@@ -52,6 +53,8 @@ export class ToolsView implements View {
   private heldX = 0;
   private heldY = 0;
   private shown: MixId | null = null;
+  /** The masher has just come down, from 1. */
+  private mash = 0;
   private clock = 0;
   private level = 0;
   private readonly offs: (() => void)[];
@@ -70,6 +73,10 @@ export class ToolsView implements View {
       line(pen, [0, 2, 0, LIP.up - 3], INK, 8);
       line(pen, [0, 2, 0, LIP.up - 3], '#fffdf6', 5);
     });
+    art.add('cream', { left: -5, top: 0, right: 5, bottom: LIP.up }, (pen) => {
+      line(pen, [0, 2, 0, LIP.up - 3], INK, 9);
+      line(pen, [0, 2, 0, LIP.up - 3], '#d2ace9', 6);
+    });
     this.cords = LEVELS.map((colour, i) => {
       art.add(`cord${i}`, { left: -24, top: -76, right: 24, bottom: -58 }, (pen) => drawCord(pen, colour));
       return art.image(`cord${i}`).setVisible(false);
@@ -79,16 +86,18 @@ export class ToolsView implements View {
     this.kettle = picture(scene, 'kettle').setOrigin(SPOUT_TIP.x, SPOUT_TIP.y).setPosition(SPOUT.x, SPOUT.y).setAlpha(0);
     this.whisk = picture(scene, 'whisk').setAlpha(0);
     this.milk = art.image('milk').setVisible(false);
+    this.cream = art.image('cream').setVisible(false);
     this.jug = picture(scene, 'milk').setOrigin(LIP.x, LIP.y).setAlpha(0);
     this.jug.setScale(LIP.width / this.jug.width);
     this.held = picture(scene, 'honey-dipper').setAlpha(0).setVisible(false);
     this.sifter.setScale(SIFTER_WIDTH / this.sifter.width);
     this.kettle.setScale(KETTLE_WIDTH / this.kettle.width);
     this.whisk.setScale(scaleFor(this.whisk, WHISK_HEIGHT));
-    this.tools = scene.add.container(0, 0, [this.stream, this.kettle, this.sifter, this.whisk, ...this.cords, this.milk, this.jug, this.held]);
+    this.tools = scene.add.container(0, 0, [this.stream, this.kettle, this.sifter, this.whisk, ...this.cords, this.milk, this.jug, this.cream, this.held]);
     this.tools.setDepth(DEPTH.tools);
     this.offs = [
       bus.on('sift', () => (this.shake = 1)),
+      bus.on('mix', ({ what, progress }) => what === 'berry' && progress > 0 && (this.mash = 1)),
       bus.on('pourStart', () => (this.pouring = true)),
       bus.on('pourEnd', () => (this.pouring = false)),
     ];
@@ -146,7 +155,7 @@ export class ToolsView implements View {
     this.stream.setScale(this.art.unit * wobble, (this.art.unit * length) / STREAM);
   }
 
-  /** Honey dipper, tea jar, soda bottle and yam go with the finger, each in its own way. */
+  /** Honey dipper, roasting pan, soda bottle, ube jug and masher go with the finger, each in its own way. */
   private moveHeld({ mix, whisk }: GameSnapshot, dt: number): void {
     const { held } = this;
     this.clock += dt;
@@ -162,6 +171,9 @@ export class ToolsView implements View {
     }
     if (what) this.shown = what;
     held.setAlpha(follow(held.alpha, what ? 1 : 0, ui.toolFade, dt)).setVisible(held.alpha > 0.02);
+    this.mash = Math.max(0, this.mash - dt * ui.mashSpeed);
+    const pours = what === 'ube' && mix!.held;
+    this.cream.setVisible(pours);
     if (!held.visible) return void (this.shown = what);
     const { lean, up, goes, height } = HELD[this.shown!];
     const works = mix?.held === true;
@@ -172,11 +184,11 @@ export class ToolsView implements View {
     const speed = dt > 0 ? (x - this.heldX) / dt / BOWL_UNITS : 0;
     this.heldX = x;
     this.heldY = y;
-    // The yam gets smaller as it goes in.
-    const left = this.shown === 'ube' && mix ? 1 - mix.progress * 0.45 : 1;
-    held.setScale(scaleFor(held, height) * left);
-    held.setPosition(Math.min(x, this.edge - height * 0.5), y - up + idle);
-    held.rotation = follow(held.rotation, lean + Math.max(-ui.heldLean, Math.min(ui.heldLean, speed * ui.heldLeanPerSpeed)), ui.kettleLag, dt);
+    const lift = this.shown === 'berry' ? ui.mashLift * (1 - this.mash) : 0;
+    held.setPosition(Math.min(x, this.edge - height * 0.5), y - up - lift + idle);
+    this.cream.setPosition(held.x, held.y);
+    const tip = this.shown === 'ube' ? (pours ? ui.jugPour : ui.jugRest) : lean;
+    held.rotation = follow(held.rotation, tip + Math.max(-ui.heldLean, Math.min(ui.heldLean, speed * ui.heldLeanPerSpeed)), ui.kettleLag, dt);
   }
 
   /** The jug follows the finger and tips while it pours. */

@@ -63,7 +63,7 @@ export class StationsView implements DayView {
       bus.on('notYet', ({ what, index }) => {
         if (what === 'station' && index !== undefined && this.buttons[index]) this.buttons[index].wiggle = 1;
       }),
-      bus.on('mix', ({ what, progress }) => progress === 0 && bump(what)()),
+      bus.on('mix', ({ what, progress }) => (progress === 0 || progress === 1) && bump(what)()),
       bus.on('ice', bump('ice')),
       bus.on('sift', bump('sifter')),
     ];

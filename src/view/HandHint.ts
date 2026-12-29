@@ -105,7 +105,7 @@ export class HandHint implements DayView {
       if (slots.every(({ stage }) => stage === 'empty')) return `start-${id}`;
     }
     if (cake && cake.slices > 0 && asks('cake')) return 'cake';
-    if (bowl.phase === 'served' || (bowl.phase === 'sift' && upgrades.soba) || (bowl.phase === 'pour' && upgrades.sumi)) return null;
+    if (bowl.phase === 'served' || (!day.tasting && ((bowl.phase === 'sift' && upgrades.soba) || (bowl.phase === 'pour' && upgrades.sumi)))) return null;
     const station = neededStation(day);
     if (station === 'sifter' || station === 'kettle') return this.at(station, day.stations.indexOf(station));
     if (bowl.phase === 'milk') return bowl.milk < TUNING.art.least ? 'pour' : 'paw';

@@ -149,11 +149,12 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     // Only take note here. Resizing the canvas between frames would show a blank one.
     const onResize = () => {
       this.resized = true;
-      const { whisking, pouringMilk } = this.snapshot.bowl;
-      if (!whisking && !pouringMilk) return;
+      const { whisking, pouringMilk, mix } = this.snapshot.bowl;
+      if (!whisking && !pouringMilk && !mix?.held) return;
       // The bowl is about to move under the finger. That must not count as a stroke.
       this.day.release(performance.now());
-      this.regrip = true;
+      // Holding on again would squash the berries once more.
+      this.regrip = mix?.what !== 'berry';
     };
     const observer = new ResizeObserver(onResize);
     observer.observe(parent);

@@ -5,7 +5,7 @@ import { ENDINGS, STORY } from '../config/story';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 import type {
-  BowlPoint, CookerId, CookSlot, DaySnapshot, DrinkId, Feat, GameEvents, GardenId, GuestId, HabitId, GameSnapshot, GuestSnapshot, ItemId, KittenStage,
+  BowlPoint, CookerId, CookSlot, DaySnapshot, DrinkId, Feat, GameEvents, GardenId, GuestId, HabitId, GameSnapshot, GuestSnapshot, ItemId, KittenStage, MixId,
   OrderPart, Parcel, PartId, Paws, Source, StationId, StoryLine, SweetId, TableSnapshot, ToolId, TrayItem, UpgradeId,
 } from '../shared/types';
 import { pawsFor } from './foam';
@@ -138,6 +138,7 @@ export class DayRun {
   private readonly window: { parcel: Parcel; time: number }[] = [];
   /** How far the hand move was a moment ago. */
   private mixed = 0;
+  private mixing: MixId | null = null;
   private kittens = 0;
   private kittenWait = 0;
   /** Seconds each helping cat has been ready to act. */
@@ -1066,12 +1067,13 @@ export class DayRun {
     ready.whisk = rests ? ready.whisk + dt : 0;
     if (ready.whisk >= pourDelay) session.helpWhisk(this.power('sobaSkill') * dt);
     // Whoever works with their own hands is never interrupted.
-    const working = !!mix && (mix.held || mix.progress !== this.mixed);
+    const working = !!mix && (mix.held || mix.progress !== this.mixed || mix.what !== this.mixing);
     this.mixed = mix?.progress ?? 0;
+    this.mixing = mix?.what ?? null;
     const missing = sumiSkill > 1 && this.done && !state.bowl.whisking && !state.bowl.pouringMilk && !working ? this.missing() : null;
     ready.add = missing ? ready.add + dt : 0;
     // Milk ends the whisking, so she waits until the foam is silky or the player has clearly stopped.
-    const patience = missing === 'latte' && state.bowl.phase === 'whisk' && state.bowl.foamStage < 3 ? latteDelay : addDelay;
+    const patience = mix || (missing === 'latte' && state.bowl.phase === 'whisk' && state.bowl.foamStage < 3) ? latteDelay : addDelay;
     if (!missing || ready.add < patience || this.clock === null) return;
     if (missing === 'latte' && state.bowl.phase === 'milk') session.helpMilk((TUNING.art.least / milkSeconds) * dt);
     else ADD[missing](session, this.clock);

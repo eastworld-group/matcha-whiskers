@@ -104,7 +104,8 @@ export class Session {
   /** Swaps the whisk for the milk jug. Works from the first stroke on. */
   takeMilk(timeMs: number): boolean {
     this.step(timeMs);
-    if (this.state.phase !== 'whisk') return false;
+    // The jug also takes the place of a taste that was tapped by mistake.
+    if (this.state.phase !== 'whisk' && !(this.state.phase === 'milk' && this.state.mix)) return false;
     this.tracker.reset();
     this.held = false;
     this.readTracker();
@@ -118,6 +119,10 @@ export class Session {
     this.step(timeMs);
     const { state } = this;
     if ((state.phase !== 'whisk' && state.phase !== 'milk') || state.ice >= TUNING.ice.most) return false;
+    if (state.mix) {
+      state.mix = null;
+      this.held = false;
+    }
     state.ice += 1;
     this.bus.emit('ice', { count: state.ice });
     return true;
@@ -146,6 +151,7 @@ export class Session {
   add(what: MixId, timeMs: number): boolean {
     this.step(timeMs);
     if (!this.takes(what)) return false;
+    this.bus.emit('mix', { what, progress: 1 });
     this.putIn(what);
     return true;
   }
