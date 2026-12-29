@@ -467,11 +467,11 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     tell('colours', 'The others have a name on theirs. But he knows only one word. And he cannot write it.'),
   ],
   61: [
-    tell('shed', 'It takes all morning, and every rope in the street.'),
-    tell('shed', 'Then the big lantern sits on the truck. Under a cloth.'),
-    say('shed', 'grandma', 'Grandpa only ever put a whisk up there.', 'happy'),
-    tell('shed', 'The truck creaks. Then it stands very straight, like somebody who has made up his mind.'),
-    say('shed', 'ringo', 'Tonight! It walks! TONIGHT!', 'happy'),
+    tell('covered', 'It takes all morning, and every rope in the street.'),
+    tell('covered', 'Then the big lantern sits on the truck. Under a cloth.'),
+    say('covered', 'grandma', 'Grandpa only ever put a whisk up there.', 'happy'),
+    tell('covered', 'The truck creaks. Then it stands very straight, like somebody who has made up his mind.'),
+    say('covered', 'ringo', 'Tonight! It walks! TONIGHT!', 'happy'),
   ],
   62: [
     tell('streamers', 'The truck rolls south again. Everybody’s ears are still ringing a little.'),

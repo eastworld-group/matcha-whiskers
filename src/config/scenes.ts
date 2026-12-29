@@ -183,6 +183,12 @@ export const SCENES: Readonly<Partial<Record<Shot, LivingScene>>> = {
     ],
   },
   torn: { cats: [cat('yama', 0.623, 0.886, 0.462, 0.553), cat('chasen', 0.173, 0.883, 0.586, 0.238)] },
+  covered: {
+    cats: [
+      cat('yama', 0.789, 0.845, 0.481, 0.306), dancer('ringo', 0.102, 0.770, 0.602, 0.136),
+      cat('grandma', 0.309, 0.842, 0.632, 0.168), cat('chasen', 0.498, 0.850, 0.655, 0.157),
+    ],
+  },
   walk: {
     cats: [
       cat('yama', 0.814, 0.854, 0.525, 0.263), dancer('ringo', 0.120, 0.852, 0.695, 0.126), cat(undefined, 0.260, 0.911, 0.775, 0.108),
