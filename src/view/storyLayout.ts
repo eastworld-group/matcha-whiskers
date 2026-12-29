@@ -10,7 +10,7 @@ export const SHEET = { w: 2324, h: 1300, part: 1024 };
 /** Where the quiet scenery is. */
 export type Side = 'left' | 'right';
 /** Most scenes open to the right. These open to the left, some because a truck or a house drives out of them on the right. */
-const LEFTWARD: ReadonlySet<Shot> = new Set<Shot>(['goodbye', 'rain', 'warm', 'fog', 'sunrise', 'teahouse', 'under', 'sparkler', 'reunion', 'snow', 'storm', 'river', 'beach', 'boat', 'cross', 'towel', 'aboard', 'shopping', 'mend', 'plank', 'coin', 'gold', 'maples', 'goldcup']);
+const LEFTWARD: ReadonlySet<Shot> = new Set<Shot>(['goodbye', 'rain', 'warm', 'fog', 'sunrise', 'teahouse', 'under', 'sparkler', 'reunion', 'snow', 'storm', 'river', 'beach', 'boat', 'cross', 'towel', 'aboard', 'shopping', 'mend', 'plank', 'coin', 'gold', 'maples', 'goldcup', 'shade', 'sheet', 'farewell', 'contest', 'swap']);
 export const sideOf = (shot: Shot): Side => (LEFTWARD.has(shot) ? 'left' : 'right');
 
 export interface StoryPlace {

@@ -994,7 +994,7 @@ export const CHAPTERS: readonly { readonly stops: readonly StopId[]; readonly na
   { stops: ['kyoto'], name: 'Chapter 3 · Kyoto', short: 'Kyoto', next: 'Osaka' },
   { stops: ['nara', 'osaka'], name: 'Chapter 4 · The road to Osaka', short: 'Osaka', next: 'Okinawa' },
   { stops: ['okinawa'], name: 'Chapter 5 · The wide blue sea', short: 'Okinawa', next: 'Kyushu' },
-  { stops: ['yame'], name: 'Chapter 6 · Under the shade', short: 'Kyushu', next: 'Hiroshima' },
+  { stops: ['yame'], name: 'Chapter 6 · Under the shade', short: 'Kyushu', next: 'Miyajima' },
 ];
 
 /** What the day's challenge asks for, and its picture. */
