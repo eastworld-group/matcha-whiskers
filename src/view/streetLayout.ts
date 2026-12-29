@@ -8,15 +8,6 @@ const { bamboo, parade, slip, call } = TUNING.street9;
 export const LIGHT_FROM = DAYS.find(plan => plan.needs === 'bigLight')!.day;
 export const FESTIVAL = GUESTS.yama.from;
 
-/** A centred box in the same coordinates as the rig. All full-length trucks
- * have the 900 × 620 frame, even while the suspension is moving. */
-export function lightPlace(x: number, foot: number, width: number, height = width * 620 / 900): Box {
-  return {
-    x: x + (144 - 450) * width / 900, y: foot + (225 - 620 - 87) * height / 620,
-    w: 174 * width / 900, h: 174 * height / 620,
-  };
-}
-
 /** The table nearest the gate sets the limit, including its whole tap box. */
 function roadside(layout: Layout, tables: number) {
   const first = tableTouch(layout, 0, tables);

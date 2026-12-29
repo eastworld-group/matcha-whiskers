@@ -1,13 +1,15 @@
 import type * as Phaser from 'phaser';
 import type { ArtName } from '../config/art';
 import { evenHead } from '../config/art';
+import { GARDEN } from '../config/garden';
 import { GUESTS, REGULARS } from '../config/guests';
 import { onButton } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { DaySnapshot, GuestId } from '../shared/types';
 import { box } from './ArtSheet';
-import { drawHabit, HABITS } from './habitSigns';
+import { drawHabit } from './habitSigns';
 import { drawHeart } from './hearts';
+import { AOMORI_START } from './eveningLayout';
 import { BACK_DRAWN, bookCard, GRID, LEAF, leafOf, leaves, NOTE, TURN } from './pageLayout';
 import { PAINT } from './palette';
 import { Crisp } from './pictures';
@@ -21,6 +23,13 @@ const UNKNOWN = 0.13;
 /** Down the note card, from its middle. The wish follows the words above it, after `gap`. */
 const DOWN = { sign: -106, feet: -12, name: 5, about: 19, gap: 6, hearts: 114 };
 const NOTE_TEXT = NOTE.w - 30;
+const habits = new Set(REGULARS.map(guest => GUESTS[guest].habit));
+
+/** Tap a familiar face again to read its own words, then return to the description. */
+export function bookLines(guest: GuestId): string[] {
+  const { about, says } = GUESTS[guest];
+  return [about, ...Object.values(says).flat().map(words => `“${words}”`)];
+}
 
 type Image = Phaser.GameObjects.Image;
 type Text = Phaser.GameObjects.Text;
@@ -43,6 +52,8 @@ export class BookView extends Page {
   private readonly name: Text;
   private readonly about: Text;
   private readonly wish: Text;
+  private readonly favourite: Text;
+  private saying = 0;
   private readonly hearts: readonly Image[];
   /** The hearts of the note, the empty ones too. */
   private readonly tally: readonly Image[];
@@ -61,7 +72,7 @@ export class BookView extends Page {
     this.card('entry', GRID.cardW, GRID.cardH, 13, '#fffdf6', 2.2);
     this.card('entryOn', GRID.cardW, GRID.cardH, 13, PAINT.foam, 3);
     this.card('note', NOTE.w, NOTE.h, 18, '#eef6d8', 2.4);
-    for (const habit of HABITS) {
+    for (const habit of habits) {
       art.add(habit, box(12), (pen) => drawHabit(pen, habit, 10));
       art.add(`${habit}-large`, box(18), (pen) => drawHabit(pen, habit, 15));
     }
@@ -87,14 +98,15 @@ export class BookView extends Page {
     this.number = this.write(16, 0, 0, '');
     this.turn = scene.add.container(TURN.x, TURN.y, [art.image('turn'), this.number]).setVisible(leaves() > 1);
     panel.add(this.turn);
-    this.sign = art.image(`${HABITS[0]}-large`).setPosition(NOTE.x - NOTE.w / 2 + 25, NOTE.y + DOWN.sign);
+    this.sign = art.image(`${GUESTS[REGULARS[0]!].habit}-large`).setPosition(NOTE.x - NOTE.w / 2 + 25, NOTE.y + DOWN.sign);
     this.name = this.write(18, NOTE.x, NOTE.y + DOWN.name, '');
     this.about = this.words(14, DOWN.about);
     this.wish = this.words(13, DOWN.about);
+    this.favourite = this.words(13, DOWN.about);
     const hearts = this.row('heart-large', 24, NOTE.x, NOTE.y + DOWN.hearts);
     this.hearts = hearts.on;
     this.tally = [...hearts.off, ...hearts.on];
-    panel.add([this.sign, this.name, this.about, this.wish, ...this.tally]);
+    panel.add([this.sign, this.name, this.about, this.wish, this.favourite, ...this.tally]);
   }
 
   override destroy(): void {
@@ -105,16 +117,19 @@ export class BookView extends Page {
   override show(): void {
     super.show();
     this.chosen = null;
+    this.saying = 0;
     this.changed = true;
   }
 
   choose(guest: string): void {
+    this.saying = guest === this.chosen ? this.saying + 1 : 0;
     this.chosen = guest as GuestId;
     this.changed = true;
   }
 
   /** The next page, and after the last one the first again. */
   turnPage(): void {
+    this.saying = 0;
     this.leaf = (this.leaf + 1) % leaves();
     this.chosen = REGULARS[this.leaf * LEAF]!;
     this.changed = true;
@@ -167,8 +182,25 @@ export class BookView extends Page {
     this.hearts.forEach((heart, i) => heart.setVisible((count ?? 0) > i));
     if (met) this.art.use(this.sign, `${GUESTS[chosen].habit}-large`);
     this.name.setText(met ? `${GUESTS[chosen].name} · ${GUESTS[chosen].trait}` : '?');
-    this.about.setText(met ? GUESTS[chosen].about : 'You have not met yet');
-    this.wish.setText(met ? `♥ ${GUESTS[chosen].wish}` : 'Somewhere along the road').setY(this.about.y + this.about.height + DOWN.gap);
+    const northern = met && GUESTS[chosen].from >= AOMORI_START;
+    this.favourite.setVisible(northern);
+    if (!northern) {
+      this.name.setScale(1);
+      this.about.setScale(1).setText(met ? GUESTS[chosen].about : 'You have not met yet');
+      this.wish.setScale(1).setText(met ? `♥ ${GUESTS[chosen].wish}` : 'Somewhere along the road').setY(this.about.y + this.about.height + DOWN.gap);
+      return;
+    }
+    this.name.setScale(Math.min(1, NOTE_TEXT / this.name.width), 1);
+    const lines = bookLines(chosen);
+    this.about.setText(lines[this.saying % lines.length]!);
+    this.wish.setText(`♥ ${GUESTS[chosen].wish}`);
+    const piece = GARDEN.find(({ id }) => id === GUESTS[chosen].likes);
+    this.favourite.setText(piece ? `Loves the ${piece.name.toLowerCase()}` : '');
+    const room = DOWN.hearts - DOWN.about - 12;
+    const scale = Math.min(1, (room - 2 * DOWN.gap) / (this.about.height + this.wish.height + this.favourite.height));
+    this.about.setScale(scale);
+    this.wish.setScale(scale).setY(this.about.y + this.about.displayHeight + DOWN.gap);
+    this.favourite.setScale(scale).setY(this.wish.y + this.wish.displayHeight + DOWN.gap);
   }
 
   /** As many hearts as make a friend, side by side: empty ones, and full ones over them. */

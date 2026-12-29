@@ -14,9 +14,9 @@ import { HABITS } from '../src/view/habitSigns';
 import { homeButtons, homePlace, TRUCK as HOME } from '../src/view/homeLayout';
 import { PartyView } from '../src/view/PartyView';
 import { StreetView } from '../src/view/StreetView';
-import { branchPlace, callPlace, festivalSlip, gateNote, lightPlace, streetPlaces, stripPlace, TWIGS, yamaSlip } from '../src/view/streetLayout';
+import { MOUNTS } from '../src/view/moments';
+import { branchPlace, callPlace, festivalSlip, gateNote, streetPlaces, stripPlace, TWIGS, yamaSlip } from '../src/view/streetLayout';
 import { TalkView } from '../src/view/TalkView';
-import { DEPTH } from '../src/view/View';
 import { TerraceView } from '../src/view/TerraceView';
 import { backdropsFor, TruckView } from '../src/view/TruckView';
 import { Robot } from './robot';
@@ -86,7 +86,9 @@ describe.each(screens)('summer terrace at %i × %i', (width, height) => {
     for (const [truck, page, controls] of [
       [HOME, homePlace(room), [...homeButtons(false, true).values()]], [SHOP, pagePlace(room), [AGAIN]],
     ] as const) {
-      const light = lightPlace(truck.x, truck.y, truck.h * 900 / 620);
+      const wide = truck.h * 900 / 620, lamp = MOUNTS[0];
+      const w = lamp.w * wide / 900;
+      const light = { x: truck.x + (lamp.x / 900 - 0.5) * wide, y: truck.y + (lamp.y / 620 - 1) * truck.h - w / 2, w, h: w };
       for (const control of controls) expect(apart(light, control)).toBe(true);
       const x = page.x + light.x * page.scale, y = page.y + light.y * page.scale;
       const half = light.w * page.scale / 2;
@@ -96,13 +98,12 @@ describe.each(screens)('summer terrace at %i × %i', (width, height) => {
   });
 });
 
-it('uses the two evening paintings, all three habit signs and the measured roof stand', () => {
+it('uses the two evening paintings, and all three habit signs', () => {
   expect(backdropsFor(60)).toEqual(['wide-aomori']);
   expect(backdropsFor(61)).toEqual(['wide-aomori-night']);
   expect(backdropsFor(62)).toEqual(['wide-sendai']);
   expect(backdropsFor(63)).toEqual(['wide-sendai-night']);
   expect(HABITS).toEqual(expect.arrayContaining(['room', 'atOnce', 'other']));
-  expect(lightPlace(150, 620 / 3, 300)).toEqual({ x: 48, y: 46, w: 58, h: 58 });
 });
 
 /** A small display list to exercise the real presenters, including reuse. */
@@ -253,39 +254,6 @@ it('keeps the foot and seat fixed, the other tables tappable and the drawing vis
     expect(actor.flower.visible).toBe(!!whole);
     if (whole) expect(actor.flower.displayWidth).toBeCloseTo(actor.items[1].displayWidth / 2);
   }
-});
-
-it('tracks the moving cab on both screens, keeps the whisk and leaves shop icons alone', () => {
-  const { scene, bus, now, room } = stage();
-  const home = new Image().setTexture('rig-8').setPosition(HOME.x, HOME.y);
-  const shop = new Image().setTexture('rig-8').setPosition(SHOP.x - 12, SHOP.y);
-  const icon = new Image().setTexture('rig-8').setOrigin(0.5, 0.5);
-  function layer(depth: number, ...list: unknown[]) {
-    return { type: 'Container', depth, list, addAt(child: Image, index: number) { list.splice(index, 0, child); } };
-  }
-  const front = layer(0, home);
-  const evening = layer(DEPTH.dayEnd + 1, shop, icon);
-  scene.children.list.push(...[layer(DEPTH.home, front), evening] as unknown as Phaser.GameObjects.Container[]);
-  const view = new TruckView(scene, bus);
-  view.layout(room);
-  view.update({ ...now, day: 60 }, 16);
-  expect(front.list).toHaveLength(1);
-  view.update(now, 16);
-  expect(front.list).toHaveLength(2);
-  expect(evening.list).toHaveLength(3);
-  const move = vi.mocked(scene.events.on).mock.calls.find(args => args[0] === 'postupdate')!;
-  shop.setPosition(120, 130).setScale(1 / 3);
-  move[1].call(move[2]);
-  const light = evening.list[1] as Image;
-  expect(light.texture.key).toBe('big-light');
-  expect(light.x).toBeCloseTo(18);
-  expect(light.displayWidth).toBeCloseTo(58);
-  expect(light.y + light.displayHeight / 2).toBeCloseTo(130 - 395 / 3);
-  view.update({ ...now, party: 1 }, 16);
-  expect((front.list[1] as Image).texture.key).toBe('big-light-on');
-  view.update({ ...now, screen: 'dayEnd' }, 16);
-  expect(light.texture.key).toBe('big-light-on');
-  expect(evening.list).toHaveLength(3);
 });
 
 it('calls from the edge for two seconds just once per party', () => {

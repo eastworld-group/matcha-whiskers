@@ -1,5 +1,6 @@
 import type * as Phaser from 'phaser';
 import type { ArtName } from '../config/art';
+import { SWEETS } from '../config/cast';
 import { PAIR_STEP, recipeFor } from '../config/content';
 import { type Box, type Layout, onButton, pagePlace } from '../config/layout';
 import { TUNING } from '../config/tuning';
@@ -152,9 +153,9 @@ export class RecipeView implements DayView {
 
   private show(item: ItemId, upgrades: DaySnapshot['upgrades'], stop: DaySnapshot['stop']): void {
     this.item = item;
-    const { name, steps } = recipeFor(item, stop);
+    const { name, steps, picture } = recipeFor(item, stop);
     this.name.setText(name);
-    const dish = swap(this.dish, served(item, upgrades)).setOrigin(0.5);
+    const dish = swap(this.dish, SWEETS[item] ? served(item, upgrades) : owned(picture, upgrades)).setOrigin(0.5);
     dish.setRotation(item === 'dango' ? 0.5 : 0).setScale(fit(dish, DISH.w * 0.8, DISH.h * 0.84));
     this.many = steps.length;
     const gap = Math.min(STEPS.w + 26, STEPS.room / steps.length);
@@ -167,7 +168,7 @@ export class RecipeView implements DayView {
       swap(icon, owned(step.icon as ArtName, upgrades)).setOrigin(0.5).setPosition(0, whisk ? -31 : -22).setRotation(step.icon.startsWith('dango') ? 0.5 : 0);
       icon.setScale(fit(icon, 62, whisk ? 48 : 62));
       words.setWordWrapWidth(whisk ? 0 : STEPS.w - 10).setText(whisk ? 'Green: ready.\nGold: silky' : step.text);
-      words.setScale(whisk ? Math.min(1, (STEPS.w - 10) / words.width) : 1, 1);
+      words.setScale(Math.min(1, (STEPS.w - 10) / words.width), Math.min(1, (STEPS.h - 2 * words.y - 6) / words.height));
     });
     this.arrows.forEach((arrow, i) => arrow.setX(STEPS.x + (i + 0.5 - (steps.length - 1) / 2) * gap));
   }

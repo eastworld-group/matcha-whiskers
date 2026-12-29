@@ -7,15 +7,11 @@ import type { DaySnapshot, GameEvents, StopId } from '../shared/types';
 import { picture, swap } from './pictures';
 import { follow } from './motion';
 import { BranchView } from './BranchView';
-import { StreetView, evening } from './StreetView';
-import { LIGHT_FROM, lightPlace } from './streetLayout';
+import { StreetView } from './StreetView';
 import { COLOUR } from './palette';
 import { DEPTH, type DayView } from './View';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
-
-const ROOF = lightPlace(0, 0, 900);
-type Image = Phaser.GameObjects.Image;
 
 const BACKDROP: Readonly<Record<StopId, ArtName>> = { hills: 'wide-hills', tokyo: 'wide-tokyo', hokkaido: 'wide-hokkaido', fuji: 'wide-fuji', kyoto: 'wide-kyoto', nara: 'wide-nara', osaka: 'wide-osaka', okinawa: 'wide-okinawa', yame: 'wide-yame', hiroshima: 'wide-harbour', miyajima: 'wide-gate', nagano: 'wide-inn', aomori: 'wide-aomori', sendai: 'wide-sendai' };
 const FOGGY: Partial<Record<StopId, ArtName>> = { fuji: 'wide-fuji-fog' };
@@ -55,8 +51,6 @@ const EDGE = 9;
 export class TruckView implements DayView {
   private readonly street;
   private readonly branch;
-  private readonly roofs: { rig: Image; light: Image }[] = [];
-  private fitted = false;
   private readonly backdrop: Phaser.GameObjects.Image;
   /** The same place at low tide, coming through while the guests are served. */
   private readonly ebb: Phaser.GameObjects.Image;
@@ -106,7 +100,6 @@ export class TruckView implements DayView {
   update(snapshot: DaySnapshot, dtMs: number): void {
     this.street.update(snapshot, dtMs);
     this.branch.update(snapshot, dtMs);
-    this.showLight(snapshot);
     const { stop, day, screen, storyLine, ending, served, totalGuests } = snapshot;
     const { curtainSeconds, curtainStretch, gustSeconds, gust } = TUNING.air;
     this.clock += dtMs / 1000;
@@ -136,55 +129,11 @@ export class TruckView implements DayView {
   destroy(): void {
     this.street.destroy();
     this.branch.destroy();
-    if (this.roofs.length) this.scene.events.off('postupdate', this.followRigs, this);
-    for (const { light } of this.roofs) light.destroy();
     this.backdrop.destroy();
     this.ebb.destroy();
     for (const off of this.offs) off();
     for (const piece of this.curtain) piece.destroy();
     this.counter.destroy();
-  }
-
-  /** The two outside views own the rigs. Find their bottom-centred pictures
-   * once in Phaser's display list, keeping the lamp in the same moving layer
-   * as its truck, immediately above the cab and behind the crew. */
-  private attachRoof(layer: Phaser.GameObjects.Container): void {
-    const { list } = layer;
-    for (let i = list.length - 1; i >= 0; i--) {
-      const object = list[i]!;
-      if (object.type === 'Container') this.attachRoof(object as Phaser.GameObjects.Container);
-      if (object.type !== 'Image') continue;
-      const rig = object as Image;
-      // Shop thumbnails are centred. The truck itself can already be driving away.
-      if (rig.originY !== 1 || !rig.texture.key.startsWith('rig-')) continue;
-      const light = picture(this.scene, 'big-light').setVisible(false);
-      layer.addAt(light, i + 1);
-      this.roofs.push({ rig, light });
-    }
-  }
-
-  private showLight(day: DaySnapshot): void {
-    this.fitted = day.day >= LIGHT_FROM && !!day.upgrades.bigLight;
-    if (!this.fitted) return;
-    if (!this.roofs.length) {
-      for (const object of this.scene.children.list) {
-        if (object.type !== 'Container') continue;
-        const layer = object as Phaser.GameObjects.Container;
-        if (layer.depth === DEPTH.home || layer.depth === DEPTH.dayEnd + 1) this.attachRoof(layer);
-      }
-      if (this.roofs.length) this.scene.events.on('postupdate', this.followRigs, this);
-    }
-    for (const { light } of this.roofs) swap(light, evening(day) ? 'big-light-on' : 'big-light');
-  }
-
-  /** Runs after both page views, including when only the home page is ticking. */
-  private followRigs(): void {
-    for (const { rig, light } of this.roofs) {
-      light.setVisible(this.fitted && rig.visible);
-      if (!light.visible) continue;
-      light.setPosition(rig.x + ROOF.x * rig.scaleX, rig.y + ROOF.y * rig.scaleY)
-        .setDisplaySize(ROOF.w * rig.scaleX, ROOF.h * rig.scaleY);
-    }
   }
 
   /** The sea goes away a little with every guest, slower than anybody can see. */
