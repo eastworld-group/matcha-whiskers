@@ -107,7 +107,7 @@ The tour stays in Japan. The last chapter ends where the tour began, so there is
 | 4 (built) | Nara and Osaka | Summer night | Ube | The storm, the friends, the fireworks, the song |
 | 5 (built) | Okinawa | Summer | Brown sugar: draw three stripes of syrup | Hana's own dream |
 | 6 (built) | Kyushu, the tea hills of Yame | Rainy season | Black sesame: crack every seed | A friendly matcha contest, and a proud, silent rival. Grandpa's tea was never made to win |
-| 7 | Hiroshima and the island shrine | Late summer | Citrus: squeeze | Two friends who stopped talking |
+| 7 (built) | Hiroshima and the island shrine | Late summer | Citrus: squeeze | Two friends who stopped talking |
 | 8 | Nagano, a hot spring town | Deep winter | Chestnut: pipe a spiral | The rival's family inn is about to close. Everybody clears the path and lights it again. The towel comes home |
 | 9 | Aomori and Sendai | Winter to lantern nights | Apple: turn the peeler | Chasen paints his own lantern, for the first time |
 | 10 | Uji at harvest time, then home | The next spring | New tea, picked by hand | The tea house opens again. All friends come, and Hana paints a new truck for Chasen |
