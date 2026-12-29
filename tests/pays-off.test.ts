@@ -6,6 +6,7 @@ import { TUNING } from '../src/config/tuning';
 import { kindOf, type Progress } from '../src/logic/DayRun';
 import type { GameEvents, MixId } from '../src/shared/types';
 import { onShelf } from '../src/view/eveningLayout';
+import { beforeAomori } from './beforeAomori';
 import { zigzag } from './helpers';
 import { MENU, Robot } from './robot';
 
@@ -20,7 +21,7 @@ const profiles = [
 ] as const;
 
 describe('the evening shop on the whole road', () => {
-  it.each(profiles)('keeps a %s player moving without a replay', (_name, strokes, pause, foam, original) => {
+  it.each(profiles)('keeps a %s player moving without a replay', (name, strokes, pause, foam, original) => {
     const robot = new Robot(undefined, foam, pause, DAYS, zigzag(0.5, strokes));
     const { run, now } = robot;
     let quiet = 0;
@@ -39,6 +40,7 @@ describe('the evening shop on the whole road', () => {
       if (needs) expect(now.upgrades[needs]).toBe(1);
       if (day > 56) robot.usePairs = true;
       robot.playDay();
+      expect(now.served, `day ${day}`).toBe(now.totalGuests);
       if (day <= 56 && now.stars === 3) three++;
       if (day === 1) {
         expect(run.canBuy('whisk')).toBe(true);
@@ -74,10 +76,13 @@ describe('the evening shop on the whole road', () => {
         expect(run.plant(id)).toBe(true);
       }
       quiet = now.coins < before ? 0 : quiet + 1;
-      if (day > 56 && original !== undefined) {
-        expect(quiet, `day ${day}`).toBe(0);
+      if (day <= 56) {
+        expect([now.stars, now.earned, now.coins], `day ${day}`).toEqual(beforeAomori[name][day - 1]);
+      } else {
         expect(now.goal.have, `day ${day}`).toBeGreaterThanOrEqual(now.goal.count);
-      } else expect(quiet, `day ${day}`).toBeLessThanOrEqual(day > 56 ? 1 : 2);
+        if (original !== undefined) expect(quiet, `day ${day}`).toBe(0);
+      }
+      expect(quiet, `day ${day}`).toBeLessThanOrEqual(1);
       if (day < DAYS.length) expect(run.openNext(), `after day ${day}`).toBe(true);
     }
     if (original !== undefined) expect(three).toBe(original);
@@ -167,7 +172,7 @@ it('keeps Kaede’s wish within the length of the other guest book wishes', () =
   expect(GUESTS.kaede.wish.length).toBeLessThanOrEqual(GUESTS.mochi.wish.length);
 });
 
-const mixes: MixId[] = ['soda', 'berry', 'roast', 'honey', 'ube', 'sugar', 'sesame', 'lemon', 'chestnut', 'apple'];
+const mixes: MixId[] = ['soda', 'berry', 'roast', 'honey', 'ube', 'sugar', 'sesame', 'lemon', 'chestnut'];
 const counter = (what: MixId): DayPlan[] => [{
   ...DAYS[0], stations: ['sifter', 'kettle', 'ice', 'milk', what],
   guests: [{ guest: 'kasa', drink: 'usucha' }, { guest: 'mochi', drink: 'chestnut', after: 1 }],

@@ -166,15 +166,19 @@ describe('a game that never gets lost', () => {
     day.playDay(() => day.now.served >= 2 && !!day.now.bowl.mix?.progress);
     const saved = JSON.parse(JSON.stringify(day.run.progress));
     expect(saved.now.bowl).toBeTruthy();
-    for (const name of ['apple', 'whole', 'peel', 'starts']) delete saved.now.bowl[name];
-    for (const name of ['bigLight', 'branch', 'peeler', 'brush', 'street']) delete saved.upgrades[name];
+    for (const name of ['peel', 'starts']) delete saved.now.bowl[name];
+    for (const name of ['bigLight', 'branch', 'oven', 'brush', 'street']) delete saved.upgrades[name];
+    if (saved.now.cake) {
+      delete saved.now.cake.item;
+      delete saved.now.cake.flowers;
+    }
     delete saved.now.lastDrink;
     db.set(safe, JSON.stringify(old));
     db.set(key, JSON.stringify({ ...saved, road: 56, tale: 2, reserved: true }));
     const save = await reload();
     const back = new Robot(save.loadProgress());
     expect(back.run.resumed).toBe(true);
-    expect(back.now).toMatchObject({ day: 56, served: day.now.served, wishes: null, upgrades: { street: 0, branch: 0 }, bowl: { apple: false, whole: false, peel: null } });
+    expect(back.now).toMatchObject({ day: 56, served: day.now.served, wishes: null, upgrades: { street: 0, branch: 0 }, bowl: { peel: null } });
     expect(back.run.progress).toMatchObject(saved);
     expect(db.has(key + '-before')).toBe(false);
     back.playDay();

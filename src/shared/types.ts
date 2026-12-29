@@ -62,22 +62,18 @@ export interface GameSnapshot {
   readonly lemon: boolean;
   /** Chestnut cream lies on the foam. Where, is told by `cream` events, one for each dab. */
   readonly chestnut: boolean;
-  /** Apple from Aomori is in. */
-  readonly apple: boolean;
   /**
    * The apple while it is peeled, else null. `turn`: how far the paw has gone around it, in turns, with its direction (positive is clockwise).
-   * `ribbon`: length of the peel that hangs now, 0 to 1 of a whole one. `cut`: ribbons that already fell into the bowl.
+   * `ribbon`: length of the peel that hangs now, 0 to 1 of a whole one. `cut`: ribbons that have already fallen.
    */
   readonly peel: { readonly turn: number; readonly ribbon: number; readonly cut: number } | null;
-  /** The peel came off in one go, and floats on the tea as a flower. */
-  readonly whole: boolean;
   /** Another cat put the taste in, and not the player. */
   readonly helped: boolean;
   /** How well the water was poured: 0 not yet or far from the line, 1 near it, 2 just right. */
   readonly pour: Pour;
   /** Water levels this far from the fill line are just right. A better kettle makes it wider. */
   readonly band: number;
-  /** Something that is being worked into the tea by hand. The finger is at `whisk`. */
+  /** A hand move over the bowl, including peeling while the tea rests. The finger is at `whisk`. */
   readonly mix: { readonly what: MixId; readonly progress: number; readonly held: boolean } | null;
 }
 
@@ -118,7 +114,6 @@ export interface GameEvents {
   sugar: undefined;
   sesame: undefined;
   lemon: undefined;
-  apple: undefined;
   /** The piping bag is empty: the drawing is done. */
   chestnut: undefined;
   /** Pon has brought somebody a glass of lemon water. */
@@ -171,7 +166,7 @@ export interface GameEvents {
   /** Orders finished quickly after one another, 2 or more. */
   flow: { readonly count: number };
   grill: { readonly stage: GrillStage; readonly slot: number; readonly on: CookerId };
-  /** A fresh cake is on the stand. */
+  /** A fresh batch of sweets is on the stand. */
   cake: { readonly slices: number };
   kitten: { readonly stage: KittenStage };
   party: { readonly on: boolean };
@@ -190,8 +185,9 @@ export interface GameEvents {
 
 export type Screen = 'story' | 'service' | 'dayEnd';
 export type GuestId = 'kasa' | 'mochi' | 'kuri' | 'goma' | 'postie' | 'yuzu' | 'anko' | 'kabocha' | 'ohagi' | 'yuki' | 'kumo' | 'sakura' | 'tako' | 'umi' | 'goya' | 'nami' | 'tsuyu' | 'shika' | 'gen' | 'fuku' | 'minato' | 'kaede' | 'yone' | 'haru' | 'natsu' | 'yama' | 'ringo' | 'sasa';
-export type DrinkId = 'usucha' | 'latte' | 'iced' | 'float' | 'strawberry' | 'honey' | 'hojicha' | 'ube' | 'sugar' | 'sesame' | 'lemon' | 'honeylemon' | 'chestnut' | 'apple';
-export type SweetId = 'dango' | 'cake' | 'taiyaki';
+export type DrinkId = 'usucha' | 'latte' | 'iced' | 'float' | 'strawberry' | 'honey' | 'hojicha' | 'ube' | 'sugar' | 'sesame' | 'lemon' | 'honeylemon' | 'chestnut';
+export type SpecialId = 'pie' | 'zunda';
+export type SweetId = 'dango' | 'cake' | 'taiyaki' | SpecialId;
 export type ItemId = DrinkId | SweetId;
 export type StationId = 'sifter' | 'kettle' | 'milk' | 'ice' | 'soda' | 'berry' | 'honey' | 'roast' | 'ube' | 'sugar' | 'sesame' | 'lemon' | 'chestnut' | 'apple';
 /** Something hot that toasts sweets: the grill for dango, the iron for taiyaki. */
@@ -199,7 +195,7 @@ export type CookerId = 'grill' | 'iron';
 /** Where something for a guest comes from. */
 export type Source = 'bowl' | 'tray' | CookerId | 'cake';
 /** Things done well. The day's third star asks for some of one kind. */
-export type Feat = 'heart' | 'silky' | 'flow' | 'golden' | 'art' | 'ice' | 'fizz' | 'berry' | 'honey' | 'roast' | 'ube' | 'sugar' | 'sesame' | 'lemon' | 'chestnut' | 'apple' | 'peel' | 'drawing' | 'pour' | 'pair' | 'kitten' | 'cake' | 'paws';
+export type Feat = 'heart' | 'silky' | 'flow' | 'golden' | 'art' | 'ice' | 'fizz' | 'berry' | 'honey' | 'roast' | 'ube' | 'sugar' | 'sesame' | 'lemon' | 'chestnut' | 'special' | 'peel' | 'drawing' | 'pour' | 'pair' | 'kitten' | 'cake' | 'paws';
 /** What a guest is like. Each one asks for a slightly different way of serving. */
 export type HabitId = 'patient' | 'hurry' | 'nap' | 'twins' | 'encore' | 'sweet' | 'hum' | 'chat' | 'chilly' | 'dreamy' | 'gourmet' | 'cheer' | 'giving' | 'grumpy' | 'impatient' | 'rain' | 'bow' | 'exact' | 'two' | 'first' | 'byHand' | 'late' | 'couple' | 'room' | 'atOnce' | 'other';
 /** Pieces of the tea house at home, bought in any order. */
@@ -210,7 +206,7 @@ export type GardenId = HouseId | 'stones' | 'cushion' | 'tea' | 'chime' | 'lante
 export type PartId = 'tyres' | 'grill' | 'soba' | 'cake' | 'icebox' | 'soda' | 'sumi' | 'yoke' | 'iron' | 'longTruck' | 'stove' | 'berry' | 'teaJar' | 'honey' | 'kiku' | 'drum' | 'ube' | 'sugar' | 'sail' | 'mill' | 'lemons' | 'pon' | 'chestnuts' | 'lamps' | 'couple' | 'bigLight' | 'branch';
 /** Improvements in any order, with several levels. */
 export type ToolId =
-  | 'whisk' | 'kettle' | 'sieve' | 'peeler' | 'brush' | 'trays' | 'grillUp' | 'ironUp' | 'cakeUp'
+  | 'whisk' | 'kettle' | 'sieve' | 'oven' | 'brush' | 'trays' | 'grillUp' | 'ironUp' | 'cakeUp'
   | 'bowls' | 'dangoTaste' | 'cakeTaste' | 'taiyakiTaste'
   | 'cushions' | 'tables' | 'lights' | 'flowers' | 'chime' | 'footbath' | 'street'
   | 'shoes' | 'sobaSkill' | 'sumiSkill' | 'kikuSkill' | 'ponSkill' | 'gameSkill' | 'kitty';
@@ -238,7 +234,7 @@ export interface OrderPart {
   readonly served: boolean;
   /** Where the chestnut cream lies on this foam: x, y, x, y ... in bowl space. Missing in older saves, then the usual picture is shown. */
   readonly cream?: readonly number[];
-  /** The apple peel came off in one go, and floats on it as a flower. */
+  /** A whole ribbon of apple peel made a flower for this pie. */
   readonly whole?: true;
 }
 
@@ -288,7 +284,7 @@ export interface Parcel {
   readonly table: number;
   /** Where the chestnut cream lies on this foam: x, y, x, y ... in bowl space. Missing in older saves, then the usual picture is shown. */
   readonly cream?: readonly number[];
-  /** The apple peel came off in one go, and floats on it as a flower. */
+  /** A whole ribbon of apple peel made a flower for this pie. */
   readonly whole?: true;
 }
 
@@ -301,8 +297,6 @@ export interface TrayItem {
   readonly helped?: boolean;
   /** Where the chestnut cream lies on this foam: x, y, x, y ... in bowl space. Missing in older saves, then the usual picture is shown. */
   readonly cream?: readonly number[];
-  /** The apple peel came off in one go, and floats on it as a flower. */
-  readonly whole?: true;
 }
 
 export interface WaiterSnapshot extends Spot {
@@ -405,8 +399,9 @@ export interface DaySnapshot {
   /** Null until the truck has a grill, or an iron for taiyaki. */
   readonly grill: readonly CookSlot[] | null;
   readonly iron: readonly CookSlot[] | null;
-  /** Null until the truck has a cake stand. `progress` runs from 0 to 1 while an empty stand waits for the next cake. */
-  readonly cake: { readonly slices: number; readonly most: number; readonly progress: number } | null;
+  /** The sweet on today's stand. Progress runs from 0 to 1 while baking.
+   * Flowers count only pieces on the stand, served first. */
+  readonly cake: { readonly item: 'cake' | SpecialId; readonly slices: number; readonly most: number; readonly progress: number; readonly flowers: number } | null;
   readonly kitten: { readonly stage: KittenStage; readonly progress: number } | null;
   /** The page that shows how something is made. Time stands still while it is open. `more`: others can be looked at, too. */
   readonly recipe: { readonly item: ItemId; readonly fresh: boolean; readonly more: boolean } | null;
@@ -422,6 +417,8 @@ export interface DaySnapshot {
   readonly wishes: { readonly count: number; readonly most: number } | null;
   /** How often the little tea plant got water. It grows with it. */
   readonly plant: number;
+  /** Seconds left to confirm pouring a good bowl away. */
+  readonly confirmPour: number;
   /** The table the paw button would serve now, or -1. */
   readonly target: number;
   readonly served: number;

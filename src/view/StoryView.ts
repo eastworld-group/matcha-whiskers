@@ -43,7 +43,7 @@ const PAINTED: Partial<Record<Shot, ArtName>> = {
   harbour: 'story-harbour', bag: 'story-bag', lemonface: 'story-lemonface', ferrygate: 'story-ferrygate', workshop: 'story-workshop', paddles: 'story-paddles', mrrp: 'story-mrrp', pier: 'story-pier', late: 'story-late', lantern: 'story-lantern', stand: 'story-stand', kept: 'story-kept',
   inn: 'story-inn', footbath: 'story-footbath', slippers: 'story-slippers', stove: 'story-stove', basket: 'story-basket', guestbook: 'story-guestbook', coldpaws: 'story-coldpaws', woodgame: 'story-woodgame', deepsnow: 'story-deepsnow', carried: 'story-carried', forty: 'story-forty', nightstop: 'story-nightstop', wetslippers: 'story-wetslippers', blank: 'story-blank',
   shed: 'story-shed', bones: 'story-bones', peel: 'story-peel', shoulders: 'story-shoulders', paste: 'story-paste', eleven: 'story-eleven', colours: 'story-colours',
-  torn: 'story-torn', walk: 'story-walk', calling: 'story-calling', streamers: 'story-streamers', wishes: 'story-wishes', draw: 'story-draw', lit: 'story-lit',
+  torn: 'story-torn', covered: 'story-covered', walk: 'story-walk', calling: 'story-calling', streamers: 'story-streamers', wishes: 'story-wishes', draw: 'story-draw', lit: 'story-lit',
 };
 /** The layers of the shots that are not one painting. */
 const LAYERS: Partial<Record<Shot, readonly ArtName[]>> = {

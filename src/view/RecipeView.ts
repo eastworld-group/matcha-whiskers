@@ -1,6 +1,6 @@
 import type * as Phaser from 'phaser';
 import type { ArtName } from '../config/art';
-import { PAIR_STEP, RECIPES } from '../config/content';
+import { PAIR_STEP, recipeFor } from '../config/content';
 import { type Box, type Layout, onButton, pagePlace } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { DaySnapshot, ItemId } from '../shared/types';
@@ -115,13 +115,13 @@ export class RecipeView implements DayView {
     this.held = button;
   }
 
-  update({ recipe, screen, upgrades, goal }: DaySnapshot, dtMs: number): void {
+  update({ recipe, screen, upgrades, goal, stop }: DaySnapshot, dtMs: number): void {
     const dt = dtMs / 1000;
     const wanted = screen === 'service' ? recipe : null;
     if (wanted && (!this.open || wanted.item !== this.item)) {
       // The first look at something new cannot be tapped away by accident. Turning pages goes at once.
       this.age = this.open && !wanted.fresh ? LOOK : 0;
-      this.show(wanted.item, upgrades);
+      this.show(wanted.item, upgrades, stop);
       this.pair.setVisible(goal.feat === 'pair');
       this.tag.setVisible(wanted.fresh);
       this.goText.setText(wanted.fresh ? "Let's make it!" : 'Back to work');
@@ -150,9 +150,9 @@ export class RecipeView implements DayView {
     this.art.destroy();
   }
 
-  private show(item: ItemId, upgrades: DaySnapshot['upgrades']): void {
+  private show(item: ItemId, upgrades: DaySnapshot['upgrades'], stop: DaySnapshot['stop']): void {
     this.item = item;
-    const { name, steps } = RECIPES[item];
+    const { name, steps } = recipeFor(item, stop);
     this.name.setText(name);
     const dish = swap(this.dish, served(item, upgrades)).setOrigin(0.5);
     dish.setRotation(item === 'dango' ? 0.5 : 0).setScale(fit(dish, DISH.w * 0.8, DISH.h * 0.84));

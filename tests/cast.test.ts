@@ -2,7 +2,7 @@ import type * as Phaser from 'phaser';
 import { expect, it, vi } from 'vitest';
 import { ART, isTalking, type ArtName } from '../src/config/art';
 import { castFor, isGarden, NAMES } from '../src/config/cast';
-import { CHAPTERS, CONTEST, DAYS, EXTRAS, FEATS, menuOf, PARTS, RAIN, RECIPES, RIGS } from '../src/config/content';
+import { CHAPTERS, CONTEST, DAYS, EXTRAS, FEATS, menuOf, PARTS, RAIN, RECIPES, RIGS, STAND_ART } from '../src/config/content';
 import { GUESTS, REGULARS } from '../src/config/guests';
 import { TASKS } from '../src/config/tasks';
 import { DayRun } from '../src/logic/DayRun';
@@ -18,7 +18,7 @@ const props: Record<StationId, ArtName[]> = {
   roast: ['roast', 'roast-pan', 'hojicha'], sugar: ['sugar-jar', 'sugar-spoon', 'sugar'],
   ube: ['ube-yam', 'ube-jug', 'ube'], sesame: ['sesame-jar', 'pestle', 'sesame'],
   lemon: ['lemon-crate', 'lemon-half', 'squeezer', 'lemon'], chestnut: ['chestnut-basket', 'piping-bag', 'chestnut'],
-  apple: ['apple-crate', 'apple', 'apple-whole', 'apple-bare', 'apple-flower', 'apple-peel', 'apple-tea'],
+  apple: ['apple-crate', 'apple', 'apple-whole', 'apple-bare', 'apple-flower', 'apple-peel'],
   sifter: ['sifter'], kettle: ['kettle'],
 };
 
@@ -47,7 +47,7 @@ it('covers every guest and helper pose, station, menu, upgrade and shop step acr
       need(RECIPES[item].picture);
       for (const { icon } of RECIPES[item].steps) need(icon);
       for (const n of [0, 1, 2]) need(served(item, { ...levels, dangoTaste: n, taiyakiTaste: n, cakeTaste: n }));
-      if (item === 'cake') for (const slices of ['cake-0', 'cake-1', 'cake-2', 'cake-3'] as const) need(slices);
+      if (item === 'cake' || item === 'pie' || item === 'zunda') for (const slices of STAND_ART[item].stand) need(slices);
     }
     const parts = new Set(DAYS.slice(0, plan.day).map(({ needs }) => needs));
     for (const { id, icon } of PARTS) if (parts.has(id)) need(icon);
@@ -74,7 +74,10 @@ it('first loads the northern tools, props and wishes where they are used', () =>
     const from = (day: number, ...pictures: ArtName[]) => {
       for (const name of pictures) expect(names.has(name), `day ${plan.day}, ${name}`).toBe(plan.day >= day);
     };
-    from(57, 'peeler-1', 'peeler-4', 'apple-whole', 'apple-bare', 'apple-flower');
+    for (const name of ['apple-whole', 'apple-bare', 'apple-flower'] as const) {
+      expect(names.has(name)).toBe(plan.stations.includes('apple'));
+    }
+    expect(scenesFor(plan.day).has('story-covered')).toBe(plan.day === 61);
     from(58, 'street-1', 'street-4', 'street-lamp', 'street-fish', 'street-drum');
     from(60, 'icon-dots', 'icon-stripes', 'icon-ring', 'brush-1', 'brush-4');
     from(61, 'big-light-on');

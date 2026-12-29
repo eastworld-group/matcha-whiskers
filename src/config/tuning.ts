@@ -83,8 +83,8 @@ export const TUNING = {
   mix: {
     /** Circles until the honey has melted. Closer to the middle than `inner` no circle can be told. */
     honey: { turns: 2, inner: 0.12 },
-    /** Inner radius by peeler level. A brief reversal counts only once. */
-    apple: { turns: 3, fewer: [0, 0, 0, 0.5], inner: [0.16, 0.1, 0.1, 0.1], wobble: [0.08, 0.08, 0.18, 0.18] },
+    /** A brief reversal leaves the hanging ribbon intact. */
+    apple: { turns: 2.75, inner: 0.1, wobble: 0.18 },
     /** Stroke spans in bowl radii and winding in turns. */
     drawing: {
       strokes: 3, short: 0.42, long: 0.6, straight: 0.72,
@@ -208,6 +208,7 @@ export const TUNING = {
     /** For any order, and for dango or cake on top. */
     order: 12,
     sweet: 4,
+    flower: 3,
     /** Extra for 1, 2 and 3 paws. */
     foamTip: [0, 2, 4],
     /** Extra for water far from the line, near it, and just right. */
@@ -328,6 +329,8 @@ export const TUNING = {
     /** By level of the stand: slices of one cake, and seconds until the next cake is ready. */
     slices: [3, 4, 5, 6],
     bakeSeconds: [5, 5, 3, 1.2],
+    pies: { batch: 2, bakeSeconds: [2.4, 2, 1.5, 1] },
+    extraFromOven: 2,
   },
   waiter: {
     /** Seconds to cross the whole terrace. */
@@ -404,7 +407,7 @@ export const TUNING = {
     lamps: { costs: [900], power: [0, 4] },
     bigLight: { costs: [790], power: [0, 1] },
     branch: { costs: [780], power: [0, 1] },
-    peeler: { costs: [540, 1000, 1750], power: [0, 1, 2, 3] },
+    oven: { costs: [540, 1000, 1750], power: [0, 3, 3, 8] },
     brush: { costs: [600, 1250, 2100], power: [0, 3, 3, 8] },
     street: { costs: [650, 1150, 1900], power: [0, 1, 2, 3] },
     /** Haru and Natsu bring the game. At the last step it earns extra coins once a visit. */
@@ -442,6 +445,8 @@ export const TUNING = {
     addDelay: 1.2,
     /** The same for milk while the foam could still get better. */
     latteDelay: 2.6,
+    /** Sumi waits this long for the player to start a pie. */
+    peelDelay: 2.6,
     milkSeconds: 0.8,
     /** Seconds the coins lie on the table before the kitten sets off. */
     kittyWait: 0.5,

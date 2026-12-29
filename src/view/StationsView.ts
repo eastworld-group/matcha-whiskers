@@ -18,7 +18,7 @@ const MOST = 6;
 const iconOf = (station: StationId, upgrades: DaySnapshot['upgrades']): ArtName =>
   station === 'apple' ? 'apple-crate' : station === 'honey' ? 'honey-pot' : station === 'ube' ? 'ube-yam' : station === 'sugar' ? 'sugar-jar' : station === 'sesame' ? 'sesame-jar' : station === 'lemon' ? 'lemon-crate' : station === 'chestnut' ? 'chestnut-basket' : owned(station, upgrades);
 /** Where each taste comes from. */
-const FROM: Readonly<Record<Taste, StationId>> = { latte: 'milk', iced: 'ice', float: 'soda', strawberry: 'berry', honey: 'honey', hojicha: 'roast', ube: 'ube', sugar: 'sugar', sesame: 'sesame', lemon: 'lemon', chestnut: 'chestnut', apple: 'apple' };
+const FROM: Readonly<Record<Taste, StationId>> = { latte: 'milk', iced: 'ice', float: 'soda', strawberry: 'berry', honey: 'honey', hojicha: 'roast', ube: 'ube', sugar: 'sugar', sesame: 'sesame', lemon: 'lemon', chestnut: 'chestnut' };
 
 
 /** Round buttons in thumb reach. The one the drink needs next glows softly. */

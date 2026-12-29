@@ -180,6 +180,24 @@ describe('the last sip', () => {
     expect(waiter['facing']).toBe(-1);
   });
 
+  it('points from the empty stand to the crate, then to the baked pies', () => {
+    const robot = play(57);
+    const { run, now } = robot;
+    const hand = new HandHint(scene());
+    run.skipStory();
+    for (let i = 0; i < 200 && now.target < 0; i++) robot.wait(0.1);
+    if (now.kitten?.stage === 'sneak') run.tapKitten(robot.ms);
+    expect(run.tapCake(robot.ms)).toBe(false);
+    expect(hand['lessonFor'](now)).toBe('apple');
+    expect(hand['index']).toBe(now.stations.indexOf('apple'));
+    run.pressStation('apple', robot.ms);
+    for (let i = 0; i < TUNING.mix.buttonTaps; i++) run.pressStation('apple', robot.ms);
+    robot.wait(0.1);
+    expect(hand['lessonFor'](now)).not.toBe('apple');
+    robot.wait(TUNING.cake.pies.bakeSeconds[0]);
+    expect(hand['lessonFor'](now)).toBe('cake');
+  });
+
   it('points to the ice after milk was poured into an iced order', () => {
     const robot = play(6);
     robot.playDay(() => robot.now.target >= 0 && robot.now.bowl.foamStage >= TUNING.serve.done);

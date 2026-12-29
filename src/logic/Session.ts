@@ -16,7 +16,6 @@ export interface Boost {
   /** Tool levels. */
   kettle: number;
   sieve: number;
-  peeler?: number;
 }
 
 /** A bowl that is not finished yet, as it is saved. */
@@ -29,8 +28,6 @@ export interface KeptBowl extends Pick<GameSnapshot, 'phase' | 'powder' | 'water
   readonly cream?: readonly number[];
   readonly drawn?: number;
   readonly starts?: readonly number[];
-  readonly apple?: boolean;
-  readonly whole?: boolean;
   readonly peel?: Readonly<Peel> & { readonly direction: number; readonly back: number };
   /** Enough to continue a hand move with the finger lifted. Piping still uses drawn and cream. */
   readonly mixing?: {
@@ -92,8 +89,6 @@ export class Session {
     cracked: 0,
     lemon: false,
     chestnut: false,
-    apple: false,
-    whole: false,
     peel: null,
     helped: false,
     pour: 0,
@@ -106,6 +101,8 @@ export class Session {
   private readonly cream: number[] = [];
   private readonly starts: number[] = [];
   private strokeStart = 0;
+  /** Peeling borrows the pointer, leaving the position of the tea tool alone. */
+  private readonly restingWhisk = { x: 0, y: 0 };
   private direction = 0;
   private back = 0;
   private clock: number | null = null;
@@ -129,12 +126,18 @@ export class Session {
   constructor(
     private readonly bus: EventBus<GameEvents>,
     private readonly boost: Readonly<Boost> = { foam: 1, kettle: 0, sieve: 0 },
+    private readonly bakePies?: (flower: boolean) => void,
   ) {
     this.fresh();
   }
 
   get snapshot(): GameSnapshot {
     return this.state;
+  }
+
+  /** A helper must leave the apple crate alone while the player is working. */
+  get busy(): boolean {
+    return this.held || !!this.state.mix || this.state.pouringMilk || this.state.whisking;
   }
 
   /** Finger down on the bowl area. `at` may lie outside the bowl. */
@@ -168,7 +171,7 @@ export class Session {
   takeMilk(timeMs: number): boolean {
     this.step(timeMs);
     // The jug also takes the place of a taste that was tapped by mistake.
-    if (this.state.phase !== 'whisk' && !(this.state.phase === 'milk' && this.state.mix)) return false;
+    if (this.state.peel || (this.state.phase !== 'whisk' && !(this.state.phase === 'milk' && this.state.mix))) return false;
     this.tracker.reset();
     this.held = false;
     this.readTracker();
@@ -181,7 +184,7 @@ export class Session {
   dropIce(timeMs: number): boolean {
     this.step(timeMs);
     const { state } = this;
-    if (state.phase !== 'whisk' && state.phase !== 'milk') return false;
+    if (state.peel || (state.phase !== 'whisk' && state.phase !== 'milk')) return false;
     const undone = state.mix !== null;
     if (undone) {
       this.undoMix();
@@ -193,11 +196,21 @@ export class Session {
     return true;
   }
 
-  /** Takes something in hand that is worked into the tea. The same button again helps along. */
+  /** Starts a hand move over the bowl. The same button again helps along. */
   startMix(what: MixId, timeMs: number): boolean {
     this.step(timeMs);
     const { state } = this;
-    if (!this.takes(what)) return false;
+    if (what === 'apple') {
+      if (state.mix && !state.peel) return false;
+      if (!state.peel) {
+        Object.assign(this.restingWhisk, state.whisk);
+        state.mix = { what, progress: 0, held: false };
+        state.peel = { turn: 0, ribbon: 0, cut: 0 };
+        this.direction = this.back = 0;
+        this.bus.emit('mix', { what, progress: 0 });
+        return true;
+      }
+    } else if (!this.takes(what)) return false;
     if (state.mix?.what === what) {
       const share = 1 / TUNING.mix.buttonTaps;
       if (what === 'apple') {
@@ -216,10 +229,6 @@ export class Session {
     state.whisking = state.pouringMilk = false;
     state.whisk.x = state.whisk.y = 0;
     state.mix = { what, progress: 0, held: false };
-    if (what === 'apple') {
-      state.peel = { turn: 0, ribbon: 0, cut: 0 };
-      this.direction = this.back = 0;
-    }
     state.cracked = 0;
     this.stripe = this.twist = this.twisted = 0;
     this.bus.emit('mix', { what, progress: 0 });
@@ -227,7 +236,7 @@ export class Session {
   }
 
   /** Puts something in at once, the way a helping cat does. */
-  add(what: MixId, timeMs: number, draw?: DrawWish): boolean {
+  add(what: Exclude<MixId, 'apple'>, timeMs: number, draw?: DrawWish): boolean {
     this.step(timeMs);
     if (!this.takes(what)) return false;
     if (what !== 'chestnut' || this.state.mix?.what !== 'chestnut') this.undoMix();
@@ -235,7 +244,6 @@ export class Session {
       if (draw) this.helpDraw(draw);
       else this.spiral(1);
     }
-    if (what === 'apple') this.bus.emit('peeled', { whole: false });
     this.bus.emit('mix', { what, progress: 1 });
     this.state.helped = true;
     this.putIn(what);
@@ -249,21 +257,26 @@ export class Session {
     this.state.mix = null;
   }
 
-  private takes(what: MixId): boolean {
+  private takes(what: Exclude<MixId, 'apple'>): boolean {
     const { state } = this;
+    if (state.peel) return false;
     if (state.phase !== 'whisk' && state.phase !== 'milk') return false;
     return what === 'soda' ? !state.fizz : what === 'berry' ? state.berries === 0 : !state[what];
   }
 
   private putIn(what: MixId): void {
     const { state } = this;
-    if (what === 'apple' && state.peel) {
-      state.whole = state.peel.cut === 0 && state.peel.ribbon >= 1 - NEARLY;
-      if (state.peel.ribbon) this.bus.emit('peeled', { whole: state.whole });
-      state.peel = null;
-    }
     state.mix = null;
     this.held = false;
+    if (what === 'apple') {
+      const peel = state.peel!;
+      const whole = peel.cut === 0 && peel.ribbon >= 1 - NEARLY;
+      state.peel = null;
+      Object.assign(state.whisk, this.restingWhisk);
+      if (peel.ribbon) this.bus.emit('peeled', { whole });
+      this.bakePies?.(whole);
+      return;
+    }
     if (what === 'soda') {
       state.fizz = true;
       this.bus.emit('fizz', undefined);
@@ -317,23 +330,22 @@ export class Session {
 
   private peelApple(x: number, y: number): void {
     const { peel, whisk } = this.state;
-    const { inner, wobble, turns, fewer } = TUNING.mix.apple;
-    const level = this.boost.peeler ?? 0;
-    if (Math.min(Math.hypot(x, y), Math.hypot(whisk.x, whisk.y)) < inner[level]!) return;
+    const { inner, wobble, turns } = TUNING.mix.apple;
+    if (Math.min(Math.hypot(x, y), Math.hypot(whisk.x, whisk.y)) < inner) return;
     const turn = Math.atan2(x * whisk.y - y * whisk.x, x * whisk.x + y * whisk.y) / (Math.PI * 2);
     if (!turn) return;
     peel!.turn += turn;
     if (!this.direction) this.direction = Math.sign(turn);
     // Returning over the same piece neither shortens it nor peels it twice.
     let advance = turn * this.direction - this.back;
-    if (advance < -wobble[level]!) {
+    if (advance < -wobble) {
       this.dropRibbon();
       this.direction = Math.sign(turn);
       advance = -advance;
     }
     this.back = Math.max(0, -advance);
     if (advance <= 0) return;
-    const share = advance / (turns - fewer[level]!);
+    const share = advance / turns;
     peel!.ribbon = Math.min(1, peel!.ribbon + share);
     this.mixOn(share);
   }
@@ -482,7 +494,6 @@ export class Session {
     return {
       phase, powder, water, foam, foamStage, milk, ice, fizz, berries, honey, roast, ube, sugar, sesame, lemon, helped, pour, taps: this.taps, dabs: [...this.dabs],
       chestnut, cream: [...this.cream], starts: [...this.starts],
-      apple: this.state.apple, whole: this.state.whole,
       ...(this.state.peel && { peel: { ...this.state.peel, direction: this.direction, back: this.back } }),
       ...(mix && (mix.what === 'chestnut' ? { drawn: mix.progress } : {
         mixing: { what: mix.what, progress: mix.progress, stripe: this.stripe, cracked: this.state.cracked, twist: this.twist, twisted: this.twisted },
@@ -491,11 +502,9 @@ export class Session {
   }
 
   /** Puts a saved bowl back on the counter. */
-  bringBack({ taps, dabs, cream = [], starts, drawn, mixing, apple, whole, peel, ...bowl }: KeptBowl): void {
+  bringBack({ taps, dabs, cream = [], starts, drawn, mixing, peel, ...bowl }: KeptBowl): void {
     this.fresh();
     Object.assign(this.state, bowl);
-    this.state.apple = apple === true;
-    this.state.whole = this.state.apple && whole === true;
     this.taps = taps;
     this.dabs.push(...dabs);
     const { dabs: limit } = TUNING.mix.chestnut;
@@ -513,10 +522,10 @@ export class Session {
     if (!this.cream.length) this.starts.length = 0;
     if (mixing && canGoOn(mixing)) {
       if (mixing.what === 'apple') {
-        if (this.state.apple || mixing.progress >= 1) return;
+        if (mixing.progress >= 1) return;
+        Object.assign(this.restingWhisk, this.state.whisk);
         const { progress } = mixing;
-        const { turns, wobble } = TUNING.mix.apple;
-        const slip = wobble[this.boost.peeler ?? 0]!;
+        const { turns, wobble: slip } = TUNING.mix.apple;
         if (peel && Number.isFinite(peel.turn) && Math.abs(peel.turn) <= turns + slip &&
             Number.isSafeInteger(peel.cut) && peel.cut >= 0 && peel.back <= slip &&
             isShare(peel.ribbon) && peel.ribbon <= progress + NEARLY && isShare(peel.back) &&
@@ -636,6 +645,10 @@ export class Session {
   step(timeMs: number): void {
     const dt = this.elapse(timeMs);
     if (dt === 0) return;
+    if (this.state.peel) {
+      this.reading += dt * 1000;
+      return;
+    }
     if (this.state.mix?.held && this.state.mix.what === 'ube') {
       this.mixOn(growthTime(dt) / TUNING.mix.ube.seconds);
     } else if (this.pouring) {
@@ -712,7 +725,7 @@ export class Session {
     state.sesame = false;
     state.cracked = 0;
     state.lemon = false;
-    state.chestnut = state.apple = state.whole = false;
+    state.chestnut = false;
     state.peel = null;
     this.starts.length = this.strokeStart = 0;
     state.helped = false;
@@ -752,6 +765,11 @@ export class Session {
   private letGo(timeMs: number, onPurpose: boolean): void {
     this.step(timeMs);
     this.held = false;
+    if (this.state.mix?.what === 'apple') {
+      if (onPurpose && this.state.mix.held) this.dropRibbon();
+      this.state.mix.held = false;
+      return;
+    }
     if (this.pouring && !this.helped) this.endPour(onPurpose);
     this.tracker.end();
     this.state.whisking = false;
@@ -760,7 +778,6 @@ export class Session {
       const { mix } = this.state;
       if (onPurpose && mix.held) {
         this.stripe = 0;
-        if (mix.what === 'apple') this.dropRibbon();
         if (mix.what === 'chestnut' && this.wish) this.endStroke(this.wish);
       }
       mix.held = false;

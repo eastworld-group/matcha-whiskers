@@ -1,6 +1,6 @@
 import type { DaySnapshot, ItemId, StationId, StopId, UpgradeId } from '../shared/types';
 import { ART, isTalking, type ArtName } from './art';
-import { CHAPTERS, COMING, CONTEST, DAYS, EXTRAS, FEATS, menuOf, PARTS, RAIN, RECIPES, RIGS, type DayPlan } from './content';
+import { CHAPTERS, COMING, CONTEST, DAYS, EXTRAS, FEATS, menuOf, PARTS, RAIN, recipeFor, RIGS, STAND_ART, type DayPlan } from './content';
 import { GUESTS, REGULARS } from './guests';
 import { hanaOn } from './hana';
 import { TASKS } from './tasks';
@@ -14,19 +14,20 @@ const icons = new Set(TASKS.map(({ icon }) => icon));
 export const isGarden = (name: ArtName): boolean => !icons.has(name) && /^(garden|house|rest)-/.test(name);
 
 export const SWEETS: Readonly<Partial<Record<ItemId, readonly ArtName[]>>> = {
+  pie: [STAND_ART.pie.piece], zunda: [STAND_ART.zunda.piece],
   dango: ['dango-golden', 'dango-2', 'dango-3'],
   cake: ['cake-slice', 'cake-slice-2', 'cake-slice-3'],
   taiyaki: ['taiyaki-golden', 'taiyaki-2', 'taiyaki-3'],
 };
 
 /** A drink can be made, parked or poured away even if nobody ordered it. */
-const drinks: Record<Exclude<StationId, 'sifter' | 'kettle'>, ItemId> = {
+const drinks: Record<Exclude<StationId, 'sifter' | 'kettle' | 'apple'>, ItemId> = {
   milk: 'latte', ice: 'iced', soda: 'float', berry: 'strawberry', roast: 'hojicha',
-  honey: 'honey', ube: 'ube', sugar: 'sugar', sesame: 'sesame', lemon: 'lemon', chestnut: 'chestnut', apple: 'apple',
+  honey: 'honey', ube: 'ube', sugar: 'sugar', sesame: 'sesame', lemon: 'lemon', chestnut: 'chestnut',
 };
 /** Things in the paw or bowl in addition to the recipe illustrations. */
 const props: Partial<Record<StationId, readonly ArtName[]>> = {
-  apple: ['apple', 'apple-whole', 'apple-bare', 'apple-flower'], ice: ['ice-cube'], berry: ['masher'], roast: ['roast-pan'], ube: ['ube-jug'], lemon: ['lemon-half'],
+  apple: ['apple-crate', 'apple-peel', 'apple', 'apple-whole', 'apple-bare', 'apple-flower'], ice: ['ice-cube'], berry: ['masher'], roast: ['roast-pan'], ube: ['ube-jug'], lemon: ['lemon-half'],
 };
 
 /** Local keepsakes that have no recipe or upgrade of their own. */
@@ -78,16 +79,16 @@ export function castFor(plan: DayPlan, upgrades: Levels = {}, friends: DaySnapsh
   const menu = new Set(menuOf(plan));
   menu.add('usucha');
   for (const station of stations) {
-    if (station !== 'sifter' && station !== 'kettle') menu.add(drinks[station]);
+    if (station !== 'sifter' && station !== 'kettle' && station !== 'apple') menu.add(drinks[station]);
     add(props[station]);
   }
   if (stations.includes('honey') && stations.includes('lemon')) menu.add('honeylemon');
   for (const item of menu) {
-    const recipe = RECIPES[item];
+    const recipe = recipeFor(item, stop);
     cast.add(recipe.picture);
     for (const { icon } of recipe.steps) cast.add(icon);
     add(SWEETS[item]);
-    if (item === 'cake') add(['cake-0', 'cake-1', 'cake-2']);
+    if (item === 'cake' || item === 'pie' || item === 'zunda') add(STAND_ART[item].stand);
   }
 
   const fitted = new Set<UpgradeId>();

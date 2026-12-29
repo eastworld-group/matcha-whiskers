@@ -1,4 +1,5 @@
 import type * as Phaser from 'phaser';
+import { SPECIALS } from '../config/content';
 import { GUESTS } from '../config/guests';
 import {
   BOWL_UNITS, type FoodId, foodPlace, foodsOf, guestPlace, kittenPlace, type Layout, pawPlace, plantPlace, stationPlace, trayPlace,
@@ -155,7 +156,10 @@ export class HandHint implements DayView {
       const alone = upgrades.kiku + upgrades.kikuSkill >= TUNING.staff.bakesFrom && upgrades.kiku > 0;
       if (!alone && slots.every(({ stage }) => stage === 'empty')) return `start-${id}`;
     }
-    if (cake && cake.slices > 0 && asks('cake')) return 'cake';
+    if (cake && asks(cake.item)) {
+      if (cake.slices > 0) return 'cake';
+      if (!cake.progress && SPECIALS[day.stop]?.made === 'peel') return this.at('apple', day.stations.indexOf('apple'));
+    }
     if (bowl.phase === 'pour' && pourMatters(day)) return 'hold';
     if (bowl.phase === 'served' || (!day.tasting && ((bowl.phase === 'sift' && upgrades.soba) || (bowl.phase === 'pour' && upgrades.sumi)))) return null;
     const station = neededStation(day);

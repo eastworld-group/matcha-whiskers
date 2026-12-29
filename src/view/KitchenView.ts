@@ -2,6 +2,7 @@ import type * as Phaser from 'phaser';
 import {
   type Box, type FoodId, foodPlace, foodsOf, guestPlace, inside, kittenPlace, type Layout, menderPlace, onButton, pawPlace, plantPlace, railPlace, staffPlace, trayPlace,
 } from '../config/layout';
+import { STAND_ART } from '../config/content';
 import { TUNING } from '../config/tuning';
 import { nextDrink, wantedNow } from '../logic/DayRun';
 import type { EventBus } from '../shared/events';
@@ -334,13 +335,13 @@ export class KitchenView implements DayView {
     const { x, y, w, h } = foodPlace(this.place, 'cake', this.foods, this.pairDay);
     this.cakeWiggle = Math.max(0, this.cakeWiggle - dt * ui.wiggleSpeed);
     this.cakePop = Math.min(1, this.cakePop + dt * motion.popSpeed * 0.6);
-    swap(this.cake, `cake-${Math.min(PAINTED_SLICES, cake.slices) as 0 | 1 | 2 | 3}`);
+    swap(this.cake, STAND_ART[cake.item].stand[Math.min(PAINTED_SLICES, cake.slices)]!);
     const land = pop(this.cakePop);
     const size = fit(this.cake, w, h * 0.96) * (this.held === 'cake' ? 1 - ui.pressDepth : 1);
     this.cake.setPosition(x, y + h * 0.48).setScale(size * (2 - land), size * land);
     this.cake.setRotation(Math.sin(this.cakeWiggle * Math.PI * ui.wiggleTurns) * this.cakeWiggle * ui.wiggleSway * 0.5);
     if (cake.slices === 0) {
-      this.pie(x, y - h * 0.1, Math.min(w, h) * 0.17, cake.progress);
+      if (cake.progress > 0) this.pie(x, y - h * 0.1, Math.min(w, h) * 0.17, cake.progress);
       return;
     }
     // A better stand holds more than three: a row of small dots counts them all.
@@ -351,7 +352,7 @@ export class KitchenView implements DayView {
         this.extra.fillStyle(i < cake.slices ? 0x8cc06a : 0xf3dfc2).fillCircle(at, y + h * 0.5, r).lineStyle(1.2, 0x5b3a26).strokeCircle(at, y + h * 0.5, r);
       }
     }
-    if (guests.some((guest) => guest.stage === 'waiting' && !guest.thinking && guest.order.some((part) => part.item === 'cake' && !part.sent))) {
+    if (guests.some((guest) => guest.stage === 'waiting' && !guest.thinking && guest.order.some((part) => part.item === cake.item && !part.sent))) {
       const beat = 0.5 + 0.5 * Math.sin(this.clock * motion.readyPulse * 1.5);
       this.cakeGlow.setVisible(true).setPosition(x, y).setAlpha(0.35 + 0.35 * beat).setScale((Math.max(w, h) / 96) * this.art.unit * (1 + 0.05 * beat));
     }

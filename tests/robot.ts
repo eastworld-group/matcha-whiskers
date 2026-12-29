@@ -1,4 +1,4 @@
-import { DAYS, type DayPlan, RECIPES } from '../src/config/content';
+import { DAYS, type DayPlan, RECIPES, SPECIALS } from '../src/config/content';
 import { canBecome, DayRun, isDrink, pourMatters, type Progress, spoiled, nextDrink } from '../src/logic/DayRun';
 import { EventBus } from '../src/shared/events';
 import type { DaySnapshot, DrawWish, DrinkId, GameEvents, ItemId } from '../src/shared/types';
@@ -101,7 +101,7 @@ export class Robot {
       run.release(ms);
       this.whiskFrom = null;
       if (order === 'latte' && bowl.phase === 'whisk') run.pressStation('milk', ms);
-      if (order === 'apple' || (order === 'chestnut' && now.guests.find(g => g.table === now.target)?.order.some(p => p.draw))) {
+      if (order === 'chestnut' && now.guests.find(g => g.table === now.target)?.order.some(p => p.draw)) {
         run.pressStation(order, ms);
       }
       this.rest();
@@ -152,8 +152,18 @@ export class Robot {
       if (ready && waitingSweet === item && asked === 1) continue;
       if (ready || cooking < Math.min(asked, slots.length)) return this.did(run.tapCooker(on, ms));
     }
-    const asks = guests.some((guest) => guest.stage === 'waiting' && !guest.thinking && guest.order.some((part) => part.item === 'cake' && !part.sent));
-    if (asks && waitingSweet !== 'cake' && now.cake?.slices) return this.did(run.tapCake(ms));
+    const { cake } = now;
+    const asks = cake && guests.some(g => g.stage === 'waiting' && !g.thinking && g.order.some(part => part.item === cake.item && !part.sent));
+    if (asks && cake.slices && waitingSweet !== cake.item) return this.did(run.tapCake(ms));
+    if (asks && SPECIALS[now.stop]?.made === 'peel' && !cake.slices && !cake.progress && !bowl.mix && !this.pours) {
+      run.pressStation('apple', ms);
+      this.actions++;
+    }
+    if (bowl.mix?.what === 'apple') {
+      this.peeling = 1;
+      run.press(this.peelPath(0), ms);
+      return;
+    }
     switch (bowl.phase) {
       case 'sift':
         if (!now.upgrades.soba && run.pressStation('sifter', ms)) this.did(true);
@@ -186,11 +196,6 @@ export class Robot {
           break;
         }
         if (bowl.mix) {
-          if (bowl.mix.what === 'apple') {
-            run.press(this.peelPath(0), ms);
-            this.peeling = 1;
-            return;
-          }
           const draw = guests.find(g => g.table === now.target)?.order.find(p => !p.sent && p.item === 'chestnut')?.draw;
           if (bowl.mix.what === 'chestnut' && draw) return this.draw(draw);
           this.did(run.pressStation(bowl.mix.what, ms) || true);
@@ -216,7 +221,6 @@ export class Robot {
         else if (drink === 'ube' && !bowl.ube) this.did(run.pressStation('ube', ms) || true);
         else if (drink === 'sugar' && !bowl.sugar) this.did(run.pressStation('sugar', ms) || true);
         else if (drink === 'sesame' && !bowl.sesame) this.did(run.pressStation('sesame', ms) || true);
-        else if (drink === 'apple' && !bowl.apple) this.did(run.pressStation('apple', ms) || true);
         else if (drink === 'chestnut' && !bowl.chestnut) this.did(run.pressStation('chestnut', ms) || true);
         else if (drink === 'lemon' && !bowl.lemon) this.did(run.pressStation('lemon', ms) || true);
         else if (drink === 'honeylemon' && !(bowl.honey && bowl.lemon)) this.did(run.pressStation(bowl.honey ? 'lemon' : 'honey', ms) || true);

@@ -20,7 +20,7 @@ import { DEPTH, type DayView } from './View';
 const { lamps, drift, spark, coin, happy, badge, art, portrait } = PARTY_LOOK;
 const depart = portrait.heart + 2 * portrait.fold + portrait.hold;
 type Image = Phaser.GameObjects.Image;
-const signs = ['heart', 'silky', 'flow', 'golden', 'art', 'ice', 'fizz', 'berry', 'honey', 'roast', 'ube', 'sugar', 'sesame', 'lemon', 'chestnut', 'pour', 'pair', 'kitten', 'cake', 'paws'] as const satisfies readonly Feat[];
+const signs = ['heart', 'silky', 'flow', 'golden', 'art', 'ice', 'fizz', 'berry', 'honey', 'roast', 'ube', 'sugar', 'sesame', 'lemon', 'chestnut', 'drawing', 'special', 'peel', 'pour', 'pair', 'kitten', 'cake', 'paws'] as const satisfies readonly Feat[];
 
 /** One component of a quadratic arc. Positive offset bends right or down. */
 export function arc(from: number, to: number, offset: number, t: number): number {
@@ -252,7 +252,7 @@ export class PartyView implements DayView {
 
   private fly(why: Feat, table: number): void {
     const source = table >= 0 ? tablePlace(this.room, table, this.tables)
-      : why === 'pair' && this.waiter ? spotPlace(this.room, this.waiter) : foodPlace(this.room, why === 'cake' ? 'cake' : 'grill', this.foods, this.pairDay);
+      : why === 'pair' && this.waiter ? spotPlace(this.room, this.waiter) : foodPlace(this.room, why === 'cake' || why === 'peel' ? 'cake' : 'grill', this.foods, this.pairDay);
     const star = this.stars.take();
     const target = lanternTarget(this.cursor, this.partying);
     const lamp = this.lanterns[target]!;
@@ -576,6 +576,8 @@ function drawStar(p: Pen, name: Feat): void {
       line(p, [-half, r, half, -r], INK, art.edge);
       for (const y of [-half, 0, half]) disc(p, -y / 2, y, half / 2, PAINT.glazeShade, INK);
       break;
+    case 'peel':
+    case 'special':
     case 'cake':
       p.beginPath();
       p.moveTo(-r, half);
@@ -612,6 +614,7 @@ function drawStar(p: Pen, name: Feat): void {
       disc(p, 0, 0, r, '#8d8078', INK);
       for (const [x, y] of [[-half * 0.8, -half * 0.3], [half * 0.7, -half * 0.6], [0, half * 0.8]] as const) disc(p, x, y, r * 0.16, INK, null);
       break;
+    case 'drawing':
     case 'chestnut':
       p.save();
       p.scale(r / 15, r / 15);

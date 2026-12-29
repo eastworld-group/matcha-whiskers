@@ -94,9 +94,11 @@ function upToDate(kept: object): Progress {
   // The north road only adds days at the end. Keep the current evening or
   // unfinished service exactly where it was, including all earlier purchases.
   return { ...now, reserved: now.reserved === true,
-    upgrades: { bigLight: 0, branch: 0, peeler: 0, brush: 0, street: 0, ...now.upgrades },
+    upgrades: { bigLight: 0, branch: 0, oven: 0, brush: 0, street: 0, ...now.upgrades },
     // Older bowls know only the player's explicit choice. Let aim choose afresh.
     ...(moment && { now: { ...moment, target: moment.target ?? -1,
+      // Older stands held only matcha cake.
+      ...(moment.cake && { cake: { ...moment.cake, item: moment.cake.item ?? 'cake', flowers: moment.cake.flowers ?? 0 } }),
       ...(oldRail && { waiter: { ...moment.waiter, pairs: [] } }),
     } }),
   };
