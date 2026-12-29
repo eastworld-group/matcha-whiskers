@@ -1093,7 +1093,7 @@ export const DAYS: readonly DayPlan[] = [
       { guest: 'kasa', drink: 'chestnut', after: 3 },
     ],
     goal: { feat: 'chestnut', count: 6 },
-    goodnight: 'So many cups to wash! Haru and Natsu ask if they may help.',
+    goodnight: 'So many cups to wash! Haru and Natsu ask if they may come along.',
   },
   {
     day: 56, stop: 'nagano', title: 'Wet slippers', tables: 3, needs: 'couple', stations: CHESTNUT, lanterns: true, kitten: 2,
