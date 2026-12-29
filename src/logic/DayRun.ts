@@ -148,7 +148,7 @@ export class DayRun {
   private kittens = 0;
   private kittenWait = 0;
   /** Seconds each helping cat has been ready to act. */
-  private readonly ready = { sift: 0, pour: 0, whisk: 0, add: 0, seat: 0, collect: 0 };
+  private readonly ready = { sift: 0, pour: 0, whisk: 0, add: 0, bake: 0, seat: 0, collect: 0 };
   /** Everybody who comes today. More tables bring more guests. */
   private visitors: readonly Visitor[] = [];
   private readonly learned = new Set<ItemId>();
@@ -1120,9 +1120,22 @@ export class DayRun {
     this.bus.emit('kitten', { stage });
   }
 
+  /** Kiku learns to see that somebody waits for something sweet, and that no hot plate is busy with it. */
+  private bake(dt: number): void {
+    const { state, ready } = this;
+    const { bakesFrom, bakeDelay } = TUNING.staff;
+    let next: CookerId | null = null;
+    if (this.kiku >= bakesFrom) for (const on of ['grill', 'iron'] as const) if (!next && this.first((item) => item === COOKERS[on].item) && state[on]?.every(({ stage }) => stage === 'empty')) next = on;
+    ready.bake = next ? ready.bake + dt : 0;
+    if (!next || ready.bake < bakeDelay) return;
+    ready.bake = 0;
+    this.startCooking(next, 0);
+  }
+
   /** Hired cats do the chores around the whisking. */
   private help(dt: number): void {
     const { ready, state, session } = this;
+    this.bake(dt);
     const { sobaSkill, sumiSkill } = state.upgrades;
     const { siftEvery, whiskDelay, pourDelay, pourWaits, pourSpeed, pourShort, addsFrom, addDelay, latteDelay, milkSeconds } = TUNING.staff;
     const sifting = state.upgrades.soba > 0 && state.bowl.phase === 'sift';

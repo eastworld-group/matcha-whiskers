@@ -246,6 +246,12 @@ export function staffPlace({ left }: Layout, side: 0 | 1): Standing {
   return { x: left.x + left.w - w * (side === 0 ? 0.42 : 0.62), y: left.y + left.h * (side === 0 ? 0.5 : 1.02), height: Math.min(w * 1.25, left.h * 0.52) };
 }
 
+/** Kiku looks over the back edge of the counter, behind the little plant: bottom middle. */
+export function menderPlace(layout: Layout): Standing {
+  const { x, y, h } = plantPlace(layout);
+  return { x, y: y + h * 0.1, height: h * 1.5 };
+}
+
 /** The kitten peeks out from behind the grill: bottom middle of the picture. */
 export function kittenPlace(layout: Layout, foods: readonly FoodId[]): Standing {
   const grill = foodPlace(layout, 'grill', foods);
