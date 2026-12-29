@@ -150,7 +150,7 @@ describe('the brown jar', () => {
     expect(hint(r)).toBe('milk');
     for (const seconds of [0, 0.2]) {
       if (seconds) pourMilk(r, seconds);
-      expect(neededStation(now)).toBe('milk');
+      expect(neededStation(now)).toBe(seconds ? null : 'milk');
       expect(wantedNow(now)).toBe(false);
       expect(finished(now.bowl)).toBe(false);
       expect(run.send(r.ms)).toBe(false);
@@ -277,7 +277,7 @@ describe('the old page and the new one', () => {
     const r = open(plan, { ...start, learned: ['hojicha'] });
     expect(r.now.recipe).toMatchObject({ item: 'hojicha', fresh: true });
     expect(recipeFor('hojicha', plan.stop).steps).toEqual([
-      { icon: 'hojicha-jar', text: 'Tap the brown jar' }, { icon: 'hojicha-sifter', text: 'Sift it, add water, whisk' },
+      { icon: 'hojicha-jar', text: 'Tap the brown jar' }, { icon: 'hojicha-sifter', text: 'Whisk the brown powder' },
       { icon: 'milk', text: 'Pour the milk' }, { icon: 'paw-button', text: 'Tap the paw' },
     ]);
     r.run.closeRecipe();

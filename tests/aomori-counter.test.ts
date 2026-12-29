@@ -105,7 +105,7 @@ it('changes the jar, sifter and pooled foam with the powder and puts green back'
     tools.setTools(now.upgrades);
     tools.update(now.bowl, 16);
     expect(stations['buttons'][now.stations.indexOf('roast')]!.icon.texture.key).toBe(brown ? 'hojicha-open' : 'hojicha-jar');
-    expect(tools['sifter'].texture.key).toBe(brown ? 'hojicha-sifter' : 'sifter-1');
+    expect(tools['sifter'].texture.key).toBe(brown ? 'hojicha-sifter-1' : 'sifter-1');
     const tea = { ...now.bowl, phase: 'whisk', powder: 1, water: 1, foam: 1, foamStage: 3 } as const;
     bowl.update(tea, 100);
     expect(bowl['surface'].tint).toBe(brown ? 0xd9ab84 : 0xcfe8ac);

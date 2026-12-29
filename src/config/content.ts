@@ -1496,7 +1496,7 @@ export const RECIPES: Readonly<Record<ItemId, Recipe>> = {
   snowcheese: { name: 'Snow cheese matcha', picture: 'snowcheese', steps: [TEA, { icon: 'cheese-crock', text: 'Tap the cheese crock' }, { icon: 'cheese-spatula', text: 'Spread it like snow' }, SEND] },
   strawberry: { name: 'Strawberry matcha', picture: 'strawberry', steps: [TEA, { icon: 'berry', text: 'Tap the berries' }, { icon: 'berry-one', text: 'Tap the bowl to squash' }, SEND] },
   honey: { name: 'Honey matcha', picture: 'honey', steps: [TEA, { icon: 'honey-pot', text: 'Tap the honey' }, { icon: 'honey-dipper', text: 'Swirl it round and round' }, SEND] },
-  hojicha: { name: 'Hojicha latte', picture: 'hojicha', steps: [{ icon: 'hojicha-jar', text: 'Tap the brown jar' }, { icon: 'hojicha-sifter', text: 'Sift it, add water, whisk' }, { icon: 'milk', text: 'Pour the milk' }, SEND] },
+  hojicha: { name: 'Hojicha latte', picture: 'hojicha', steps: [{ icon: 'hojicha-jar', text: 'Tap the brown jar' }, { icon: 'hojicha-sifter', text: 'Whisk the brown powder' }, { icon: 'milk', text: 'Pour the milk' }, SEND] },
   ube: { name: 'Ube matcha', picture: 'ube', steps: [TEA, { icon: 'ube-yam', text: 'Tap the purple yam' }, { icon: 'ube', text: 'Hold to pour the cream' }, SEND] },
   sugar: { name: 'Brown sugar matcha', picture: 'sugar', steps: [TEA, { icon: 'sugar-jar', text: 'Tap the syrup' }, { icon: 'sugar-spoon', text: 'Draw three stripes' }, SEND] },
   sesame: { name: 'Black sesame matcha', picture: 'sesame', steps: [TEA, { icon: 'sesame-jar', text: 'Tap the sesame' }, { icon: 'pestle', text: 'Crack every seed' }, SEND] },

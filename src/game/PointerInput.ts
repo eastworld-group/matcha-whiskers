@@ -108,6 +108,8 @@ export class PointerInput<Button extends string> {
       const over = this.handler.buttonAt(...toGame(event.clientX, event.clientY)) === button;
       this.holdButton(null, null);
       if (over) this.handler.buttonTapped(button, timeOf(event));
+      // The tap can open a bowl inside the same screen. Only a new press belongs to it.
+      return;
     }
     if (event.pointerId === this.bowlFinger) {
       this.bowlFinger = null;

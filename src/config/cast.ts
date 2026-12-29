@@ -29,7 +29,7 @@ const drinks: Record<Exclude<StationId, 'sifter' | 'kettle' | 'apple'>, ItemId> 
 };
 /** Things in the paw or bowl in addition to the recipe illustrations. */
 const props: Partial<Record<StationId, readonly ArtName[]>> = {
-  apple: ['peeler-1', 'apple-crate', 'apple-peel', 'apple', 'apple-whole', 'apple-bare', 'apple-flower'], ice: ['ice-cube'], berry: ['masher'], roast: ['hojicha-open'], ube: ['ube-jug'], lemon: ['lemon-half'],
+  apple: ['peeler-1', 'apple-crate', 'apple-peel', 'apple', 'apple-whole', 'apple-bare', 'apple-flower'], ice: ['ice-cube'], berry: ['masher'], roast: ['hojicha-open', 'hojicha-sifter-1', 'hojicha-sifter-2', 'hojicha-sifter-3'], ube: ['ube-jug'], lemon: ['lemon-half'],
 };
 
 /** Local keepsakes that have no recipe or upgrade of their own. */

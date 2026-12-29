@@ -525,8 +525,12 @@ export class Session {
     // Which whisk it is, the shop knows.
     const { whiskLevel, oldFoam } = this.state;
     Object.assign(this.state, bowl, { whiskLevel, oldFoam });
-    if (bowl.roast) {
-      // Older bowls could have other tastes under the roast. Keep the tea, foam and milk.
+    if (bowl.roast && (bowl.fizz || bowl.berries > 0 || bowl.ube || bowl.lemon || bowl.chestnut || bowl.sesame || bowl.sugar)) {
+      // In older versions these were stronger than the roast. What the player made stays what it was.
+      this.state.roast = false;
+    }
+    if (this.state.roast) {
+      // Milder tastes could lie under the roast. Keep the tea, foam and milk.
       this.state.ice = this.state.berries = 0;
       this.state.fizz = this.state.honey = this.state.ube = this.state.sugar = false;
       this.state.sesame = this.state.lemon = this.state.chestnut = this.state.cheese = false;
@@ -536,7 +540,7 @@ export class Session {
     this.taps = taps;
     this.dabs.push(...dabs);
     const { dabs: limit } = TUNING.mix.chestnut;
-    if (!bowl.roast && validCream(cream, limit)) {
+    if (!this.state.roast && validCream(cream, limit)) {
       if (validStarts(starts, cream)) {
         this.starts.push(...starts);
       }

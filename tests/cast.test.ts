@@ -16,7 +16,7 @@ const props: Record<StationId, ArtName[]> = {
   cheese: ['cheese-crock', 'cheese-spatula', 'snowcheese'],
   milk: ['milk', 'latte'], ice: ['ice', 'ice-cube', 'iced'], soda: ['soda', 'float'],
   honey: ['honey-pot', 'honey-dipper', 'honey'], berry: ['berry', 'berry-one', 'masher', 'strawberry'],
-  roast: ['hojicha-jar', 'hojicha-open', 'hojicha-sifter', 'hojicha'], sugar: ['sugar-jar', 'sugar-spoon', 'sugar'],
+  roast: ['hojicha-jar', 'hojicha-open', 'hojicha-sifter', 'hojicha-sifter-1', 'hojicha-sifter-2', 'hojicha-sifter-3', 'hojicha'], sugar: ['sugar-jar', 'sugar-spoon', 'sugar'],
   ube: ['ube-yam', 'ube-jug', 'ube'], sesame: ['sesame-jar', 'pestle', 'sesame'],
   lemon: ['lemon-crate', 'lemon-half', 'squeezer', 'lemon'], chestnut: ['chestnut-basket', 'piping-bag', 'chestnut'],
   apple: ['apple-crate', 'apple', 'apple-whole', 'apple-bare', 'apple-flower', 'apple-peel'],

@@ -20,6 +20,8 @@ const SPOUT = { x: 4, y: -58 };
 const SPOUT_TIP = { x: 0.03, y: 0.45 };
 /** Sizes of the painted tools, in drawing units. */
 const SIFTER_WIDTH = 124;
+/** Roasted powder in the player's own sieve. */
+const BROWN: Partial<Record<ArtName, ArtName>> = { 'sifter-1': 'hojicha-sifter-1', 'sifter-2': 'hojicha-sifter-2', 'sifter-3': 'hojicha-sifter-3' };
 const KETTLE_WIDTH = 92;
 const WHISK_HEIGHT = 112;
 const STREAM = 100;
@@ -137,7 +139,7 @@ export class ToolsView implements View {
       this.held.setAlpha(0);
     }
     this.brush = brush;
-    const sieve = this.scene.snapshot.bowl.roast ? 'hojicha-sifter' : toolArt('sieve', upgrades);
+    const sieve = this.scene.snapshot.bowl.roast ? BROWN[toolArt('sieve', upgrades)] ?? 'hojicha-sifter' : toolArt('sieve', upgrades);
     if (this.sifter.texture.key !== sieve) swap(this.sifter, sieve).setScale(SIFTER_WIDTH / this.sifter.width);
     swap(this.whisk, toolArt('whisk', upgrades));
     if (this.kettle.texture.key !== toolArt('kettle', upgrades)) swap(this.kettle, toolArt('kettle', upgrades)).setOrigin(SPOUT_TIP.x, SPOUT_TIP.y);

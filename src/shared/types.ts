@@ -136,6 +136,8 @@ export interface GameEvents {
   peeled: { readonly whole: boolean };
   /** A strip of paper with a wish that came true hangs on the branch. */
   wish: { readonly table: number; readonly count: number };
+  /** A little task in the story: it opens (0), one step further, or done (1). */
+  act: { readonly what: ActId; readonly progress: number; readonly piece: number };
   /** Grandma drinks the very first bowl. */
   tasted: undefined;
 
@@ -356,6 +358,25 @@ export interface StoryLine {
   readonly answer?: string;
   /** After this line the player makes a bowl for the one who asked. Then the story goes on. */
   readonly bowl?: true;
+  /** Before this line goes on, the player does something small with their own paws, right in the picture. Works in the evening, too. */
+  readonly act?: ActId;
+}
+
+/** `wash` two bowls, `warm` two cups, `whisk` a bowl. No coins, no stars, and nothing can go wrong. */
+export type ActId = 'wash' | 'warm' | 'whisk';
+
+/** The little task inside a story line, while it is open. */
+export interface ActSnapshot {
+  readonly what: ActId;
+  /** 0 to 1 over the whole task. */
+  readonly progress: number;
+  /** Which of the bowls or cups the paw works on, from 0. */
+  readonly piece: number;
+  readonly held: boolean;
+  /** Where the paw is, in bowl space, like `GameSnapshot.whisk`. */
+  readonly at: BowlPoint;
+  /** Finished: a warm moment, then the story goes on by itself. */
+  readonly done: boolean;
 }
 
 /** A wish on the board at home. `have` never goes above what is asked for. */
@@ -466,6 +487,10 @@ export interface DaySnapshot {
   readonly rush: { readonly count: number; readonly have: number } | null;
   /** The first bowl, in the middle of the story: it is made, and then Grandma drinks it. */
   readonly tasting: 'make' | 'sip' | null;
+  /** The player pointed at the table of `target` with a finger, so nobody else gets the bowl. */
+  readonly picked: boolean;
+  /** What the player does in the story right now. The screen stays `story`. */
+  readonly act: ActSnapshot | null;
   /** Is there a next day to open? */
   readonly nextDay: boolean;
   /** The part to buy next, or null when all are fitted or the next one still waits for its story. */

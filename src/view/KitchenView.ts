@@ -307,7 +307,7 @@ export class KitchenView implements DayView {
       if (!kept) return;
       this.drawings.show(one.cup, kept, this.upgrades);
       // A drink that suits the guest it would go to nods: tap me.
-      const wanted = nextDrink(guests.find((guest) => guest.table === target)) === kept.item;
+      const wanted = target >= 0 && nextDrink(guests.find((guest) => guest.table === target)) === kept.item;
       const nod = wanted ? Math.abs(Math.sin(this.clock * motion.readyPulse)) * motion.readySize : 0;
       one.cup.setPosition(x, y + h * 0.27 + down - nod * h).setRotation(sway).setScale(fit(one.cup, w * 0.7, h * 0.72) * pop(one.pop));
     });

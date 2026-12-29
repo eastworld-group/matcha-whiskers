@@ -12,6 +12,7 @@ import type {
 import { fits, validStarts } from './drawWish';
 import { pawsFor } from './foam';
 import { type Boost, type KeptBowl, Session, validCream } from './Session';
+import { StoryAct } from './StoryAct';
 import { haveOf } from './tasks';
 import { type KeptWaiter, Waiter } from './Waiter';
 
@@ -273,6 +274,8 @@ export class DayRun {
       rush: null,
       wishes: null,
       tasting: null,
+      get act() { return run.action?.snapshot ?? null; },
+      get picked() { return run.chosen >= 0 && run.chosen === run.state.target; },
       flow: 0,
       flowLeft: 0,
       lanterns: null,
@@ -341,7 +344,7 @@ export class DayRun {
       learned: [...this.learned],
       made: { ...this.made }, feats: { ...this.feats }, guests: this.looked, rewards: [...this.rewards],
       ...(screen === 'service' && !tasting && { now: this.moment }),
-      // The first bowl belongs to its story and starts over with the line before it.
+      // Both the first bowl and a story act restart at their cue. An act stays on that line.
       ...((screen === 'story' || tasting) && { unread: true, line: this.state.storyLine, lines: this.lines.length }), ...(this.retell && { retell: true }), ...(this.untold.size > 0 && { untold: [...this.untold] }), ...(this.state.joins && { joins: true }),
     };
   }
@@ -471,10 +474,22 @@ export class DayRun {
     return linesOf({ day: this.plan.day, ending: this.state.ending, joins: this.state.joins });
   }
 
+  private action: StoryAct | null = null;
+
   /** Shows the next line of the story, or goes on after the last one. */
   tellMore(): void {
-    if (this.state.screen !== 'story') return;
-    if (this.lines[this.state.storyLine]?.bowl) return this.firstBowl();
+    if (this.state.screen !== 'story' || this.state.paused || this.state.home || this.action) return;
+    const line = this.lines[this.state.storyLine];
+    if (line?.act) {
+      this.action = new StoryAct(line.act, this.bus);
+      return this.bus.emit('act', { what: line.act, progress: 0, piece: 0 });
+    }
+    if (line?.bowl) return this.firstBowl();
+    this.nextLine();
+  }
+
+  private nextLine(): void {
+    this.action = null;
     if (this.state.storyLine + 1 >= this.lines.length) return this.skipStory();
     this.state.storyLine += 1;
     this.speak();
@@ -511,6 +526,7 @@ export class DayRun {
 
   skipStory(): void {
     if (this.state.screen !== 'story') return;
+    this.action = null;
     if (!this.state.ending) this.told = this.plan.day;
     if (!this.state.ending && this.plan.day > 7) this.state.joins = false;
     // Only the evening scene was still open, not the one of the morning.
@@ -552,6 +568,7 @@ export class DayRun {
   /** Before another day opens. An evening story that was not heard to its end comes again when its day is played once more. */
   private leave(): void {
     const { state } = this;
+    this.action = null;
     if (state.screen === 'story' && state.ending) this.untold.add(this.plan.day);
     this.goOn();
   }
@@ -560,6 +577,7 @@ export class DayRun {
   pause(timeMs: number): boolean {
     const { state } = this;
     if (state.home || state.paused || state.screen === 'dayEnd') return false;
+    this.action?.cancel();
     if (state.screen === 'service') this.cancel(timeMs);
     state.confirmPour = 0;
     state.paused = true;
@@ -590,6 +608,7 @@ export class DayRun {
   goHome(timeMs?: number): void {
     const { state } = this;
     if (state.home) return;
+    this.action?.cancel();
     // The rest of a pause is over in no time.
     if (state.paused && timeMs !== undefined) this.session.skip(timeMs);
     this.resumePlay();
@@ -644,7 +663,7 @@ export class DayRun {
 
   /** Even a full board pays out with one chime and one save. */
   collectTask(id: string): boolean {
-    const ready = this.state.tasks.filter(one => (id === 'all' || one.id === id) && !one.got && one.have >= one.count);
+    const ready = this.state.tasks.filter(one => (id === 'all' || one.id === id) && !this.rewards.has(one.id) && one.have >= one.count);
     if (ready.length < (id === 'all' ? 2 : 1)) return false;
     let coins = 0;
     for (const task of ready) {
@@ -718,9 +737,10 @@ export class DayRun {
   openRecipes(timeMs: number): boolean {
     this.step(timeMs);
     const { state } = this;
-    if (state.screen !== 'service' || state.recipe) return false;
+    if (state.screen !== 'service' || state.recipe || state.tasting === 'sip') return false;
     const menu: readonly ItemId[] = state.tasting ? ['usucha'] : menuOf(this.plan);
-    const wanted = this.at(state.target)?.order.find((part) => !part.sent)?.item;
+    const guest = this.at(state.target);
+    const wanted = nextDrink(guest, state.bowl) ?? guest?.order.find((part) => !part.sent)?.item;
     const item = wanted && menu.includes(wanted) ? wanted : menu[0]!;
     this.cancel(timeMs);
     state.confirmPour = 0;
@@ -750,6 +770,7 @@ export class DayRun {
   /** Finger down on the bowl. */
   press(at: BowlPoint, timeMs: number): void {
     this.step(timeMs);
+    if (this.action && !this.state.home && !this.state.paused) return this.action.press(at, timeMs);
     if (this.canWork) {
       this.state.confirmPour = 0;
       this.session.press(at, timeMs);
@@ -757,15 +778,18 @@ export class DayRun {
   }
 
   move(at: BowlPoint, timeMs: number): void {
+    if (this.action) return this.action.move(at, timeMs);
     if (this.canWork) this.session.move(at, timeMs);
   }
 
   release(timeMs: number): void {
+    if (this.action) return this.action.release(timeMs);
     if (this.open) this.session.release(timeMs);
     else this.session.skip(timeMs);
   }
 
   cancel(timeMs: number): void {
+    if (this.action) return this.action.cancel();
     if (this.open) this.session.cancel(timeMs);
     else this.session.skip(timeMs);
   }
@@ -977,14 +1001,16 @@ export class DayRun {
     const { phase, water, foam, mix } = state.bowl;
     const full = phase !== 'served' && water > 0;
     const worked = full && (foam > 0 || mix !== null || kindOf(state.bowl) !== 'usucha');
+    // Whoever is first in line may want just this.
+    const useless = spoiled(state) && !queueWants(state);
     // A good bowl stays while there is something on a tray that nobody will ever ask for.
-    const tray = worked && (spoiled(state) || tapAgain(state)) ? -1 : this.unwantedTray(worked);
+    const tray = worked && (useless || tapAgain(state)) ? -1 : this.unwantedTray(worked);
     if (!full && tray < 0) {
       this.bus.emit('notYet', { what: 'out' });
       return false;
     }
     // A thumb that slips must not cost a good bowl. A spoiled one goes at once.
-    if (tray < 0 && worked && !spoiled(state) && !tapAgain(state)) {
+    if (tray < 0 && worked && !useless && !tapAgain(state)) {
       this.askToPour();
       return false;
     }
@@ -1216,9 +1242,13 @@ export class DayRun {
     this.clock = Math.max(this.clock, timeMs);
     // Recipes cover the bowl just like a pause. Even a helping paw waits.
     if (this.state.home || this.state.paused || this.state.recipe) return this.session.skip(timeMs);
-    this.session.step(timeMs);
     // A hidden page must not cool anybody's tea.
     const dt = Math.min(passed, TUNING.time.longestStep);
+    if (this.action) {
+      if (this.action.step(dt)) this.nextLine();
+      return;
+    }
+    this.session.step(timeMs);
     if (dt === 0 || !this.open) return;
     if (this.state.tasting) return this.stepTasting(dt);
     this.time += dt;
@@ -2333,7 +2363,7 @@ export function finished(bowl: GameSnapshot): boolean {
 }
 
 /** Until the first stroke the jar can replace the powder for free. */
-function freshPowder(bowl: GameSnapshot): boolean {
+export function freshPowder(bowl: GameSnapshot): boolean {
   return bowl.phase === 'sift' || bowl.phase === 'pour' ||
     (bowl.phase === 'whisk' && bowl.foam === 0 && !bowl.milk && !bowl.mix && (bowl.roast || kindOf(bowl) === 'usucha'));
 }
@@ -2390,12 +2420,22 @@ function asksFor(guest: GuestSnapshot, made: DrinkId): boolean {
   return false;
 }
 
-/** What is in the bowl right now is on somebody's slip, so the paw button can send it. */
-export function wantedNow({ bowl, guests }: Pick<DaySnapshot, 'bowl' | 'guests'>): boolean {
+/** What is in the bowl right now is on a slip, so the paw button can send it. Only the one at a table the player pointed at counts then. */
+export function wantedNow({ bowl, guests, target, picked }: Pick<DaySnapshot, 'bowl' | 'guests' | 'target' | 'picked'>): boolean {
   if (!finished(bowl)) return false;
   const made = kindOf(bowl);
-  return guests.some((guest) => asksFor(guest, made));
+  return guests.some((guest) => (!picked || guest.table === target) && asksFor(guest, made));
 }
+
+/** The first one in line wants just this. A tray keeps it until then. */
+export function queueWants({ bowl, guests }: Pick<DaySnapshot, 'bowl' | 'guests'>): boolean {
+  const made = kindOf(bowl);
+  return guests.some(({ stage, place, thinking, order }) => stage === 'line' && place === 0 && !thinking && order.some(({ item, sent }) => !sent && item === made));
+}
+
+/** Only the plant still has a use for the bowl. */
+export const forPlant = (day: Pick<DaySnapshot, 'bowl' | 'guests' | 'trays'>): boolean =>
+  spoiled(day) && !(day.trays.includes(null) && queueWants(day));
 
 /** What is in the bowl can no longer become a drink that anybody here waits for. */
 export function spoiled({ bowl, guests }: Pick<DaySnapshot, 'bowl' | 'guests'>): boolean {

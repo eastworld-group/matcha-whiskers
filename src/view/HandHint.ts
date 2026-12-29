@@ -5,7 +5,7 @@ import {
   BOWL_UNITS, type FoodId, foodPlace, foodsOf, guestPlace, kittenPlace, type Layout, pawPlace, plantPlace, stationPlace, trayPlace,
 } from '../config/layout';
 import { TUNING } from '../config/tuning';
-import { finished, kindOf, nextDrink, nextTaste, pourMatters, spoiled } from '../logic/DayRun';
+import { finished, forPlant, kindOf, nextDrink, nextTaste, pourMatters, queueWants, wantedNow } from '../logic/DayRun';
 import type { CookerId, DaySnapshot, GameSnapshot, ItemId, MixId, StationId } from '../shared/types';
 import { ArtSheet, box, ellipse, finish, line, type Pen } from './ArtSheet';
 import { drawingWish, peelEdge } from './applePeel';
@@ -158,7 +158,7 @@ export class HandHint implements DayView {
     if (kitten?.stage === 'sneak' && !this.learned.has('kitten')) return 'kitten';
     if (bowl.mix) return MIX_HINT[bowl.mix.what];
     if (day.pair && !bowl.whisking && !bowl.pouringMilk && !this.learned.has('pair')) return 'pair';
-    if (spoiled(day)) return 'out';
+    if (forPlant(day)) return 'out';
     const twin = twinTray(day);
     if (twin >= 0) {
       const lesson = trays[twin] ? 'release' : 'park';
@@ -188,15 +188,15 @@ export class HandHint implements DayView {
     if (bowl.phase === 'milk' && !bowl.chestnut && !bowl.cheese) {
       const missing = nextTaste(nextDrink(guests.find(guest => guest.table === target)), bowl);
       if (missing === 'iced') return this.at('ice', day.stations.indexOf('ice'));
-      return bowl.milk < TUNING.art.least ? 'pour' : 'paw';
+      if (bowl.milk < TUNING.art.least) return 'pour';
     }
     if (bowl.foamStage < TUNING.serve.done) return 'whisk';
     if (station) return this.at(station, day.stations.indexOf(station));
     if (!finished(bowl)) return null;
-    if (target >= 0) return 'paw';
+    if (target >= 0 && (day.tasting || wantedNow(day))) return 'paw';
     // Nobody to give it to yet: a tray keeps it warm.
     const tray = trays.indexOf(null);
-    return tray >= 0 && guests.length > 0 ? this.at('tray', tray) : null;
+    return tray >= 0 && (target < 0 ? guests.length > 0 : queueWants(day)) ? this.at('tray', tray) : null;
   }
 
   private at(lesson: Lesson, index: number): Lesson {

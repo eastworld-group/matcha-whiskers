@@ -2,7 +2,7 @@ import type * as Phaser from 'phaser';
 import type { ArtName } from '../config/art';
 import { type Layout, onButton, stationPlace } from '../config/layout';
 import { TUNING } from '../config/tuning';
-import { nextDrink, nextTaste, type Taste } from '../logic/DayRun';
+import { freshPowder, nextDrink, nextTaste, type Taste } from '../logic/DayRun';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents, StationId } from '../shared/types';
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
@@ -136,10 +136,14 @@ export function neededStation({ screen, bowl, guests, target }: DaySnapshot): St
   const guest = target < 0 ? undefined : guests.find(one => one.table === target);
   const taste = nextTaste(nextDrink(guest, bowl), bowl);
   if (taste === 'hojicha') return 'roast';
+  // Brown powder that nobody asked for. Changing it back is still free.
+  const asked = (drink: string) => guests.some(({ stage, order }) => stage !== 'eating' && stage !== 'leaving' && order.some(({ item, sent }) => !sent && item === drink));
+  if (guest && bowl.roast && freshPowder(bowl) && nextDrink(guest) && !asked('hojicha')) return 'roast';
   if (bowl.phase === 'sift') return 'sifter';
   if (bowl.phase === 'pour') return 'kettle';
   if (bowl.foamStage < TUNING.serve.done) return null;
-  if (bowl.roast && bowl.milk < TUNING.art.least) return 'milk';
+  // Once the jug is in the paw, the bowl is the next place to touch.
+  if (bowl.roast) return bowl.phase === 'whisk' ? 'milk' : null;
   if (taste === 'snowcheese') return FROM[taste];
   return bowl.phase === 'whisk' && taste ? FROM[taste] : null;
 }

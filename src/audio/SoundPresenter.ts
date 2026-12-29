@@ -1,7 +1,8 @@
 import { DAY_SOUND as day, PARTY_LOOK as look, SURROUNDINGS, coinCount, lanternCount, lanternTarget, stagger } from '../config/partyTuning';
+import { linesOf } from '../config/story';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
-import type { DaySnapshot, GameEvents, GameSnapshot, MixId, Presenter, Speaker } from '../shared/types';
+import type { DaySnapshot, GameEvents, GameSnapshot, MixId, Presenter, Shot, Speaker } from '../shared/types';
 import { NIGHT, RAIN, SNOW } from '../config/content';
 import { splashLimit } from '../logic/foam';
 import { tuneFor } from '../logic/Score';
@@ -41,6 +42,7 @@ interface Voices {
 export class SoundPresenter implements Presenter {
   private resting = false;
   private paused = false;
+  private actShot?: Shot;
   /** Behind the pause, a recipe or the home page. */
   private covered = false;
   private lamps: number = look.lamps.count;
@@ -110,6 +112,18 @@ export class SoundPresenter implements Presenter {
         this.cursor = this.sparkWait = 0;
       }),
       bus.on('storyLine', ({ who }) => (who ? this.speak(who) : this.air(day.page))),
+      bus.on('act', ({ what, progress }) => {
+        if (this.paused || this.mute.muted || !progress) return;
+        const cue = TUNING.act.sound;
+        if (progress === 1) {
+          this.air(day.cream);
+          this.chime([1, 2], cue.gap, cue.decay);
+          if (this.actShot !== 'fog') this.speak('chasen');
+        } else if (what === 'wash') this.plip(cue.water * (1 + progress), cue.gain, cue.length);
+        else if (what === 'whisk') this.accent(cue.speed);
+        else if (progress === 0.5) this.tap(day.cup);
+        else this.air(day.cream);
+      }),
       bus.on('seated', () => this.tap(day.seat)),
       bus.on('ordered', () => this.tap(day.order)),
       bus.on('sent', () => {
@@ -264,7 +278,7 @@ export class SoundPresenter implements Presenter {
     this.lastTurn = turn;
     if (!voices || voices.context.state !== 'running') return;
 
-    glide(voices.context, voices.master.gain, this.mute.muted ? 0 : sound.volume, 0.03);
+    glide(voices.context, voices.master.gain, this.mute.muted || (this.paused && this.actShot) ? 0 : sound.volume, 0.03);
     if (snapshot.peel) {
       // The tea is at rest. Reuse the whisk's noise bed, with a narrower,
       // dry tone and no stroke accents or gurgles.
@@ -301,6 +315,8 @@ export class SoundPresenter implements Presenter {
     this.clock += dt;
     this.stand = now.cake?.item ?? null;
     this.paused = now.paused;
+    if (!now.act) this.actShot = undefined;
+    else this.actShot ??= linesOf(now)[now.storyLine]?.shot;
     const still = now.home || now.paused;
     this.covered = still || now.recipe !== null;
     // Also after opening a day that was left in the middle of a party.
