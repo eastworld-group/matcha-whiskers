@@ -505,6 +505,8 @@ export const TUNING = {
     replyPulse: 0.025,
   },
   home: {
+    /** How clearly the version number shows. */
+    version: 0.75,
     inSeconds: 0.18, outSeconds: 0.3, skySeconds: 0.35, veil: 0.22,
     idleSeconds: 3.8, idle: 0.005, pulseSeconds: 3.2, pulse: 0.013,
     petSeconds: 1.7, knock: 0.65, breathSeconds: 3.6, breath: 0.022,
