@@ -2,12 +2,13 @@ import type * as Phaser from 'phaser';
 import type { ArtName } from '../config/art';
 import type { Box, Layout } from '../config/layout';
 import { TUNING } from '../config/tuning';
+import { VERSION_LINE } from '../config/version';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents } from '../shared/types';
 import { ArtSheet, box, ellipse, finish, line, type Pen } from './ArtSheet';
 import { within } from './eveningLayout';
 import {
-  BOWL, CHASEN, COINS, continueAt, copyDue, GO, HANA, type HomeButton, homeButtons, homePlace, MENU, ready, rigOf, SIGN, STARS, starsOf, SUBTITLE, TILE, TRUCK,
+  BOWL, CHASEN, COINS, continueAt, copyDue, GO, HANA, type HomeButton, homeButtons, homePlace, MENU, ready, rigOf, SIGN, STARS, starsOf, SUBTITLE, TILE, TRUCK, VERSION_AT,
 } from './homeLayout';
 import { CALM, follow, smooth } from './motion';
 import { COLOUR, INK, PAINT } from './palette';
@@ -90,6 +91,10 @@ export class HomeView implements DayView {
     const title = this.write(33, SIGN.x + 15, SIGN.y, 'Matcha Whiskers');
     limit(title, SIGN.w - 68);
     front.add([art.image('board').setPosition(SIGN.x, SIGN.y), title]);
+
+    const version = this.write(13, VERSION_AT.x, VERSION_AT.y, VERSION_LINE).setAlpha(feel.version);
+    limit(version, VERSION_AT.w);
+    front.add(version);
 
     this.coins = this.write(16, COINS.x + 11, COINS.y);
     this.stars = this.write(16, STARS.x + 12, STARS.y);

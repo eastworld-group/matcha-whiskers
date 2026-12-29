@@ -2,13 +2,14 @@ import type * as Phaser from 'phaser';
 import type { MuteSwitch } from '../audio/MuteSwitch';
 import { onButton, PAGE } from '../config/layout';
 import { TUNING } from '../config/tuning';
+import { VERSION_LINE } from '../config/version';
 import type { DaySnapshot } from '../shared/types';
 import { type ArtSheet, box, finish } from './ArtSheet';
 import { CALM, follow } from './motion';
 import { Page } from './Page';
 import { INK, PAINT } from './palette';
 import { Crisp } from './pictures';
-import { ACTIONS, ANSWERS, GAME, QUESTION, ROWS, TITLE, TRACK } from './settingsLayout';
+import { ACTIONS, ANSWERS, GAME, LINES, QUESTION, ROWS, TITLE, TRACK } from './settingsLayout';
 
 const { board } = TUNING;
 
@@ -54,7 +55,8 @@ export class SettingsView extends Page {
     this.card('game', GAME.w, GAME.h, 18, PAINT.foamLight, 2.2);
     panel.add([
       ...this.switches.map(({ body }) => body), art.image('game').setPosition(GAME.x, GAME.y),
-      this.write(21, GAME.x, -69, 'Your game'), this.write(17, GAME.x, -36, 'Keep a copy or load one here.'),
+      this.write(21, GAME.x, LINES.title, 'Your game'), this.write(17, GAME.x, LINES.words, 'Keep a copy or load one here.'),
+      this.write(14, GAME.x, LINES.version, VERSION_LINE),
     ]);
     this.actions = ACTIONS.map((place) => this.makeButton(place));
     panel.add(this.actions.map(({ body }) => body));
