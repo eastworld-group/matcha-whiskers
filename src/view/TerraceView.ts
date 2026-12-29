@@ -21,7 +21,7 @@ import { ART, type ArtName, evenHead, STANDS } from '../config/art';
 import { blink, fit, picture, served, swap, toolArt } from './pictures';
 import { SoftCat } from './SoftCat';
 import { COLUMNS, ROWS } from './soft';
-import { FESTIVAL, festivalSlip, gateNote, yamaSlip } from './streetLayout';
+import { FESTIVAL, festivalSlip, sealPlace, gateNote, yamaSlip } from './streetLayout';
 import { DEPTH, floorDepth, type DayView } from './View';
 
 const { terrace: motion, moods: waiting } = TUNING;
@@ -120,6 +120,7 @@ export class TerraceView implements DayView {
   private readonly tables: Table[];
   private preview!: Box;
   private readonly summerNotes: Box[] = [];
+  private readonly summerSeals: { x: number; y: number }[] = [];
   private readonly highNotes: Box[] = [];
   private readonly actors: Actor[];
   private readonly greetings = new Greetings();
@@ -279,10 +280,14 @@ export class TerraceView implements DayView {
     this.count = count;
     this.seats = this.upgrades.cushions;
     this.kitty = kittySpot(count);
-    this.highNotes.length = this.summerNotes.length = 0;
+    this.highNotes.length = this.summerNotes.length = this.summerSeals.length = 0;
     if (count > 1) this.preview = gateNote(this.place, count);
     for (let i = 0; count > 1 && i < count; i++) {
-      this.summerNotes.push(festivalSlip(this.place, i, count, 1), festivalSlip(this.place, i, count, 2));
+      for (const items of [1, 2]) {
+        const note = festivalSlip(this.place, i, count, items);
+        this.summerNotes.push(note);
+        this.summerSeals.push(sealPlace(this.place, note, items));
+      }
       this.highNotes.push(yamaSlip(this.place, i, count, 1), yamaSlip(this.place, i, count, 2));
     }
     Object.assign(this.helper, spotPlace(this.place, this.kitty));
@@ -982,7 +987,10 @@ export class TerraceView implements DayView {
       const size = guestHeight(this.place, this.count) * 0.5;
       slip.body.setPosition(Math.max(stage.x + size * (items > 1 ? 0.84 : 0.52), actor.x), actor.y - tall * 1.02 - size / 2).setScale((size / 100) * pop(slip.shown));
     } else {
-      const spot = day.day >= FESTIVAL && !GUESTS[guest.guest].tall
+      const summer = day.day >= FESTIVAL && !GUESTS[guest.guest].tall;
+      const seal = summer ? this.summerSeals[guest.table * 2 + items - 1] : undefined;
+      if (seal) slip.sign.setPosition(seal.x, seal.y);
+      const spot = summer
         ? this.summerNotes[guest.table * 2 + items - 1]
         : slipPlace(this.place, guest.table, this.count, items, GUESTS[guest.guest].tall);
       const aimed = day.target === guest.table;

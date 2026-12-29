@@ -273,7 +273,10 @@ export class SoundPresenter implements Presenter {
     this.paused = now.paused;
     const still = now.home || now.paused;
     this.covered = still || now.recipe !== null;
+    // Also after opening a day that was left in the middle of a party.
     this.lamps = lanternCount(now.upgrades.bigLight);
+    this.cursor = now.lanterns ?? 0;
+    this.partying = now.party > 0;
     const serving = !still && now.screen === 'service';
     this.guests = still ? NOBODY : now.guests;
     if (serving && this.sharing.size) {

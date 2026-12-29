@@ -191,7 +191,9 @@ describe('Pon', () => {
     expect(again.now.guests.map(({ warmth }) => warmth.toFixed(3))).toEqual(robot.now.guests.map(({ warmth }) => warmth.toFixed(3)));
     const { water: _, waterWait: __, ...older } = saved.now!;
     expect(reopen({ ...saved, now: older }).now.water).toBeNull();
-    expect(reopen({ ...saved, now: { ...saved.now!, water: { table: 9, progress: 0.5 } } }).now.water).toBeNull();
+    for (const water of [{ table: 9, progress: 0.5 }, { table: 0, progress: -10 }, { table: 0, progress: 2 }]) {
+      expect(reopen({ ...saved, now: { ...saved.now!, water } }).now.water).toBeNull();
+    }
   });
 
   it('stays at home until he is hired, and turns back when the tea was quicker', () => {

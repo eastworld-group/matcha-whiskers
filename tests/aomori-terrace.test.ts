@@ -15,7 +15,7 @@ import { homeButtons, homePlace, TRUCK as HOME } from '../src/view/homeLayout';
 import { PartyView } from '../src/view/PartyView';
 import { StreetView } from '../src/view/StreetView';
 import { MOUNTS } from '../src/view/moments';
-import { branchPlace, callPlace, festivalSlip, gateNote, streetPlaces, stripPlace, TWIGS, yamaSlip } from '../src/view/streetLayout';
+import { branchPlace, callPlace, festivalSlip, gateNote, sealPlace, streetPlaces, stripPlace, TWIGS, yamaSlip } from '../src/view/streetLayout';
 import { TalkView } from '../src/view/TalkView';
 import { TerraceView } from '../src/view/TerraceView';
 import { backdropsFor, TruckView } from '../src/view/TruckView';
@@ -82,14 +82,16 @@ describe.each(screens)('summer terrace at %i × %i', (width, height) => {
     }
   });
 
-  it.each([2, 3, 4, 5])('keeps the habit sign of the first of %i seats clear of the goal', count => {
+  it.each([2, 3, 4, 5])('keeps the habit sign of the first of %i seats clear of the goal, and on its own slip', count => {
     const goal = goalPlace(room);
-    const { one, two, y, radius } = TUNING.street9.slip.seal;
-    for (const [items, x] of [[1, one], [2, two]] as const) {
+    for (const items of [1, 2]) {
       const note = festivalSlip(room, 0, count, items);
+      const seal = sealPlace(room, note, items);
       const unit = note.h / 100;
-      const [dx, dy] = [note.x - x * unit - (goal.x + goal.w / 2), note.y - y * unit - (goal.y + goal.h / 2)];
-      expect(Math.hypot(Math.max(0, dx), Math.max(0, dy))).toBeGreaterThan(radius * unit - 0.01);
+      const [dx, dy] = [note.x + seal.x * unit - (goal.x + goal.w / 2), note.y + seal.y * unit - (goal.y + goal.h / 2)];
+      expect(Math.hypot(Math.max(0, dx), Math.max(0, dy))).toBeGreaterThan(TUNING.street9.slip.seal.radius * unit - 0.01);
+      expect(Math.abs(seal.x)).toBeLessThanOrEqual(note.w / unit / 2);
+      expect(Math.abs(seal.y)).toBeLessThanOrEqual(50);
     }
   });
 
