@@ -2,7 +2,6 @@ import { DAYS, EXTRAS, PARTS } from '../config/content';
 import { GARDEN, HOUSE } from '../config/garden';
 import type { Progress } from '../logic/DayRun';
 import type { ItemId, UpgradeId } from '../shared/types';
-import { keepSave } from './page';
 
 const KEY = 'matcha-whiskers-progress-2';
 
@@ -26,16 +25,20 @@ export function loadProgress(): Progress | undefined {
   by = writerOf(kept);
   if (!kept) return undefined;
   try {
-    if (!makesSense(kept)) throw new Error('not a save');
-    const progress = withLadders(withUbe(withTaiyaki(withFuji(withOldWhisk(withCakeDay(kept as Progress))))));
-    const lit = 'road' in kept ? progress : withFireworks(progress);
-    const along = 'tale' in kept ? lit : withHana(lit);
-    const counted = withCounts(withNara(along, Number((kept as { road?: number }).road ?? 0)));
-    return withHouse(counted);
+    return upToDate(kept);
   } catch {
     putAside();
     return undefined;
   }
+}
+
+/** A save of any age, as this version would have written it. */
+function upToDate(kept: object): Progress {
+  if (!makesSense(kept)) throw new Error('not a save');
+  const progress = withLadders(withUbe(withTaiyaki(withFuji(withOldWhisk(withCakeDay(kept as Progress))))));
+  const lit = 'road' in kept ? progress : withFireworks(progress);
+  const along = 'tale' in kept ? lit : withHana(lit);
+  return withHouse(withCounts(withNara(along, Number((kept as { road?: number }).road ?? 0))));
 }
 
 /** A save that nobody can read is not thrown away. It may still help to find out what happened. */
@@ -228,11 +231,12 @@ export const keptGame = (): object | undefined => (testing() ? undefined : read(
 /** Use live progress even if storage is full. Exporting must not write a new autosave. */
 export const portableGame = (progress: Progress) => ({ ...progress, road: ROAD, tale: TALE });
 
+/** The game that was here before this one. It may come from an older version, so its days move first, and only once. */
 export function previousGame(): object | undefined {
   if (testing()) return undefined;
   try {
     const game = JSON.parse(localStorage.getItem(`${KEY}-before`) ?? 'null');
-    return isPlain(game) && makesSense(game) ? game : undefined;
+    return isPlain(game) ? { ...upToDate(game), road: ROAD, tale: TALE } : undefined;
   } catch {
     return undefined;
   }
@@ -254,19 +258,14 @@ export function lastCopy(): Copy | undefined {
 
 export function rememberCopy(day: number, best: Progress['best']): void {
   const copy = { day, through: Math.max(0, ...Object.keys(best).map(Number)) };
-  let first = !temporary;
   if (!testing()) {
     try {
-      first = first && localStorage.getItem(COPY) === null;
       localStorage.setItem(COPY, JSON.stringify(copy));
       temporary = undefined;
     } catch {
       temporary = copy;
     }
   } else temporary = copy;
-  if (first) {
-    try { keepSave(); } catch { /* Storage access itself can be blocked. */ }
-  }
 }
 
 /** Puts another game in the place of this one, or a new one. The page has to be loaded again after it. The old one stays aside. */
@@ -292,9 +291,9 @@ export function replaceGame(kept?: object): boolean {
   } catch {
     return false;
   }
-  // An empty marker remembers only that we already asked for persistent storage.
+  // The game that is here now has no copy yet.
   try {
-    if (localStorage.getItem(COPY) !== null) localStorage.setItem(COPY, '');
+    localStorage.removeItem(COPY);
   } catch {
     // The swap itself already succeeded.
   }

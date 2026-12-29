@@ -3,7 +3,7 @@ import type { DaySnapshot } from '../shared/types';
 import { isTurned } from './page';
 import { CODE_LIMIT, fromCode } from './saveCode';
 
-type Phone = Pick<DaySnapshot, 'day' | 'stop' | 'coins'>;
+type Phone = Pick<DaySnapshot, 'day' | 'stop' | 'coins' | 'record'>;
 type Card = ReturnType<typeof card>;
 
 /** A sibling of the game. Fingers never pass through the game's pointer listeners. */
@@ -132,11 +132,12 @@ function compare(dialog: Card, phone: Phone, game: object, restore = false): voi
   const { heading, field, message, actions, use, back, close } = dialog;
   const { day, coins = 0, best = {} } = game as { day: number; coins?: number; best?: Record<number, number> };
   const stop = DAYS.find((plan) => plan.day === day)?.stop;
-  const stars = DAYS.reduce((sum, plan) => sum + (best[plan.day] ?? 0), 0);
+  const say = (at: Phone['stop'] | undefined, on: number, purse: number, stars: Phone['record']) =>
+    `${at ? place(at) + ' · ' : ''}Day ${on} · ${purse} coins · ${DAYS.reduce((sum, plan) => sum + (stars[plan.day] ?? 0), 0)} stars`;
   field.hidden = true;
   heading.textContent = restore ? 'Bring back this game?' : 'Load this copy?';
-  message.textContent = `On this phone: Day ${phone.day} · ${place(phone.stop)} · ${phone.coins} coins\n`
-    + `${restore ? 'Before' : 'This copy'}: ${stop ? place(stop) + ' · ' : ''}Day ${day} · ${coins} coins · ${stars} stars\n`
+  message.textContent = `On this phone: ${say(phone.stop, phone.day, phone.coins, phone.record)}\n`
+    + `${restore ? 'Before' : 'This copy'}: ${say(stop, day, coins, best)}\n`
     + 'You can bring back the game on this phone later.';
   back.textContent = 'No, go back';
   use.textContent = 'Yes, load it';

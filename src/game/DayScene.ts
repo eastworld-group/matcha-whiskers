@@ -45,7 +45,7 @@ import { WaiterView } from '../view/WaiterView';
 import { askCode, askRestore, openFile, saveFile, showCode } from './codePage';
 import { PointerInput, type PointerHandler } from './PointerInput';
 import { readSafeArea } from './safeArea';
-import { hideLoading, isCovered, keepOffline, showFailure, showNote, showProgress, showSaved } from './page';
+import { hideLoading, isCovered, keepOffline, keepSave, showFailure, showNote, showProgress, showSaved } from './page';
 import { isBehind, lastCopy, loadProgress, portableGame, previousGame, rememberCopy, replaceGame, saveProgress } from './save';
 import { toCode } from './saveCode';
 
@@ -539,6 +539,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   private greet(): void {
     if (this.touched) return;
     this.touched = true;
+    keepSave();
     this.bus.emit('firstTouch', undefined);
   }
 

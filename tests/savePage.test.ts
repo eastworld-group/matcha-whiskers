@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 const key = 'matcha-whiskers-progress-2';
-const phone = { day: 3, stop: 'tokyo', coins: 40 } as const;
+const phone = { day: 3, stop: 'tokyo', coins: 40, record: { 1: 2, 2: 3 } } as const;
 const game = { day: 27, coins: 900, best: Object.fromEntries(Array.from({ length: 19 }, (_, i) => [i + 1, 3])) };
 const code = toCode(game);
 function storage() {
@@ -28,6 +28,7 @@ function storage() {
   vi.stubGlobal('localStorage', {
     getItem: (k: string) => db.get(k) ?? null,
     setItem: (k: string, value: string) => db.set(k, value),
+    removeItem: (k: string) => db.delete(k),
   });
   return db;
 }
@@ -51,10 +52,8 @@ describe('the copy kept on this phone', () => {
     }
   });
 
-  it('keeps the copy day apart from progress, including during replays, and asks for persistence once', async () => {
+  it('keeps the copy day apart from progress, including during replays', async () => {
     const db = storage();
-    const persist = vi.fn().mockRejectedValue(new Error('private'));
-    vi.stubGlobal('navigator', { storage: { persist } });
     const tab = await reload();
     const progress = { ...new Robot().run.progress, day: 3, best: { 12: 2 }, coins: 99 };
     const original = structuredClone(progress);
@@ -72,7 +71,6 @@ describe('the copy kept on this phone', () => {
     expect(again.replaceGame(game)).toBe(true);
     expect((await reload()).lastCopy()).toBeUndefined();
     (await reload()).rememberCopy(game.day, game.best);
-    expect(persist).toHaveBeenCalledTimes(1);
   });
 
   it('can swap back twice after a replacement or starting over, including the running day', async () => {
@@ -102,6 +100,18 @@ describe('the copy kept on this phone', () => {
     expect((await reload()).keptGame()).toMatchObject(game);
   });
 
+  it('moves the days of a game from an early version once, and never again', async () => {
+    const db = storage();
+    // Kyoto's storm was day 20 before Nara was on the road. It is day 27 now.
+    const early = { day: 20, coins: 5, best: { 19: 3 }, upgrades: { cake: 1, stove: 1, berry: 1, iron: 1, honey: 1, ube: 1, sieve: 0 }, gold: [], garden: [], told: 20, road: 28, tale: 2 };
+    db.set(key, JSON.stringify(early));
+    expect((await reload()).replaceGame(game)).toBe(true);
+    const tab = await reload();
+    expect(tab.previousGame()).toMatchObject({ day: 27, best: { 26: 3 }, told: 27, upgrades: { kiku: 1 } });
+    expect(tab.replaceGame(tab.previousGame())).toBe(true);
+    expect((await reload()).loadProgress()).toMatchObject({ day: 27, coins: 5, best: { 26: 3 }, told: 27 });
+  });
+
   it('keeps both games if the second write of a swap runs out of space', async () => {
     const db = storage();
     db.set(key, JSON.stringify(game));
@@ -113,7 +123,7 @@ describe('the copy kept on this phone', () => {
     });
     expect(tab.replaceGame(tab.previousGame())).toBe(false);
     expect(tab.keptGame()).toEqual(game);
-    expect(tab.previousGame()).toEqual(phone);
+    expect(tab.previousGame()).toMatchObject(phone);
   });
 
   it('can still copy when storage is blocked', async () => {
@@ -262,7 +272,7 @@ describe('the phone card', () => {
     ui.field.value = code;
     ui.field.oninput!();
     await paste.onclick!();
-    expect(ui.message).toContain('On this phone: Day 3 · Tokyo · 40 coins');
+    expect(ui.message).toContain('On this phone: Tokyo · Day 3 · 40 coins · 5 stars');
     expect(ui.message).toContain('This copy: Osaka · Day 27 · 900 coins · 57 stars');
     expect(ui.actions.map((one) => one.textContent)).toEqual(['Yes, load it', 'No, go back']);
     ui.actions[1]!.onclick!();
