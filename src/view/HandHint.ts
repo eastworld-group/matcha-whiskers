@@ -3,7 +3,7 @@ import {
   BOWL_UNITS, type FoodId, foodPlace, foodsOf, guestPlace, kittenPlace, type Layout, pawPlace, plantPlace, stationPlace, trayPlace,
 } from '../config/layout';
 import { TUNING } from '../config/tuning';
-import { spoiled } from '../logic/DayRun';
+import { pourMatters, spoiled } from '../logic/DayRun';
 import type { CookerId, DaySnapshot, GameSnapshot, ItemId, MixId, StationId } from '../shared/types';
 import { ArtSheet, box, ellipse, finish, line, type Pen } from './ArtSheet';
 import { clamp01, lerp, smooth } from './motion';
@@ -11,7 +11,7 @@ import { INK, PAINT } from './palette';
 import { neededStation } from './StationsView';
 import { DEPTH, type DayView } from './View';
 
-type Lesson = StationId | 'clear' | 'whisk' | 'pour' | 'paw' | 'cake' | 'kitten' | 'tray' | 'out' | `mix-${MixId}` | `start-${CookerId}` | `take-${CookerId}`;
+type Lesson = StationId | 'clear' | 'whisk' | 'pour' | 'paw' | 'cake' | 'kitten' | 'tray' | 'out' | 'hold' | `mix-${MixId}` | `start-${CookerId}` | `take-${CookerId}`;
 const COOKS: readonly (readonly [CookerId, ItemId])[] = [['grill', 'dango'], ['iron', 'taiyaki']];
 
 /** One small hand that shows what to do after a quiet moment, and leaves when the player acts. */
@@ -53,7 +53,7 @@ export class HandHint implements DayView {
 
   update(day: DaySnapshot, dtMs: number): void {
     const dt = dtMs / 1000;
-    const { firstDelay, laterDelay, fadeSeconds } = TUNING.hint;
+    const { firstDelay, holdDelay, laterDelay, fadeSeconds } = TUNING.hint;
     const acted = this.playerActed(day.bowl);
     const lesson = this.lessonFor(day);
     if (lesson !== this.lesson) {
@@ -68,7 +68,7 @@ export class HandHint implements DayView {
     }
     this.quiet += dt;
 
-    const wanted = lesson !== null && this.quiet > (this.learned.has(lesson) ? laterDelay : firstDelay);
+    const wanted = lesson !== null && this.quiet > (lesson === 'hold' ? holdDelay : this.learned.has(lesson) ? laterDelay : firstDelay);
     if (wanted && this.shown === 0) this.clock = 0;
     this.shown = clamp01(this.shown + (wanted ? dt : -dt) / fadeSeconds);
     this.space.setVisible(this.shown > 0).setAlpha(this.shown);
@@ -107,6 +107,7 @@ export class HandHint implements DayView {
       if (slots.every(({ stage }) => stage === 'empty')) return `start-${id}`;
     }
     if (cake && cake.slices > 0 && asks('cake')) return 'cake';
+    if (bowl.phase === 'pour' && pourMatters(day)) return 'hold';
     if (bowl.phase === 'served' || (!day.tasting && ((bowl.phase === 'sift' && upgrades.soba) || (bowl.phase === 'pour' && upgrades.sumi)))) return null;
     const station = neededStation(day);
     if (station === 'sifter' || station === 'kettle') return this.at(station, day.stations.indexOf(station));
@@ -138,6 +139,7 @@ export class HandHint implements DayView {
       }
       case 'whisk':
       case 'pour':
+      case 'hold':
       case 'mix-honey':
       case 'mix-roast':
       case 'mix-ube':
@@ -173,7 +175,7 @@ export class HandHint implements DayView {
 
   private animate(lesson: Lesson): void {
     const { tapLoop, holdLoop, zigzagLoop } = TUNING.hint;
-    if (lesson === 'kettle') {
+    if (lesson === 'kettle' || lesson === 'hold') {
       const t = (this.clock / holdLoop) % 1;
       const press = Math.min(smooth(t / 0.12), 1 - smooth((t - 0.85) / 0.12));
       this.press(0, 0, press, press, 0.7 + t * 0.9);

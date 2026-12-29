@@ -1,5 +1,5 @@
 import { DAYS, type DayPlan, RECIPES } from '../src/config/content';
-import { DayRun, type Progress, spoiled } from '../src/logic/DayRun';
+import { DayRun, pourMatters, type Progress, spoiled } from '../src/logic/DayRun';
 import { EventBus } from '../src/shared/events';
 import type { DaySnapshot, GameEvents, ItemId } from '../src/shared/types';
 import { GOOD } from './helpers';
@@ -96,10 +96,14 @@ export class Robot {
         if (!now.upgrades.soba && run.pressStation('sifter', ms)) this.did(true);
         break;
       case 'pour':
-        if (now.upgrades.sumi) break;
-        if (bowl.water === 0) {
+        if (now.upgrades.sumi && bowl.water === 0) {
+          if (pourMatters(now)) {
+            run.press({ x: 0, y: 0 }, ms);
+            this.actions += 1;
+          }
+        } else if (bowl.water === 0) {
           if (run.pressStation('kettle', ms)) this.actions += 1;
-        } else if (bowl.water >= 0.7) {
+        } else if (bowl.water >= 0.7 && (!now.upgrades.sumi || pourMatters(now))) {
           run.release(ms);
           this.rest();
         }

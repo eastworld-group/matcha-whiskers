@@ -191,7 +191,7 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('beach', 'goya', 'That truck will fly like a paper bag. Not my problem. Hmph.'),
   ],
   26: [
-    say('boat', 'goya', 'Her old sail is no good for the sea. You need shade for that truck? Hmph. Take it.'),
+    say('boat', 'goya', 'She will not sail this year anyway. You need shade for that truck? Hmph. Take her sail.'),
     say('boat', 'umi', 'He washed it. Twice. And look, he sewed on patches!', 'happy'),
     say('boat', 'goya', 'That was the wind.'),
   ],
@@ -325,7 +325,8 @@ export const ENDINGS: Readonly<Record<number, readonly StoryLine[]>> = {
     say('sail', 'umi', 'So, Hana. What do you want next?', 'happy'),
     say('sail', 'grandma', 'A cup of tea. And then, everything else.', 'happy'),
     tell('towel', 'Back at the truck, somebody has been here. One empty bowl, one coin, and a towel with three wavy lines.'),
+    tell('towel', 'A ticket falls out of it.'),
     say('towel', 'chasen', 'Mrrp?'),
-    { ...say('towel', 'grandma', 'Steam! That is the sign of a hot spring, up in Kyushu. Shall we bring it back?', 'happy'), answer: 'Let us go!' },
+    { ...say('towel', 'grandma', 'A tea contest, in the green hills of Kyushu! Somebody will miss this. Shall we bring it back?', 'happy'), answer: 'Let us go!' },
   ],
 };

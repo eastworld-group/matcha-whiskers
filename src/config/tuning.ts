@@ -312,7 +312,7 @@ export const TUNING = {
     iron: { costs: [230], power: [0, 1] },
     honey: { costs: [480], power: [0, 1] },
     ube: { costs: [560], power: [0, 1] },
-    sugar: { costs: [620], power: [0, 1] },
+    sugar: { costs: [540], power: [0, 1] },
     /** Extra coins from every guest who sits in its shade. */
     sail: { costs: [760], power: [0, 3] },
     /** The ladder of whisks. Each one is a little better, never a different game. */
@@ -355,6 +355,8 @@ export const TUNING = {
     whiskDelay: 1,
     /** Seconds before Sumi takes the kettle, time enough to take it first. */
     pourDelay: 0.8,
+    /** The same when somebody looks closely at the water and she has not learned it yet. */
+    pourWaits: 3.5,
     /** By level: how fast Sumi pours, and how far from the line she stops. */
     pourSpeed: [0.45, 0.8, 0.8, 0.9],
     pourShort: [0.1, 0.1, 0, 0],
@@ -795,6 +797,8 @@ export const TUNING = {
   hint: {
     /** Seconds of doing nothing before the hand appears, first time and later. */
     firstDelay: 1.1,
+    /** Before a helper does it herself. */
+    holdDelay: 0.5,
     laterDelay: 4.5,
     fadeSeconds: 0.15,
     /** Seconds for one tap, one hold and one zigzag of the hand. */

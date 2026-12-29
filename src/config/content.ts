@@ -473,7 +473,7 @@ export const DAYS: readonly DayPlan[] = [
       { guest: 'umi', drink: 'iced', sweet: 'dango', after: 5 },
     ],
     goal: { feat: 'pair', count: 3 },
-    goodnight: 'The storm is over. In the shed, something is waiting for a new sail.',
+    goodnight: 'The storm is over. Behind Goya’s kitchen, a sail is waiting for work.',
   },
   {
     day: 26, stop: 'okinawa', title: 'The old blue sail', tables: 3, needs: 'sail', stations: SUGAR, lanterns: true, kitten: 1,

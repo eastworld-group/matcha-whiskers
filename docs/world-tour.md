@@ -1,6 +1,6 @@
 # The tour and the growth plan
 
-Status: the opening and Chapters 1 to 3 are built. Everything under "Next" is a plan.
+Status: the opening and the road up to Okinawa (Chapter 5) are built, 28 days. Kyoto and Osaka will grow to about six days each. Everything under "Next" is a plan.
 
 ## The story so far
 Grandma Hana and Grandpa painted a little truck to bring their matcha to every corner of Japan. They never got past the hill, and Grandpa is gone now. Chasen was a wet kitten she once warmed with a bowl of tea. Her paws shake too much to whisk, so he picks up the whisk, and she asks the player for help.
@@ -9,8 +9,10 @@ Grandma Hana and Grandpa painted a little truck to bring their matcha to every c
 |---|---|---|---|
 | The promise | 1 to 6 | Home | The truck, the photo, Grandpa's key and his map with red crosses |
 | Chapter 1 | 7 to 12 | Tokyo | Old Tetsu's stall, the letter, the second bowl. Grandma comes on the last train |
-| Chapter 2 | 13 to 21 | Hokkaido, Mt Fuji, Kyoto, Osaka | Three notes (make it warm, make it slowly, make it for two) and one shy mountain |
-| Chapter 3 | 22 to 28 | Okinawa | The map has no cross here. For the first time somebody asks Hana what she wants herself |
+| Chapter 2 | 13 to 16 | Hokkaido, Mt Fuji | "Make it warm", and one shy mountain |
+| Chapter 3 | 17 to 18 | Kyoto | How they met, and "Make it slowly" |
+| Chapter 4 | 19 to 21 | Osaka | The storm, the friends, the fireworks, and "Make it for two" |
+| Chapter 5 | 22 to 28 | Okinawa | The map has no cross here. For the first time somebody asks Hana what she wants herself |
 
 It follows the old Japanese four-part story shape (ki, sho, ten, ketsu): home is the beginning, Tokyo and the north let it grow, the storm before Osaka is the turn, and the festival brings everything together.
 - **The seed (days 15 to 17):** at Mt Fuji Grandpa saw nothing but fog and waved anyway: "She is there. I only cannot see her." In Kyoto he drank thirty bowls he did not like, only to sit near Hana.
@@ -18,12 +20,12 @@ It follows the old Japanese four-part story shape (ki, sho, ten, ketsu): home is
 - **A breath before the end (day 20):** the big fireworks in Osaka. Grandpa always said "next year", because the noise scared him and he hid under the table. Now Chasen hides under Hana's shawl, and she starts him with one small sparkler. While the truck is open, every perfect bowl sends one big firework up.
 - **The ending (day 21):** they whisk one bowl together, and an old photo of Grandpa singing turns up, with his last note on the back.
 
-### Chapter 3: The wide blue sea
+### Chapter 5: The wide blue sea
 - **Ki (days 22 and 23):** Umi asks Hana what she wants. Nobody has asked her that for a very long time. Goya grumbles.
 - **Sho (day 24):** little Nami finds out that Hana once wanted to sail. She never forgot it. She only put it away, very carefully.
 - **Ten (day 25):** a storm, and one open gate. Grumpy Goya has cooked for twelve, and behind his kitchen sleeps a boat he never dared to sail: "Next year."
 - **Ketsu (days 26 to 28):** Hana puts one paw into the sea, draws a red heart on the map that is all her own, and five cats sail out before sunrise.
-- **What comes back:** "next year", the red pencil, the cloth over something old. **What stays open:** a stranger drank tea, left one coin and forgot a towel with the sign of a hot spring. That leads to Kyushu.
+- **What comes back:** "next year", the red pencil, the cloth over something old. **What stays open:** a stranger drank tea, left one coin and forgot a towel with the sign of a hot spring, and a ticket for a tea contest. The ticket leads to Kyushu, the towel to Nagano.
 
 Each later chapter should have the same four parts, one thing from an earlier chapter that comes back, and one question that stays open.
 
@@ -74,31 +76,50 @@ Later: a second look for each piece, and small visits while the player is away. 
 Optional golden goals on days that were already played: no help from the crew, a full house, only silky foam. They give a stamp for the truck's door, not power.
 
 ## The whole tour: Japan in ten chapters
-The tour stays in Japan. Three chapters are built, seven are planned, about seven days each, so about 77 days in all. The last chapter ends where the tour began, so there is a real ending and no endless road.
+The tour stays in Japan. The last chapter ends where the tour began, so there is a real ending and no endless road.
 
-| Chapter | Places | Season | New drink and its small move | New on the truck | What the story does |
-|---|---|---|---|---|---|
-| Home (built) | Days 1 to 6 | Spring | Hot matcha, matcha latte, iced matcha | Tyres, grill, Soba, cake | The promise |
-| 1 (built) | Tokyo, days 7 to 12 | Spring | Matcha soda | Sumi, yoke, iron, the long truck | Old Tetsu's stall |
-| 2 (built) | Hokkaido, Mt Fuji, Kyoto, Osaka, days 13 to 21 | Winter to summer night | Strawberry, hojicha, honey, ube | Stove, tea jar, drum | Three notes and one shy mountain |
-| 3 (built) | Okinawa, days 22 to 28 | Summer | Brown sugar matcha: draw three stripes of syrup | The syrup jar, Goya's old sail as an awning | Hana's own dream |
-| 4 | Kyushu, a hot spring town | Rainy season | Black sesame matcha: grind in circles | Steam basket for warm buns | A stranger who only sits and says nothing |
-| 5 | Hiroshima and the island shrine | Late summer | Citrus matcha: squeeze | A small boat counter | A bridge between two friends who stopped talking |
-| 6 | Shikoku, the walking road | Autumn | Chestnut matcha: pipe a spiral | Baskets for tea to go | Slow walkers, and what one carries too long |
-| 7 | Nara and Yoshino | Autumn leaves | Cinnamon matcha: shake a leaf stencil | A deer bell | The oldest tea bowl, mended with gold |
-| 8 | Kanazawa and the snow villages | Deep winter | White chocolate matcha: melt and stir | Glowing snow windows | Everybody shovels one path together |
-| 9 | Aomori and Sendai | Winter to lantern nights | Apple matcha: turn the peeler | A lantern float | Chasen paints his own lantern, for the first time |
-| 10 | Uji at harvest time, then home | The next spring | New tea, picked by hand | The tea house opens again | All friends come, and Hana paints one new truck, for Chasen |
+| Chapter | Places | Season | New drink and its small move | What the story does |
+|---|---|---|---|---|
+| Home (built) | Days 1 to 6 | Spring | Hot matcha, matcha latte, iced matcha | The promise |
+| 1 (built) | Tokyo | Spring | Matcha soda | Old Tetsu's stall and the two bowls |
+| 2 (built) | Hokkaido and Mt Fuji | Winter | Strawberry | One note and one shy mountain |
+| 3 (built, to grow) | Kyoto | Autumn | Hojicha, honey | How Hana and Grandpa met. Master Take. The oldest tea bowl, mended with gold |
+| 4 (built, to grow) | Osaka | Summer night | Ube | The storm, the friends, the fireworks, the song |
+| 5 (built) | Okinawa | Summer | Brown sugar: draw three stripes of syrup | Hana's own dream |
+| 6 | Kyushu, the tea hills of Yame | Rainy season | Black sesame: grind in circles | A friendly matcha contest, and a proud, silent rival. Grandpa's tea was never made to win |
+| 7 | Hiroshima and the island shrine | Late summer | Citrus: squeeze | Two friends who stopped talking |
+| 8 | Nagano, a hot spring town | Deep winter | Chestnut: pipe a spiral | The rival's family inn is about to close. Everybody clears the path and lights it again. The towel comes home |
+| 9 | Aomori and Sendai | Winter to lantern nights | Apple: turn the peeler | Chasen paints his own lantern, for the first time |
+| 10 | Uji at harvest time, then home | The next spring | New tea, picked by hand | The tea house opens again. All friends come, and Hana paints a new truck for Chasen |
+
+**The red thread:** how Grandpa fell in love with Hana. Thirty days of matcha with a lemon face, the dropped cup, the year away, two bowls, "make it for two". Every later chapter holds one small new piece of it, funny first and then tender. Nothing that is already told is changed or told twice.
+
+### What opens where
+Nobody can buy everything early, and there is always something to look forward to. Every step is small and can be seen. The helpers never play the game for the player.
+
+| Chapter | On the truck | Tools that open | Crew |
+|---|---|---|---|
+| Home | Tyres, grill, cake stand | Whisk to bamboo, copper kettle, steel sieve | Soba, the kitten |
+| 1 | Soda, yoke, taiyaki iron, second window | Fine whisk, iron kettle | Sumi |
+| 2 | Stove, berry basket | Wave bowl, plump cushions | |
+| 3 | Tea drawers, honey | Smoked whisk, silk sieve, leaf bowl | Take's apprentice, who mends things |
+| 4 | Drum, lanterns | Gold seam bowl | |
+| 5 | Syrup jar, sail awning | Master's whisk, master's kettle | Somebody from the island |
+| 6 | Grinding stone | Golden whisk, moon bowl | |
+| 7 | Citrus crate, a flag for the ferry | A second ladder for the trays | A sailor |
+| 8 | A small foot bath beside the truck | Winter cushions | The rival's little sister |
+| 9 | A lantern float | Lantern bowls | |
+| 10 | The new truck | Everything there is | Everybody |
 
 ### It gets harder, but it stays cozy
 Every chapter asks for a little more head and never for more hurry. Nobody storms out, and there is no countdown.
 
 | Chapters | Tables | On the counter | What is new to think about |
 |---|---|---|---|
-| Home to 2 | 2 to 5 | 1 to 6 tastes | One drink and one sweet |
-| 3 | 3 to 5 | 6 tastes, chosen for the place | Wrong drinks stay in the bowl, a grumpy, an impatient and a giving guest |
-| 4 | 3 to 5 | 6 tastes, chosen for the place | Two drinks for one table |
-| 5 to 7 | 4 to 6 | 6 tastes, chosen for the place | Two tastes in one bowl, such as honey and hojicha |
+| Home to 4 | 2 to 5 | 1 to 6 tastes | One drink and one sweet |
+| 5 | 3 to 5 | 6 tastes, chosen for the place | Wrong drinks stay in the bowl, a grumpy, an impatient and a giving guest |
+| 6 | 3 to 5 | 6 tastes, chosen for the place | Two drinks for one table |
+| 7 | 4 to 6 | 6 tastes, chosen for the place | Two tastes in one bowl, such as honey and hojicha |
 | 8 to 9 | 4 to 6 | 6 tastes, chosen for the place | Groups that want to be served together |
 | 10 | 6 | The player chooses the six | Everything learned so far, and old friends with their own wishes |
 

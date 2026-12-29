@@ -33,8 +33,7 @@ type Guest = Writable<Omit<GuestSnapshot, 'order'>> & {
   teaAt: number;
   /** Seconds until this guest has chosen. */
   choosing: number;
-  /** One more bowl is still to come, and what the first one paid. */
-  more: boolean;
+  /** What the first of two bowls paid. */
   paid: number;
 };
 type Slot = Writable<CookSlot>;
@@ -613,13 +612,14 @@ export class DayRun {
     const { phase, water, foam, mix } = state.bowl;
     const full = phase !== 'served' && water > 0;
     const worked = full && (foam > 0 || mix !== null || kindOf(state.bowl) !== 'usucha');
-    const tray = worked ? -1 : this.unwantedTray;
+    // A good bowl stays while there is something on a tray that nobody will ever ask for.
+    const tray = worked && (spoiled(state) || this.sure > 0) ? -1 : this.unwantedTray(worked);
     if (!full && tray < 0) {
       this.bus.emit('notYet', { what: 'out' });
       return false;
     }
     // A thumb that slips must not cost a good bowl. A spoiled one goes at once.
-    if (worked && !spoiled(state) && this.sure <= 0) {
+    if (tray < 0 && worked && !spoiled(state) && this.sure <= 0) {
       this.sure = TUNING.plant.sure;
       this.bus.emit('notYet', { what: 'out', index: 1 });
       return false;
@@ -633,13 +633,13 @@ export class DayRun {
     return true;
   }
 
-  /** A tray with a drink that nobody at the tables waits for, best one that nobody will order later either. -1 when there is none. */
-  private get unwantedTray(): number {
+  /** A tray with a drink that nobody at the tables waits for, best one that nobody will order later either. With `sure` only such a one. -1 when there is none. */
+  private unwantedTray(sure: boolean): number {
     const { trays } = this.state;
-    const now = (item: DrinkId) => this.state.guests.some((guest) => guest.stage !== 'eating' && guest.stage !== 'leaving' && guest.order.some((part) => !part.sent && part.item === item));
+    const now = (item: DrinkId) => this.state.guests.some(({ stage, order, more }) => stage !== 'leaving' && order.some((part) => part.item === item && (more || (stage !== 'eating' && !part.sent))));
     const later = (item: DrinkId) => this.visitors.some(({ drink }, i) => i >= this.arrived && drink === item);
     const useless = trays.findIndex((one) => one && !now(one.item) && !later(one.item));
-    return useless >= 0 ? useless : trays.findIndex((one) => one && !now(one.item));
+    return useless >= 0 || sure ? useless : trays.findIndex((one) => one && !now(one.item));
   }
 
   /** An empty tray takes the bowl. A full one sends its drink. */
@@ -885,7 +885,10 @@ export class DayRun {
     guest.sweetFirst = guest.order.some((part) => !isDrink(part.item) && part.sent);
     if (paws === 3) this.state.foam.have += 1;
     if (this.chosen === guest.table) this.chosen = -1;
-    for (const other of this.state.guests) if (other !== guest && other.stage === 'waiting' && other.paws === 0) other.letOthers = true;
+    const others = this.state.guests.filter((other) => other !== guest && other.stage === 'waiting' && other.paws === 0);
+    for (const other of others) other.letOthers = true;
+    // Alone in the end: nobody was kept waiting.
+    if (others.length === 0) guest.letOthers = true;
     this.dispatch(guest, isDrink, made, paws, from);
     if (feat) this.spark(feat, guest.table);
     if (pour === 2) this.spark('pour', guest.table);
@@ -967,7 +970,7 @@ export class DayRun {
       nap: !guest.slept || guest.paws === 3,
       sweet: guest.sweetFirst,
       encore: !guest.more && guest.steam > 0,
-      giving: guest.letOthers || !this.state.guests.some((other) => other !== guest && other.stage === 'waiting' && other.paws === 0),
+      giving: guest.letOthers,
       grumpy: guest.pour === 2,
       impatient: steams || guest.petted,
       chat: this.state.guests.some((other) => other !== guest && (other.stage === 'waiting' || other.stage === 'eating')),
@@ -1108,7 +1111,7 @@ export class DayRun {
   private help(dt: number): void {
     const { ready, state, session } = this;
     const { sobaSkill, sumiSkill } = state.upgrades;
-    const { siftEvery, whiskDelay, pourDelay, pourSpeed, pourShort, addsFrom, addDelay, latteDelay, milkSeconds } = TUNING.staff;
+    const { siftEvery, whiskDelay, pourDelay, pourWaits, pourSpeed, pourShort, addsFrom, addDelay, latteDelay, milkSeconds } = TUNING.staff;
     const sifting = state.upgrades.soba > 0 && state.bowl.phase === 'sift';
     ready.sift = sifting ? ready.sift + dt : 0;
     if (ready.sift >= siftEvery[sobaSkill]!) {
@@ -1117,7 +1120,7 @@ export class DayRun {
     }
     const pouring = state.upgrades.sumi > 0 && state.bowl.phase === 'pour';
     ready.pour = pouring ? ready.pour + dt : 0;
-    if (ready.pour >= pourDelay) session.helpPour(pourSpeed[sumiSkill]!, pourShort[sumiSkill]!);
+    if (ready.pour >= (pourMatters(state) ? pourWaits : pourDelay)) session.helpPour(pourSpeed[sumiSkill]!, pourShort[sumiSkill]!);
     // Whoever has learned more goes on where the player left off.
     const { mix } = state.bowl;
     const rests = this.power('sobaSkill') > 0 && state.bowl.phase === 'whisk' && !state.bowl.whisking;
@@ -1542,7 +1545,9 @@ export function spoiled({ bowl, guests }: Pick<DaySnapshot, 'bowl' | 'guests'>):
   const made = STRENGTH.indexOf(kindOf(bowl));
   if (made <= 0 || bowl.mix || bowl.phase === 'served') return false;
   let waits = false;
-  for (const { stage, thinking, order } of guests) {
+  for (const { stage, thinking, order, more } of guests) {
+    // Whoever never has enough will want the same once more.
+    if (more && stage === 'eating' && order.some(({ item }) => isDrink(item) && STRENGTH.indexOf(item) >= made)) return false;
     if (stage !== 'waiting' || thinking) continue;
     for (const { item, sent } of order) {
       if (sent || !isDrink(item)) continue;
@@ -1553,10 +1558,18 @@ export function spoiled({ bowl, guests }: Pick<DaySnapshot, 'bowl' | 'guests'>):
   return waits;
 }
 
+/** Today somebody looks closely at the water, and Sumi cannot pour that well yet. So she leaves the kettle to the player a little longer. */
+export function pourMatters({ goal, guests, upgrades, bowl }: Pick<DaySnapshot, 'goal' | 'guests' | 'upgrades' | 'bowl'>): boolean {
+  if (!upgrades.sumi || TUNING.staff.pourShort[upgrades.sumiSkill]! <= bowl.band) return false;
+  return (goal.feat === 'pour' && goal.have < goal.count) || guests.some(({ habit, stage, paws }) => habit === 'grumpy' && stage !== 'eating' && stage !== 'leaving' && paws === 0);
+}
+
 /** The same guests with a few of them once more, in the middle of the day. The twins only come together, so they come once. */
 function withMore(guests: readonly Visitor[], more: number): readonly Visitor[] {
   if (more === 0) return guests;
-  const half = Math.ceil(guests.length / 2);
+  const isTwin = (one?: Visitor) => !!one && GUESTS[one.guest].habit === 'twins';
+  const middle = Math.ceil(guests.length / 2);
+  const half = isTwin(guests[middle - 1]) && isTwin(guests[middle]) ? middle + 1 : middle;
   const again = guests.filter(({ guest }) => GUESTS[guest].habit !== 'twins').slice(0, more).map(({ guest, drink, sweet }): Visitor => ({ guest, drink, ...(sweet && { sweet }) }));
   return [...guests.slice(0, half), ...again, ...guests.slice(half)];
 }

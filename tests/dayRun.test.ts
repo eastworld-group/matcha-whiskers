@@ -274,6 +274,24 @@ describe('the little tea plant', () => {
     expect(hand.run.send(hand.ms)).toBe(true);
   });
 
+  it('keeps a tray that somebody will ask for', () => {
+    const plain = new Hand(on(2)).seated().tea();
+    plain.run.tapTray(0, plain.ms);
+    expect(plain.now.trays[0]).not.toBeNull();
+    // Everybody drinks that here, so the tray is safe and the bowl asks twice.
+    plain.tea();
+    expect(plain.run.pourOut(plain.ms)).toBe(false);
+    expect(plain.now.trays[0]).not.toBeNull();
+  });
+
+  it('never seats a stranger between the twins', () => {
+    for (const plan of DAYS) for (const tables of [1, 2]) {
+      const run = new Robot(on(plan.day, { upgrades: { ...upTo(plan.day), tables } })).run as unknown as { visitors: { guest: string }[] };
+      const names = run.visitors.map(({ guest }) => guest);
+      if (plan.guests.some(({ guest }, i) => guest === 'kuri' && plan.guests[i + 1]?.guest === 'goma')) expect(names[names.indexOf('kuri') + 1], `day ${plan.day}`).toBe('goma');
+    }
+  });
+
   it('remembers how much it has had', () => {
     const { run } = new Robot(on(3, { plant: 7 }));
     expect(run.snapshot.plant).toBe(7);

@@ -216,6 +216,8 @@ export interface GuestSnapshot {
   readonly glad: boolean;
   /** Came with a group of friends. */
   readonly friend: boolean;
+  /** Will order the same drink once more. */
+  readonly more: boolean;
 }
 
 export interface TableSnapshot {
