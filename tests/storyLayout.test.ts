@@ -127,6 +127,19 @@ describe.each(SCREENS)('the story on %s', (_, width, height, safe) => {
   });
 });
 
+it('keeps box and cat readable on an almost square screen', () => {
+  for (const [width, height] of [[851, 820], [700, 700]] as const) {
+    const layout = computeLayout(width, height, NONE, 3);
+    for (const side of ['left', 'right'] as const) {
+      const { box, cat } = storyPlace(layout, side);
+      expect(box.w).toBeGreaterThanOrEqual(250);
+      expect(edges(box).left).toBeGreaterThanOrEqual(0);
+      expect(edges(box).right).toBeLessThanOrEqual(width);
+      expect(cat.w).toBeGreaterThan(120);
+    }
+  }
+});
+
 it('has a focus between top and bottom for every shot', () => {
   for (const focus of [...Object.values(FOCUS), ...shots.map(focusOf)]) {
     expect(focus).toBeGreaterThanOrEqual(0);

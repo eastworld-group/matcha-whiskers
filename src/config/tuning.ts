@@ -359,7 +359,9 @@ export const TUNING = {
     /** After the cloth is gone, before the words come. */
     gustPause: 0.5,
     gustAir: 3.2,
-    flySeconds: 1.5,
+    /** Out of the screen on the right, on the canvas of the painted truck. */
+    flySeconds: 2.6,
+    flyFar: 2300,
     sleepSpeed: 1.9,
     sleepBreath: 0.006,
     /** The snore bubble, on the canvas of the painted truck. */
@@ -443,7 +445,7 @@ export const TUNING = {
     /** The grid over the cats. The scenery beside them stands still. */
     columns: 26,
     rows: 34,
-    /** The frame stays still: 1 divided by the share of the painting over which the movement starts. */
+    /** The edge around the cats stays still: 1 divided by the share of their columns, or of the height, over which the movement starts. */
     edge: 12,
     wakeSpeed: 1.2,
     /** What is left of the movement for players who asked their phone for less. */

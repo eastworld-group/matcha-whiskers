@@ -20,7 +20,7 @@ export interface StoryPlace {
   readonly picture: Box;
   /** The chat box on the quiet side, by its centre. */
   readonly box: Box;
-  /** The cat on the box: its left edge, its feet, and the most it may be wide and high. */
+  /** The cat who looks over the box: its left edge, the upper edge of the box, the most it may be wide, and how much of it is seen. */
   readonly cat: Box;
   /** By its centre. */
   readonly skip: Box;
@@ -33,8 +33,10 @@ const BOX = { share: 0.38, least: 250, most: 360, h: 134, below: 16, lift: 0.35 
 /** The height of a phone, and how much bigger everything gets on a tablet at most. */
 const PHONE = 400;
 const BIGGEST = 1.4;
-/** The speaking cat. Its picture has some air at the sides, so it starts a little left of the box. */
-const CAT = { h: 200, biggest: 1.75, left: 6, top: 4, sink: 3 };
+/** The speaking cat, from its ears to its waist. Its picture has some air at the sides, so it starts a little left of the box, and its right paw, at a share of its width, stays clear of the longest name. */
+const CAT = { h: 212, biggest: 1.5, left: 6, top: 2, name: 134, paw: 0.74 };
+/** How much of a talking cat is over the box. The rest is behind it. */
+export const HALF = 0.72;
 const SKIP = { w: 72, h: 44, gap: 4 };
 
 export function storyPlace({ width, height, stage, mute }: Layout, side: Side): StoryPlace {
@@ -44,21 +46,25 @@ export function storyPlace({ width, height, stage, mute }: Layout, side: Side): 
   const cats = SHEET.part * coverScale(picture, SHEET.w, SHEET.h) * (TUNING.story.zoom + TUNING.story.breath);
   const [right, left] = [stage.x + stage.w - cats, width - cats - stage.x];
   const room = side === 'right' ? right : left;
-  const boxWidth = Math.min(Math.min(right, left) - 2 * MARGIN, Math.max(BOX.least, width * BOX.share), BOX.most * unit);
+  // On an almost square screen the box lies over a part of the cats, so that it can still be read.
+  const boxWidth = Math.max(Math.min(BOX.least * unit, stage.w - 2 * MARGIN), Math.min(Math.min(right, left) - 2 * MARGIN, width * BOX.share, BOX.most * unit));
+  const reach = MARGIN + boxWidth / 2;
   const boxHeight = BOX.h * unit;
   const catHeight = CAT.h * Math.min(CAT.biggest, Math.max(1, stage.h / PHONE));
   const free = Math.max(0, stage.y + stage.h - BOX.below - boxHeight - catHeight - (mute.y + mute.h / 2));
   const box: Box = {
-    x: side === 'right' ? cats + room / 2 : stage.x + room / 2,
+    x: side === 'right' ? Math.min(cats + room / 2, stage.x + stage.w - reach) : Math.max(stage.x + room / 2, stage.x + reach),
     y: stage.y + stage.h - BOX.below - free * BOX.lift - boxHeight / 2,
     w: boxWidth,
     h: boxHeight,
   };
   const skip: Box = { x: mute.x - mute.w / 2 - SKIP.gap - SKIP.w / 2, y: mute.y, w: SKIP.w, h: SKIP.h };
-  const foot = box.y - boxHeight / 2 + CAT.sink;
+  const edge = box.y - boxHeight / 2;
   const catLeft = Math.max(stage.x, box.x - boxWidth / 2 - CAT.left);
-  const catRight = side === 'right' ? skip.x - skip.w / 2 : box.x + boxWidth / 2;
-  return { unit, picture, box, cat: { x: catLeft, y: foot, w: catRight - catLeft, h: Math.min(catHeight, foot - stage.y - CAT.top) }, skip };
+  const catTall = Math.min(catHeight, edge - stage.y - CAT.top);
+  // Only a cat as high up as the skip button has to keep away from it.
+  const catRight = Math.min(catLeft + (boxWidth - CAT.name * unit) / CAT.paw, edge - catTall < skip.y + skip.h / 2 && side === 'right' ? skip.x - skip.w / 2 : Infinity);
+  return { unit, picture, box, cat: { x: catLeft, y: edge, w: catRight - catLeft, h: catTall }, skip };
 }
 
 /** Which part of a painting is seen: 0 shows its top, 1 its bottom. Chosen by looking at the crop of every one of them. */

@@ -1,6 +1,6 @@
 import type { Shot, Speaker } from '../shared/types';
 
-/** A cat in a painting. Shares of the painting: its middle, its feet, the top of its ears and its width. */
+/** A cat in a painting: its middle and its width as shares of the 1024 columns with the cats, its feet and the top of its ears as shares of the height. */
 export interface Living {
   readonly who?: Speaker;
   readonly x: number;
@@ -75,8 +75,8 @@ export const SCENES: Readonly<Partial<Record<Shot, LivingScene>>> = {
   },
 };
 
-/** From this width on, as a share of the painting, a cat is seen from so close that it speaks for itself. */
+/** From this width on, as a share of the columns with the cats, a cat is seen from so close that it speaks for itself. */
 const CLOSE = 0.3;
 
-/** Whether the one who speaks is big in the painting. Then the same cat does not sit on the chat box a second time. */
+/** Whether the one who speaks is big in the painting. Then the same cat does not look over the chat box a second time. */
 export const speaksThere = (shot: Shot, who: Speaker): boolean => !!SCENES[shot]?.cats.some((one) => one.who === who && one.w >= CLOSE);
