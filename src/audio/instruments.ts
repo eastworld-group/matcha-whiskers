@@ -43,6 +43,9 @@ function plucked(context: BaseAudioContext): Sample {
   const loop = new Float32Array(period);
   let soft = 0;
   for (let i = 0; i < period; i++) loop[i] = soft += (next() - soft) * 0.45;
+  // Centred around silence, or every string starts with a thump.
+  const middle = loop.reduce((sum, value) => sum + value, 0) / period;
+  for (let i = 0; i < period; i++) loop[i]! -= middle;
   let at = 0;
   return record(context, 1.9, RATE / (period - 0.5), 0.8, (time) => {
     const now = loop[at]!;

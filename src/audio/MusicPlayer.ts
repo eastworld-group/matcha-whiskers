@@ -126,6 +126,8 @@ export class MusicPlayer {
     if (HELD.includes(sound)) {
       const { attack, release } = sound === 'pad' ? music.pad : music.flute;
       const end = start + Math.min(length * this.step, buffer.duration / source.playbackRate.value - release * 4);
+      // Silent from the very first sample, or each note begins with a click.
+      gain.gain.value = 0;
       gain.gain.setValueAtTime(0, start);
       gain.gain.linearRampToValueAtTime(loud, start + attack);
       gain.gain.setTargetAtTime(0, Math.max(end, start + attack), release);
