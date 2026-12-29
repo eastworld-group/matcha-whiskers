@@ -2,7 +2,7 @@ import type * as Phaser from 'phaser';
 import { BOWL_TILT, BOWL_UNITS, type Layout, teaDepth, teaSize } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
-import type { BowlPoint, GameEvents, GameSnapshot, MixId } from '../shared/types';
+import type { BowlPoint, DaySnapshot, GameEvents, GameSnapshot, MixId } from '../shared/types';
 import { ArtSheet, box, drawPaw, ellipse, finish, type Pen } from './ArtSheet';
 import { drawBlend, drawCurl } from './honeyCurl';
 import { along, clamp01, follow, lerp, mixColour, pop, seeded, smooth } from './motion';
@@ -125,7 +125,7 @@ export class BowlView implements View {
   /** Counts down from 1 for a little squash of the whole bowl. */
   private bounce = 0;
 
-  constructor(scene: Phaser.Scene, bus: EventBus<GameEvents>) {
+  constructor(private readonly scene: Phaser.Scene & { readonly snapshot: DaySnapshot }, bus: EventBus<GameEvents>) {
     const art = (this.art = new ArtSheet(scene));
     this.bowls = BOWLS.map((look, i) => {
       art.add(`bowl${i}`, { left: -120, top: -92, right: 120, bottom: 110 }, (pen) => drawBowl(pen, look));
@@ -295,7 +295,7 @@ export class BowlView implements View {
     this.trackWhisk(snapshot, dt);
     this.moveRipples(dt);
     this.melt(dt);
-    this.milkCat.update(snapshot.milk, dt);
+    this.milkCat.update(snapshot.milk, dt, this.scene.snapshot);
     this.showToppings(snapshot, dt);
   }
 
