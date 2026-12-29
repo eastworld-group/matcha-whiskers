@@ -134,6 +134,9 @@ export const TUNING = {
   talk: {
     shows: 2.8,
     gap: 3.5,
+    /** Words are as painted up to a screen this high, in pixels, and grow with a bigger one, up to `most`. */
+    phone: 430,
+    most: 1.7,
     grow: 6,
     /** Somebody who has this much warmth left says something once. */
     waitsAt: 0.5,
@@ -579,6 +582,8 @@ export const TUNING = {
     noSeconds: 0.9,
     noTurns: 2.5,
     no: 1.7,
+    /** How far the slip swings along. */
+    noSlip: 0.13,
     droop: 0.5,
     headRock: 0.055,
     stepLean: 0.05,

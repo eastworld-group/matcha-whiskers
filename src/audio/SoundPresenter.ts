@@ -151,7 +151,8 @@ export class SoundPresenter implements Presenter {
       bus.on('pet', () => this.purr()),
       bus.on('planted', () => this.bells(sound.upgrade)),
       bus.on('heart', () => this.sequence(day.heart, day.heart.gap)),
-      bus.on('notYet', () => {
+      bus.on('notYet', ({ what }) => {
+        if (what === 'wrong') return this.sequence(day.wrong, day.wrong.gap);
         const voices = this.ready();
         const tap = sound.wood;
         if (voices) playNote(voices, tap.from, tap.to, tap.volume, tap.attack, tap.decay, 0);

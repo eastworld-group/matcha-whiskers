@@ -625,11 +625,12 @@ export class DayRun {
       return false;
     }
     this.sure = 0;
+    const item = tray >= 0 ? state.trays[tray]!.item : kindOf(state.bowl);
     if (tray >= 0) state.trays[tray] = null;
     else this.session.restart();
     state.plant += 1;
     this.aim();
-    this.bus.emit('pouredOut', { tray });
+    this.bus.emit('pouredOut', { tray, item });
     return true;
   }
 
@@ -871,11 +872,13 @@ export class DayRun {
     if (!this.session.serve(timeMs)) return false;
     this.bowlAway = TUNING.serve.clearSeconds;
     trays[tray] = kept;
+    this.sure = 0;
     this.bus.emit('parked', { tray, item: kept.item });
     return true;
   }
 
   private sendDrink(guest: Guest, made: DrinkId, paws: Paws, pour: Pour, from: 'bowl' | 'tray'): void {
+    this.sure = 0;
     const { foamTip, pourTip, warmTip, handmade } = TUNING.coins;
     const feat = made === 'usucha' ? null : BY_HAND[made];
     guest.paws = paws;
@@ -1539,6 +1542,12 @@ export function kindOf({ milk, ice, fizz, berries, honey, roast, ube, sugar }: G
 
 /** From the mildest to the strongest taste. The strongest one in the bowl names the drink, see `kindOf`. */
 export const STRENGTH: readonly DrinkId[] = ['usucha', 'latte', 'iced', 'honey', 'hojicha', 'sugar', 'ube', 'strawberry', 'float'];
+
+/** What is in the bowl right now is on somebody's slip, so the paw button can send it. */
+export function wantedNow({ bowl, guests }: Pick<DaySnapshot, 'bowl' | 'guests'>): boolean {
+  const made = kindOf(bowl);
+  return guests.some(({ stage, thinking, order }) => stage === 'waiting' && !thinking && order.some(({ item, sent }) => !sent && item === made));
+}
 
 /** What is in the bowl can no longer become a drink that anybody here waits for. */
 export function spoiled({ bowl, guests }: Pick<DaySnapshot, 'bowl' | 'guests'>): boolean {

@@ -469,7 +469,7 @@ export class TerraceView implements DayView {
     if (sips) {
       const table = tablePlace(this.place, 0, 1);
       const up = lift(this.grandma.age);
-      swap(cup, 'usucha').setDepth(floorDepth(v, 1)).setPosition(table.x, table.y - table.h * 0.55 - up * height * 0.32).setRotation(-up * 0.1);
+      swap(cup, served('usucha', this.upgrades)).setDepth(floorDepth(v, 1)).setPosition(table.x, table.y - table.h * 0.55 - up * height * 0.32).setRotation(-up * 0.1);
       cup.setScale(fit(cup, table.w * motion.cupWide, table.h * motion.cupTall) * pop(this.grandma.age * 4));
     }
     if (!sips && slip.shown === 0) this.writeSlip(slip, FIRST_ORDER);
@@ -612,6 +612,9 @@ export class TerraceView implements DayView {
       const lower = guestPlace(this.place, guest.table, this.count).height * (1 - evenHead(guest.guest));
       slip.body.setPosition(spot.x, spot.y + lower).setScale((spot.h / 100) * pop(slip.shown) * beat);
     }
+    // The slip says no as well: on a small screen it can hide the face.
+    const no = actor.noAge / motion.noSeconds;
+    slip.body.setRotation(no < 1 ? Math.sin(no * TAU * motion.noTurns) * motion.noSlip * (1 - no) : 0);
     const aimed = !small && day.target === guest.table;
     slip.aims[0].setVisible(aimed && items === 1);
     slip.aims[1].setVisible(aimed && items > 1);
