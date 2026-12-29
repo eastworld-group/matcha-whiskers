@@ -698,6 +698,25 @@ describe('the phone card', () => {
     expect(await result).toBeNull();
   });
 
+  it('distinguishes two copies of the same day even with the same purse and stars', async () => {
+    const ui = browser();
+    const here = { ...phone, screen: 'service' as const, served: 1 };
+    const copy = { day: phone.day, coins: 18, best: phone.record, now: { served: 5, earned: 22, guests: [], tables: [] } };
+    const result = askCode(here);
+    ui.field.value = toCode(copy);
+    ui.field.oninput!();
+    const [current, incoming] = ui.message.split('\n');
+    expect(current).toContain('Day 3 · 40 coins · 5 stars · In the middle of the day, 1 guest served');
+    expect(incoming).toContain('Day 3 · 40 coins · 5 stars · In the middle of the day, 5 guests served');
+    ui.actions[0]!.onclick!();
+    expect(await result).toBeNull();
+    const restore = askRestore({ ...here, screen: 'dayEnd' }, { ...copy, now: { served: 0 } });
+    expect(ui.message.split('\n')[0]).toContain('Evening');
+    expect(ui.message.split('\n')[1]).toContain('In the middle of the day, 0 guests served');
+    ui.actions[0]!.onclick!();
+    await restore;
+  });
+
   it('only returns the pasted game after Yes, and phone Back cancels a restore', async () => {
     const ui = browser();
     vi.stubGlobal('navigator', { clipboard: { readText: async () => code } });

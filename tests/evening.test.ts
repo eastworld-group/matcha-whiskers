@@ -13,7 +13,7 @@ const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
 const SCREENS = [
   ['compact', 640, 360, NONE], ['wide', 844, 390, NONE], ['small tablet', 1024, 600, NONE], ['large tablet', 1366, 1024, NONE],
   ['iPhone SE', 568, 320, NONE], ['small phone', 667, 375, NONE], ['browser bar', 740, 330, { ...NONE, left: 59, right: 59, bottom: 21 }], ['phone', 852, 393, { ...NONE, left: 59, right: 59, bottom: 21 }],
-  ['tablet', 1180, 820, NONE], ['desktop', 1440, 800, NONE],
+  ['wide phone', 852, 393, NONE], ['iPad mini', 1133, 744, NONE], ['tablet', 1180, 820, NONE], ['desktop', 1440, 800, NONE],
 ] as const;
 
 const LAST = DAYS[DAYS.length - 1]!.day;

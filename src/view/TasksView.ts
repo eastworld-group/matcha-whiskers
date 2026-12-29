@@ -8,7 +8,7 @@ import { CALM, lerp, pop, smooth } from './motion';
 import { Page } from './Page';
 import { INK, PAINT } from './palette';
 import { Crisp } from './pictures';
-import { ARROWS, BAR, CARD, cardPlace, COLLECT, collectPlace, DOTS, ICON, LEAF, orderOf, PURSE, REWARD, TITLE, WORDS } from './tasksLayout';
+import { ALL, ARROWS, BAR, CARD, cardPlace, COLLECT, collectPlace, DOTS, ICON, LEAF, orderOf, PURSE, REWARD, TITLE, WORDS } from './tasksLayout';
 
 const { board } = TUNING;
 type Image = Phaser.GameObjects.Image;
@@ -24,6 +24,8 @@ export class TasksView extends Page {
   private readonly pictures = new Map<string, Image>();
   private readonly purse: Text;
   private readonly rest: Text;
+  private readonly all: Phaser.GameObjects.Container;
+  private readonly total: Text;
   private readonly cards: ReturnType<TasksView['makeCard']>[];
   private readonly arrows: { place: typeof ARROWS[number]; body: Phaser.GameObjects.Container }[];
   private readonly dots: Image[];
@@ -63,6 +65,14 @@ export class TasksView extends Page {
       finish(pen, INK, null);
     });
     this.purse = this.write(19, PURSE.x + 17, PURSE.y, '', 'left');
+    this.card('all', ALL.w, 40, 20, PAINT.matcha, 2.6);
+    const collectAll = this.write(16, -31, 0, 'Collect all');
+    collectAll.setScale(Math.min(1, 78 / collectAll.width), 1);
+    this.total = this.write(16, 50, 0, '');
+    this.all = scene.add.container(ALL.x, ALL.y, [
+      art.image('all'), collectAll, this.coin(21, 0, 18), this.total,
+    ]).setVisible(false);
+    panel.add(this.all);
     this.rest = this.write(14, -96, TITLE.y, 'Tea time!').setVisible(false);
     panel.add([this.coin(PURSE.x, PURSE.y, 25), this.purse, this.rest]);
     this.arrows = ARROWS.map((place) => {
@@ -99,6 +109,7 @@ export class TasksView extends Page {
   }
 
   protected touch(x: number, y: number): string | null {
+    if (this.all.visible && onButton(ALL, x, y, this.scale)) return 'task-all';
     for (const { place, body } of this.arrows) if (body.visible && onButton(place, x, y, this.scale)) return place.name;
     for (const { body, collect, area, button } of this.cards) {
       if (body.visible && collect.visible && onButton(area, x, y, this.scale)) return button;
@@ -121,7 +132,10 @@ export class TasksView extends Page {
     }
     this.counting = CALM ? 1 : Math.min(1, this.counting + dt / board.countSeconds);
     const amount = Math.round(lerp(this.before, coins, smooth(this.counting)));
-    if (this.purse.text === '' || Number(this.purse.text) !== amount) this.purse.setText(String(amount));
+    if (this.purse.text === '' || Number(this.purse.text) !== amount) {
+      this.purse.setText(String(amount)).setScale(Math.min(1, PURSE.w / this.purse.width));
+    }
+    this.press(this.all, 'task-all', dt);
 
     this.clock += dt;
     const hop = CALM ? 0 : board.hopHeight * Math.max(0, Math.sin(this.clock * Math.PI * 2 / board.hopSeconds)) ** 2;
@@ -155,6 +169,13 @@ export class TasksView extends Page {
   /** Only on opening, turning a leaf or taking a reward. */
   private arrange(tasks: DaySnapshot['tasks'], collecting: boolean): void {
     this.seen = tasks;
+    const ready = tasks.filter(one => !one.got && one.have >= one.count);
+    this.all.setVisible(ready.length >= 2);
+    if (this.all.visible) {
+      const sum = ready.reduce((coins, one) => coins + TASKS.find(task => task.id === one.id)!.coins, 0);
+      write(this.total, String(sum));
+      this.total.setScale(Math.min(1, 36 / this.total.width), 1);
+    }
     this.rest.setVisible(tasks.every((one) => one.got));
     const leaves = Math.ceil(this.order.length / LEAF);
     for (const { place, body } of this.arrows) {

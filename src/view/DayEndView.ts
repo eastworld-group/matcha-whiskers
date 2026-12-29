@@ -8,7 +8,7 @@ import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents, PartId, UpgradeId } from '../shared/types';
 import { ArtSheet, box, ellipse, finish, line } from './ArtSheet';
 import {
-  AGAIN, arrowPlace, beadPlace, CARD, CARD_DOTS, CARD_EFFECT, CARD_ICON, CARD_NAME, CARD_NEW, CARD_NEXT, CARD_NOW, CARD_PRICE, CARD_STEP, cardPlace, CHAPTER, daysOf, DRIVE, effectOf, type EveningButton,
+  AGAIN, arrowPlace, beadPlace, CARD, CARD_DOTS, CARD_EFFECT, CARD_ICON, CARD_NAME, CARD_NEW, CARD_NEXT, CARD_NOW, CARD_PRICE, CARD_STEP, cardPlace, CHAPTER, daysOf, DRIVE, DRIVE_LABEL, effectOf, type EveningButton,
   FLIP_FACE, flipPlace, GOODNIGHT, HOUSE, isNew, type Line, moreToCome, nameOf, onShelf, PAGE_DOTS, PAGE_FACE, PAGES, pagesFor, goalWords, SILKY, PART, PART_EFFECT, PART_ICON, PART_NAME, PART_PRICE, PURSE,
   CREW, reachedDay, ROAD, STAR_WORDS, STAR_Y, type ShelfTab, SMALLEST, TAB_FACE, tabPlace, TABS, TITLE, touchAreas, TRUCK, waitsUntil, within,
 } from './eveningLayout';
@@ -112,6 +112,8 @@ export class DayEndView implements DayView {
   private readonly again: Container;
   private readonly drive: Container;
   private readonly driveText: Text;
+  private readonly driveFace: Image;
+  private needed?: PartId;
   private readonly offs: (() => void)[];
   private scale = 1;
   private centreX = 0;
@@ -218,8 +220,9 @@ export class DayEndView implements DayView {
       this.pages.push({ id, body, news });
       parts.push(body);
     }
-    this.driveText = this.write(18, 0, 0, '');
-    this.drive = scene.add.container(DRIVE.x, DRIVE.y, [art.image('drive'), this.driveText]);
+    this.driveText = this.line(DRIVE_LABEL);
+    this.driveFace = art.image('drive');
+    this.drive = scene.add.container(DRIVE.x, DRIVE.y, [this.driveFace, this.driveText, art.image('ahead').setX(DRIVE.w / 2 - 21)]);
     this.house = scene.add.container(HOUSE.x, HOUSE.y, [art.image('page').setX(PAGE_FACE.round), this.crisp.image('icon-house', 28).setX(PAGE_FACE.round), this.write(PAGE_FACE.size, PAGE_FACE.word, 0, 'Home', 'left')]);
     parts.push(this.again, this.house, this.drive);
     this.panel = scene.add.container(0, 0, parts).setDepth(DEPTH.dayEnd + 1).setVisible(false);
@@ -362,7 +365,7 @@ export class DayEndView implements DayView {
     this.shelf.setAlpha(this.risen);
     const before = this.partId;
     this.showPart(day, dt);
-    if (refresh || before !== this.partId) this.prices();
+    if (refresh || before !== this.partId) this.prices(day, opened);
     for (const card of this.extras) this.showExtra(card, day.upgrades[card.extra.id], dt);
     for (const tab of this.tabs) this.showTab(tab, glow, dt);
     for (const { by, body } of this.arrows) this.press(body, by < 0 ? 'flip--1' : 'flip-1', dt);
@@ -425,11 +428,12 @@ export class DayEndView implements DayView {
     this.heartCount.setText(tally(hearts));
     const next = this.days.find((one) => one.day === day + 1);
     this.drive.setVisible(!!next);
-    this.driveText.setText(next && next.stop !== plan?.stop ? `Drive to ${PLACES[next.stop]}` : 'Next day');
+    this.needed = next?.needs;
+    this.put(this.driveText, DRIVE_LABEL, next && next.stop !== plan?.stop ? `Drive to ${PLACES[next.stop]}` : 'Next day');
     this.today = day;
     this.reached = reachedDay(day, this.days, this.canVisit);
     this.showRoad(Math.max(0, CHAPTERS.findIndex(({ stops }) => !!plan && stops.includes(plan.stop))));
-    // Every evening starts with the truck.
+    // Start on the road unless another shelf has the first affordable upgrade.
     this.tab = 'truck';
     this.page = 0;
     this.risen = 1;
@@ -504,17 +508,28 @@ export class DayEndView implements DayView {
   }
 
   /** Check money set aside for the road only when the purse or stock changes. */
-  private prices(): void {
+  private prices(day: DaySnapshot, opened: boolean): void {
+    const needed = !!this.needed && !day.upgrades[this.needed];
     const truck = !!this.partId && this.canBuy(this.partId);
-    this.part.price.setAlpha(truck ? 1 : ui.notYetAlpha);
+    const quiet = !needed && !truck && !!(this.partId || this.preview);
+    this.part.body.setAlpha(quiet ? ui.notYetAlpha : 1);
+    this.part.price.setAlpha(truck || quiet ? 1 : ui.notYetAlpha);
+    this.art.use(this.driveFace, needed ? 'driveLater' : 'drive');
+
+    // Choose only on opening. Buying something must never move the shelf under a finger.
     for (const { id, news, cards } of this.tabs) {
-      let ready = id === 'truck' && truck;
-      for (const { extra, price, waits } of cards) {
-        const can = !waits && this.canBuy(extra.id);
+      let first = -1;
+      cards.forEach(({ extra, price }, i) => {
+        const can = price.visible && this.canBuy(extra.id);
         price.setAlpha(can ? 1 : ui.notYetAlpha);
-        if (can) ready = true;
+        if (can && first < 0) first = i;
+      });
+      news.setVisible(id === 'truck' ? truck : first >= 0);
+      if (opened && !needed && !truck && this.tab === 'truck' && first >= 0) {
+        this.tab = id;
+        this.page = Math.floor(first / pagesFor(cards.length).each);
+        this.arrange();
       }
-      news.setVisible(ready);
     }
   }
 
@@ -721,7 +736,9 @@ function drawParts(art: ArtSheet): void {
   card('tabOpen', TAB_FACE.w, TAB_FACE.h, 16, PAINT.foam, 2.6);
   card('flip', FLIP_FACE.w, FLIP_FACE.h, 14, PAINT.creamShade, 0);
   card('again', AGAIN.w, AGAIN.h, 20, PAINT.cream, 3);
-  card('drive', DRIVE.w, DRIVE.h, 21, PAINT.matcha, 3);
+  card('driveLater', DRIVE.w, DRIVE.h, 21, PAINT.foam, 2.6);
+  card('drive', DRIVE.w, DRIVE.h, 21, PAINT.matcha, 4);
+  art.add('ahead', box(9, 11), (pen) => line(pen, [-4, -7, 4, 0, -4, 7], INK, 4));
   const bead = (name: string, radius: number, fill: string, ink: string | null = INK) =>
     art.add(name, box(radius + 2), (pen) => {
       ellipse(pen, 0, 0, radius, radius);

@@ -20,6 +20,7 @@ import { HandHint } from '../view/HandHint';
 import { type HomeButton, HomeView } from '../view/HomeView';
 import { PLACES_ON_MAP } from '../view/homeLayout';
 import { HudView } from '../view/HudView';
+import { KeepsakeView } from '../view/KeepsakeView';
 import { type KitchenButton, KitchenView } from '../view/KitchenView';
 import { MapView } from '../view/MapView';
 import type { Page } from '../view/Page';
@@ -95,6 +96,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   private stop!: PauseView;
   /** Everything that can lie over the evening or the home page, one at a time. */
   private pages: readonly Page[] = [];
+  private keepsake!: KeepsakeView;
   private kitchen!: KitchenView;
   private tea!: PlantView;
   private terrace!: TerraceView;
@@ -174,6 +176,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       (this.terrace = new TerraceView(this, bus, drawings)),
       new WaiterView(this, bus, drawings),
       this.kitchen,
+      (this.keepsake = new KeepsakeView(this)),
       this.tea,
       new TalkView(this, bus),
       new PartyView(this, bus),
@@ -199,6 +202,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       this.letGo();
     };
     bus.on('replay', dropBowl);
+    bus.on('recipe', ({ item }) => { if (item) dropBowl(); });
     bus.on('screen', () => {
       this.pointers.dropAll();
       this.letGo();
@@ -364,7 +368,11 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       this.station = station;
       return true;
     }
-    if (!inBox(this.place.touchArea, x, y)) return false;
+    if (!inBox(this.place.touchArea, x, y)) {
+      // Only spare counter space, after every button, station and bowl has had first choice.
+      if (this.keepsake.tap(x, y)) this.speaker.button();
+      return false;
+    }
     this.day.press(this.toBowl(x, y), timeMs);
     return true;
   }
@@ -416,7 +424,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     }
     if (this.recipe.visible) return this.recipe.buttonAt(x, y);
     if (!place || this.covered) return null;
-    if (!snapshot.tasting && this.hud.onHelp(x, y)) return 'help';
+    if (snapshot.tasting !== 'sip' && this.hud.onHelp(x, y)) return 'help';
     if (this.tea.at(x, y)) return 'out';
     const kitchen = this.kitchen.buttonAt(x, y, snapshot);
     if (kitchen) return kitchen;

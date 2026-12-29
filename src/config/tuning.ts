@@ -39,6 +39,8 @@ export const TUNING = {
       baked: [659, 659, 0.038, 0.022, 0.42],
     },
   },
+  /** Take's little whisk. Sideways movement keeps the cloth between the two rows. */
+  keepsake: { from: 19, phone: 27, tablet: 44, wiggle: 0.08 },
   board: {
     /** A little lift for Collect, then a check and the coins in the purse. */
     hopSeconds: 2.6,
