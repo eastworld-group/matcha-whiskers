@@ -42,6 +42,8 @@ export interface HousePiece {
   readonly name: string;
   /** A few words for the card, instead of who likes it. */
   readonly about: string;
+  /** It can be bought from the evening of this day on. */
+  readonly from: number;
   readonly x: number;
   readonly y: number;
   readonly w: number;
@@ -49,11 +51,11 @@ export interface HousePiece {
 
 /** What the tea house gets once the garden has everything else to offer. From the evening of `TUNING.garden.house` on, from the cheapest to the dearest. */
 export const HOUSE: readonly HousePiece[] = [
-  { id: 'porch', picture: 'house-porch', name: 'Sunny porch', about: 'Two low tables, and room for old friends', x: 0.551, y: 0.346957, w: 0.484 },
-  { id: 'noren', picture: 'house-curtain', name: 'Blue door curtain', about: 'It says: we are open. Almost.', x: 0.552, y: 0.254783, w: 0.174 },
-  { id: 'eaves', picture: 'house-lamps', name: 'Lanterns at the door', about: 'So that nobody walks past in the dark', x: 0.551, y: 0.275652, w: 0.272 },
-  { id: 'counter', picture: 'house-counter', name: 'Tea counter', about: 'Grandpa always wanted one this long', x: 0.552, y: 0.32087, w: 0.138 },
-  { id: 'hearth', picture: 'house-stove', name: 'The old hearth', about: 'There is smoke over the roof again', x: 0.381, y: 0.136522, w: 0.066 },
-  { id: 'cherry', picture: 'house-tree', name: 'Cherry tree', about: 'They planted one the year they met', x: 0.8735, y: 0.391304, w: 0.239 },
-  { id: 'sign', picture: 'house-sign', name: 'The golden whisk', about: 'One can see it all the way from the road', x: 0.5495, y: 0.096522, w: 0.141 },
+  { id: 'porch', from: 39, picture: 'house-porch', name: 'Sunny porch', about: 'Two low tables, and room for old friends', x: 0.551, y: 0.346957, w: 0.484 },
+  { id: 'noren', from: 40, picture: 'house-curtain', name: 'Blue door curtain', about: 'It says: we are open. Almost.', x: 0.552, y: 0.254783, w: 0.174 },
+  { id: 'eaves', from: 42, picture: 'house-lamps', name: 'Lanterns at the door', about: 'So that nobody walks past in the dark', x: 0.551, y: 0.275652, w: 0.272 },
+  { id: 'counter', from: 44, picture: 'house-counter', name: 'Tea counter', about: 'Grandpa always wanted one this long', x: 0.552, y: 0.32087, w: 0.138 },
+  { id: 'hearth', from: 46, picture: 'house-stove', name: 'The old hearth', about: 'There is smoke over the roof again', x: 0.381, y: 0.136522, w: 0.066 },
+  { id: 'cherry', from: 49, picture: 'house-tree', name: 'Cherry tree', about: 'They planted one the year they met', x: 0.8735, y: 0.391304, w: 0.239 },
+  { id: 'sign', from: 50, picture: 'house-sign', name: 'The golden whisk', about: 'One can see it all the way from the road', x: 0.5495, y: 0.096522, w: 0.141 },
 ];

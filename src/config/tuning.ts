@@ -251,7 +251,7 @@ export const TUNING = {
     /** The garden opens on the evening of this day. */
     from: 7,
     /** From this evening on, the old tea house can be mended too. */
-    house: 50,
+    house: 39,
     costs: {
       stones: 60, cushion: 80, tea: 110, chime: 140, lantern: 180, fountain: 230, bench: 280, swing: 340, pond: 420, maple: 500, bath: 600, lights: 750,
       /** From the first boards to the sign over the door. */

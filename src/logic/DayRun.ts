@@ -246,6 +246,7 @@ export class DayRun {
       party: 0,
       nextDay: false,
       nextPart: null,
+      laterPart: null,
       upgrades: {
         tyres: 0, grill: 0, soba: 0, cake: 0, icebox: 0, soda: 0, sumi: 0, yoke: 0, iron: 0, longTruck: 0, stove: 0, berry: 0, teaJar: 0, honey: 0, drum: 0, ube: 0, sugar: 0, sail: 0, mill: 0, lemons: 0, pon: 0, kiku: 0, chestnuts: 0, lamps: 0, couple: 0,
         whisk: 0, kettle: 0, sieve: 0, trays: 0, grillUp: 0, ironUp: 0, cakeUp: 0, bowls: 0, dangoTaste: 0, cakeTaste: 0, taiyakiTaste: 0,
@@ -1827,8 +1828,10 @@ export class DayRun {
     if (state.home) this.countTasks();
     state.gardenOpen = this.farthest >= TUNING.garden.from;
     const part = PARTS.find(({ id }) => state.upgrades[id] === 0);
-    // Some come along only when the story has come to them.
-    state.nextPart = part && (part.from ?? 0) <= this.farthest ? part.id : null;
+    // The story comes first: a part is sold on the evening before the first day that needs it.
+    const opens = (this.days.find(({ needs }) => needs === part?.id)?.day ?? 1) - 1;
+    state.nextPart = part && opens <= this.farthest ? part.id : null;
+    state.laterPart = part && opens > this.farthest ? { id: part.id, day: opens } : null;
     const next = this.following;
     state.nextDay = !!next && (!next.needs || state.upgrades[next.needs] > 0 || (state.nextPart === next.needs && state.coins >= this.costOf(next.needs)!));
   }
