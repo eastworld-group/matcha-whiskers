@@ -1,6 +1,6 @@
 # The tour and the growth plan
 
-Status: the opening and the road up to the tea hills of Yame (Chapter 6) and the island with the gate in the sea (Chapter 7) are built, 49 days. Everything under "Next" is a plan.
+Status: the opening and the road up to the tea hills of Yame (Chapter 6), the island with the gate in the sea (Chapter 7) and the inn in the snow (Chapter 8) are built, 56 days. Everything under "Next" is a plan.
 
 ## The story so far
 Grandma Hana and Grandpa painted a little truck to bring their matcha to every corner of Japan. They never got past the hill, and Grandpa is gone now. Hana rides along from the first day of the tour (day 7). Chasen was a wet kitten she once warmed with a bowl of tea. Her paws shake too much to whisk, so he picks up the whisk, and she asks the player for help.
@@ -108,7 +108,7 @@ The tour stays in Japan. The last chapter ends where the tour began, so there is
 | 5 (built) | Okinawa | Summer | Brown sugar: draw three stripes of syrup | Hana's own dream |
 | 6 (built) | Kyushu, the tea hills of Yame | Rainy season | Black sesame: crack every seed | A friendly matcha contest, and a proud, silent rival. Grandpa's tea was never made to win |
 | 7 (built) | Hiroshima and the island shrine | Late summer | Citrus: squeeze | Two friends who stopped talking |
-| 8 | Nagano, a hot spring town | Deep winter | Chestnut: pipe a spiral | The rival's family inn is about to close. Everybody clears the path and lights it again. The towel comes home |
+| 8 (built) | Nagano, a hot spring town | Deep winter | Chestnut: draw with cream | The night train no longer stops at the inn of Gen's grandmother. Forty lights in the snow. See `nagano.md` |
 | 9 | Aomori and Sendai | Winter to lantern nights | Apple: turn the peeler | Chasen paints his own lantern, for the first time |
 | 10 | Uji at harvest time, then home | The next spring | New tea, picked by hand | The tea house opens again. All friends come, and Hana paints a new truck for Chasen |
 
@@ -127,7 +127,7 @@ Nobody can buy everything early, and there is always something to look forward t
 | 5 | Syrup jar, sail awning | Master's whisk, master's kettle | Somebody from the island |
 | 6 | Grinding stone | Golden whisk, moon bowl, then the evergreen whisk and bowl | |
 | 7 | Citrus crate, a flag for the ferry | A second ladder for the trays | A sailor |
-| 8 | A small foot bath beside the truck | Winter cushions | The rival's little sister |
+| 8 | Chestnuts, lights for the path | A foot bath beside the tables, in three steps | Haru and Natsu, a couple with a boring little game |
 | 9 | A lantern float | Lantern bowls | |
 | 10 | The new truck | Everything there is | Everybody |
 
@@ -160,6 +160,7 @@ One new drink at a time, always with its own small move for the thumb and a pict
 | Ube matcha | Day 27 | Osaka, brought by the ferry from Okinawa | Stir in purple yam |
 | Brown sugar matcha | Day 30 | Okinawa | Draw three stripes of syrup |
 | Black sesame matcha | Day 38 | Yame | Go over every seed until it cracks |
+| Chestnut matcha | Day 52 | Nagano | Draw on the foam with chestnut cream |
 
 Show every place with warmth and real everyday details, never as a joke.
 
@@ -170,4 +171,4 @@ Only data and pictures: a `StopId`, a backdrop, days in `src/config/content.ts`,
 No ads, no energy, no paid currency, no countdown that takes something away, no messages that call the player back.
 
 ## Coins after Chapter 7
-Quick players have bought everything by about day 40, and from then on their coins pile up. From Chapter 8 on they build **the tea house at home**, piece by piece: roof, floor, stove, windows, sign. Big prices, always optional, and every piece is seen in the painting of the garden. When the house opens at the end, it is the one they built.
+Quick players have bought everything by about day 40, and from then on their coins pile up. From Chapter 8 on they build **the tea house at home**, piece by piece: porch, curtain, eaves, counter, hearth, cherry tree, sign. Big prices, always optional, and every piece is seen in the painting of the garden. When the house opens at the end, it is the one they built.
