@@ -3,6 +3,17 @@
  * Speeds are in bowl widths per second, so they match on any screen size.
  */
 export const TUNING = {
+  board: {
+    /** A little lift for Collect, then a check and the coins in the purse. */
+    hopSeconds: 2.6,
+    hopHeight: 2.5,
+    popSeconds: 0.32,
+    countSeconds: 0.55,
+    pale: 0.56,
+    veil: 0.82,
+    slideLag: 0.055,
+    musicLag: 0.025,
+  },
   time: {
     /** Longest step, in seconds, that foam or water may grow in one go. Guards against hidden tabs. */
     longestStep: 0.1,

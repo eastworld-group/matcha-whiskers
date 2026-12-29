@@ -11,6 +11,8 @@ const HELD: readonly Sound[] = ['flute', 'pad'];
 /** Plays the tunes a moment ahead of time, so a slow frame is never heard. */
 export class MusicPlayer {
   private readonly out: GainNode;
+  private readonly volume: GainNode;
+  private audible = true;
   /** Only the running tune. It fades away as a whole when another one begins. */
   private bus: GainNode | null = null;
   private readonly samples = new Map<Sound, Sample>();
@@ -44,15 +46,24 @@ export class MusicPlayer {
     this.drums = context.createGain();
     this.drums.gain.value = 0;
     this.drums.connect(this.out);
-    this.out.connect(master);
+    this.volume = context.createGain();
+    this.volume.connect(master);
+    this.out.connect(this.volume);
     this.out.connect(echo).connect(dark).connect(again).connect(echo);
-    dark.connect(wet).connect(master);
+    dark.connect(wet).connect(this.volume);
+  }
+
+  /** Fade even the echoes and notes already planned. The tune keeps its place. */
+  listen(on: boolean): void {
+    if (on === this.audible) return;
+    this.audible = on;
+    this.volume.gain.setTargetAtTime(on ? 1 : 0, this.context.currentTime, TUNING.board.musicLag);
   }
 
   /** `quiet` while the whisk or the kettle should be heard. `feast` brings the drums. */
   update(tune: TuneId, quiet: boolean, feast: boolean): void {
     const { context } = this;
-    const missing = SOUNDS.find((sound) => !this.samples.has(sound));
+    const missing = SOUNDS[this.samples.size];
     if (missing) return void this.samples.set(missing, RECORD[missing](context));
     if (feast !== this.feast) {
       this.feast = feast;

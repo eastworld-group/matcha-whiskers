@@ -38,7 +38,7 @@ export class VibrationPresenter implements Presenter {
   }
 
   private pulse(milliseconds: number): void {
-    if (this.mute.muted || typeof navigator.vibrate !== 'function') return;
+    if (this.mute.muted || !this.mute.shake || typeof navigator.vibrate !== 'function') return;
     // Longer pulses may interrupt short ones, but short ones never pile up.
     if (this.wait > 0 && milliseconds <= TUNING.vibration.stroke) return;
     this.wait = TUNING.vibration.gap;
