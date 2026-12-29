@@ -46,6 +46,8 @@ const RAINY: readonly StationId[] = ['sifter', 'kettle', 'milk', 'ice', 'soda', 
 const SESAME: readonly StationId[] = ['sifter', 'kettle', 'milk', 'ice', 'soda', 'roast', 'sugar', 'sesame'];
 const HARBOUR: readonly StationId[] = ['sifter', 'kettle', 'milk', 'ice', 'soda', 'roast', 'honey', 'sesame'];
 const LEMON: readonly StationId[] = ['sifter', 'kettle', 'milk', 'ice', 'soda', 'sesame', 'honey', 'lemon'];
+const SNOWY: readonly StationId[] = ['sifter', 'kettle', 'milk', 'ice', 'roast', 'honey', 'sesame', 'lemon'];
+const CHESTNUT: readonly StationId[] = ['sifter', 'kettle', 'milk', 'roast', 'honey', 'sesame', 'lemon', 'chestnut'];
 
 export const DAYS: readonly DayPlan[] = [
   {
@@ -967,6 +969,155 @@ export const DAYS: readonly DayPlan[] = [
     goal: { feat: 'heart', count: 11 },
     goodnight: 'It smells of snow, very far away.',
   },
+  {
+    day: 50, stop: 'nagano', title: 'The last house', tables: 3, stations: SNOWY, lanterns: true, kitten: 1,
+    guests: [
+      { guest: 'yone', drink: 'usucha' },
+      { guest: 'gen', drink: 'usucha', after: 4 },
+      { guest: 'yuki', drink: 'honeylemon', sweet: 'cake', after: 4 },
+      { guest: 'kumo', drink: 'latte', after: 8 },
+      { guest: 'yone', drink: 'hojicha', sweet: 'dango', after: 4 },
+      { guest: 'kasa', drink: 'usucha', after: 3 },
+      { guest: 'postie', drink: 'sesame', after: 3 },
+      { guest: 'mochi', drink: 'latte', sweet: 'cake', after: 4 },
+      { guest: 'yone', drink: 'honey', after: 5 },
+      { guest: 'goya', drink: 'usucha', sweet: 'dango', after: 3 },
+      { guest: 'ohagi', drink: 'honeylemon', sweet: 'taiyaki', after: 3 },
+      { guest: 'anko', drink: 'hojicha', sweet: 'dango', after: 3 },
+      { guest: 'gen', drink: 'usucha', after: 4 },
+      { guest: 'yuki', drink: 'honey', after: 3 },
+    ],
+    goal: { feat: 'heart', count: 8 },
+    goodnight: 'One small light goes down the hill, and up again. It must be Yone, taking her walk.',
+  },
+  {
+    day: 51, stop: 'nagano', title: 'Ten pairs of slippers', tables: 3, stations: SNOWY, lanterns: true, kitten: 1,
+    guests: [
+      { guest: 'haru', drink: 'latte' },
+      { guest: 'natsu', drink: 'usucha', after: 2 },
+      { guest: 'yone', drink: 'usucha', after: 5 },
+      { guest: 'gen', drink: 'usucha', after: 4 },
+      { guest: 'kabocha', drink: 'honey', sweet: 'cake', after: 8 },
+      { guest: 'haru', drink: 'hojicha', sweet: 'dango', after: 5 },
+      { guest: 'natsu', drink: 'honeylemon', after: 2 },
+      { guest: 'tako', drink: 'iced', sweet: 'taiyaki', after: 4 },
+      { guest: 'kuri', drink: 'sesame', sweet: 'dango', after: 3 },
+      { guest: 'goma', drink: 'honey', after: 2 },
+      { guest: 'yone', drink: 'honeylemon', after: 5 },
+      { guest: 'sakura', drink: 'latte', sweet: 'cake', after: 3 },
+      { guest: 'fuku', drink: 'usucha', second: 'honey', after: 4 },
+      { guest: 'yuki', drink: 'hojicha', after: 3 },
+    ],
+    goal: { feat: 'silky', count: 9 },
+    goodnight: 'Two pairs of slippers are wet. Gen looks at them for a long time.',
+  },
+  {
+    day: 52, stop: 'nagano', title: 'Chestnuts', tables: 3, needs: 'chestnuts', stations: CHESTNUT, lanterns: true, kitten: 2,
+    guests: [
+      { guest: 'yone', drink: 'chestnut' },
+      { guest: 'haru', drink: 'chestnut', after: 5 },
+      { guest: 'natsu', drink: 'usucha', after: 2 },
+      { guest: 'gen', drink: 'usucha', sweet: 'dango', after: 4 },
+      { guest: 'anko', drink: 'chestnut', sweet: 'cake', after: 8 },
+      { guest: 'kumo', drink: 'latte', after: 4 },
+      { guest: 'ohagi', drink: 'chestnut', sweet: 'taiyaki', after: 3 },
+      { guest: 'umi', drink: 'honeylemon', after: 4 },
+      { guest: 'haru', drink: 'latte', sweet: 'cake', after: 5 },
+      { guest: 'natsu', drink: 'chestnut', after: 2 },
+      { guest: 'yone', drink: 'hojicha', after: 5 },
+      { guest: 'goya', drink: 'usucha', sweet: 'dango', after: 3 },
+      { guest: 'sakura', drink: 'chestnut', after: 3 },
+      { guest: 'mochi', drink: 'honey', sweet: 'taiyaki', after: 4 },
+    ],
+    goal: { feat: 'chestnut', count: 5 },
+    goodnight: 'The basket is empty. In the wood, somebody small has found the last chestnut.',
+  },
+  {
+    day: 53, stop: 'nagano', title: 'Ears like ice', tables: 3, stations: CHESTNUT, lanterns: true, kitten: 1,
+    guests: [
+      { guest: 'yuki', drink: 'chestnut' },
+      { guest: 'yone', drink: 'usucha', after: 4 },
+      { guest: 'natsu', drink: 'honeylemon', after: 5 },
+      { guest: 'haru', drink: 'chestnut', after: 2 },
+      { guest: 'kasa', drink: 'usucha', sweet: 'dango', after: 8 },
+      { guest: 'postie', drink: 'hojicha', after: 4 },
+      { guest: 'nami', drink: 'chestnut', sweet: 'cake', after: 3 },
+      { guest: 'gen', drink: 'usucha', after: 4 },
+      { guest: 'yone', drink: 'chestnut', after: 5 },
+      { guest: 'kabocha', drink: 'honey', sweet: 'taiyaki', after: 3 },
+      { guest: 'haru', drink: 'chestnut', after: 5 },
+      { guest: 'natsu', drink: 'latte', sweet: 'dango', after: 2 },
+      { guest: 'sakura', drink: 'usucha', after: 4 },
+      { guest: 'minato', drink: 'honeylemon', sweet: 'cake', after: 3 },
+    ],
+    goal: { feat: 'heart', count: 9 },
+    goodnight: 'Little round holes in the snow, all along the foot bath. Somebody had cold paws.',
+  },
+  {
+    day: 54, stop: 'nagano', title: 'It is boring', tables: 3, stations: CHESTNUT, lanterns: true, kitten: 1,
+    guests: [
+      { guest: 'haru', drink: 'chestnut' },
+      { guest: 'natsu', drink: 'usucha', after: 2 },
+      { guest: 'yone', drink: 'hojicha', after: 5 },
+      { guest: 'gen', drink: 'usucha', after: 5 },
+      { guest: 'yuki', drink: 'chestnut', sweet: 'cake', after: 8 },
+      { guest: 'kumo', drink: 'honeylemon', after: 4 },
+      { guest: 'haru', drink: 'latte', sweet: 'dango', after: 5 },
+      { guest: 'natsu', drink: 'chestnut', after: 2 },
+      { guest: 'kuri', drink: 'sesame', sweet: 'taiyaki', after: 4 },
+      { guest: 'goma', drink: 'chestnut', after: 2 },
+      { guest: 'yone', drink: 'usucha', after: 5 },
+      { guest: 'ohagi', drink: 'honey', sweet: 'cake', after: 4 },
+      { guest: 'fuku', drink: 'chestnut', second: 'usucha', after: 4 },
+    ],
+    goal: { feat: 'silky', count: 10 },
+    goodnight: 'The snow has never seen Gen run before.',
+  },
+  {
+    day: 55, stop: 'nagano', title: 'Who lights my lantern?', tables: 3, needs: 'lamps', stations: CHESTNUT, lanterns: true, kitten: 1,
+    guests: [
+      { guest: 'yone', drink: 'usucha' },
+      { guest: 'gen', drink: 'chestnut', after: 4 },
+      { guest: 'haru', drink: 'honeylemon', after: 5 },
+      { guest: 'natsu', drink: 'usucha', after: 2 },
+      { guest: 'kaede', drink: 'usucha', sweet: 'dango', after: 8 },
+      { guest: 'minato', drink: 'honeylemon', after: 3 },
+      { guest: 'yuki', drink: 'chestnut', sweet: 'cake', after: 4 },
+      { guest: 'shika', drink: 'latte', after: 4 },
+      { guest: 'haru', drink: 'honey', sweet: 'taiyaki', after: 5 },
+      { guest: 'natsu', drink: 'hojicha', after: 2 },
+      { guest: 'yone', drink: 'chestnut', after: 5 },
+      { guest: 'tako', drink: 'sesame', sweet: 'dango', after: 3 },
+      { guest: 'sakura', drink: 'chestnut', after: 3 },
+      { guest: 'goya', drink: 'chestnut', after: 4 },
+      { guest: 'kasa', drink: 'chestnut', after: 3 },
+    ],
+    goal: { feat: 'chestnut', count: 6 },
+    goodnight: 'So many cups to wash! Haru and Natsu ask if they may come along.',
+  },
+  {
+    day: 56, stop: 'nagano', title: 'Wet slippers', tables: 3, needs: 'couple', stations: CHESTNUT, lanterns: true, kitten: 2,
+    guests: [
+      { guest: 'yone', drink: 'chestnut' },
+      { guest: 'postie', drink: 'latte', after: 3 },
+      { guest: 'gen', drink: 'chestnut', sweet: 'dango', after: 3 },
+      { guest: 'nami', drink: 'chestnut', after: 4 },
+      { guest: 'kuri', drink: 'honeylemon', sweet: 'cake', after: 8 },
+      { guest: 'goma', drink: 'chestnut', after: 2 },
+      { guest: 'anko', drink: 'hojicha', sweet: 'taiyaki', after: 3 },
+      { guest: 'yone', drink: 'usucha', after: 4 },
+      { guest: 'umi', drink: 'chestnut', sweet: 'cake', after: 3 },
+      { guest: 'fuku', drink: 'usucha', second: 'chestnut', after: 4 },
+      { guest: 'kumo', drink: 'latte', sweet: 'dango', after: 3 },
+      { guest: 'gen', drink: 'usucha', after: 4 },
+      { guest: 'ohagi', drink: 'chestnut', after: 3 },
+      { guest: 'yuki', drink: 'honeylemon', sweet: 'taiyaki', after: 4 },
+      { guest: 'shika', drink: 'usucha', after: 3 },
+      { guest: 'mochi', drink: 'chestnut', sweet: 'cake', after: 3 },
+    ],
+    goal: { feat: 'heart', count: 12 },
+    goodnight: 'It smells of candle wax. Up in the north, something very big gets ready.',
+  },
 ];
 
 export interface Part {
@@ -1002,6 +1153,9 @@ export const PARTS: readonly Part[] = [
   { id: 'mill', icon: 'mill', name: 'Little stone mill', effect: 'Black sesame matcha' },
   { id: 'lemons', icon: 'lemon-crate', name: 'A crate of lemons', effect: 'Lemon matcha' },
   { id: 'pon', icon: 'pon-wait', name: 'Take Pon along', effect: 'He brings water to whoever waits', from: 47 },
+  { id: 'chestnuts', icon: 'chestnut-basket', name: 'Basket of chestnuts', effect: 'Chestnut matcha' },
+  { id: 'lamps', icon: 'snow-lamps', name: 'Lights for the path', effect: 'Every guest pays 4 more', from: 54 },
+  { id: 'couple', icon: 'haru-happy', name: 'Take Haru and Natsu along', effect: 'Two who wait play their game', from: 55 },
 ];
 
 /** The shop has one page for the truck, and one for each kind of improvement. */
@@ -1063,8 +1217,18 @@ export const EXTRAS: readonly Extra[] = [
   { id: 'flowers', shelf: 'room', icon: 'up-flowers', name: 'Flower pots', from: 4, effects: ['Hearts bring 3 more coins', 'Hearts bring 6 more coins', 'Hearts bring 10 more coins'] },
   { id: 'chime', shelf: 'room', icon: 'up-chime', name: 'Wind chime', from: 6, effects: ['More time for the next in a row', 'Even more time', 'All the time in the world'] },
   { id: 'tables', shelf: 'room', icon: 'up-tables', name: 'One more table', from: 8, effects: ['One table more every day', 'Two tables more every day'] },
+  {
+    id: 'footbath', shelf: 'room', icon: 'foot-bath-1', name: 'Foot bath', from: 50,
+    steps: [{ icon: 'up-tables', name: 'Cold paws' }, { icon: 'foot-bath-1', name: 'Wooden tub' }, { icon: 'foot-bath-2', name: 'Warm stones' }, { icon: 'foot-bath-3', name: 'Little spa' }],
+    effects: ['Warm paws first: tea stays hot', 'Paws stay in a little longer', 'Nobody thinks of the time'],
+  },
   { id: 'shoes', shelf: 'crew', icon: 'chasen-stand', name: 'Quick paws', from: 1, effects: ['Chasen walks 10% faster', 'Chasen walks 20% faster', 'Chasen walks 30% faster', 'Chasen walks 45% faster', 'Faster than his own tail'] },
   { id: 'ponSkill', shelf: 'crew', icon: 'pon-happy', name: 'Teach Pon', from: 48, with: 'pon', effects: ['He sets off sooner', 'He never spills a drop', 'He sees who is thirsty'] },
+  {
+    id: 'gameSkill', shelf: 'crew', icon: 'wood-game-1', name: 'Haru’s game', from: 55, with: 'couple',
+    steps: [{ icon: 'wood-game-1', name: 'A boring game' }, { icon: 'wood-game-2', name: 'A bit less boring' }, { icon: 'wood-game-3', name: 'Almost exciting' }, { icon: 'wood-game-4', name: 'Not boring at all' }],
+    effects: ['One round takes longer', 'The next round comes sooner', 'Whoever plays pays 5 more'],
+  },
   { id: 'kitty', shelf: 'crew', icon: 'helper-sit', name: 'Kitten helper', from: 4, effects: ['Collects the coins', 'Collects faster', 'Is there at once'] },
   { id: 'sobaSkill', shelf: 'crew', icon: 'soba-happy', name: 'Teach Soba', from: 5, with: 'soba', effects: ['He sifts faster', 'He whisks when you rest', 'He whisks faster'] },
   { id: 'kikuSkill', shelf: 'crew', icon: 'kiku-happy', name: 'Teach Kiku', from: 24, with: 'kiku', effects: ['Sweets are ready sooner', 'She puts one on by herself', 'Fresh for twice as long'] },
@@ -1110,6 +1274,7 @@ export const RECIPES: Readonly<Record<ItemId, Recipe>> = {
   sugar: { name: 'Brown sugar matcha', picture: 'sugar', steps: [TEA, { icon: 'sugar-jar', text: 'Tap the syrup' }, { icon: 'sugar-spoon', text: 'Draw three stripes' }, SEND] },
   sesame: { name: 'Black sesame matcha', picture: 'sesame', steps: [TEA, { icon: 'sesame-jar', text: 'Tap the sesame' }, { icon: 'pestle', text: 'Crack every seed' }, SEND] },
   lemon: { name: 'Lemon matcha', picture: 'lemon', steps: [TEA, { icon: 'lemon-crate', text: 'Tap the lemons' }, { icon: 'squeezer', text: 'Turn it back and forth' }, SEND] },
+  chestnut: { name: 'Chestnut matcha', picture: 'chestnut', steps: [TEA, { icon: 'chestnut-basket', text: 'Tap the chestnuts' }, { icon: 'piping-bag', text: 'Draw what you like' }, SEND] },
   honeylemon: { name: 'Honey lemon matcha', picture: 'honeylemon', steps: [TEA, { icon: 'honey-pot', text: 'First the honey' }, { icon: 'lemon-crate', text: 'Then the lemon' }, SEND] },
   dango: {
     name: 'Sweet dango', picture: 'dango-golden',
@@ -1137,6 +1302,10 @@ export const RIGS: readonly { readonly part: PartId | null; readonly picture: Ar
 export const FOG: Readonly<Partial<Record<number, 'stays' | 'lifts'>>> = { 15: 'stays', 16: 'lifts' };
 /** Soft rain all day. Guests stay longer, and something hot is worth a little more. */
 export const RAIN: ReadonlySet<number> = new Set([17, 32, 36, 38, 40, 48]);
+/** How it snows in the mountains. Other days there have a clear sky. In heavy snow something hot is worth more, as in the rain. */
+export const SNOW: Readonly<Partial<Record<number, 'light' | 'heavy'>>> = { 50: 'light', 51: 'light', 53: 'light', 54: 'heavy' };
+/** Evenings when the guests come after dark. */
+export const NIGHT: ReadonlySet<number> = new Set([55]);
 /** Days of the tea contest in Yame: Gen collects paw prints, too. */
 export const CONTEST: ReadonlySet<number> = new Set([39, 41]);
 /** What the sea does around the gate: it goes away while the guests are served, or it is gone all day. Otherwise it is high. */
@@ -1146,7 +1315,7 @@ export const QUARREL = { cats: ['minato', 'kaede'] as readonly GuestId[], until:
 /** Nights with the big fireworks over the river. */
 export const FIREWORKS: ReadonlySet<number> = new Set([27]);
 /** How the places are called on the drive button. */
-export const PLACES: Readonly<Record<StopId, string>> = { hills: 'Home', tokyo: 'Tokyo', hokkaido: 'Hokkaido', fuji: 'Mt Fuji', kyoto: 'Kyoto', nara: 'Nara', osaka: 'Osaka', okinawa: 'Okinawa', yame: 'Yame', hiroshima: 'the harbour', miyajima: 'the island' };
+export const PLACES: Readonly<Record<StopId, string>> = { hills: 'Home', tokyo: 'Tokyo', hokkaido: 'Hokkaido', fuji: 'Mt Fuji', kyoto: 'Kyoto', nara: 'Nara', osaka: 'Osaka', okinawa: 'Okinawa', yame: 'Yame', hiroshima: 'the harbour', miyajima: 'the island', nagano: 'Nagano' };
 /** The road is shown one chapter at a time, in the evening and on the map at home. A chapter without stops is still to come. */
 export interface Chapter {
   readonly stops: readonly StopId[];
@@ -1167,10 +1336,10 @@ export const CHAPTERS: readonly Chapter[] = [
   { stops: ['okinawa'], name: 'Chapter 5 · The wide blue sea', short: 'Okinawa', next: 'Kyushu', sign: 'place-okinawa', x: 0.074, y: 0.862 },
   { stops: ['yame'], name: 'Chapter 6 · Under the shade', short: 'Kyushu', next: 'Miyajima', sign: 'place-kyushu', x: 0.188, y: 0.762 },
   { stops: ['hiroshima', 'miyajima'], name: 'Chapter 7 · When the sea goes away', short: 'Miyajima', next: 'Nagano', sign: 'place-miyajima', x: 0.285, y: 0.687 },
+  { stops: ['nagano'], name: 'Chapter 8 · The light that stays on', short: 'Nagano', next: 'Aomori', sign: 'place-nagano', x: 0.558, y: 0.549 },
 ];
 /** Drawn on the map, but not on the road yet. */
 export const COMING: readonly Omit<Chapter, 'stops' | 'next'>[] = [
-  { name: 'Chapter 8 · Nagano', short: 'Nagano', sign: 'place-nagano', x: 0.558, y: 0.549 },
   { name: 'Chapter 9 · Aomori and Sendai', short: 'Sendai', sign: 'place-sendai', x: 0.713, y: 0.489 },
   { name: 'Chapter 10 · Uji, and home', short: 'Uji', sign: 'place-uji', x: 0.474, y: 0.695 },
 ];
@@ -1191,6 +1360,7 @@ export const FEATS: Readonly<Record<Feat, { readonly icon: ArtName; readonly tex
   sugar: { icon: 'sugar', text: 'Draw syrup by hand' },
   sesame: { icon: 'sesame', text: 'Crack sesame by hand' },
   lemon: { icon: 'lemon', text: 'Squeeze lemons by hand' },
+  chestnut: { icon: 'chestnut', text: 'Draw with chestnut cream' },
   paws: { icon: 'ribbon-first', text: 'As many paw prints as Gen' },
   pour: { icon: 'kettle', text: 'Pour just to the line' },
   cake: { icon: 'cake-slice', text: 'Serve slices of cake' },

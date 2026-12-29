@@ -12,6 +12,7 @@ import { BookView } from '../view/BookView';
 import { BowlView } from '../view/BowlView';
 import { DayEndView, type EveningButton } from '../view/DayEndView';
 import { EffectsView } from '../view/EffectsView';
+import { GameView } from '../view/GameView';
 import { GardenView } from '../view/GardenView';
 import { HandHint } from '../view/HandHint';
 import { type HomeButton, HomeView } from '../view/HomeView';
@@ -151,6 +152,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       new HanaView(this, bus),
       new ContestView(this),
       new PonView(this, bus),
+      new GameView(this),
       (this.terrace = new TerraceView(this, bus)),
       new WaiterView(this, bus),
       this.kitchen,

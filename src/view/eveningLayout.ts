@@ -41,6 +41,16 @@ export const STAR_WORDS: readonly Line[] = [
 ];
 /** `y` is the ground. The hired cats stand left and right of the truck. */
 export const TRUCK = { x: LEFT.x, y: 111, w: 164, h: 101, cats: 95, cat: 44 };
+/** The two outside sit behind the truck. Kiku and Pon move over to make room for the pair. */
+export const CREW = (['soba', 'sumi', 'kiku', 'pon', 'haru', 'natsu'] as const).map((guest, i) => {
+  const gap = TRUCK.cats * 2 / 5;
+  const x = TRUCK.x + (i === 0 ? -TRUCK.cats : i === 1 ? TRUCK.cats : (i - 3.5) * gap);
+  return {
+    part: guest === 'haru' || guest === 'natsu' ? 'couple' as const : guest,
+    picture: `${guest}-happy` as const, front: i >= 2, w: gap - 1, y: TRUCK.y + (i >= 2 ? 5 : 0),
+    x, before: guest === 'kiku' ? TRUCK.x : guest === 'pon' ? TRUCK.x + gap : x,
+  };
+});
 
 /** Right column. */
 const RIGHT = { x: 123, w: 434, left: -94, top: -90 };
@@ -80,7 +90,7 @@ export const PART_PRICE: Box = { x: 161, y: 0, w: 92, h: 42 };
 const FLIP = { x: 171, w: 90, h: 42 };
 export const FLIP_FACE = { w: 88, h: 28, size: 13 };
 export const CHAPTER: Line = { x: RIGHT.x, y: 34, w: 244, size: 13.5, lines: 1 };
-export const ROAD = { x: RIGHT.x, y: 82, gap: 48, h: 44, most: 9 };
+export const ROAD = { x: RIGHT.x, y: 82, gap: 50, h: 50, most: 9 };
 
 export const AGAIN: Box = { x: -292, y: 140, w: 96, h: 41 };
 export const DRIVE: Box = { x: 223, y: 140, w: 234, h: 42 };

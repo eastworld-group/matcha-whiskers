@@ -1,3 +1,4 @@
+import { GARDEN, HOUSE } from '../config/garden';
 import type { Task } from '../config/tasks';
 import { TUNING } from '../config/tuning';
 import type { DaySnapshot, Feat, ItemId } from '../shared/types';
@@ -23,7 +24,8 @@ export function haveOf({ of, count }: Pick<Task, 'of' | 'count'>, { made, feats,
       case 'guests': return guests;
       case 'friends': return Object.values(known.friends).filter((hearts) => hearts >= TUNING.habits.friend).length;
       case 'gold': return known.golden;
-      case 'garden': return Object.keys(known.garden).length;
+      case 'garden': return GARDEN.filter(({ id }) => known.garden[id]).length;
+      case 'house': return HOUSE.filter(({ id }) => known.garden[id]).length;
       case 'plant': return known.plant;
       case 'stars': return sum(Object.values(known.record));
     }

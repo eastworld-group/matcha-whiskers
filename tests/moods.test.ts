@@ -7,7 +7,7 @@ import { MENU, Robot } from './robot';
 const guest: GuestSnapshot = {
   id: 7, guest: 'yuzu', habit: 'hum', stage: 'waiting', table: 1, place: -1, progress: 0,
   warmth: 0, order: [{ item: 'latte', sent: false, served: false }], paws: 0,
-  asleep: false, thinking: false, glad: false, friend: false, more: false,
+  asleep: false, thinking: false, glad: false, friend: false, holds: false, more: false,
 };
 const { calm, looking, impatient, early, sad, eggs } = TUNING.moods;
 

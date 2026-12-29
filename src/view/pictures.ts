@@ -1,6 +1,7 @@
 import type * as Phaser from 'phaser';
 import { ART, isTalking, type ArtName } from '../config/art';
 import { EXTRAS } from '../config/content';
+import { TASKS } from '../config/tasks';
 import { TUNING } from '../config/tuning';
 import type { DaySnapshot, ItemId, ToolId } from '../shared/types';
 
@@ -18,8 +19,9 @@ const isFace = (name: ArtName): boolean => isTalking(name) && !/^(grandma|chasen
 /** Large pictures need a lot of memory, so they come and go with their day. See `StoryView`. */
 const isScene = (name: ArtName): boolean => /^(story|intro|bg|wide)-/.test(name) || isFace(name);
 
-/** The garden is only seen in the evening, so its pictures wait until somebody can go there. */
-const isGarden = (name: ArtName): boolean => name.startsWith('garden-') || name.startsWith('rest-');
+/** The task board needs its icons even before the first visit to the garden. */
+const TASK_ICONS = new Set(TASKS.map(({ icon }) => icon));
+const isGarden = (name: ArtName): boolean => !TASK_ICONS.has(name) && (name.startsWith('garden-') || name.startsWith('rest-') || name.startsWith('house-'));
 
 /**
  * Queues every picture the game always needs, and the paintings in `scenes`. Call from a scene's preload.

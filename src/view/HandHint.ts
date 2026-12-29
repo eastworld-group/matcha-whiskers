@@ -12,6 +12,10 @@ import { neededStation } from './StationsView';
 import { DEPTH, type DayView } from './View';
 
 type Lesson = StationId | 'clear' | 'whisk' | 'pour' | 'paw' | 'cake' | 'kitten' | 'tray' | 'out' | 'hold' | `mix-${MixId}` | `start-${CookerId}` | `take-${CookerId}`;
+const MIX_HINT: Readonly<Record<MixId, Lesson>> = {
+  honey: 'mix-honey', roast: 'mix-roast', ube: 'mix-ube', soda: 'mix-soda', berry: 'mix-berry',
+  sugar: 'mix-sugar', sesame: 'mix-sesame', lemon: 'mix-lemon', chestnut: 'mix-chestnut',
+};
 const COOKS: readonly (readonly [CookerId, ItemId])[] = [['grill', 'dango'], ['iron', 'taiyaki']];
 
 /** One small hand that shows what to do after a quiet moment, and leaves when the player acts. */
@@ -83,8 +87,8 @@ export class HandHint implements DayView {
     this.art.destroy();
   }
 
-  private playerActed({ powder, water, whisking, milk, ice, fizz, berries, honey, roast, ube, sugar, sesame, lemon, mix }: GameSnapshot): boolean {
-    const progress = (mix?.progress ?? 0) + powder + water + milk + ice + Number(fizz) + berries + Number(honey) + Number(roast) + Number(ube) + Number(sugar) + Number(sesame) + Number(lemon);
+  private playerActed({ powder, water, whisking, milk, ice, fizz, berries, honey, roast, ube, sugar, sesame, lemon, chestnut, mix }: GameSnapshot): boolean {
+    const progress = (mix?.progress ?? 0) + powder + water + milk + ice + Number(fizz) + berries + Number(honey) + Number(roast) + Number(ube) + Number(sugar) + Number(sesame) + Number(lemon) + Number(chestnut);
     const acted = whisking || progress > this.progress;
     this.progress = progress;
     return acted;
@@ -95,7 +99,7 @@ export class HandHint implements DayView {
     const { screen, bowl, guests, tables, trays, cake, kitten, target, upgrades } = day;
     if (screen !== 'service' || day.recipe) return null;
     if (kitten?.stage === 'sneak' && !this.learned.has('kitten')) return 'kitten';
-    if (bowl.mix) return `mix-${bowl.mix.what}`;
+    if (bowl.mix) return MIX_HINT[bowl.mix.what];
     if (spoiled(day)) return 'out';
     const dirty = tables.findIndex((table) => table.state === 'dirty');
     if (dirty >= 0 && !upgrades.kitty && (!this.learned.has('clear') || guests.some((guest) => guest.stage === 'line'))) return this.at('clear', dirty);
@@ -113,7 +117,7 @@ export class HandHint implements DayView {
     if (bowl.phase === 'served' || (!day.tasting && ((bowl.phase === 'sift' && upgrades.soba) || (bowl.phase === 'pour' && upgrades.sumi)))) return null;
     const station = neededStation(day);
     if (station === 'sifter' || station === 'kettle') return this.at(station, day.stations.indexOf(station));
-    if (bowl.phase === 'milk') return bowl.milk < TUNING.art.least ? 'pour' : 'paw';
+    if (bowl.phase === 'milk' && !bowl.chestnut) return bowl.milk < TUNING.art.least ? 'pour' : 'paw';
     if (bowl.foamStage < TUNING.serve.done) return 'whisk';
     if (station) return this.at(station, day.stations.indexOf(station));
     if (target >= 0) return 'paw';
@@ -149,6 +153,7 @@ export class HandHint implements DayView {
       case 'mix-berry':
       case 'mix-sugar':
       case 'mix-sesame':
+      case 'mix-chestnut':
       case 'mix-lemon':
         return void space.setPosition(screen.bowl.x, screen.bowl.y);
       case 'paw':
@@ -194,6 +199,10 @@ export class HandHint implements DayView {
       this.press(Math.cos((this.clock / zigzagLoop) * Math.PI * 2) * 48, 0, 1, 0, 1);
     } else if (lesson === 'mix-soda') {
       this.press(0, Math.cos((this.clock / zigzagLoop) * Math.PI * 2) * 32, 1, 0, 1);
+    } else if (lesson === 'mix-chestnut') {
+      const { seconds, across, high, waves } = TUNING.hint.piping;
+      const t = -Math.cos(this.clock * Math.PI * 2 / seconds);
+      this.press(across * t, high * Math.sin(t * Math.PI * waves), 1, 0, 1);
     } else if (lesson === 'mix-sugar') {
       // One stripe after the other, each with a touch of its own.
       const t = (this.clock / tapLoop) % 1;

@@ -8,7 +8,7 @@ export type Counts =
   | { readonly feat: Feat }
   /** Stars of one chapter, by its number in `CHAPTERS`. */
   | { readonly chapter: number }
-  | { readonly all: 'guests' | 'friends' | 'gold' | 'garden' | 'plant' | 'stars' };
+  | { readonly all: 'guests' | 'friends' | 'gold' | 'garden' | 'house' | 'plant' | 'stars' };
 
 export interface Task {
   readonly id: string;
@@ -55,6 +55,9 @@ const BOARD: readonly Task[] = [
   { id: 'garden-12', text: 'Fill the whole garden', icon: 'plant-3', count: 12, coins: 120, from: 24, of: { all: 'garden' } },
   { id: 'sesame-15', text: 'Serve 15 sesame matcha', icon: 'sesame', count: 15, coins: 50, from: 38, of: { made: 'sesame' } },
   { id: 'lemon-10', text: 'Serve 10 lemon matcha', icon: 'lemon', count: 10, coins: 50, from: 44, of: { made: 'lemon' } },
+  { id: 'chestnut-15', text: 'Serve 15 chestnut matcha', icon: 'chestnut', count: 15, coins: 60, from: 52, of: { made: 'chestnut' } },
+  { id: 'house-3', text: 'Give the tea house 3 new things', icon: 'house-curtain', count: 3, coins: 150, from: 51, of: { all: 'house' } },
+  { id: 'house-7', text: 'Finish the old tea house', icon: 'house-sign', count: 7, coins: 400, from: 53, of: { all: 'house' } },
   { id: 'guests-500', text: 'Look after 500 guests', icon: 'tray', count: 500, coins: 120, from: 30, of: { all: 'guests' } },
 ];
 

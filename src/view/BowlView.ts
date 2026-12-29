@@ -6,7 +6,7 @@ import type { BowlPoint, DaySnapshot, GameEvents, GameSnapshot, MixId } from '..
 import { ArtSheet, box, drawPaw, ellipse, finish, type Pen } from './ArtSheet';
 import { drawBlend, drawCurl } from './honeyCurl';
 import { along, clamp01, follow, lerp, mixColour, pop, seeded, smooth } from './motion';
-import { BOWLS, drawBowl } from './bowls';
+import { BOWLS, drawBowl, drawChestnut } from './bowls';
 import { MilkCat } from './MilkCat';
 import { COLOUR, INK, PAINT } from './palette';
 import { fit, picture } from './pictures';
@@ -23,7 +23,7 @@ const LOOK = TUNING.foamLook;
 /** The rim that fills up, in drawing units, and its two colours. */
 const RIM = { rx: 111, ry: 76, y: -4, width: 8, steps: 120, done: 0x8cc06a, silky: 0xfbd868, water: 0x8fcfe6, near: 0xd6ecb8, right: 0x8cc06a, mark: 0x4f7f3a };
 /** Its colour while something is worked in. */
-const MIXES: Readonly<Record<MixId, number>> = { honey: 0xf6b13c, roast: 0xb57a4e, ube: 0xa978d4, soda: 0x8fd3d6, berry: 0xf2808e, sugar: 0x8a5230, sesame: 0x6d625c, lemon: 0xf2cc3e };
+const MIXES: Readonly<Record<MixId, number>> = { honey: 0xf6b13c, roast: 0xb57a4e, ube: 0xa978d4, soda: 0x8fd3d6, berry: 0xf2808e, sugar: 0x8a5230, sesame: 0x6d625c, lemon: 0xf2cc3e, chestnut: 0xcda271 };
 const BUBBLES = 14;
 /** Stripes of brown sugar, side by side on the tea. */
 const STRIPES = [-34, 0, 34];
@@ -88,6 +88,11 @@ export class BowlView implements View {
   private readonly cubes: Phaser.GameObjects.Image[];
   private readonly berries: Phaser.GameObjects.Image[];
   private readonly blushes: Phaser.GameObjects.Image[];
+  private readonly rope: Phaser.GameObjects.Image;
+  private readonly nut: Phaser.GameObjects.Image;
+  private readonly drawing: BowlPoint[] = [];
+  private painted = 0;
+  private nutAge = Infinity;
   private readonly scoop: Phaser.GameObjects.Image;
   private readonly curl: Phaser.GameObjects.Image;
   private readonly stripes: readonly Phaser.GameObjects.Image[];
@@ -144,6 +149,10 @@ export class BowlView implements View {
       ellipse(pen, 0, 0, 11, 8);
       finish(pen, '#fffdf6', null);
     });
+    art.add('rope', box(RX + motion.chestnut.width, RY + motion.chestnut.width), (pen) => drawRope(pen, this.drawing));
+    this.rope = art.image('rope').setVisible(false);
+    art.add('nut', box(18, 16), drawChestnut);
+    this.nut = art.image('nut').setVisible(false);
     art.add('scoop', box(40, 36), drawScoop);
     art.add('blush', box(46, 28), (pen) => {
       ellipse(pen, 0, 0, 45, 27);
@@ -224,7 +233,7 @@ export class BowlView implements View {
       ...this.ripples.map((r) => r.image),
     ]);
     this.tea.setVisible(false);
-    this.bowl = scene.add.container(0, 0, [...this.bowls, this.ring, this.powder, this.tea, this.crown])
+    this.bowl = scene.add.container(0, 0, [...this.bowls, this.ring, this.powder, this.tea, this.rope, this.nut, this.crown])
       .setDepth(DEPTH.bowl).setVisible(false);
 
     const bounce = () => (this.bounce = 1);
@@ -245,6 +254,11 @@ export class BowlView implements View {
       bus.on('sugar', bounce),
       bus.on('sesame', bounce),
       bus.on('lemon', bounce),
+      bus.on('mix', ({ what, progress }) => {
+        if (what === 'chestnut' && progress === 0) this.drawing.length = this.painted = 0;
+      }),
+      bus.on('cream', ({ at }) => this.drawing.push(at)),
+      bus.on('chestnut', () => (this.nutAge = 0)),
       bus.on('pourEnd', ({ pour }) => pour === 2 && bounce()),
       bus.on('milk', ({ at }) => this.dab(at)),
       bus.on('replay', () => this.reset()),
@@ -297,6 +311,7 @@ export class BowlView implements View {
     this.melt(dt);
     this.milkCat.update(snapshot.milk, dt, this.scene.snapshot);
     this.showToppings(snapshot, dt);
+    this.showDrawing(snapshot, dt);
   }
 
   destroy(): void {
@@ -328,6 +343,10 @@ export class BowlView implements View {
     this.tea.setVisible(false);
     this.powder.setVisible(false);
     this.milkCat.update(0, 0);
+    this.drawing.length = this.painted = 0;
+    this.nutAge = Infinity;
+    this.rope.setVisible(false);
+    this.nut.setVisible(false);
     for (const image of [...this.dabs, ...this.cubes, this.scoop, this.curl, ...this.stripes, ...this.berries, ...this.blushes, ...this.bubbles, ...this.seeds.flatMap(({ whole, crumb }) => [whole, crumb]), ...Object.values(this.blends)]) image.setVisible(false);
     this.fizzing = 0;
     for (const ripple of this.ripples) {
@@ -368,6 +387,29 @@ export class BowlView implements View {
     if (mix) return arc(ring, mix.progress, RIM.width, MIXES[mix.what]);
     arc(ring, clamp01(foam / fine), RIM.width, RIM.done);
     arc(ring, clamp01((foam - fine) / (silky - fine)), RIM.width, RIM.silky);
+  }
+
+  /** The nozzle and the drawing share bowl space, even when the tea sits low. */
+  private showDrawing({ mix, chestnut, water }: GameSnapshot, dt: number): void {
+    if (!chestnut && mix?.what !== 'chestnut') this.drawing.length = this.painted = 0;
+    this.rope.setVisible(this.drawing.length > 0);
+    if (this.painted !== this.drawing.length) {
+      // Many events can arrive together. Upload just once, and only on a stroke.
+      const texture = this.rope.texture as Phaser.Textures.CanvasTexture;
+      const { width } = motion.chestnut;
+      texture.context.clearRect(-RX - width, -RY - width, texture.width * this.art.unit, texture.height * this.art.unit);
+      drawRope(texture.context, this.drawing);
+      texture.refresh();
+      this.painted = this.drawing.length;
+    }
+    this.nut.setVisible(chestnut);
+    if (!chestnut) return;
+    this.nutAge += dt;
+    const { drop, fall, bounce, settle } = motion.chestnut;
+    const t = this.nutAge / fall;
+    const up = t < 1 ? drop * (1 - t * t) : bounce * Math.sin(Math.PI * clamp01((this.nutAge - fall) / settle));
+    const size = teaSize(water);
+    this.nut.setPosition(46 * size, teaDepth(water) - 35 * size - up).setRotation(-0.25);
   }
 
   private dab(at: BowlPoint): void {
@@ -584,6 +626,31 @@ function makeBubbles(art: ArtSheet, name: string, count: number, seed: number): 
     });
   }
   return bubbles.sort((a, b) => a.homeY - b.homeY);
+}
+
+// The widest step is on the outer turn of the assisted spiral. A longer gap means a lifted paw.
+const { way, dabs, turns, reach } = TUNING.mix.chestnut;
+const STEP = Math.max(way, reach * Math.hypot(1, Math.PI * 2 * turns)) / dabs;
+
+/** Stroke each colour end to end, with round joins even on a sharp turn. */
+export function drawRope(pen: Pen, points: readonly BowlPoint[]): void {
+  const { width } = motion.chestnut;
+  ropeLayer(pen, points, '#975c3a', width, 1.5);
+  ropeLayer(pen, points, '#cda271', width, 0);
+  ropeLayer(pen, points, '#e6c79c', width * 0.27, -width * 0.29);
+}
+
+function ropeLayer(pen: Pen, points: readonly BowlPoint[], ink: string, width: number, dy: number): void {
+  pen.beginPath();
+  let last: BowlPoint | undefined;
+  for (const at of points) {
+    const x = at.x * RX;
+    const y = at.y * RY + dy;
+    if (!last || Math.hypot(at.x - last.x, at.y - last.y) > STEP) pen.moveTo(x, y);
+    pen.lineTo(x, y);
+    last = at;
+  }
+  finish(pen, null, ink, width);
 }
 
 /** A round scoop of vanilla ice cream. */

@@ -301,7 +301,7 @@ describe('the little tea plant', () => {
 
 describe('the evening shop and the road', () => {
   it('fits parts in order only', () => {
-    const { run, now } = new Robot(on(1, { evening: true, coins: 20000, best: Object.fromEntries(DAYS.slice(0, 47).map(({ day }) => [day, 1])) }));
+    const { run, now } = new Robot(on(1, { evening: true, coins: 20000, best: Object.fromEntries(DAYS.map(({ day }) => [day, 1])) }));
     expect(now.screen).toBe('dayEnd');
     expect(run.buy('grill')).toBe(false);
     for (const id of ALL) expect(run.buy(id), `${id}, ${now.coins} coins`).toBe(true);

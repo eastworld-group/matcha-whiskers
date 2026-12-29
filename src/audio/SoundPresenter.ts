@@ -2,7 +2,7 @@ import { DAY_SOUND as day, PARTY_LOOK as look, SURROUNDINGS, coinCount, lanternT
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents, GameSnapshot, MixId, Presenter, Speaker } from '../shared/types';
-import { RAIN } from '../config/content';
+import { NIGHT, RAIN, SNOW } from '../config/content';
 import { tuneFor } from '../logic/Score';
 import { MusicPlayer } from './MusicPlayer';
 import type { MuteSwitch } from './MuteSwitch';
@@ -50,6 +50,8 @@ export class SoundPresenter implements Presenter {
   private stepIn = 0;
   private clock = 0;
   private guests: DaySnapshot['guests'] = [];
+  private readonly sharing = new Set<number>();
+  private squeezeAfter = 0;
   private sparkWait = 0;
   private pouring = false;
   private foam = 0;
@@ -87,6 +89,8 @@ export class SoundPresenter implements Presenter {
       bus.on('screen', ({ screen }) => {
         if (screen === 'dayEnd') this.sequence(day.dayDone, day.dayDone.gap);
         this.partying = this.pouring = false;
+        this.sharing.clear();
+        this.squeezeAfter = 0;
         this.cursor = this.sparkWait = 0;
       }),
       bus.on('storyLine', ({ who }) => (who ? this.speak(who) : this.air(day.page))),
@@ -97,12 +101,23 @@ export class SoundPresenter implements Presenter {
         this.tap(day.tap);
       }),
       bus.on('guestServed', ({ id }) => {
+        const guest = this.guests.find((one) => one.id === id);
+        // The first bowl can be held. Wait for the two places to settle before playing any sips.
+        if (guest?.habit === 'couple') {
+          this.sharing.add(id);
+          return;
+        }
         this.tap(day.wood);
         this.tap(day.cup);
         // They begin once everything is on the table.
-        if (!this.guests.find((guest) => guest.id === id)?.order.every(({ served }) => served)) return;
+        if (!guest?.order.every(({ served }) => served)) return;
         for (const wait of day.sips) this.air(day.sip, wait);
         this.hum(id, day.hum, day.hum.wait);
+      }),
+      bus.on('holds', () => this.tap(day.holds)),
+      bus.on('play', ({ on }) => {
+        if (!on) return this.tap(day.play[2][1]);
+        for (const [wait, clack] of day.play) this.tap(clack, wait);
       }),
       bus.on('guestDone', ({ id, paws }) => {
         this.sequence(day.happy, look.happy.gap, paws, look.happy.drop);
@@ -145,6 +160,12 @@ export class SoundPresenter implements Presenter {
       bus.on('cake', () => this.tap(day.parked)),
       bus.on('ice', () => this.sequence(day.ice, day.ice.gap)),
       bus.on('mix', ({ what, progress }) => this.work(what, progress)),
+      bus.on('cream', () => {
+        if (this.clock < this.squeezeAfter) return;
+        this.squeezeAfter = this.clock + day.squeezeGap;
+        this.air(day.cream);
+      }),
+      bus.on('chestnut', () => this.tap(day.chestnut)),
       bus.on('tasted', () => {
         this.tap(day.wood);
         for (const wait of day.sips) this.air(day.sip, wait);
@@ -210,17 +231,32 @@ export class SoundPresenter implements Presenter {
     const still = now.home || now.paused;
     const serving = !still && now.screen === 'service';
     this.guests = still ? NOBODY : now.guests;
+    if (serving && this.sharing.size) {
+      let together = false;
+      for (const guest of now.guests) {
+        if (guest.stage !== 'eating' || !this.sharing.delete(guest.id)) continue;
+        if (!together) {
+          this.tap(day.cup);
+          for (const wait of day.sips) this.air(day.sip, wait);
+          together = true;
+        }
+        this.hum(guest.id, day.hum, day.hum.wait);
+      }
+    }
     this.stepIn = serving && now.waiter.walking ? this.stepIn - dt : day.stepGap / 2;
     this.callIn -= dt;
     voices?.music.listen(this.mute.music);
     if (!voices || this.mute.muted || voices.context.state !== 'running') return;
     const works = !still && (now.bowl.whisking || this.pouring || now.bowl.mix?.held === true);
-    voices.music.update(now.home ? 'hills' : tuneFor(now), works, serving && (now.party > 0 || now.rush !== null));
+    const tune = now.home ? 'hills' : tuneFor(now);
+    const night = tune === 'nagano' && NIGHT.has(now.day);
+    voices.music.update(tune, works || night, serving && !night && (now.party > 0 || now.rush !== null));
     if (this.stepIn <= 0) {
       this.stepIn = day.stepGap;
       this.tap(day.step);
     }
-    const around = now.home ? SURROUNDINGS.hills : now.screen === 'story' ? null : SURROUNDINGS[now.screen === 'dayEnd' ? 'evening' : RAIN.has(now.day) ? 'rain' : now.stop];
+    const weather = SNOW[now.day] === 'heavy' ? 'snow' : RAIN.has(now.day) ? 'rain' : now.stop;
+    const around = now.home ? SURROUNDINGS.hills : now.screen === 'story' ? null : SURROUNDINGS[now.screen === 'dayEnd' ? 'evening' : weather];
     const [gain, hz, swell, seconds] = around?.air ?? STILL;
     glide(voices.context, voices.place.gain, gain * (1 - swell * (0.5 + 0.5 * Math.sin((this.clock * Math.PI * 2) / seconds))), 0.6);
     glide(voices.context, voices.placeTone.frequency, hz, 0.8);
@@ -260,6 +296,7 @@ export class SoundPresenter implements Presenter {
   }
 
   private work(what: MixId, progress: number): void {
+    if (what === 'chestnut') return;
     if (what === 'soda') this.air(day.pump);
     else if (what === 'roast') this.air(day.shake);
     else if (what === 'lemon') this.tap(day.squash);
@@ -395,10 +432,10 @@ export class SoundPresenter implements Presenter {
     const voices = this.ready();
     if (!voices) return;
     const { voice } = sound;
-    const [count, from, to] = (sound.voices as Partial<Record<Speaker, readonly number[]>>)[who] ?? sound.voices.cat;
+    const [count, from, to, loud = 1, length = 1] = (sound.voices as Partial<Record<Speaker, readonly number[]>>)[who] ?? sound.voices.cat;
     for (let i = 0; i < count!; i++) {
       const pitch = voice.drop ** i;
-      playNote(voices, from! * pitch, to! * pitch, voice.volume, voice.attack, voice.decay, i * voice.gap);
+      playNote(voices, from! * pitch, to! * pitch, voice.volume * loud, voice.attack, voice.decay * length, i * voice.gap);
     }
   }
 

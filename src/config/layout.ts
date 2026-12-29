@@ -155,10 +155,32 @@ export function tablePlace(layout: Layout, table: number, tables: number): { x: 
   return { ...spotPlace(layout, tableSpot(table, tables)), w, h: w * 0.48 };
 }
 
+/** A single cup is centred. Two items leave room for one another and their steam. */
+export function cupOffset(index: number, items: number): number {
+  return items > 1 ? (index === 0 ? -0.16 : 0.24) : 0;
+}
+
 /** The guest behind the table: bottom middle of the picture, resting on the table's far edge. */
 export function guestPlace(layout: Layout, table: number, tables: number): Standing {
   const { x, y, h } = tablePlace(layout, table, tables);
   return { x, y: y - h * 0.72, height: guestHeight(layout, tables) };
+}
+
+// From the front edge back up the path beside the gate. Heights diminish with distance.
+const PATH = [
+  [0.955, 0.991, 1], [0.805, 0.985, 1], [0.555, 0.992, 1], [0.325, 0.984, 1],
+  [0.185, 0.985, 1], [0.127, 0.932, 0.82], [0.108, 0.845, 0.66],
+] as const;
+export const PATH_LIGHTS = PATH.length;
+
+export function pathLight({ view }: Layout, index: number): Standing {
+  const [u, v, size] = PATH[index]!;
+  return { x: view.x + view.w * u, y: view.y + view.h * v, height: Math.min(view.h * 0.102, view.w * 0.036) * size };
+}
+
+/** The bath is tucked below the queue, outside the path from the gate to any cushion. */
+export function bathPlace({ view }: Layout): Standing {
+  return { x: view.x + view.w * 0.0525, y: view.y + view.h * 0.992, height: Math.min(view.h * 0.21, view.w * 0.1) };
 }
 
 /** Grandma on her cushion, by the middle of its lower edge. She sits a little further away than the guests. */

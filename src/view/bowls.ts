@@ -22,6 +22,23 @@ export const BOWLS: readonly BowlLook[] = [
   { fill: '#3c7d62', shade: '#316a53', foot: '#316a53', motif: 'straw' },
 ];
 
+/** The cut half on the chestnut bowl, with a strip of shell and a glossy yellow centre. */
+export function drawChestnut(pen: Pen): void {
+  pen.beginPath();
+  pen.moveTo(1, -13);
+  pen.bezierCurveTo(4, -6, 15, -5, 15, 4);
+  pen.bezierCurveTo(15, 16, -16, 15, -15, 3);
+  pen.quadraticCurveTo(-15, -4, 1, -13);
+  finish(pen, '#e8a65e', INK, 2.4);
+  pen.beginPath();
+  pen.moveTo(1, -12);
+  pen.bezierCurveTo(6, -5, 13, -4, 12, 2);
+  pen.bezierCurveTo(10, 11, -15, 7, -12, -1);
+  pen.quadraticCurveTo(-10, -6, 1, -12);
+  finish(pen, '#ffda80', '#8f4829', 2.2);
+  line(pen, [-7, -1, -4, -4], '#fff7ca', 2);
+}
+
 const STEPS = 72;
 /** The lower edge of the lip at `x`, from where the outside of the bowl can be seen. */
 const lipAt = (x: number): number => -4 + 78 * Math.sqrt(Math.max(0, 1 - (x / 114) ** 2));

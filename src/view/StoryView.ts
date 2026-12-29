@@ -40,6 +40,7 @@ const PAINTED: Partial<Record<Shot, ArtName>> = {
   sea: 'story-sea', beach: 'story-beach', gate: 'story-gate', boat: 'story-boat', paw: 'story-paw', cross: 'story-cross', sail: 'story-sail', towel: 'story-towel',
   shade: 'story-shade', drizzle: 'story-drizzle', towelback: 'story-towelback', sheet: 'story-sheet', alone: 'story-alone', lend: 'story-lend', contest: 'story-contest', swap: 'story-swap', ribbon: 'story-ribbon', farewell: 'story-farewell',
   harbour: 'story-harbour', bag: 'story-bag', lemonface: 'story-lemonface', ferrygate: 'story-ferrygate', workshop: 'story-workshop', paddles: 'story-paddles', mrrp: 'story-mrrp', pier: 'story-pier', late: 'story-late', lantern: 'story-lantern', stand: 'story-stand', kept: 'story-kept',
+  inn: 'story-inn', footbath: 'story-footbath', slippers: 'story-slippers', stove: 'story-stove', basket: 'story-basket', guestbook: 'story-guestbook', coldpaws: 'story-coldpaws', woodgame: 'story-woodgame', deepsnow: 'story-deepsnow', carried: 'story-carried', forty: 'story-forty', nightstop: 'story-nightstop', wetslippers: 'story-wetslippers', blank: 'story-blank',
 };
 /** The layers of the shots that are not one painting. */
 const LAYERS: Partial<Record<Shot, readonly ArtName[]>> = {
@@ -77,6 +78,7 @@ const AIR: Partial<Record<Shot, Air>> = {
   winter: 'snow', coin: 'light', tin: 'maple', gold: 'light', maples: 'maple', nara: 'maple', pillar: 'light', goldcup: 'light',
   towelback: 'drop', alone: 'wisp', lend: 'drop', contest: 'petal', swap: 'light', ribbon: 'petal', farewell: 'light',
   bag: 'light', workshop: 'light', paddles: 'light', pier: 'light', late: 'drop', lantern: 'light', kept: 'light',
+  inn: 'snow', footbath: 'snow', stove: 'light', guestbook: 'light', coldpaws: 'snow', deepsnow: 'snow', forty: 'light', nightstop: 'light', blank: 'light',
 };
 /** Petals, rain or lights, and how many of each fly when there is no gust. */
 const MOTES = 34;

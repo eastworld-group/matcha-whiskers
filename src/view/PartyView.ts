@@ -7,6 +7,7 @@ import { PARTY_LOOK, coinCount, lanternTarget, stagger } from '../config/partyTu
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, Feat, GameEvents } from '../shared/types';
 import { ArtSheet, box, drawPaw, ellipse, finish, line, type Pen } from './ArtSheet';
+import { drawChestnut } from './bowls';
 import { drawHeart } from './hearts';
 import { clamp01, lerp, pop, smooth } from './motion';
 import { COLOUR, INK, PAINT } from './palette';
@@ -16,7 +17,7 @@ import { DEPTH, type DayView } from './View';
 
 const { lamps, drift, spark, coin, happy, badge, art } = PARTY_LOOK;
 type Image = Phaser.GameObjects.Image;
-const signs = ['heart', 'silky', 'flow', 'golden', 'art', 'ice', 'fizz', 'berry', 'honey', 'roast', 'ube', 'sugar', 'sesame', 'lemon', 'pour', 'pair', 'kitten', 'cake'] as const satisfies readonly Feat[];
+const signs = ['heart', 'silky', 'flow', 'golden', 'art', 'ice', 'fizz', 'berry', 'honey', 'roast', 'ube', 'sugar', 'sesame', 'lemon', 'chestnut', 'pour', 'pair', 'kitten', 'cake', 'paws'] as const satisfies readonly Feat[];
 
 /** One component of a quadratic arc. Positive offset bends right or down. */
 export function arc(from: number, to: number, offset: number, t: number): number {
@@ -63,7 +64,6 @@ export class PartyView implements DayView {
   private readonly love;
   private readonly labels;
   private readonly texts: Phaser.GameObjects.Text[] = [];
-  private readonly textures = new Map<Feat, string>();
   private readonly offs: (() => void)[];
   private room!: Layout;
   private tables = 0;
@@ -106,12 +106,9 @@ export class PartyView implements DayView {
       u: Math.random(), v: Math.random(), phase: Math.random() * Math.PI * 2,
       speed: drift.speed + Math.random() * drift.variation, size: drift.small + Math.random() * drift.range,
     })).items;
-    // Cache every sign's sheet key using the pool itself.
-    this.stars = pool(spark.pool, i => {
+    this.stars = pool(spark.pool, () => {
       const tail = Array.from({ length: spark.tail }, () => sprite('dot'));
-      const name = signs[i % signs.length]!;
-      const image = sprite(name);
-      this.textures.set(name, image.texture.key);
+      const image = sprite('heart');
       return { ...particle(image), tail, target: 0 };
     });
     this.coins = pool(coin.pool, () => {
@@ -242,7 +239,7 @@ export class PartyView implements DayView {
     const lamp = this.lanterns[target]!;
     const start = Math.max(this.now, this.nextSpark);
     launch(star, start, source.x, source.y, lamp.place!.x > source.x ? spark.bend : -spark.bend);
-    star.image.setTexture(this.textures.get(why)!);
+    this.sheet.use(star.image, why);
     star.target = target;
     if (target === this.cursor) lamp.pending = start + spark.seconds;
     this.cursor = target + 1;
@@ -493,6 +490,7 @@ function drawStar(p: Pen, name: Feat): void {
   const r = spark.size * spark.sign;
   const half = r / 2;
   switch (name) {
+    case 'paws':
     case 'kitten':
       drawPaw(p, art.print, INK);
       break;
@@ -549,6 +547,12 @@ function drawStar(p: Pen, name: Feat): void {
     case 'sesame':
       disc(p, 0, 0, r, '#8d8078', INK);
       for (const [x, y] of [[-half * 0.8, -half * 0.3], [half * 0.7, -half * 0.6], [0, half * 0.8]] as const) disc(p, x, y, r * 0.16, INK, null);
+      break;
+    case 'chestnut':
+      p.save();
+      p.scale(r / 15, r / 15);
+      drawChestnut(p);
+      p.restore();
       break;
     case 'lemon':
       disc(p, 0, 0, r, '#ffd84f', INK);

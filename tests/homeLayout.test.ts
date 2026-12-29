@@ -12,6 +12,7 @@ import { BACK } from '../src/view/pageLayout';
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
 const SCREENS = [
+  [640, 360, NONE], [844, 390, NONE], [1024, 600, NONE], [1366, 1024, NONE],
   [568, 320, NONE], [667, 375, NONE], [852, 393, NONE], [1180, 820, NONE], [1180, 545, NONE],
   [852, 393, { ...NONE, left: 59, right: 59, bottom: 21 }],
 ] as const;
@@ -135,7 +136,7 @@ describe('the words', () => {
     for (const { name } of MENU) fits(name, TILE.w - 10, 12);
     for (const text of ['Start', 'Continue']) fits(text, GO.w - 55, 31);
     fits('9999999', COINS.w - 38, 14);
-    fits('147 / 147', STARS.w - 36, 14);
+    fits(starsOf(Object.fromEntries(DAYS.map(({ day }) => [day, 3]))), STARS.w - 36, 14);
     for (const { day, stop } of DAYS) for (const screen of ['service', 'story', 'dayEnd'] as const) {
       fits(continueAt(stop, day, screen), SUBTITLE.w, 12);
     }

@@ -101,6 +101,8 @@ export const TUNING = {
     },
     /** Turns of the lemon, back and forth, and how far one goes, in half bowls. */
     lemon: { turns: 6, sweep: 0.45 },
+    /** Way in half bowls until the bag is empty, dabs along it, and the turns and reach of a helper's spiral. */
+    chestnut: { way: 6, dabs: 120, turns: 2, reach: 0.78 },
     /** Tapping the button again and again does it, too. */
     buttonTaps: 4,
     /** Steps that can be heard. */
@@ -210,13 +212,15 @@ export const TUNING = {
     /** Orders finished during the party pay this many times as much. */
     party: 2,
   },
+  /** Coins kept for the next parts of the truck: what a drink brings on a careful day, and the day from which the part after the next counts too. */
+  saving: { drink: 24, from: 50 },
   /** What the guests are like. Hearts are earned by meeting a habit. */
   habits: {
     /** Extra coins for a heart, and hearts until a guest is a friend. */
     tip: 3,
     friend: 3,
     /** How fast tea cools for guests like these. 1 is normal. */
-    cooling: { first: 1, byHand: 0.5, two: 0.6, exact: 0.7, hurry: 1.3, patient: 0.5, chilly: 1.4, impatient: 1.4, giving: 0.7, rain: 0.4 },
+    cooling: { first: 1, byHand: 0.5, two: 0.6, exact: 0.7, hurry: 1.3, patient: 0.5, chilly: 1.4, impatient: 1.4, giving: 0.7, rain: 0.4, late: 0.4 },
     /** How long these stay with their tea. */
     eating: { hurry: 0.75, nap: 1.25, impatient: 0.7, giving: 1.15, rain: 1.4 },
     /** The steam at which a sleepy guest nods off, 1 to 0. */
@@ -225,6 +229,9 @@ export const TUNING = {
     twinSeconds: 16,
     /** The same for the two bowls of one guest. */
     twoSeconds: 24,
+    /** Seconds Yone likes to wait from showing her order, and the longest two bowls wait for one another. */
+    lateSeconds: 14,
+    holdSeconds: 45,
     /** While somebody hums, foam grows this much faster. */
     hum: 1.3,
     /** While somebody tells stories, everybody else's tea cools this much slower. */
@@ -236,15 +243,19 @@ export const TUNING = {
   },
   stars: {
     /** Share of the drinks that must be good for the second star. The road starts easy. */
-    foam: { hills: 0.4, tokyo: 0.5, hokkaido: 0.55, fuji: 0.55, kyoto: 0.6, nara: 0.6, osaka: 0.6, okinawa: 0.65, yame: 0.65, hiroshima: 0.65, miyajima: 0.68 },
+    foam: { hills: 0.4, tokyo: 0.5, hokkaido: 0.55, fuji: 0.55, kyoto: 0.6, nara: 0.6, osaka: 0.6, okinawa: 0.65, yame: 0.65, hiroshima: 0.65, miyajima: 0.68, nagano: 0.68 },
     /** Share of the hearts of a day that turn three stars gold. */
     hearts: 0.85,
   },
   garden: {
     /** The garden opens on the evening of this day. */
     from: 7,
+    /** From this evening on, the old tea house can be mended too. */
+    house: 50,
     costs: {
       stones: 60, cushion: 80, tea: 110, chime: 140, lantern: 180, fountain: 230, bench: 280, swing: 340, pond: 420, maple: 500, bath: 600, lights: 750,
+      /** From the first boards to the sign over the door. */
+      porch: 900, noren: 1300, eaves: 1800, counter: 2600, hearth: 3600, cherry: 5200, sign: 7500,
     },
     /** How the garden moves. Seconds, radians, and shares of the painting's height. */
     breathSeconds: 3.2,
@@ -262,6 +273,11 @@ export const TUNING = {
     heartRise: 34,
     flies: 14,
     flySpeed: 0.7,
+    /** The tea house, in page units, seconds and radians. */
+    curtain: { seconds: 6, turn: 0.045 },
+    smoke: { seconds: 5.6, turn: 0.23, stretch: 0.12 },
+    lamps: { seconds: 5, glow: 0.55, radius: 14 },
+    petals: { count: 6, seconds: 7, fall: 78, drift: 9, flutter: 1.5, alpha: 0.9 },
   },
   /** Milk that must be on the tea to count as a picture. */
   art: { least: 0.3 },
@@ -371,6 +387,14 @@ export const TUNING = {
     mill: { costs: [720], power: [0, 1] },
     lemons: { costs: [760], power: [0, 1] },
     pon: { costs: [680], power: [0, 1] },
+    /** The basket opens the piping bag. The lamps bring a few more coins from everyone. */
+    chestnuts: { costs: [820], power: [0, 1] },
+    lamps: { costs: [900], power: [0, 4] },
+    /** Haru and Natsu bring the game. At the last step it earns extra coins once a visit. */
+    couple: { costs: [720], power: [0, 1] },
+    gameSkill: { costs: [760, 1400, 2300], power: [0, 0, 0, 5] },
+    /** Seconds to warm the paws before the tea begins to cool. */
+    footbath: { costs: [420, 900, 1600], power: [0, 4, 7, 11] },
     ponSkill: { costs: [700, 1300, 2200], power: [0, 1, 2, 3] },
     kikuSkill: { costs: [260, 560, 980], power: [0, 1, 2, 3] },
     /** Seconds the kitten needs for one table. */
@@ -406,6 +430,8 @@ export const TUNING = {
     kittyWait: 0.5,
     /** Pon, by level: seconds between two glasses, seconds on the way, how much warmer the wait gets, and for whom he sets off: whoever has less left than this. */
     water: { every: [18, 14, 14, 9], walk: [3.4, 2.6, 2.6, 2.2], warms: [0.25, 0.25, 0.4, 0.4], below: [0.94, 0.95, 0.96, 0.97] },
+    /** Seconds between rounds and in one round, by level. Both guests must have less steam than this. */
+    game: { every: [26, 26, 17, 17], rounds: [9, 13, 13, 13], below: 0.9 },
     swingSeconds: 3.4,
     tilt: 0.07,
     look: 0.6,
@@ -502,6 +528,8 @@ export const TUNING = {
     heldIdleSpeed: 4,
     heldLean: 0.35,
     heldLeanPerSpeed: 0.05,
+    /** Squeeze across the bag, lean against the stroke and ease back to the rim. */
+    piping: { squeeze: 0.13, lean: 0.24, lag: 0.09, aside: 88, rest: 0.21 },
     /** Half a lemon on the press: how far it turns with the finger, how it rocks untouched, how fast it follows, and how deep it is pushed. */
     lemonTurn: 2.6,
     lemonIdle: 0.18,
@@ -561,6 +589,14 @@ export const TUNING = {
     canvas: 560, early: 1.25, beside: { u: 0.062, v: -0.05, last: 0.85 }, blink: 0.8, breath: 0.012, breathing: 2.4, pop: 4, speed: 0.11, near: 0.004, steps: 3.4, hop: 0.03, joy: 7, happySeconds: 1.3,
     glass: { x: 0.2, y: 0.2, tall: 0.3 }, table: { x: -0.3, y: 0.62, tall: 0.62 },
   },
+  /** Haru and Natsu: fraction of a round to walk each way, then seconds to fetch the board. */
+  gameView: {
+    trip: 0.16, fetch: 1.25, pop: 0.32, grow: 0.16, carried: 0.7, lift: 0.24, size: 0.66, apart: 0.245, steps: 3.1, hop: 0.043,
+    /** Leave room for the last guest, and stand no farther right than `edge`. Walking paw centre measured from the bottom middle. */
+    maxHeight: 0.085, crowded: 0.06, before: 0.06, edge: 0.93, maxApart: 0.43, phase: 0.43, pawX: 0.15, pawY: 0.36, tableY: 0.32, ease: 0.1,
+    /** Board size beside a guest, largest gap it can bridge, and the two players' turns. */
+    width: 0.55, height: 0.38, gap: 0.26, turn: 1.05, hopSeconds: 0.42, bounce: 0.055, lean: 0.065,
+  },
   /** Gen at the contest: how he bends over his bowl, and how long he looks up. */
   contest: { /** Paw prints Gen stays behind at most. */ behind: 4, stirSeconds: 0.55, bend: 0.12, stir: 0.05, look: 0.09, lookSeconds: 0.9 },
   hana: {
@@ -588,6 +624,14 @@ export const TUNING = {
     petalSeconds: 9,
     petalSway: 0.05,
     steamSeconds: 1.7,
+    /** Snow outside the inn. A single glint between showers. Times in seconds. */
+    snow: {
+      light: 21, heavy: 65, seconds: 10, pace: 0.08, drift: 0.055, sway: 0.018, small: 0.32, step: 0.1,
+      glitter: 8, shine: 0.32, settle: 6, gather: 8, cap: 0.32,
+    },
+    /** Warm pools of light on the path and the curling mist above the bath. */
+    lamps: { pulse: 1.65, strength: 0.69, breath: 0.17, spread: 2.5 },
+    bath: { seconds: 2.3, sway: 0.06, above: 0.62, rise: 0.52, width: 0.23 },
   },
   /** How the terrace moves. Seconds, and shares of a cat's height. */
   /** How story paintings come alive. Sizes are shares of a cat's height. */
@@ -677,6 +721,9 @@ export const TUNING = {
     },
   },
   terrace: {
+    /** A shared glance before the first sip. Waiting partners look back often. */
+    couple: { turn: 0.62, every: 3.7, gaze: 2.55, lean: 0.06, tilt: 0.085 },
+    late: { rock: 0.32, hops: 0.12, gaze: 0.28 }, pair: { rock: 0.85, hops: 0.7, gaze: 0.85 },
     breathSeconds: 2.6,
     breath: 0.022,
     /** Seated guests rock gently, in radians, and bounce for a moment every few seconds. */
@@ -837,6 +884,8 @@ export const TUNING = {
   /** Seconds the day's name stays up when the shutter opens. */
   banner: { seconds: 3, speed: 3, friends: 2.6 },
   bowl: {
+    /** Cream width in bowl units, then the fall and one small bounce of the garnish. */
+    chestnut: { width: 10, drop: 76, fall: 0.28, bounce: 6, settle: 0.19 },
     /** Travel in tea radii. Lift uses serve.clearSeconds, settle starts on replay. */
     lift: 1.32,
     arc: 0.13,
@@ -949,15 +998,18 @@ export const TUNING = {
     tapLoop: 1.1,
     holdLoop: 2.2,
     zigzagLoop: 0.9,
+    /** One slow wave across the foam and back. */
+    piping: { seconds: 4.6, across: 52, high: 17, waves: 1.5 },
   },
   sound: {
-    /** A few soft murmurs when a cat speaks: how many, from and to which pitch in Hz. Everyone else uses `cat`. */
+    /** Murmurs per line, from and to in Hz, optional share of the usual volume and decay time. */
     voices: {
       grandma: [3, 470, 390], chasen: [2, 520, 830], tetsu: [3, 270, 220], take: [3, 330, 270], sumi: [2, 560, 500], yuki: [2, 350, 310], kumo: [2, 310, 250], tako: [3, 480, 620],
+      yone: [2, 710, 635, 0.58], haru: [3, 290, 246, 1, 1.35], natsu: [2, 585, 715, 1, 0.62], kisha: [3, 210, 158],
       cat: [2, 520, 460],
     },
     /** How high each guest hums, in Hz. */
-    guests: { kasa: 340, mochi: 560, kuri: 500, goma: 540, postie: 400, yuzu: 620, anko: 460, kabocha: 380, ohagi: 330, yuki: 350, kumo: 300, sakura: 590, tako: 430, umi: 480, goya: 260, nami: 680, tsuyu: 320, shika: 600, gen: 240, fuku: 360, minato: 230, kaede: 310 },
+    guests: { kasa: 340, mochi: 560, kuri: 500, goma: 540, postie: 400, yuzu: 620, anko: 460, kabocha: 380, ohagi: 330, yuki: 350, kumo: 300, sakura: 590, tako: 430, umi: 480, goya: 260, nami: 680, tsuyu: 320, shika: 600, gen: 240, fuku: 360, minato: 230, kaede: 310, yone: 660, haru: 270, natsu: 575 },
     voice: { volume: 0.06, attack: 0.02, decay: 0.09, gap: 0.12, drop: 0.94 },
     /** Overall loudness, 0 to 1. */
     volume: 0.55,

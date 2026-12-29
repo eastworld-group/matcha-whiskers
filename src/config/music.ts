@@ -207,6 +207,19 @@ export const TUNES: Readonly<Record<TuneId, Tune>> = {
       { phrase: 'theme', lead: 'box', under: 'koto', bass: true }, { phrase: 'own', lead: 'kalimba', bass: true },
     ],
   },
+  /** Even on a night when snow hides the tracks, someone has left a light on for you. */
+  nagano: {
+    bpm: 62, steps: 8, picks: 'koto', pattern: '0....2..',
+    own: {
+      chords: ['Em', 'Am', 'Dm', 'G', 'Em', 'F', 'G', 'C'],
+      line: `. . B4 - . . E5 - | C5 - - . . . . . | . . A4 - . . D5 - | B4 - - . . . . . |
+             . . B4 - E5 - G5 - | A5 - - . F5 - . . | . . D5 - B4 - . . | C5 - - - . . . .`,
+    },
+    parts: [
+      { phrase: 'own', lead: 'box' }, { phrase: 'own', lead: 'koto' }, { phrase: 'theme', lead: 'box', under: 'koto' },
+      { phrase: 'own' }, { phrase: 'own', lead: 'box', bass: true },
+    ],
+  },
   /** Slow waves and island strings, in the bright scale of the south: C E F G B. */
   okinawa: {
     bpm: 76, steps: 8, picks: 'koto', pattern: '0.3.2.3.',

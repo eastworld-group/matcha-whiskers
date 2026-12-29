@@ -35,6 +35,7 @@ const HELD: Readonly<Record<MixId, { readonly art: ArtName; readonly height: num
   berry: { art: 'masher', height: 104, x: 0.5, y: 0.98, lean: 0.12, up: 4, goes: { x: 0.3, y: 0.3 } },
   sugar: { art: 'sugar-spoon', height: 98, x: 0.5, y: 1, lean: 0.1, up: 2, goes: { x: 0.85, y: 0.85 } },
   sesame: { art: 'pestle', height: 104, x: 0.5, y: 0.98, lean: 0.14, up: 2, goes: { x: 1, y: 1 } },
+  chestnut: { art: 'piping-bag', height: 94, x: 0.5, y: 333 / 340, lean: 0, up: 0, goes: { x: 1, y: 1 } },
   // Turned on the press, see `moveLemon`.
   lemon: { art: 'lemon-half', height: 0, x: 0.5, y: 0.5, lean: 0, up: 0, goes: { x: 0, y: 0 } },
 };
@@ -59,6 +60,7 @@ export class ToolsView implements View {
   /** The press, and half a lemon that is turned on it. */
   private readonly press: Phaser.GameObjects.Container;
   private readonly half: Phaser.GameObjects.Image;
+  private piping = false;
   private heldX = 0;
   private heldY = 0;
   private shown: MixId | null = null;
@@ -135,6 +137,7 @@ export class ToolsView implements View {
     this.moveKettle(snapshot, dt);
     this.moveWhisk(snapshot, dt);
     this.moveJug(snapshot, dt);
+    if (snapshot.chestnut && !snapshot.pouringMilk) this.jug.setVisible(false);
     this.moveHeld(snapshot, dt);
     this.moveLemon(snapshot, dt);
   }
@@ -171,10 +174,12 @@ export class ToolsView implements View {
       this.whisk.setAlpha(0);
       this.jug.setAlpha(0).setVisible(false);
     }
+    if (what !== 'chestnut') this.piping = false;
     if (what && what !== this.shown) {
       const { art, x, y, height } = HELD[what];
       swap(held, art).setOrigin(x, y).setScale(scaleFor(held, height)).setAlpha(0);
       this.heldX = this.heldY = 0;
+      if (what === 'chestnut') held.setPosition(ui.piping.aside, 0).setRotation(ui.piping.rest);
     }
     if (what) this.shown = what;
     held.setAlpha(follow(held.alpha, what ? 1 : 0, ui.toolFade, dt)).setVisible(held.alpha > 0.02);
@@ -189,6 +194,13 @@ export class ToolsView implements View {
     const x = mix ? whisk.x * BOWL_UNITS * goes.x : this.heldX;
     const y = mix ? whisk.y * BOWL_UNITS * BOWL_TILT * goes.y : this.heldY;
     const speed = dt > 0 ? (x - this.heldX) / dt / BOWL_UNITS : 0;
+    if (this.shown === 'chestnut') {
+      const drawing = what === 'chestnut' && works;
+      moveBag(held, x, y, this.piping ? speed : 0, drawing, idle, dt);
+      this.heldX = x;
+      this.piping = drawing;
+      return;
+    }
     this.heldX = x;
     this.heldY = y;
     const lift = this.shown === 'berry' ? ui.mashLift * (1 - this.mash) : 0;
@@ -224,7 +236,7 @@ export class ToolsView implements View {
   }
 
   /** The whisk itself never lags behind the finger. Only its lean does. */
-  private moveWhisk({ phase, whisk, whisking, ice, fizz, berries, honey, roast, ube, sugar, sesame, lemon }: GameSnapshot, dt: number): void {
+  private moveWhisk({ phase, whisk, whisking, ice, fizz, berries, honey, roast, ube, sugar, sesame, lemon, chestnut }: GameSnapshot, dt: number): void {
     const { leanPerSpeed, leanLimit, leanLag } = TUNING.whisk;
     const lean = whisking ? TUNING.whisk.lean : TUNING.whisk.restLean;
     this.whisk.setVisible(phase === 'whisk');
@@ -235,7 +247,7 @@ export class ToolsView implements View {
     }
     // At once under the finger, softly when it first arrives by itself.
     // Once something is in, the drink is shown without a whisk on top of it.
-    const topped = ice > 0 || fizz || berries > 0 || honey || roast || ube || sugar || sesame || lemon;
+    const topped = ice > 0 || fizz || berries > 0 || honey || roast || ube || sugar || sesame || lemon || chestnut;
     this.whisk.setAlpha(whisking ? 1 : follow(this.whisk.alpha, topped ? 0 : 1, ui.whiskFade, dt));
     this.whisk.setPosition(whisk.x * BOWL_UNITS, whisk.y * BOWL_UNITS * BOWL_TILT);
     // Nobody holds it: it leans on the rim, out of the way.
@@ -247,6 +259,17 @@ export class ToolsView implements View {
     this.lean = Math.min(room, follow(this.lean, Math.min(room, lean + extra), whisking ? leanLag : ui.kettleLag, dt));
     this.whisk.rotation = this.lean;
   }
+}
+
+/** The nozzle is the pivot. Only the top trails the finger, and only the width is squeezed. */
+export function moveBag(held: Pick<Phaser.GameObjects.Image, 'x' | 'y' | 'rotation' | 'scaleX' | 'scaleY'>,
+  x: number, y: number, speed: number, drawing: boolean, idle: number, dt: number): void {
+  const bag = ui.piping;
+  const tilt = Math.max(-bag.lean, Math.min(bag.lean, -speed * ui.heldLeanPerSpeed));
+  held.x = drawing ? x : follow(held.x, bag.aside, bag.lag, dt);
+  held.y = drawing ? y : follow(held.y, idle, bag.lag, dt);
+  held.rotation = follow(held.rotation, drawing ? tilt : bag.rest, bag.lag, dt);
+  held.scaleX = follow(held.scaleX, held.scaleY * (drawing ? 1 - bag.squeeze : 1), bag.lag, dt);
 }
 
 function drawStream(pen: Pen): void {

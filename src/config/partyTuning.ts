@@ -44,6 +44,10 @@ const CALLS = {
   gull: [[0, [1250, 900, 0.007, 0.04, 0.22]], [0.38, [1300, 880, 0.006, 0.04, 0.24]], [0.8, [1180, 860, 0.004, 0.04, 0.26]]],
   drum: [[0, [130, 72, 0.035, 0.01, 0.2]], [0.33, [130, 72, 0.02, 0.01, 0.18]], [0.5, [130, 72, 0.03, 0.01, 0.2]]],
   drip: [[0, [980, 620, 0.02, 0.002, 0.07]], [0.19, [1180, 760, 0.012, 0.002, 0.06]]],
+  /** The short heel and toe of a wooden sandal, then a drop rising in pitch. */
+  geta: [[0, [405, 290, 0.019, 0.003, 0.065]], [0.095, [540, 390, 0.011, 0.004, 0.052]]],
+  spring: [[0, [560, 1050, 0.017, 0.004, 0.105]]],
+  buried: [[0, [340, 440, 0.004, 0.012, 0.12]]],
 } as const satisfies Readonly<Record<string, Call>>;
 
 interface Surroundings {
@@ -55,7 +59,7 @@ interface Surroundings {
 }
 
 /** What can be heard around the truck, always softer than the tea. */
-export const SURROUNDINGS: Readonly<Record<StopId | 'evening' | 'rain', Surroundings>> = {
+export const SURROUNDINGS: Readonly<Record<StopId | 'evening' | 'rain' | 'snow', Surroundings>> = {
   hills: { air: [0.012, 520, 0.6, 7], calls: [CALLS.sparrow, CALLS.sparrow, CALLS.warbler], every: [5, 8] },
   tokyo: { air: [0.018, 230, 0.3, 9], calls: [CALLS.bicycle, CALLS.sparrow], every: [9, 12] },
   hokkaido: { air: [0.03, 430, 0.75, 6], calls: [CALLS.glass], every: [12, 14] },
@@ -71,6 +75,9 @@ export const SURROUNDINGS: Readonly<Record<StopId | 'evening' | 'rain', Surround
   hiroshima: { air: [0.028, 340, 0.6, 6], calls: [CALLS.gull, CALLS.gull, CALLS.bicycle], every: [7, 9] },
   /** Shallow water and wooden paddles in the wind. */
   miyajima: { air: [0.024, 420, 0.8, 8], calls: [CALLS.bamboo, CALLS.gull, CALLS.warbler], every: [7, 9] },
+  /** Dry wind at the inn. In deep snow even the spring is muffled. */
+  nagano: { air: [0.016, 570, 0.65, 11], calls: [CALLS.geta, CALLS.spring, CALLS.geta, CALLS.spring, CALLS.glass], every: [9, 10] },
+  snow: { air: [0.003, 210, 0.45, 14], calls: [CALLS.buried], every: [20, 17] },
   /** Steady and soft, with a drop from the awning now and then. */
   rain: { air: [0.05, 1500, 0.18, 6], calls: [CALLS.drip, CALLS.drip, CALLS.glass], every: [2, 4] },
   evening: { air: [0.006, 420, 0.5, 9], calls: [CALLS.cricket, CALLS.cricket, CALLS.cricket, CALLS.glass], every: [2, 4] },
@@ -93,6 +100,13 @@ export const DAY_SOUND = {
   pump: [1200, 3000, 0.1, 0.03, 0.2, 0.8],
   shake: [2600, 1900, 0.075, 0.015, 0.13, 0.7],
   syrup: [300, 420, 0.05, 0.05, 0.2],
+  /** A soft breath of air from the bag. Several dabs share a squeeze. */
+  cream: [490, 725, 0.033, 0.065, 0.28, 1.2],
+  squeezeGap: 0.48,
+  chestnut: [395, 235, 0.068, 0.004, 0.094],
+  holds: [850, 836, 0.026, 0.006, 0.26],
+  /** Little wooden counters. The last one is heard alone at the end of a game. */
+  play: [[0, [490, 315, 0.049, 0.003, 0.069]], [0.13, [608, 385, 0.041, 0.003, 0.062]], [0.31, [380, 268, 0.052, 0.004, 0.084]]] satisfies Call,
   mix: { gain: 0.05, decay: 0.3 },
   parked: [480, 330, 0.064, 0.008, 0.13],
   mew: [510, 890, 0.052, 0.042, 0.19],

@@ -11,6 +11,7 @@ import {
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
 const SCREENS = [
+  ['compact', 640, 360, NONE], ['wide', 844, 390, NONE], ['small tablet', 1024, 600, NONE], ['large tablet', 1366, 1024, NONE],
   ['iPhone SE', 568, 320, NONE], ['small phone', 667, 375, NONE], ['browser bar', 740, 330, { ...NONE, left: 59, right: 59, bottom: 21 }], ['phone', 852, 393, { ...NONE, left: 59, right: 59, bottom: 21 }],
   ['tablet', 1180, 820, NONE], ['desktop', 1440, 800, NONE],
 ] as const;
@@ -90,8 +91,13 @@ describe('shelves', () => {
     expect(onShelf('truck', LAST, ALL)).toEqual([]);
   });
 
-  it('shows at most six cards on every shelf, on every day', () => {
-    for (const { id } of SHELVES) for (let day = 1; day <= LAST; day++) expect(onShelf(id, day, ALL).length, `${id}, day ${day}`).toBeLessThanOrEqual(6);
+  it('shows at most six cards per page on every shelf, on every day', () => {
+    for (const { id } of SHELVES) for (let day = 1; day <= LAST; day++) {
+      const count = onShelf(id, day, ALL).length;
+      const { each, pages } = pagesFor(count);
+      expect(each).toBeLessThanOrEqual(6);
+      expect(pages * each, `${id}, day ${day}`).toBeGreaterThanOrEqual(count);
+    }
   });
 
   it('marks what came this evening, until it is bought', () => {

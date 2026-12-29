@@ -60,6 +60,8 @@ export interface GameSnapshot {
   readonly cracked: number;
   /** Juice of a lemon from the island is in. */
   readonly lemon: boolean;
+  /** Chestnut cream lies on the foam. Where, is told by `cream` events, one for each dab. */
+  readonly chestnut: boolean;
   /** Another cat put the taste in, and not the player. */
   readonly helped: boolean;
   /** How well the water was poured: 0 not yet or far from the line, 1 near it, 2 just right. */
@@ -71,7 +73,7 @@ export interface GameSnapshot {
 }
 
 /** Each of these has a hand move of its own, see `TUNING.mix`. */
-export type MixId = 'honey' | 'roast' | 'ube' | 'soda' | 'berry' | 'sugar' | 'sesame' | 'lemon';
+export type MixId = 'honey' | 'roast' | 'ube' | 'soda' | 'berry' | 'sugar' | 'sesame' | 'lemon' | 'chestnut';
 export type Pour = 0 | 1 | 2;
 
 export interface GameEvents {
@@ -90,6 +92,8 @@ export interface GameEvents {
 
   /** One dab of milk landed on the tea, in bowl space. */
   milk: { readonly at: BowlPoint };
+  /** One dab of chestnut cream landed on the foam, in bowl space. */
+  cream: { readonly at: BowlPoint };
   /** A cube fell into the bowl. */
   ice: { readonly count: number };
   fizz: undefined;
@@ -103,8 +107,14 @@ export interface GameEvents {
   sugar: undefined;
   sesame: undefined;
   lemon: undefined;
+  /** The piping bag is empty: the drawing is done. */
+  chestnut: undefined;
   /** Pon has brought somebody a glass of lemon water. */
   water: { readonly table: number };
+  /** Two guests begin a round of Haru's little game, or it is over. */
+  play: { readonly tables: readonly [number, number]; readonly on: boolean };
+  /** The first of a couple has a bowl and keeps it closed until the other one has tea, too. */
+  holds: { readonly table: number };
 
   /** A group of friends comes in together, or every one of them has had their tea. */
   rush: { readonly on: boolean; readonly count: number; readonly coins: number };
@@ -163,31 +173,33 @@ export interface GameEvents {
 }
 
 export type Screen = 'story' | 'service' | 'dayEnd';
-export type GuestId = 'kasa' | 'mochi' | 'kuri' | 'goma' | 'postie' | 'yuzu' | 'anko' | 'kabocha' | 'ohagi' | 'yuki' | 'kumo' | 'sakura' | 'tako' | 'umi' | 'goya' | 'nami' | 'tsuyu' | 'shika' | 'gen' | 'fuku' | 'minato' | 'kaede';
-export type DrinkId = 'usucha' | 'latte' | 'iced' | 'float' | 'strawberry' | 'honey' | 'hojicha' | 'ube' | 'sugar' | 'sesame' | 'lemon' | 'honeylemon';
+export type GuestId = 'kasa' | 'mochi' | 'kuri' | 'goma' | 'postie' | 'yuzu' | 'anko' | 'kabocha' | 'ohagi' | 'yuki' | 'kumo' | 'sakura' | 'tako' | 'umi' | 'goya' | 'nami' | 'tsuyu' | 'shika' | 'gen' | 'fuku' | 'minato' | 'kaede' | 'yone' | 'haru' | 'natsu';
+export type DrinkId = 'usucha' | 'latte' | 'iced' | 'float' | 'strawberry' | 'honey' | 'hojicha' | 'ube' | 'sugar' | 'sesame' | 'lemon' | 'honeylemon' | 'chestnut';
 export type SweetId = 'dango' | 'cake' | 'taiyaki';
 export type ItemId = DrinkId | SweetId;
-export type StationId = 'sifter' | 'kettle' | 'milk' | 'ice' | 'soda' | 'berry' | 'honey' | 'roast' | 'ube' | 'sugar' | 'sesame' | 'lemon';
+export type StationId = 'sifter' | 'kettle' | 'milk' | 'ice' | 'soda' | 'berry' | 'honey' | 'roast' | 'ube' | 'sugar' | 'sesame' | 'lemon' | 'chestnut';
 /** Something hot that toasts sweets: the grill for dango, the iron for taiyaki. */
 export type CookerId = 'grill' | 'iron';
 /** Where something for a guest comes from. */
 export type Source = 'bowl' | 'tray' | CookerId | 'cake';
 /** Things done well. The day's third star asks for some of one kind. */
-export type Feat = 'heart' | 'silky' | 'flow' | 'golden' | 'art' | 'ice' | 'fizz' | 'berry' | 'honey' | 'roast' | 'ube' | 'sugar' | 'sesame' | 'lemon' | 'pour' | 'pair' | 'kitten' | 'cake' | 'paws';
+export type Feat = 'heart' | 'silky' | 'flow' | 'golden' | 'art' | 'ice' | 'fizz' | 'berry' | 'honey' | 'roast' | 'ube' | 'sugar' | 'sesame' | 'lemon' | 'chestnut' | 'pour' | 'pair' | 'kitten' | 'cake' | 'paws';
 /** What a guest is like. Each one asks for a slightly different way of serving. */
-export type HabitId = 'patient' | 'hurry' | 'nap' | 'twins' | 'encore' | 'sweet' | 'hum' | 'chat' | 'chilly' | 'dreamy' | 'gourmet' | 'cheer' | 'giving' | 'grumpy' | 'impatient' | 'rain' | 'bow' | 'exact' | 'two' | 'first' | 'byHand';
-/** Pieces of the tea garden at home, bought in any order. */
-export type GardenId = 'stones' | 'cushion' | 'tea' | 'chime' | 'lantern' | 'fountain' | 'bench' | 'swing' | 'pond' | 'maple' | 'bath' | 'lights';
+export type HabitId = 'patient' | 'hurry' | 'nap' | 'twins' | 'encore' | 'sweet' | 'hum' | 'chat' | 'chilly' | 'dreamy' | 'gourmet' | 'cheer' | 'giving' | 'grumpy' | 'impatient' | 'rain' | 'bow' | 'exact' | 'two' | 'first' | 'byHand' | 'late' | 'couple';
+/** Pieces of the tea house at home, bought in any order. */
+export type HouseId = 'porch' | 'noren' | 'eaves' | 'counter' | 'hearth' | 'cherry' | 'sign';
+/** Pieces of the tea garden at home, bought in any order, and those of the house in it. */
+export type GardenId = HouseId | 'stones' | 'cushion' | 'tea' | 'chime' | 'lantern' | 'fountain' | 'bench' | 'swing' | 'pond' | 'maple' | 'bath' | 'lights';
 /** Bought in this order. Each one changes the truck or its crew, and the next day. */
-export type PartId = 'tyres' | 'grill' | 'soba' | 'cake' | 'icebox' | 'soda' | 'sumi' | 'yoke' | 'iron' | 'longTruck' | 'stove' | 'berry' | 'teaJar' | 'honey' | 'kiku' | 'drum' | 'ube' | 'sugar' | 'sail' | 'mill' | 'lemons' | 'pon';
+export type PartId = 'tyres' | 'grill' | 'soba' | 'cake' | 'icebox' | 'soda' | 'sumi' | 'yoke' | 'iron' | 'longTruck' | 'stove' | 'berry' | 'teaJar' | 'honey' | 'kiku' | 'drum' | 'ube' | 'sugar' | 'sail' | 'mill' | 'lemons' | 'pon' | 'chestnuts' | 'lamps' | 'couple';
 /** Improvements in any order, with several levels. */
 export type ToolId =
   | 'whisk' | 'kettle' | 'sieve' | 'trays' | 'grillUp' | 'ironUp' | 'cakeUp'
   | 'bowls' | 'dangoTaste' | 'cakeTaste' | 'taiyakiTaste'
-  | 'cushions' | 'tables' | 'lights' | 'flowers' | 'chime'
-  | 'shoes' | 'sobaSkill' | 'sumiSkill' | 'kikuSkill' | 'ponSkill' | 'kitty';
+  | 'cushions' | 'tables' | 'lights' | 'flowers' | 'chime' | 'footbath'
+  | 'shoes' | 'sobaSkill' | 'sumiSkill' | 'kikuSkill' | 'ponSkill' | 'gameSkill' | 'kitty';
 export type UpgradeId = PartId | ToolId;
-export type StopId = 'hills' | 'tokyo' | 'hokkaido' | 'fuji' | 'kyoto' | 'nara' | 'osaka' | 'okinawa' | 'yame' | 'hiroshima' | 'miyajima';
+export type StopId = 'hills' | 'tokyo' | 'hokkaido' | 'fuji' | 'kyoto' | 'nara' | 'osaka' | 'okinawa' | 'yame' | 'hiroshima' | 'miyajima' | 'nagano';
 
 /**
  * line: at the gate. walking: on the way to the table. waiting: sits and shows the order.
@@ -234,6 +246,8 @@ export interface GuestSnapshot {
   readonly glad: boolean;
   /** Came with a group of friends. */
   readonly friend: boolean;
+  /** Has a bowl, and holds it until the other one of the couple has tea, too. Nothing cools meanwhile. */
+  readonly holds: boolean;
   /** Will order the same drink once more. */
   readonly more: boolean;
 }
@@ -280,7 +294,7 @@ export interface CookSlot {
 /** sneak: reaching for the grill. caught: the player tapped in time. run: off with a crumb, nobody loses anything. */
 export type KittenStage = 'sneak' | 'caught' | 'run';
 
-export type Speaker = 'grandma' | 'chasen' | 'tetsu' | 'take' | 'soba' | 'sumi' | 'kiku' | 'pon' | GuestId;
+export type Speaker = 'grandma' | 'chasen' | 'tetsu' | 'take' | 'soba' | 'sumi' | 'kiku' | 'pon' | 'kisha' | GuestId;
 export type Mood = 'idle' | 'happy' | 'sad';
 /** What the story shows. The first ones play around the truck, the others are painted scenes. */
 export type Shot =
@@ -294,6 +308,7 @@ export type Shot =
   | 'winter' | 'nighttrain' | 'coin' | 'tin' | 'gold' | 'maples' | 'nara' | 'pillar' | 'goldcup'
   | 'shade' | 'drizzle' | 'towelback' | 'sheet' | 'alone' | 'lend' | 'contest' | 'swap' | 'ribbon' | 'farewell'
   | 'harbour' | 'bag' | 'lemonface' | 'ferrygate' | 'workshop' | 'paddles' | 'mrrp' | 'pier' | 'late' | 'lantern' | 'stand' | 'kept'
+  | 'inn' | 'footbath' | 'slippers' | 'stove' | 'basket' | 'guestbook' | 'coldpaws' | 'woodgame' | 'deepsnow' | 'carried' | 'forty' | 'nightstop' | 'wetslippers' | 'blank'
   | 'sea' | 'beach' | 'gate' | 'boat' | 'paw' | 'cross' | 'sail' | 'towel';
 
 export interface StoryLine {
@@ -365,6 +380,8 @@ export interface DaySnapshot {
   readonly helper: { readonly table: number; readonly progress: number } | null;
   /** Pon, while he brings lemon water to somebody who has waited long: the table, and how far he got, 0 to 1. */
   readonly water: { readonly table: number; readonly progress: number } | null;
+  /** Haru and Natsu's little game, while it is out: the two tables that play, and how far the round is, 0 to 1. The time at both tables stands still. */
+  readonly game: { readonly tables: readonly [number, number]; readonly progress: number } | null;
   /** How often the little tea plant got water. It grows with it. */
   readonly plant: number;
   /** The table the paw button would serve now, or -1. */
