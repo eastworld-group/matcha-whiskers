@@ -250,7 +250,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     // Home comes first, every time.
     day.goHome();
     hideLoading();
-    if (outdated) showNote('This is an older copy of the game. Your saved game is safe. Go online, close the game and open it again.', TUNING.save.outdatedSeconds);
+    if (outdated) this.tellOutdated();
     keepOffline(PICTURE_FILES);
   }
 
@@ -443,7 +443,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     if (!this.day.pause(timeMs)) return;
     const { day, stop } = this.snapshot;
     const place = PLACES[stop];
-    this.stop.tell(`${this.save() ? 'Saved' : 'Not saved in this browser'} · Day ${day} · ${place[0]!.toUpperCase()}${place.slice(1)}`);
+    this.stop.tell(`${this.save() ? 'Saved' : outdated ? 'Older copy, not saved' : 'Not saved in this browser'} · Day ${day} · ${place[0]!.toUpperCase()}${place.slice(1)}`);
   }
 
   /** A button on the pause page. */
@@ -464,6 +464,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   /** A button on the settings page. */
   private change(what: string): void {
     const { mute, settings } = this;
+    // What this older copy shows is not the player's game. It must not be copied, replaced or started over.
+    if (outdated && what !== 'sound' && what !== 'music' && what !== 'shake') return this.tellOutdated();
     switch (what) {
       case 'sound':
         mute.toggle();
@@ -525,7 +527,12 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     const result = saveProgress(this.day.progress);
     if (result === 'old' && !leaving) location.reload();
     if (result === 'blocked' && !this.warned) this.warn();
-    return result === 'saved';
+    return result === 'saved' && !outdated;
+  }
+
+  /** The game was opened without a connection, in a version from before the save. */
+  private tellOutdated(): void {
+    showNote('This is an older copy of the game. Your saved game is safe. Go online, close the game and open it again.', TUNING.save.outdatedSeconds);
   }
 
   private warn(): void {

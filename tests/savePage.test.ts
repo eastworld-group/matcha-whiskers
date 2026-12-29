@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DAYS, EXTRAS } from '../src/config/content';
-import { GARDEN } from '../src/config/garden';
+import { GARDEN, HOUSE } from '../src/config/garden';
 import { TUNING } from '../src/config/tuning';
 import { type Box, computeLayout, PAGE, pagePlace } from '../src/config/layout';
 import { askCode, askRestore, openFile, readFile, saveFile, showCode } from '../src/game/codePage';
@@ -86,6 +86,64 @@ describe('a game that never gets lost', () => {
     expect((await reload()).loadProgress()).toMatchObject({ day: 4 });
   });
 
+  it.each([
+    ['a piece of the tea house', { garden: ['stones'] }],
+    ['a better tool', { upgrades: { ...parts(44), whisk: 1 } }],
+    ['hearts', { friends: { kasa: 1 } }],
+    ['a collected task', { rewards: [] }],
+  ])('notices when an older copy has dropped %s', async (_, less) => {
+    const db = storage();
+    const full = { ...evening(44), garden: ['stones', 'porch', 'noren'], upgrades: { ...parts(44), whisk: 3 }, friends: { kasa: 3, yone: 1 }, rewards: ['first'], made: {} };
+    (await reload()).saveProgress(full as never);
+    db.set(key, JSON.stringify({ ...full, ...less, road: 49, saves: 9 }));
+    expect((await reload()).loadProgress()).toMatchObject({ garden: full.garden, upgrades: full.upgrades, friends: full.friends, rewards: full.rewards });
+    // What was there instead can still be brought back.
+    expect(JSON.parse(db.get(key + '-before')!)).toMatchObject(less);
+  });
+
+  it('stays out of the way of a normal game: a whole trip with replays, closing the page all the time', async () => {
+    const db = storage();
+    let save = await reload();
+    let robot = new Robot();
+    const close = async () => {
+      expect(save.saveProgress(robot.run.progress)).toBe('saved');
+      const { day, screen, coins, upgrades } = robot.now;
+      save = await reload();
+      robot = new Robot(save.loadProgress());
+      expect(robot.now).toMatchObject({ day, screen, coins, upgrades });
+      expect(db.has(key + '-before'), `day ${day}, ${screen}`).toBe(false);
+    };
+    for (const { day } of DAYS) {
+      expect(robot.now.day).toBe(day);
+      robot.playDay(() => robot.now.served >= 2);
+      await close();
+      robot.playDay();
+      await close();
+      if (robot.now.nextPart) robot.run.buy(robot.now.nextPart);
+      for (const { id } of EXTRAS) robot.run.buy(id);
+      for (const { id } of [...GARDEN, ...HOUSE]) robot.run.plant(id);
+      await close();
+      if (day % 9 === 0) {
+        // A look back at an older day, left in the middle.
+        expect(robot.run.visit(day - 5)).toBe(true);
+        robot.playDay(() => robot.now.served >= 1);
+        await close();
+        robot.playDay();
+        await close();
+        expect(robot.run.visit(day)).toBe(true);
+        robot.playDay();
+      }
+      if (day < DAYS.length) expect(robot.run.openNext()).toBe(true);
+    }
+  });
+
+  it('gives no stars for days that nobody played', async () => {
+    const db = storage();
+    (await reload()).saveProgress(evening(30) as never);
+    db.set(key, JSON.stringify({ day: 1, evening: false, coins: 300, best: best(28), upgrades: { tyres: 1 }, told: 28, road: 28, tale: 2, saves: 9 }));
+    expect((await reload()).loadProgress()!.best).toEqual(best(30));
+  });
+
   it('is never touched by an older copy of the game from now on', async () => {
     const db = storage();
     const newer = JSON.stringify({ ...evening(56), day: 60, road: 63 });
@@ -94,8 +152,21 @@ describe('a game that never gets lost', () => {
     expect(save.loadProgress()).toBeUndefined();
     expect(save.outdated).toBe(true);
     save.saveProgress(evening(1) as never);
+    expect(save.replaceGame()).toBe(false);
+    expect(save.replaceGame(evening(4))).toBe(false);
     expect(db.get(key)).toBe(newer);
-    expect(db.has(safe)).toBe(false);
+    expect([safe, key + '-before'].some((one) => db.has(one))).toBe(false);
+  });
+
+  it('keeps a newer second copy, even when an old version has spoiled the save', async () => {
+    const db = storage();
+    const newer = JSON.stringify({ ...evening(56), day: 60, road: 63 });
+    db.set(safe, newer);
+    db.set(key, JSON.stringify({ ...evening(4), day: 5, road: 42 }));
+    const save = await reload();
+    expect(save.loadProgress()).toBeUndefined();
+    save.saveProgress(evening(5) as never);
+    expect([save.outdated, db.get(safe)]).toEqual([true, newer]);
   });
 });
 

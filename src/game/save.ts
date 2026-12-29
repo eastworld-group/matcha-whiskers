@@ -25,14 +25,20 @@ export function loadProgress(): Progress | undefined {
   by = writerOf(kept);
   const safe = readSafe();
   safeStars = starsIn(safe?.best);
+  if (kept && isNewer(kept)) outdated = closed = true;
+  if (outdated) return undefined;
   if (!kept) return safe;
-  if (isNewer(kept)) {
-    outdated = closed = true;
-    return undefined;
-  }
   try {
     const now = upToDate(kept);
     if (!safe || !lostSomething(now, safe)) return now;
+    // The replaced one stays at hand. Somebody may have started over in that older copy.
+    try {
+      localStorage.setItem(`${KEY}-before`, localStorage.getItem(KEY) ?? '');
+    } catch {
+      // Then there is no room for it.
+    }
+    // The days of a shorter road have other numbers, so their stars cannot be told apart.
+    if ((kept as { road?: number }).road !== ROAD) return safe;
     const best = { ...safe.best };
     for (const [day, stars] of Object.entries(now.best ?? {})) best[Number(day)] = Math.max(stars, best[Number(day)] ?? 0);
     return { ...safe, best };
@@ -50,16 +56,19 @@ const starsIn = (best: Progress['best'] = {}): number => Object.values(best).red
 function readSafe(): Progress | undefined {
   try {
     const kept: unknown = JSON.parse(localStorage.getItem(SAFE) ?? 'null');
-    return isPlain(kept) && !isNewer(kept) ? upToDate(kept) : undefined;
+    if (!isPlain(kept)) return undefined;
+    if (isNewer(kept)) outdated = closed = true;
+    return outdated ? undefined : upToDate(kept);
   } catch {
     return undefined;
   }
 }
 
-/** Stars and truck parts are never taken away. When some are missing, an older copy of the game has written this save. */
+/** Stars, hearts and everything bought are never taken away. When some are missing, an older copy of the game has written this save. */
 function lostSomething(now: Progress, safe: Progress): boolean {
-  return Object.entries(safe.best ?? {}).some(([day, stars]) => stars > (now.best?.[Number(day)] ?? 0))
-    || PARTS.some(({ id }) => (safe.upgrades?.[id] ?? 0) > (now.upgrades?.[id] ?? 0));
+  const less = (mine: object = {}, theirs: object = {}) => Object.entries(theirs).some(([name, count]) => count > ((mine as Record<string, number>)[name] ?? 0));
+  const gone = (mine: readonly string[] = [], theirs: readonly string[] = []) => theirs.some((name) => !mine.includes(name));
+  return less(now.best, safe.best) || less(now.upgrades, safe.upgrades) || less(now.friends, safe.friends) || gone(now.garden, safe.garden) || gone(now.rewards, safe.rewards);
 }
 
 /** This page is an older copy, kept for playing offline, and the save comes from a newer one. It must stay as it is. */
@@ -323,6 +332,7 @@ export function rememberCopy(day: number, best: Progress['best']): void {
 export function replaceGame(kept?: object): boolean {
   // A test game was never kept, so a new one starts by loading the page again. The real save stays as it is.
   if (testing()) return !kept;
+  if (outdated) return false;
   try {
     // Another tab may have played on. It has to see that this is newer.
     const count = Math.max(saves, countOf(read())) + 1;
