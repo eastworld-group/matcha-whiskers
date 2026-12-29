@@ -76,6 +76,8 @@ export class Robot {
       return;
     }
     if ((this.think -= 1 / 60) > 0) return;
+    // A page that opens, or a sip that ends the bowl, takes the kettle out of the paw.
+    if (now.recipe || bowl.phase !== 'pour') this.pours = false;
     if (now.recipe) {
       run.closeRecipe();
       return this.did(true);
