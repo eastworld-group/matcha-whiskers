@@ -16,7 +16,7 @@ export interface Boost {
 }
 
 /** A bowl that is not finished yet, as it is saved. */
-export interface KeptBowl extends Pick<GameSnapshot, 'phase' | 'powder' | 'water' | 'foam' | 'foamStage' | 'milk' | 'ice' | 'fizz' | 'berries' | 'honey'> {
+export interface KeptBowl extends Pick<GameSnapshot, 'phase' | 'powder' | 'water' | 'foam' | 'foamStage' | 'milk' | 'ice' | 'fizz' | 'berries' | 'honey' | 'roast' | 'ube'> {
   readonly taps: number;
   /** Where the milk went: x, y, x, y... */
   readonly dabs: readonly number[];
@@ -45,6 +45,8 @@ export class Session {
     fizz: false,
     berries: 0,
     honey: false,
+    roast: false,
+    ube: false,
   };
   /** Where the last dab of milk landed. */
   private readonly dab = { x: 0, y: 0 };
@@ -137,20 +139,21 @@ export class Session {
     return true;
   }
 
-  addHoney(timeMs: number): boolean {
+  /** Something that goes in with one spoon. */
+  stir(what: 'honey' | 'roast' | 'ube', timeMs: number): boolean {
     this.step(timeMs);
     const { state } = this;
-    if ((state.phase !== 'whisk' && state.phase !== 'milk') || state.honey) return false;
-    state.honey = true;
-    this.bus.emit('honey', undefined);
+    if ((state.phase !== 'whisk' && state.phase !== 'milk') || state[what]) return false;
+    state[what] = true;
+    this.bus.emit(what, undefined);
     return true;
   }
 
   /** The bowl as it is now, for saving. A bowl that is on its way out is not kept. */
   get kept(): KeptBowl | null {
-    const { phase, powder, water, foam, foamStage, milk, ice, fizz, berries, honey } = this.state;
+    const { phase, powder, water, foam, foamStage, milk, ice, fizz, berries, honey, roast, ube } = this.state;
     if (phase === 'served') return null;
-    return { phase, powder, water, foam, foamStage, milk, ice, fizz, berries, honey, taps: this.taps, dabs: [...this.dabs] };
+    return { phase, powder, water, foam, foamStage, milk, ice, fizz, berries, honey, roast, ube, taps: this.taps, dabs: [...this.dabs] };
   }
 
   /** Puts a saved bowl back on the counter. */
@@ -308,6 +311,8 @@ export class Session {
     state.fizz = false;
     state.berries = 0;
     state.honey = false;
+    state.roast = false;
+    state.ube = false;
     this.dabs.length = 0;
     this.readTracker();
   }

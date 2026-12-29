@@ -13,14 +13,14 @@ import { DEPTH, type DayView } from './View';
 
 const { ui } = TUNING;
 const RADIUS = 50;
-const MOST = 5;
-/** The drink with honey has the shorter name, so its pot is called differently. */
-const iconOf = (station: StationId): ArtName => (station === 'honey' ? 'honey-pot' : station);
+const MOST = 6;
+/** Two drinks are named after what goes in, so the pictures for that are called differently. */
+const iconOf = (station: StationId): ArtName => (station === 'honey' ? 'honey-pot' : station === 'ube' ? 'ube-yam' : station);
 /** What finishes each drink. */
-const FINISH: Partial<Record<DrinkId, StationId>> = { latte: 'milk', iced: 'ice', float: 'soda', strawberry: 'berry', honey: 'honey' };
+const FINISH: Partial<Record<DrinkId, StationId>> = { latte: 'milk', iced: 'ice', float: 'soda', strawberry: 'berry', honey: 'honey', hojicha: 'roast', ube: 'ube' };
 
 /** From the mildest to the strongest taste. */
-const STRENGTH: readonly DrinkId[] = ['usucha', 'latte', 'honey', 'iced', 'strawberry', 'float'];
+const STRENGTH: readonly DrinkId[] = ['usucha', 'latte', 'honey', 'hojicha', 'ube', 'iced', 'strawberry', 'float'];
 
 /** Round buttons in thumb reach. The one the drink needs next glows softly. */
 export class StationsView implements DayView {
@@ -67,6 +67,8 @@ export class StationsView implements DayView {
       bus.on('fizz', bump('soda')),
       bus.on('berry', bump('berry')),
       bus.on('honey', bump('honey')),
+      bus.on('roast', bump('roast')),
+      bus.on('ube', bump('ube')),
       bus.on('sift', bump('sifter')),
     ];
   }

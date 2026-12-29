@@ -194,7 +194,7 @@ export class DayRun {
       nextDay: false,
       nextPart: null,
       upgrades: {
-        tyres: 0, grill: 0, soba: 0, cake: 0, icebox: 0, soda: 0, sumi: 0, yoke: 0, iron: 0, longTruck: 0, stove: 0, berry: 0, teaJar: 0, honey: 0, drum: 0,
+        tyres: 0, grill: 0, soba: 0, cake: 0, icebox: 0, soda: 0, sumi: 0, yoke: 0, iron: 0, longTruck: 0, stove: 0, berry: 0, teaJar: 0, honey: 0, drum: 0, ube: 0,
         whisk: 0, kettle: 0, trays: 0, grillUp: 0, ironUp: 0, cakeUp: 0, bowls: 0, dangoTaste: 0, cakeTaste: 0, taiyakiTaste: 0,
         cushions: 0, tables: 0, lights: 0, flowers: 0, chime: 0, shoes: 0, sobaSkill: 0, sumiSkill: 0, kitty: 0,
       },
@@ -450,7 +450,7 @@ export class DayRun {
       (station === 'ice' && session.dropIce(timeMs)) ||
       (station === 'soda' && session.addFizz(timeMs)) ||
       (station === 'berry' && session.dropBerry(timeMs)) ||
-      (station === 'honey' && session.addHoney(timeMs)));
+      ((station === 'honey' || station === 'roast' || station === 'ube') && session.stir(station, timeMs)));
     if (added) this.aim();
     else this.bus.emit('notYet', { what: 'station', index: this.state.stations.indexOf(station) });
     return false;
@@ -1328,7 +1328,7 @@ export class DayRun {
       state.upgrades[id] = Math.min(TUNING.upgrades[id].costs.length, whole(upgrades?.[id]));
     }
     // Whoever has played before there were lessons knows everything there was at that time.
-    const known = learned ?? this.days.filter((plan) => plan.day <= this.farthest).flatMap(menuOf).filter((item) => item !== 'taiyaki' && item !== 'honey');
+    const known = learned ?? this.days.filter((plan) => plan.day <= this.farthest).flatMap(menuOf).filter((item) => !NEWER.has(item));
     if (Array.isArray(known)) for (const item of known) this.learned.add(item);
     const kept = this.days.find((plan) => plan.day === day);
     // Without all the parts up to a day, its guests could wait forever. Then the road starts over, with everything else kept.
@@ -1349,6 +1349,8 @@ export const isDrink = (item: ItemId): item is DrinkId => item !== 'dango' && it
 const isAny: Kind = () => true;
 const isPart = (upgrade: UpgradeId): upgrade is PartId => PARTS.some(({ id }) => id === upgrade);
 
+/** What came to the menu after the first players were on the road. */
+const NEWER: ReadonlySet<ItemId> = new Set(['taiyaki', 'honey', 'hojicha', 'ube']);
 const MIDDLE: BowlPoint = { x: 0, y: 0 };
 const BY_HAND: Partial<Record<DrinkId, Feat>> = { latte: 'art', iced: 'ice', float: 'fizz', strawberry: 'berry', honey: 'honey' };
 /** What each hot plate makes, and what improves it. */
@@ -1359,15 +1361,17 @@ const TASTES: Readonly<Record<SweetId, ToolId>> = { dango: 'dangoTaste', cake: '
 /** How a helping cat finishes each drink. */
 const ADD: Readonly<Record<Exclude<DrinkId, 'usucha'>, (session: Session, timeMs: number) => boolean>> = {
   latte: (session, ms) => session.takeMilk(ms), iced: (session, ms) => session.dropIce(ms), float: (session, ms) => session.addFizz(ms),
-  strawberry: (session, ms) => session.dropBerry(ms), honey: (session, ms) => session.addHoney(ms),
+  strawberry: (session, ms) => session.dropBerry(ms), honey: (session, ms) => session.stir('honey', ms), hojicha: (session, ms) => session.stir('roast', ms), ube: (session, ms) => session.stir('ube', ms),
 };
 /** Guests who come on top for each table on top. */
 const MORE_GUESTS = 2;
 
 /** What the bowl has become. */
-export function kindOf({ milk, ice, fizz, berries, honey }: GameSnapshot): DrinkId {
+export function kindOf({ milk, ice, fizz, berries, honey, roast, ube }: GameSnapshot): DrinkId {
   if (fizz) return 'float';
   if (berries > 0) return 'strawberry';
+  if (ube) return 'ube';
+  if (roast) return 'hojicha';
   if (honey) return 'honey';
   if (ice > 0) return 'iced';
   return milk >= TUNING.art.least ? 'latte' : 'usucha';

@@ -19,7 +19,7 @@ export function loadProgress(): Progress | undefined {
   if (!kept) return undefined;
   try {
     if (!makesSense(kept)) throw new Error('not a save');
-    const progress = withTaiyaki(withFuji(withOldWhisk(withCakeDay(kept as Progress))));
+    const progress = withUbe(withTaiyaki(withFuji(withOldWhisk(withCakeDay(kept as Progress)))));
     return 'road' in kept ? progress : withFireworks(progress);
   } catch {
     putAside();
@@ -94,6 +94,13 @@ function withTaiyaki(kept: Progress): Progress {
   if (!upgrades || 'iron' in upgrades) return kept;
   const far = farthestOf(kept);
   return { ...kept, upgrades: { ...upgrades, iron: Number(far >= 10 || !!upgrades.longTruck), honey: Number(far >= 18 || !!upgrades.drum) } };
+}
+
+/** The purple yams came to the last two days later. Whoever has been there gets them as a present. */
+function withUbe(kept: Progress): Progress {
+  const { upgrades } = kept;
+  if (!upgrades || 'ube' in upgrades) return kept;
+  return { ...kept, upgrades: { ...upgrades, ube: Number(farthestOf(kept) >= 20) } };
 }
 
 /** Before the fireworks, the last evening was day 20. Now it is day 21, and whoever was there gets the new day first. */

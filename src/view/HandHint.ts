@@ -82,8 +82,8 @@ export class HandHint implements DayView {
     this.art.destroy();
   }
 
-  private playerActed({ powder, water, whisking, milk, ice, fizz, berries, honey }: GameSnapshot): boolean {
-    const progress = powder + water + milk + ice + Number(fizz) + berries + Number(honey);
+  private playerActed({ powder, water, whisking, milk, ice, fizz, berries, honey, roast, ube }: GameSnapshot): boolean {
+    const progress = powder + water + milk + ice + Number(fizz) + berries + Number(honey) + Number(roast) + Number(ube);
     const acted = whisking || progress > this.progress;
     this.progress = progress;
     return acted;

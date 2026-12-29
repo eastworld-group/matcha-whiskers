@@ -4,7 +4,7 @@ import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 import type { BowlPoint, GameEvents, GameSnapshot } from '../shared/types';
 import { ArtSheet, box, drawPaw, ellipse, finish, type Pen } from './ArtSheet';
-import { drawCurl } from './honeyCurl';
+import { drawBlend, drawCurl } from './honeyCurl';
 import { along, clamp01, lerp, mixColour, pop, seeded, smooth } from './motion';
 import { COLOUR, INK, LEVELS, PAINT } from './palette';
 import { fit, picture } from './pictures';
@@ -80,6 +80,8 @@ export class BowlView implements View {
   private readonly blushes: Phaser.GameObjects.Image[];
   private readonly scoop: Phaser.GameObjects.Image;
   private readonly curl: Phaser.GameObjects.Image;
+  /** Roasted tea and purple yam colour all of the tea. */
+  private readonly blends: Readonly<Record<'roast' | 'ube', Phaser.GameObjects.Image>>;
   /** The rim of the bowl fills up while the player whisks: green until the tea is done, then gold until it is silky. */
   private readonly ring: Phaser.GameObjects.Graphics;
   private readonly crown: Phaser.GameObjects.Image;
@@ -152,6 +154,9 @@ export class BowlView implements View {
     this.scoop = art.image('scoop').setPosition(22, -8).setVisible(false);
     art.add('curl', box(60, 40), drawCurl);
     this.curl = art.image('curl').setPosition(0, 2).setVisible(false);
+    art.add('roast', box(RX, RY), (pen) => drawBlend(pen, RX * 0.93, RY * 0.93, '#a9704a', '#d9ab84'));
+    art.add('ube', box(RX, RY), (pen) => drawBlend(pen, RX * 0.93, RY * 0.93, '#b283d6', '#e4cbf3'));
+    this.blends = { roast: art.image('roast').setVisible(false), ube: art.image('ube').setVisible(false) };
     art.add('done', box(19), (pen) => {
       ellipse(pen, 0, 0, 16, 16);
       finish(pen, PAINT.matcha, INK, 2.6);
@@ -167,6 +172,8 @@ export class BowlView implements View {
       ...this.small.map((b) => b.image),
       this.cream,
       this.sheen,
+      this.blends.roast,
+      this.blends.ube,
       this.curl,
       ...this.dabs,
       ...this.blushes,
@@ -192,6 +199,8 @@ export class BowlView implements View {
       bus.on('fizz', bounce),
       bus.on('berry', bounce),
       bus.on('honey', bounce),
+      bus.on('roast', bounce),
+      bus.on('ube', bounce),
       bus.on('milk', ({ at }) => this.dab(at)),
       bus.on('replay', () => this.reset()),
     ];
@@ -271,7 +280,7 @@ export class BowlView implements View {
     this.travel = this.bounce = 0;
     this.tea.setVisible(false);
     this.powder.setVisible(false);
-    for (const image of [...this.dabs, ...this.cubes, this.scoop, this.curl]) image.setVisible(false);
+    for (const image of [...this.dabs, ...this.cubes, this.scoop, this.curl, this.blends.roast, this.blends.ube]) image.setVisible(false);
     for (const ripple of this.ripples) {
       ripple.age = 1;
       ripple.image.setVisible(false);
@@ -310,8 +319,8 @@ export class BowlView implements View {
     image.setPosition((at.x / out / size) * RX, (at.y / out / size) * RY).setScale(this.art.unit * motion.dabSize).setVisible(true);
   }
 
-  private showToppings({ ice, fizz, berries, honey }: GameSnapshot, dt: number): void {
-    this.topAge = ice > 0 || fizz || berries > 0 || honey ? this.topAge + dt : 0;
+  private showToppings({ ice, fizz, berries, honey, roast, ube }: GameSnapshot, dt: number): void {
+    this.topAge = ice > 0 || fizz || berries > 0 || honey || roast || ube ? this.topAge + dt : 0;
     this.cubes.forEach((cube, i) => this.drop(cube, CUBES[i]!, i, ice, 40));
     this.berries.forEach((berry, i) => {
       this.drop(berry, BERRIES[i]!, i, berries, 44);
@@ -319,11 +328,21 @@ export class BowlView implements View {
       const t = berry.visible ? clamp01((this.topAge - (berry.getData('from') as number) - 0.25) * 2) : 0;
       this.blushes[i]!.setVisible(t > 0).setScale(this.art.unit * smooth(t)).setAlpha(0.85);
     });
+    this.blend(this.blends.roast, roast);
+    this.blend(this.blends.ube, ube);
     this.curl.setVisible(honey);
     if (honey) this.curl.setScale(this.art.unit * smooth(clamp01(this.topAge * 1.2)));
     if (fizz && !this.scoop.visible) this.scoop.setVisible(true).setData('from', this.topAge);
     if (!fizz) this.scoop.setVisible(false);
     else this.scoop.setScale(this.art.unit * pop((this.topAge - (this.scoop.getData('from') as number)) * 3)).setY(-8 + Math.sin(this.clock * 2) * 1.5);
+  }
+
+  /** Spreads from the middle, turning a little as if it was stirred. */
+  private blend(image: Phaser.GameObjects.Image, on: boolean): void {
+    if (!on) return void image.setVisible(false);
+    if (!image.visible) image.setVisible(true).setData('from', this.topAge);
+    const t = smooth(clamp01((this.topAge - (image.getData('from') as number)) * 1.6));
+    image.setScale(this.art.unit * Math.max(0.05, t)).setAlpha(clamp01(t * 3));
   }
 
   /** Something falls into the tea and floats there. `count` of its kind are in the bowl. */

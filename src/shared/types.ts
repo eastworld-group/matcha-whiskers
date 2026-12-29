@@ -48,6 +48,10 @@ export interface GameSnapshot {
   readonly berries: number;
   /** A spoon of honey is in. */
   readonly honey: boolean;
+  /** Roasted tea from Kyoto is in. */
+  readonly roast: boolean;
+  /** Sweet purple yam is in. */
+  readonly ube: boolean;
 }
 
 export interface GameEvents {
@@ -72,6 +76,8 @@ export interface GameEvents {
   /** A strawberry fell into the bowl. */
   berry: { readonly count: number };
   honey: undefined;
+  roast: undefined;
+  ube: undefined;
 
   /** The game moved to another screen. */
   screen: { readonly screen: Screen };
@@ -118,10 +124,10 @@ export interface GameEvents {
 
 export type Screen = 'story' | 'service' | 'dayEnd';
 export type GuestId = 'kasa' | 'mochi' | 'kuri' | 'goma' | 'postie' | 'yuzu' | 'anko' | 'kabocha' | 'ohagi' | 'yuki' | 'kumo' | 'sakura' | 'tako';
-export type DrinkId = 'usucha' | 'latte' | 'iced' | 'float' | 'strawberry' | 'honey';
+export type DrinkId = 'usucha' | 'latte' | 'iced' | 'float' | 'strawberry' | 'honey' | 'hojicha' | 'ube';
 export type SweetId = 'dango' | 'cake' | 'taiyaki';
 export type ItemId = DrinkId | SweetId;
-export type StationId = 'sifter' | 'kettle' | 'milk' | 'ice' | 'soda' | 'berry' | 'honey';
+export type StationId = 'sifter' | 'kettle' | 'milk' | 'ice' | 'soda' | 'berry' | 'honey' | 'roast' | 'ube';
 /** Something hot that toasts sweets: the grill for dango, the iron for taiyaki. */
 export type CookerId = 'grill' | 'iron';
 /** Where something for a guest comes from. */
@@ -133,7 +139,7 @@ export type HabitId = 'patient' | 'hurry' | 'nap' | 'twins' | 'encore' | 'sweet'
 /** Pieces of the tea garden at home, bought in any order. */
 export type GardenId = 'stones' | 'cushion' | 'tea' | 'chime' | 'lantern' | 'fountain' | 'bench' | 'swing' | 'pond' | 'maple' | 'bath' | 'lights';
 /** Bought in this order. Each one changes the truck or its crew, and the next day. */
-export type PartId = 'tyres' | 'grill' | 'soba' | 'cake' | 'icebox' | 'soda' | 'sumi' | 'yoke' | 'iron' | 'longTruck' | 'stove' | 'berry' | 'teaJar' | 'honey' | 'drum';
+export type PartId = 'tyres' | 'grill' | 'soba' | 'cake' | 'icebox' | 'soda' | 'sumi' | 'yoke' | 'iron' | 'longTruck' | 'stove' | 'berry' | 'teaJar' | 'honey' | 'drum' | 'ube';
 /** Improvements in any order, with several levels. */
 export type ToolId =
   | 'whisk' | 'kettle' | 'trays' | 'grillUp' | 'ironUp' | 'cakeUp'

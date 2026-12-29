@@ -565,7 +565,7 @@ function lift(t: number): number {
 }
 
 /** Drinks in a tea bowl, like the one in the painted sip. */
-const inBowl = (item: ItemId): boolean => item === 'usucha' || item === 'latte' || item === 'honey';
+const inBowl = (item: ItemId): boolean => item === 'usucha' || item === 'latte' || item === 'honey' || item === 'hojicha';
 
 /** The special drawing if this cat has one. */
 function known(name: string, otherwise: ArtName): ArtName {

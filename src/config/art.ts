@@ -311,6 +311,10 @@ export const ART = {
   'cake-slice-2': { x: 0.5, y: 1 },
   'cake-slice-3': { x: 0.5, y: 1 },
   honey: { x: 0.5, y: 1 },
+  hojicha: { x: 0.5, y: 1 },
+  ube: { x: 0.5, y: 1 },
+  roast: { x: 0.5, y: 0.5 },
+  'ube-yam': { x: 0.5, y: 0.5 },
   'decor-flowers': { x: 0.5, y: 1 },
   /** Hang from a nail, or from two. */
   'decor-chime': { x: 0.5, y: 0 },

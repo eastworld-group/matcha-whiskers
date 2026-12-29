@@ -225,6 +225,7 @@ export const TUNING = {
     drum: { costs: [600], power: [1, 1.4] },
     iron: { costs: [230], power: [0, 1] },
     honey: { costs: [480], power: [0, 1] },
+    ube: { costs: [560], power: [0, 1] },
     whisk: { costs: [30, 110, 280, 560, 950], power: [1, 1.25, 1.5, 1.8, 2, 2.4] },
     /** How much faster it pours. From the first level on it also stops at the line by itself. */
     kettle: { costs: [45, 160], power: [1, 1.2, 1.9] },

@@ -27,7 +27,7 @@ What each note says is also what the game is about, so the story and the play te
 3. **A crew.** Soba sifts, Sumi pours, Chasen carries two. The player keeps the best part: whisking.
 4. **A tour.** New places bring their own sky, weather, guests and a new part.
 5. **A home worth coming back to.** The tea garden.
-6. **All of Japan.** Four chapters and about 40 days, ending where the tour began.
+6. **All of Japan.** Ten chapters and about 77 days, ending where the tour began.
 
 ## The pace
 Cozy comes first. Guests walk slowly, tea stays warm for a minute, and a new guest comes only when there is room to breathe. Goals reward care, never speed. All of it is in `TUNING.day`.
@@ -45,17 +45,38 @@ Later: a second look for each piece, and small visits while the player is away. 
 ## Then: for players who want more
 Optional golden goals on days that were already played: no help from the crew, a full house, only silky foam. They give a stamp for the truck's door, not power.
 
-## The whole tour: Japan in four chapters
-The tour stays in Japan. Four chapters after the opening are enough: every season once, and a real ending instead of an endless road.
+## The whole tour: Japan in ten chapters
+The tour stays in Japan. Two chapters are built, eight are planned, about seven days each, so about 77 days in all. The last chapter ends where the tour began, so there is a real ending and no endless road.
 
-| Chapter | Days | Places | Season | New drink and twist | What the story does |
+| Chapter | Places | Season | New drink and its small move | New on the truck | What the story does |
 |---|---|---|---|---|---|
-| Opening and 1 to 2 | 1 to 21 | Home, Tokyo, Hokkaido, Mt Fuji, Kyoto, Osaka | Spring to festival night | Built | Built |
-| 3 · The warm south | 22 to 31 | Hiroshima, a hot spring in Kyushu, Okinawa | Summer | Citrus matcha, brown sugar matcha. Guests arrive by boat | Hana carries out her own dream now, not only Grandpa's: she always wanted to see the sea |
-| 4 · Home again | 32 to 41 | Uji at harvest time, then the old tea house | The next spring | New tea, picked by hand | The tea house opens again. All friends come, and Hana paints one new truck, for Chasen |
+| Home (built) | Days 1 to 6 | Spring | Hot matcha, matcha latte, iced matcha | Tyres, grill, Soba, cake | The promise |
+| 1 (built) | Tokyo, days 7 to 12 | Spring | Matcha soda | Sumi, yoke, iron, the long truck | Old Tetsu's stall |
+| 2 (built) | Hokkaido, Mt Fuji, Kyoto, Osaka, days 13 to 21 | Winter to summer night | Strawberry, hojicha, honey, ube | Stove, tea jar, drum | Three notes and one shy mountain |
+| 3 | Okinawa | Summer | Brown sugar matcha: draw syrup down the glass | Sea awning, a hammock | Hana wanted to see the sea. Now it is her own dream |
+| 4 | Kyushu, a hot spring town | Rainy season | Black sesame matcha: grind in circles | Steam basket for warm buns | A stranger who only sits and says nothing |
+| 5 | Hiroshima and the island shrine | Late summer | Citrus matcha: squeeze | A small boat counter | A bridge between two friends who stopped talking |
+| 6 | Shikoku, the walking road | Autumn | Chestnut matcha: pipe a spiral | Baskets for tea to go | Slow walkers, and what one carries too long |
+| 7 | Nara and Yoshino | Autumn leaves | Cinnamon matcha: shake a leaf stencil | A deer bell | The oldest tea bowl, mended with gold |
+| 8 | Kanazawa and the snow villages | Deep winter | White chocolate matcha: melt and stir | Glowing snow windows | Everybody shovels one path together |
+| 9 | Aomori and Sendai | Winter to lantern nights | Apple matcha: turn the peeler | A lantern float | Chasen paints his own lantern, for the first time |
+| 10 | Uji at harvest time, then home | The next spring | New tea, picked by hand | The tea house opens again | All friends come, and Hana paints one new truck, for Chasen |
+
+### It gets harder, but it stays cozy
+Every chapter asks for a little more head and never for more hurry. Nobody storms out, and there is no countdown.
+
+| Chapters | Tables | On the counter | What is new to think about |
+|---|---|---|---|
+| Home to 2 | 2 to 5 | 1 to 6 tastes | One drink and one sweet |
+| 3 to 4 | 3 to 5 | 6 tastes, chosen for the place | Two drinks for one table |
+| 5 to 7 | 4 to 6 | 6 tastes, chosen for the place | Two tastes in one bowl, such as honey and hojicha |
+| 8 to 9 | 4 to 6 | 6 tastes, chosen for the place | Groups that want to be served together |
+| 10 | 6 | The player chooses the six | Everything learned so far, and old friends with their own wishes |
+
+No more than six tastes are ever on the counter. A new place swaps one out, so the buttons stay big enough for a thumb.
 
 ## The menu grows with the road
-One new drink at a time, always with its own small move for the thumb. The strongest taste names the drink: soda, then strawberry, ice, milk.
+One new drink at a time, always with its own small move for the thumb and a picture page that shows how it is made. The strongest taste names the drink: soda, strawberry, ube, hojicha, honey, ice, milk.
 
 | Drink | From | Where | The move |
 |---|---|---|---|
@@ -64,8 +85,9 @@ One new drink at a time, always with its own small move for the thumb. The stron
 | Iced matcha | Day 6 | Home | Drop ice |
 | Matcha soda | Day 7 | Tokyo | Press the soda |
 | Strawberry matcha | Day 15 | Mt Fuji | Drop strawberries |
-| Citrus matcha | Chapter 3 | Hiroshima, known for its lemons | Planned: squeeze |
-| Brown sugar matcha | Chapter 3 | Okinawa | Planned: draw syrup down the glass |
+| Hojicha latte | Day 17 | Kyoto, where this roasted tea comes from | A spoon of roasted tea colours the bowl |
+| Honey matcha | Day 18 | Kyoto | A thread of honey |
+| Ube matcha | Day 20 | Osaka, brought by the ferry from Okinawa | Stir in purple yam |
 
 Show every place with warmth and real everyday details, never as a joke.
 

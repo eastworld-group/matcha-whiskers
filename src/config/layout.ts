@@ -164,7 +164,11 @@ export function slipPlace(layout: Layout, table: number, tables: number, items: 
   const w = h * (items > 1 ? 1.62 : 0.98);
   const { stage } = layout;
   const half = w / 2 + 3;
-  return { x: Math.min(stage.x + stage.w - half, x), y: y - height * 0.95 - h / 2, w, h };
+  const at = Math.min(stage.x + stage.w - half, x);
+  // The last tables are under the round buttons, so their orders hang a little lower.
+  const { help } = layout;
+  const under = at + half > help.x - help.w / 2 ? help.y + help.h / 2 + h / 2 : -Infinity;
+  return { x: at, y: Math.max(under, y - height * 0.95 - h / 2), w, h };
 }
 
 /** Touch area of a table with its guest and slip, by centre. Tables never share a pixel. */
