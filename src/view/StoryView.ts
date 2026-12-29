@@ -108,7 +108,9 @@ export class StoryView implements DayView {
   private readonly subtitle: Text;
   private readonly cat: SoftCat;
   private readonly paws: Phaser.GameObjects.Graphics;
-  private dressed: ArtName | null = null;
+  private dressed: Speaker | null = null;
+  /** Seconds the cloth has been in the air. Below zero it is not. */
+  private flown = -1;
   private readonly chat: Phaser.GameObjects.Container;
   private readonly panel: Phaser.GameObjects.Graphics;
   private readonly tag: Phaser.GameObjects.Graphics;
@@ -282,6 +284,8 @@ export class StoryView implements DayView {
       // Grandma's first bowl is in the middle of the story: its pictures are needed again soon.
       if (!this.space.visible) return tasting ? undefined : this.tidy(day, true);
       this.space.setAlpha(this.space.alpha - dt * story.fade);
+      this.cat.mesh.setAlpha(Math.min(this.cat.mesh.alpha, solid(this.space.alpha)));
+      this.paws.setAlpha(Math.min(this.paws.alpha, solid(this.space.alpha)));
       if (this.space.alpha <= 0) this.space.setVisible(false);
       return;
     }
@@ -419,7 +423,9 @@ export class StoryView implements DayView {
       this.show(this.sleepers, shot === 'awake' ? 'intro-two-awake' : 'intro-two-asleep');
       if (shot === 'awake') this.truckHop.push(story.wakeHop);
     }
-    this.flying.setVisible(false);
+    // Someone who taps early still sees the cloth fly out of the picture.
+    if (shot !== 'asleep') this.flown = -1;
+    this.flying.setVisible(this.flown >= 0);
     const air = AIR[shot];
     for (const mote of this.motes) {
       mote.setVisible(!!air);
@@ -572,7 +578,8 @@ export class StoryView implements DayView {
     sleepers.setScale(1 - hop * 0.4, 1 + hop + breath);
     this.bubble.setVisible(shot === 'asleep');
     if (shot === 'asleep') this.bubble.setPosition(story.bubble.x, story.bubble.y).setScale((0.55 + 0.45 * Math.sin(clock * story.sleepSpeed)) * story.bubble.size * this.art.unit);
-    if (!cloth.visible && !flying.visible) return;
+    if (flying.visible) this.fly(dt);
+    if (!cloth.visible) return;
     if (shot === 'cloth') {
       const puff = Math.sin(clock * story.clothSpeed);
       cloth.setScale(1 + puff * story.clothPuff, 1 + puff * story.clothPuff * 1.4).setRotation(0);
@@ -582,15 +589,24 @@ export class StoryView implements DayView {
     const t = Math.min(1, shotAge / story.gustSeconds);
     const pull = Math.sin(t * TAU * 2.5) * t;
     cloth.setScale(1 + Math.abs(pull) * 0.05, 1 + pull * 0.09).setRotation(pull * 0.04);
-    const gone = Math.max(0, shotAge - story.gustSeconds);
-    if (gone > 0 && cloth.visible) {
-      cloth.setVisible(false);
-      this.truckHop.push(story.gustHop);
+    if (t < 1) return;
+    cloth.setVisible(false);
+    this.truckHop.push(story.gustHop);
+    this.flown = 0;
+    this.flying.setVisible(true);
+    this.fly(0);
+  }
+
+  private fly(dt: number): void {
+    this.flown += dt;
+    const { flown } = this;
+    const f = flown / story.flySeconds;
+    if (f >= 1) {
+      this.flown = -1;
+      this.flying.setVisible(false);
+      return;
     }
-    flying.setVisible(gone > 0 && gone < story.flySeconds);
-    if (gone <= 0) return;
-    const f = gone / story.flySeconds;
-    flying.setPosition(-20 + f * story.flyFar, 640 - Math.sin(f * Math.PI * 0.8) * 520).setRotation(-0.35 + f * 1.3 + Math.sin(gone * 9) * 0.12).setScale(1 - f * 0.35, (1 - f * 0.35) * (0.85 + 0.2 * Math.sin(gone * 11)));
+    this.flying.setPosition(-20 + f * story.flyFar, 640 - Math.sin(f * Math.PI * 0.8) * 520).setRotation(-0.35 + f * 1.3 + Math.sin(flown * 9) * 0.12).setScale(1 - f * 0.35, (1 - f * 0.35) * (0.85 + 0.2 * Math.sin(flown * 11)));
   }
 
   /** Chasen pushes the shutter up from below, climbs on the counter, and with one last push it snaps open. */
@@ -694,15 +710,17 @@ export class StoryView implements DayView {
     if (!face) return;
     const talks = !done && line.who !== 'chasen';
     cat.show(face);
-    const rise = this.rise.to(1, dt);
+    // It comes up when the box can hide its lower half.
+    const hides = solid(Math.min(fresh, this.space.alpha));
+    const rise = this.rise.to(hides > 0 ? 1 : 0, dt);
     // Never under the skip button, however wide the cat is.
     const size = Math.min((seat.h * cat.even) / HALF / cat.height, seat.w / cat.width);
     const middle = seat.x + (cat.width * size) / 2;
     // The lower half is behind the box, and the cat comes up from there without showing below it.
     const hidden = cat.height * size * (1 - HALF);
-    const seen = Math.min(1, rise * 1.5) * fresh;
+    const seen = Math.min(1, Math.max(0, rise) * 1.5) * hides;
     cat.mesh.setScale(size).setPosition(middle, chat.y - chatBox.h / 2 + hidden + (1 - rise) * Math.max(0, chatBox.h - hidden - PAWS.rest)).setAlpha(seen);
-    this.dressPaws(face);
+    if (line.who) this.dressPaws(line.who, face);
     paws.setPosition(middle, chat.y - chatBox.h / 2).setScale(size, size * Math.min(1.1, rise)).setAlpha(seen);
     const sad = line.mood === 'sad';
     const beat = talks ? Math.sin(clock * story.talkSpeed) : 0;
@@ -721,9 +739,9 @@ export class StoryView implements DayView {
   }
 
   /** Two paws on the edge of the box, in the colour of the feet that are hidden behind it. Drawn in the size of the painted cat. */
-  private dressPaws(face: ArtName): void {
-    if (this.dressed === face) return;
-    this.dressed = face;
+  private dressPaws(who: Speaker, face: ArtName): void {
+    if (this.dressed === who) return;
+    this.dressed = who;
     const { x, y } = PAWS.colour;
     const { apart, wide, high, line } = PAWS;
     this.paws.clear().fillStyle(this.scene.textures.getPixel(x, y, face)?.color ?? COLOUR.paper).lineStyle(line, PAWS.ink);
@@ -733,15 +751,27 @@ export class StoryView implements DayView {
   /** The face to show now. None while it is still on its way. */
   private faceOf(who: Speaker, mood: Mood): ArtName | undefined {
     const [wish, calm, closed] = facesOf(who, mood);
-    const here = (name: ArtName) => this.scene.textures.exists(name);
-    if (mood !== 'idle' && here(wish)) return wish;
-    if (!here(calm)) return undefined;
-    return here(closed) ? blink(calm, this.clock, 0.3) : calm;
+    const { textures } = this.scene;
+    if (mood !== 'idle' && textures.exists(wish)) return wish;
+    if (!textures.exists(calm)) return undefined;
+    return textures.exists(closed) ? blink(calm, this.clock, 0.3) : calm;
   }
 }
 
 /** The pictures of a speaker: the one for this mood, the calm one, which also stands in for a missing mood, and its blink. */
-function facesOf(who: Speaker, mood: Mood): readonly [ArtName, ArtName, ArtName] {
+function facesOf(who: Speaker, mood: Mood): Faces {
+  const moods = (FACES[who] ??= {});
+  return (moods[mood] ??= namesOf(who, mood));
+}
+
+/** How much of something behind the chat box may be seen while the box fades: nothing until the box is nearly solid. */
+const solid = (alpha: number): number => Math.max(0, 3 * alpha - 2);
+
+type Faces = readonly [ArtName, ArtName, ArtName];
+/** Asked for in every frame, so each answer is kept. */
+const FACES: Partial<Record<Speaker, Partial<Record<Mood, Faces>>>> = {};
+
+function namesOf(who: Speaker, mood: Mood): Faces {
   const cat = `${who}-chat-idle` in ART ? `${who}-chat` : who;
   const calm = `${cat}-idle` as ArtName;
   const wish = `${cat}-${mood}`;
