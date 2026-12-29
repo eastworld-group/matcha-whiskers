@@ -49,6 +49,7 @@ export class HomeView implements DayView {
   private readonly where: Text;
   private readonly buttons: { id: HomeButton; body: Container }[] = [];
   private readonly dot: Image;
+  private readonly gardenDot: Image;
   private places = homeButtons(true, false);
   private place?: Layout;
   private wanted?: ArtName;
@@ -100,6 +101,7 @@ export class HomeView implements DayView {
     this.play = art.image('play');
     this.buttons.push({ id: 'home-go', body: scene.add.container(0, 0, [art.image('go'), this.go, this.play, this.where]) });
     this.dot = art.image('dot').setPosition(30, -29);
+    this.gardenDot = art.image('dot').setPosition(30, -29);
     // Just Postie's face peeks over the words.
     const postie = scene.textures.get('postie-happy').getSourceImage() as HTMLImageElement;
     art.add('face', box(25, 18), (pen) => pen.drawImage(postie, -24, -17, 48, 48 * postie.height / postie.width));
@@ -109,6 +111,7 @@ export class HomeView implements DayView {
       limit(word, TILE.w - 10);
       const body = scene.add.container(0, 0, [art.image('tile'), image.setY(-11), word]);
       if (id === 'home-tasks') body.add(this.dot);
+      if (id === 'home-garden') body.add(this.gardenDot);
       this.buttons.push({ id, body });
     }
     for (const { body } of this.buttons) front.add(body);
@@ -191,6 +194,7 @@ export class HomeView implements DayView {
     this.idle(dt);
     for (const { id, body } of this.buttons) {
       if (!body.visible) continue;
+      if (id === 'home-garden') this.gardenDot.setVisible(day.news.garden);
       const breath = id === 'home-go' && !CALM ? Math.sin(this.clock * TAU / feel.pulseSeconds) * feel.pulse : 0;
       body.setScale(follow(body.scaleX, this.held === id ? 1 - ui.pressDepth : 1 + breath, ui.pressLag, dt));
     }

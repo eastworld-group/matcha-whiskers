@@ -8,7 +8,7 @@ import type { DaySnapshot, GuestId } from '../shared/types';
 import { box } from './ArtSheet';
 import { drawHabit, HABITS } from './habitSigns';
 import { drawHeart } from './hearts';
-import { BACK_DRAWN, bookCard, GRID, leafOf, leaves, NOTE, TURN } from './pageLayout';
+import { BACK_DRAWN, bookCard, GRID, LEAF, leafOf, leaves, NOTE, TURN } from './pageLayout';
 import { PAINT } from './palette';
 import { Crisp } from './pictures';
 import { Page } from './Page';
@@ -19,7 +19,7 @@ const FACE = { small: 44, large: 106 };
 /** A guest nobody met yet is only a shadow. */
 const UNKNOWN = 0.13;
 /** Down the note card, from its middle. The wish follows the words above it, after `gap`. */
-const DOWN = { sign: -106, feet: -12, name: 7, about: 23, gap: 13, hearts: 112 };
+const DOWN = { sign: -106, feet: -12, name: 5, about: 19, gap: 6, hearts: 114 };
 const NOTE_TEXT = NOTE.w - 30;
 
 type Image = Phaser.GameObjects.Image;
@@ -29,6 +29,7 @@ type Text = Phaser.GameObjects.Text;
 export class BookView extends Page {
   private readonly entries: {
     readonly guest: GuestId;
+    readonly button: string;
     readonly body: Phaser.GameObjects.Container;
     readonly on: Image;
     readonly face: Image;
@@ -51,7 +52,7 @@ export class BookView extends Page {
   /** The page that lies open. */
   private leaf = 0;
   private chosen: GuestId | null = null;
-  private written = '';
+  private changed = true;
 
   constructor(scene: Phaser.Scene) {
     super(scene, 'Guest book');
@@ -81,7 +82,7 @@ export class BookView extends Page {
       const hearts = this.row('heart', 15, 0, 35);
       const body = scene.add.container(x, y, [art.image('entry'), on, face, name, sign, ...hearts.off, ...hearts.on]);
       panel.add([body, large]);
-      this.entries.push({ guest, body, on, face, name, sign, hearts: hearts.on, large });
+      this.entries.push({ guest, button: `cat-${guest}`, body, on, face, name, sign, hearts: hearts.on, large });
     });
     this.card('turn', TURN.w, BACK_DRAWN.h, BACK_DRAWN.h / 2, PAINT.foam, 3);
     this.number = this.write(16, 0, 0, '');
@@ -102,13 +103,22 @@ export class BookView extends Page {
     super.destroy();
   }
 
+  override show(): void {
+    super.show();
+    this.chosen = null;
+    this.changed = true;
+  }
+
   choose(guest: string): void {
     this.chosen = guest as GuestId;
+    this.changed = true;
   }
 
   /** The next page, and after the last one the first again. */
   turnPage(): void {
     this.leaf = (this.leaf + 1) % leaves();
+    this.chosen = REGULARS[this.leaf * LEAF]!;
+    this.changed = true;
   }
 
   protected touch(x: number, y: number): string | null {
@@ -119,13 +129,19 @@ export class BookView extends Page {
 
   protected animate({ friends }: DaySnapshot, dt: number): void {
     this.small.paint(this.sharpness);
+    if (this.changed) this.fill(friends);
+    this.press(this.turn, 'page-turn', dt);
+    for (const { body, button } of this.entries) if (body.visible) this.press(body, button, dt);
+  }
+
+  private fill(friends: DaySnapshot['friends']): void {
+    this.changed = false;
     // Opens at the newest page.
     if (!this.chosen) {
       const newest = REGULARS.reduce((last, guest, i) => (friends[guest] !== undefined ? i : last), -1);
-      this.chosen = REGULARS[newest] ?? null;
+      this.chosen = REGULARS[Math.max(0, newest)]!;
       this.leaf = Math.max(0, leafOf(newest));
     }
-    this.press(this.turn, 'page-turn', dt);
     const page = `${this.leaf + 1}/${leaves()}  ›`;
     if (this.number.text !== page) this.number.setText(page);
     const { chosen } = this;
@@ -140,7 +156,6 @@ export class BookView extends Page {
       const text = met ? GUESTS[guest].name : '?';
       if (name.text !== text) name.setText(text);
       hearts.forEach((heart, i) => heart.setVisible((count ?? 0) > i));
-      this.press(body, `cat-${guest}`, dt);
     }
     this.tell(chosen, chosen ? friends[chosen] : undefined);
   }
@@ -148,9 +163,6 @@ export class BookView extends Page {
   /** Fills the note. `count` is missing for somebody nobody met yet. */
   private tell(chosen: GuestId | null, count: number | undefined): void {
     const met = chosen !== null && count !== undefined;
-    const text = `${chosen}${count}`;
-    if (text === this.written) return;
-    this.written = text;
     this.sign.setVisible(met);
     for (const heart of this.tally) heart.setVisible(met);
     this.hearts.forEach((heart, i) => heart.setVisible((count ?? 0) > i));

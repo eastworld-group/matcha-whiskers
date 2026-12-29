@@ -9,7 +9,7 @@ import { ArtSheet, box, ellipse, finish, line } from './ArtSheet';
 import {
   AGAIN, arrowPlace, beadPlace, CARD, CARD_DOTS, CARD_EFFECT, CARD_ICON, CARD_NAME, CARD_NEW, CARD_NEXT, CARD_NOW, CARD_PRICE, CARD_STEP, cardPlace, CHAPTER, daysOf, DRIVE, effectOf, type EveningButton,
   FLIP_FACE, flipPlace, GOODNIGHT, HOUSE, isNew, type Line, moreToCome, nameOf, onShelf, PAGE_DOTS, PAGE_FACE, PAGES, pagesFor, PART, PART_EFFECT, PART_ICON, PART_NAME, PART_PRICE, PURSE,
-  reachedDay, ROAD, STAR_WORDS, STAR_Y, type ShelfTab, SMALLEST, TAB_FACE, tabPlace, TABS, TITLE, touchAreas, TRUCK, within,
+  CREW, reachedDay, ROAD, STAR_WORDS, STAR_Y, type ShelfTab, SMALLEST, TAB_FACE, tabPlace, TABS, TITLE, touchAreas, TRUCK, within,
 } from './eveningLayout';
 import { drawHeart } from './hearts';
 import { follow, pop, smooth } from './motion';
@@ -35,6 +35,7 @@ type Text = Phaser.GameObjects.Text;
 type Container = Phaser.GameObjects.Container;
 
 interface Card {
+  button: string;
   readonly body: Container;
   readonly price: Container;
   readonly cost: Text;
@@ -58,6 +59,7 @@ interface ExtraCard extends Card {
 
 interface Tab {
   readonly id: ShelfTab;
+  readonly button: string;
   readonly body: Container;
   readonly face: Image;
   readonly news: Image;
@@ -85,12 +87,12 @@ export class DayEndView implements DayView {
   private readonly owned: Text;
   private readonly goodnight: Text;
   private readonly truck: Image;
-  private readonly crew: readonly { readonly id: 'soba' | 'sumi' | 'kiku' | 'pon'; readonly cat: Image }[];
+  private readonly crew: readonly Image[];
   private readonly tabs: readonly Tab[];
   /** Everything below the tabs, and the part of it that belongs to the truck. */
   private readonly shelf: Container;
   private readonly truckPage: Container;
-  private readonly part: Card & { readonly icon: Image; readonly name: Text };
+  private readonly part: Card & { readonly icon: Image; readonly partner: Image; readonly name: Text };
   private readonly extras: readonly ExtraCard[];
   private readonly more: Text;
   private readonly arrows: readonly { readonly by: -1 | 1; readonly body: Container }[];
@@ -164,14 +166,10 @@ export class DayEndView implements DayView {
     this.heartCount = this.write(PURSE.earned + 1, 14, 0, '', 'left');
     parts.push(coin.setScale(scaleFor(coin, 26)), this.owned, this.earned, scene.add.container(PURSE.hearts, PURSE.y, [art.image('heart'), this.heartCount]));
 
-    this.crew = (['soba', 'sumi', 'kiku', 'pon'] as const).map((id, i) => {
-      const cat = picture(scene, `${id}-happy`).setPosition(TRUCK.x + [-1, 1, 0.02, 0.52][i]! * TRUCK.cats, TRUCK.y + (i > 1 ? 6 : 0));
-      return { id, cat: cat.setScale(scaleFor(cat, TRUCK.cat)) };
-    });
+    this.crew = CREW.map(({ picture, w, y }) => this.crisp.image(picture, w).setY(y));
     this.truck = picture(scene, 'rig-1').setPosition(TRUCK.x, TRUCK.y);
-    parts.push(art.image('ground').setPosition(TRUCK.x, TRUCK.y - 2), ...this.crew.map(({ cat }) => cat), this.truck);
-    // Kiku sits in front of the truck, where she can see the grill, and Pon beside her.
-    parts.push(this.crew[2]!.cat, this.crew[3]!.cat);
+    parts.push(art.image('ground').setPosition(TRUCK.x, TRUCK.y - 2),
+      ...this.crew.filter((_, i) => !CREW[i]!.front), this.truck, ...this.crew.filter((_, i) => CREW[i]!.front));
 
     this.part = this.makePart();
     this.flips = ([-1, 1] as const).map((by) => {
@@ -195,7 +193,7 @@ export class DayEndView implements DayView {
       const { x, y } = tabPlace(i);
       const face = art.image('tab');
       const news = art.image('tabNews').setPosition(TAB_FACE.w / 2 - 5, -TAB_FACE.h / 2 + 2);
-      return { id, face, news, cards: [], more: false, hop: 0, body: scene.add.container(x, y, [face, this.write(TAB_FACE.size, 0, 0, name), news]) };
+      return { id, button: `shelf-${id}`, face, news, cards: [], more: false, hop: 0, body: scene.add.container(x, y, [face, this.write(TAB_FACE.size, 0, 0, name), news]) };
     });
     parts.push(this.shelf, ...this.tabs.map(({ body }) => body));
 
@@ -316,38 +314,45 @@ export class DayEndView implements DayView {
     if (!this.active) return;
 
     const { won } = this;
-    const golden = day.gold;
-    this.stars.forEach((star, i) => {
+    for (let i = 0; i < this.stars.length; i++) {
+      const star = this.stars[i]!;
       star.age = this.shown < 1 ? -i * ui.starGap : Math.min(1, star.age + dt * ui.starSpeed);
+    }
+    const all = day.gold && this.stars[this.stars.length - 1]!.age >= 1;
+    for (let i = 0; i < this.stars.length; i++) {
+      const star = this.stars[i]!;
       const t = won[i] ? star.age : 0;
-      const all = golden && this.stars.every(({ age }) => age >= 1);
       star.on.setVisible(t > 0 && !all).setScale(this.crisp.unit * (t > 0 ? pop(t) : 1));
       star.gold.setVisible(all).setScale(this.crisp.unit * (1 + 0.04 * Math.sin(this.clock * ui.goldPulse + i)));
-    });
+    }
     this.clock += dt;
     const glow = this.art.unit * (1 + 0.12 * Math.sin(this.clock * ui.glowPulse));
     this.garden = day.gardenOpen;
     for (const { id, body, news } of this.pages) {
       body.setVisible(id === 'book' || day.gardenOpen);
       news.setVisible(day.news[id]).setScale(glow);
-      this.press(body, `page-${id}`, dt);
+      this.press(body, id === 'garden' ? 'page-garden' : 'page-book', dt);
     }
-    if (day.coins !== this.wroteOwned) {
+    const purseChanged = day.coins !== this.wroteOwned;
+    if (purseChanged) {
       this.owned.setText(String((this.wroteOwned = day.coins)));
       this.earned.setX(PURSE.x + this.owned.width + PURSE.gap);
     }
     this.refused = Math.max(0, this.refused - dt * ui.wiggleSpeed);
     this.owned.x = PURSE.x + Math.sin(this.refused * Math.PI * ui.wiggleTurns) * this.refused * ui.refuseShift;
 
+    const refresh = this.stale || purseChanged;
     if (this.stale) this.stock(day);
     this.risen = Math.min(1, this.risen + dt * SHELF_FADE);
     this.shelf.setAlpha(this.risen);
+    const before = this.partId;
     this.showPart(day, dt);
+    if (refresh || before !== this.partId) this.prices();
     for (const card of this.extras) this.showExtra(card, day.upgrades[card.extra.id], dt);
     for (const tab of this.tabs) this.showTab(tab, glow, dt);
-    for (const { by, body } of this.arrows) this.press(body, `flip-${by}`, dt);
-    for (const { by, body } of this.flips) this.press(body, `flip-${by}`, dt);
-    this.drive.setVisible(this.days.some((plan) => plan.day === day.day + 1)).setAlpha(day.nextDay ? 1 : LATER);
+    for (const { by, body } of this.arrows) this.press(body, by < 0 ? 'flip--1' : 'flip-1', dt);
+    for (const { by, body } of this.flips) this.press(body, by < 0 ? 'flip--1' : 'flip-1', dt);
+    this.drive.setAlpha(day.nextDay ? 1 : LATER);
     this.press(this.house, 'house', dt);
     this.press(this.again, 'again', dt);
     this.press(this.drive, 'drive', dt);
@@ -376,6 +381,7 @@ export class DayEndView implements DayView {
     this.stars[2]!.text.setText(`${FEATS[goal.feat].text} ${tally(goal)}`);
     this.heartCount.setText(tally(hearts));
     const next = this.days.find((one) => one.day === day + 1);
+    this.drive.setVisible(!!next);
     this.driveText.setText(next && next.stop !== plan?.stop ? `Drive to ${PLACES[next.stop]}` : 'Next day');
     this.today = day;
     this.reached = reachedDay(day, this.days, this.canVisit);
@@ -391,7 +397,10 @@ export class DayEndView implements DayView {
     let rig = RIGS[0]!.picture;
     for (const { part, picture: next } of RIGS) if (part && upgrades[part] > 0) rig = next;
     if (rig !== this.rig) swap(this.truck, (this.rig = rig));
-    for (const { id, cat } of this.crew) cat.setVisible(upgrades[id] > 0);
+    for (let i = 0; i < this.crew.length; i++) {
+      const { part, x, before } = CREW[i]!;
+      this.crew[i]!.setVisible(upgrades[part] > 0).setX(upgrades.couple ? x : before);
+    }
     this.truckHop = Math.max(0, this.truckHop - dt * ui.hopSpeed);
     // On the way to the next day the truck drives off the page.
     this.leaving = this.active ? 0 : this.leaving + dt;
@@ -440,30 +449,47 @@ export class DayEndView implements DayView {
     });
   }
 
+  /** Check money set aside for the road only when the purse or stock changes. */
+  private prices(): void {
+    const truck = !!this.partId && this.canBuy(this.partId);
+    this.part.price.setAlpha(truck ? 1 : ui.notYetAlpha);
+    for (const { id, news, cards } of this.tabs) {
+      let ready = id === 'truck' && truck;
+      for (const { extra, price } of cards) {
+        const can = this.canBuy(extra.id);
+        price.setAlpha(can ? 1 : ui.notYetAlpha);
+        if (can) ready = true;
+      }
+      news.setVisible(ready);
+    }
+  }
+
   private showTab(tab: Tab, glow: number, dt: number): void {
-    const { id, body, news, cards } = tab;
     tab.hop = Math.max(0, tab.hop - dt * ui.hopSpeed);
-    const ready = id === 'truck' ? !!this.partId && this.canBuy(this.partId) : cards.some(({ extra }) => this.canBuy(extra.id));
-    news.setVisible(ready).setScale(glow);
-    this.press(body, `shelf-${id}`, dt, 1 + Math.sin(tab.hop * Math.PI) * 0.12);
+    tab.news.setScale(glow);
+    this.press(tab.body, tab.button, dt, 1 + Math.sin(tab.hop * Math.PI) * 0.12);
   }
 
   private showPart(day: DaySnapshot, dt: number): void {
     const { part } = this;
     if (day.nextPart !== this.partId && part.hop < 0.4) {
       this.partId = day.nextPart;
+      part.button = `buy-${this.partId}`;
       const next = PARTS.find(({ id }) => id === day.nextPart);
       part.price.setVisible(!!next);
       // A finished truck shows itself.
-      swap(part.icon, next?.icon ?? RIGS[RIGS.length - 1]!.picture).setOrigin(0.5).setScale(fit(part.icon, PART_ICON.w, PART_ICON.h));
+      const pair = next?.id === 'couple';
+      const width = pair ? PART_ICON.w / 2 : PART_ICON.w;
+      part.partner.setVisible(pair);
+      swap(part.icon, next?.icon ?? RIGS[RIGS.length - 1]!.picture).setOrigin(0.5)
+        .setX(PART_ICON.x - (pair ? width / 2 : 0)).setScale(fit(part.icon, width, PART_ICON.h));
       if (next) {
         part.cost.setText(String(TUNING.upgrades[next.id].costs[0]));
       }
       this.put(part.name, PART_NAME, next?.name ?? 'The truck is ready!');
       part.effect.setText(next?.effect ?? 'The road goes on soon');
     }
-    if (this.partId) part.price.setAlpha(this.canBuy(this.partId) ? 1 : ui.notYetAlpha);
-    this.bounce(part, this.partId ?? '', dt);
+    this.bounce(part, dt);
   }
 
   private showExtra(card: ExtraCard, level: number, dt: number): void {
@@ -479,8 +505,7 @@ export class DayEndView implements DayView {
       card.dots.forEach((image, i) => image.setVisible(i < level));
     }
     if (!card.body.visible) return;
-    card.price.setAlpha(this.canBuy(id) ? 1 : ui.notYetAlpha);
-    this.bounce(card, id, dt);
+    this.bounce(card, dt);
   }
 
   /** A tool shows the step it has and the one that comes next, so everybody can see what the coins are for. */
@@ -496,9 +521,9 @@ export class DayEndView implements DayView {
     if (next) swap(now, steps[level]!.icon).setOrigin(0.5).setPosition(CARD_NOW.x, CARD_NOW.y).setScale(fit(now, CARD_NOW.w, CARD_NOW.h));
   }
 
-  private bounce(card: Card, id: string, dt: number): void {
+  private bounce(card: Card, dt: number): void {
     card.hop = Math.max(0, card.hop - dt * ui.hopSpeed);
-    const squeeze = this.held === `buy-${id}` ? 1 - ui.pressDepth / 2 : 1;
+    const squeeze = this.held === card.button ? 1 - ui.pressDepth / 2 : 1;
     card.body.setScale(squeeze * (1 + ui.cardHop * Math.sin(card.hop * Math.PI)));
   }
 
@@ -553,10 +578,11 @@ export class DayEndView implements DayView {
 
   private makePart(): DayEndView['part'] {
     const icon = picture(this.scene, 'coin').setPosition(PART_ICON.x, PART_ICON.y);
+    const partner = this.crisp.image('natsu-happy', PART_ICON.w / 2).setOrigin(0.5).setPosition(PART_ICON.x + PART_ICON.w / 4, PART_ICON.y).setVisible(false);
     const name = this.line(PART_NAME, 'left');
     const effect = this.line(PART_EFFECT, 'left');
     const { price, cost } = this.makePrice(PART_PRICE, 'price', 20);
-    return { body: this.scene.add.container(PART.x, PART.y, [this.art.image('part'), icon, name, effect, price]), price, cost, effect, hop: 0, icon, name };
+    return { button: '', body: this.scene.add.container(PART.x, PART.y, [this.art.image('part'), icon, partner, name, effect, price]), price, cost, effect, hop: 0, icon, partner, name };
   }
 
   private makeExtra(extra: Extra): ExtraCard {
@@ -579,7 +605,7 @@ export class DayEndView implements DayView {
       dots.push(on);
       parts.push(art.image('dot').setPosition(x, CARD_DOTS.y), on);
     }
-    return { extra, name, icon, now, step, body: scene.add.container(0, 0, [...parts, fresh]).setVisible(false), price, cost, effect, dots, done, fresh, level: -1, hop: 0 };
+    return { extra, button: `buy-${extra.id}`, name, icon, now, step, body: scene.add.container(0, 0, [...parts, fresh]).setVisible(false), price, cost, effect, dots, done, fresh, level: -1, hop: 0 };
   }
 
   private makePrice({ x, y }: Box, back: string, size: number): { price: Container; cost: Text } {
@@ -597,7 +623,8 @@ export class DayEndView implements DayView {
   /** Writes a single line, smaller when it is too long for its place. */
   private put(text: Text, { w, size }: Line, words: string): Text {
     text.setFontSize(size).setText(words);
-    return text.width > w ? text.setFontSize(Math.max(SMALLEST, (size * w) / text.width)) : text;
+    if (text.width > w) text.setFontSize(Math.max(SMALLEST, (size * w) / text.width));
+    return text.setScale(Math.min(1, w / text.width), 1);
   }
 
   private write(size: number, x: number, y: number, text: string, align: 'left' | 'center' = 'center'): Text {
