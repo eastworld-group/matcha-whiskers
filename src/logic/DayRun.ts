@@ -1,15 +1,17 @@
-import { type DayPlan, menuOf, PARTS, RAIN, stationsFor, type Visitor } from '../config/content';
+import { CHAPTERS, type DayPlan, menuOf, PARTS, RAIN, stationsFor, type Visitor } from '../config/content';
 import { GARDEN } from '../config/garden';
 import { GUESTS, REGULARS } from '../config/guests';
 import { ENDINGS, linesOf } from '../config/story';
+import { TASKS } from '../config/tasks';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 import type {
   BowlPoint, CookerId, CookSlot, DaySnapshot, DrinkId, Feat, GameEvents, GardenId, GuestId, HabitId, GameSnapshot, GuestSnapshot, ItemId, KittenStage, MixId,
-  OrderPart, Parcel, PartId, Paws, Pour, Source, StationId, StoryLine, SweetId, TableSnapshot, ToolId, TrayItem, UpgradeId,
+  OrderPart, Parcel, PartId, Paws, Pour, Source, StationId, StoryLine, SweetId, TableSnapshot, TaskSnapshot, ToolId, TrayItem, UpgradeId,
 } from '../shared/types';
 import { pawsFor } from './foam';
 import { type Boost, type KeptBowl, Session } from './Session';
+import { haveOf } from './tasks';
 import { type KeptWaiter, Waiter } from './Waiter';
 
 type Writable<T> = { -readonly [K in keyof T]: T[K] };
@@ -88,7 +90,7 @@ export interface Progress {
   /** What that evening showed. */
   readonly tonight?: { readonly earned: number; readonly seals: number; readonly have: number; readonly foam?: number; readonly hearts?: number; /** What was asked for on that day. A table bought in the evening must not ask for more. */ readonly foamOf?: number; readonly heartsOf?: number };
   readonly coins: number;
-  /** Most seals on each day, by day number. */
+  /** Most stars on each day, by day number. They were called seals once, and still are in `tonight`. */
   readonly best: Readonly<Record<number, number>>;
   readonly upgrades: Readonly<Partial<Record<UpgradeId, number>>>;
   /** Days that were golden. */
@@ -112,8 +114,14 @@ export interface Progress {
   readonly learned?: readonly ItemId[];
   /** Left home without Hana, in an older version. She still has to catch up. */
   readonly joins?: boolean;
-  /** A finished day whose ending was never heard. It tells its whole story the next time it is played. */
-  readonly untold?: number;
+  /** Counted for the board at home: everything served, things done well, and guests looked after. */
+  readonly made?: Readonly<Partial<Record<ItemId, number>>>;
+  readonly feats?: Readonly<Partial<Record<Feat, number>>>;
+  readonly guests?: number;
+  /** Tasks whose coins were collected. */
+  readonly rewards?: readonly string[];
+  /** Finished days whose ending was never heard. Each tells its whole story the next time it is played. */
+  readonly untold?: number | readonly number[];
 }
 
 /**
@@ -128,7 +136,7 @@ export class DayRun {
   private told = 0;
   /** A day opened from the road tells its story once more. */
   private retell = false;
-  private untold = 0;
+  private readonly untold = new Set<number>();
   private readonly best: Record<number, number> = {};
   private plan: DayPlan;
   private clock: number | null = null;
@@ -159,6 +167,11 @@ export class DayRun {
   /** Everybody who comes today. More tables bring more guests. */
   private visitors: readonly Visitor[] = [];
   private readonly learned = new Set<ItemId>();
+  /** What the board at home counts, and which of its tasks were collected. */
+  private readonly made: Partial<Record<ItemId, number>> = {};
+  private readonly feats: Partial<Record<Feat, number>> = {};
+  private looked = 0;
+  private readonly rewards = new Set<string>();
   /** Which of today's guests come together. */
   private group: Group | null = null;
   /** Seconds left of Grandma's first sips. */
@@ -208,7 +221,12 @@ export class DayRun {
       garden: {},
       gardenOpen: false,
       news: { book: false, garden: false },
-      seals: 0,
+      stars: 0,
+      home: false,
+      paused: false,
+      fresh: false,
+      record: this.best,
+      tasks: [],
       best: 0,
       rush: null,
       tasting: null,
@@ -231,11 +249,11 @@ export class DayRun {
       this.state.screen = 'dayEnd';
       this.state.earned = whole(kept?.tonight?.earned);
       this.state.goal.have = whole(kept?.tonight?.have);
-      this.state.seals = Math.max(1, Math.min(3, whole(kept?.tonight?.seals))) as Paws;
-      // An evening from before the foam was counted: its seals tell whether it was enough. Goals were smaller then, too.
-      const { foam, goal, seals, hearts } = this.state;
-      if (kept?.tonight?.foam === undefined && seals === 3) goal.have = Math.max(goal.have, goal.count);
-      const enough = seals - 1 - Number(goal.have >= goal.count) > 0;
+      this.state.stars = Math.max(1, Math.min(3, whole(kept?.tonight?.seals))) as Paws;
+      // An evening from before the foam was counted: its stars tell whether it was enough. Goals were smaller then, too.
+      const { foam, goal, stars, hearts } = this.state;
+      if (kept?.tonight?.foam === undefined && stars === 3) goal.have = Math.max(goal.have, goal.count);
+      const enough = stars - 1 - Number(goal.have >= goal.count) > 0;
       foam.have = kept?.tonight?.foam === undefined ? (enough ? foam.count : 0) : whole(kept.tonight.foam);
       hearts.have = whole(kept?.tonight?.hearts);
       if (kept?.tonight?.foamOf) foam.count = whole(kept.tonight.foamOf);
@@ -247,7 +265,7 @@ export class DayRun {
       }
     } else {
       this.retell = kept?.retell === true && this.state.best > 0;
-      const known = (this.state.best > 0 && this.untold !== this.plan.day) || this.told === this.plan.day;
+      const known = (this.state.best > 0 && !this.untold.has(this.plan.day)) || this.told === this.plan.day;
       if (this.lines.length === 0 || (known && !(this.retell && kept?.unread))) this.state.screen = 'service';
       if (this.state.screen === 'service') {
         resumed = this.resume(kept?.now);
@@ -265,16 +283,17 @@ export class DayRun {
 
   /** A copy of everything worth saving, also in the middle of a day. `coins` leaves out what today brought: that is part of `now`. */
   get progress(): Progress {
-    const { day, screen, coins, earned, seals, goal, upgrades, foam, hearts, friends, garden, tasting, plant } = this.state;
+    const { day, screen, coins, earned, stars, goal, upgrades, foam, hearts, friends, garden, tasting, plant } = this.state;
     // The story after a day belongs to its evening.
     const evening = screen === 'dayEnd' || (screen === 'story' && this.state.ending);
     return {
-      day, evening, coins: evening ? coins : coins - earned, ...(evening && { tonight: { earned, seals, have: goal.have, foam: foam.have, hearts: hearts.have, foamOf: foam.count, heartsOf: hearts.count } }), best: { ...this.best }, upgrades: { ...upgrades }, told: this.told,
+      day, evening, coins: evening ? coins : coins - earned, ...(evening && { tonight: { earned, seals: stars, have: goal.have, foam: foam.have, hearts: hearts.have, foamOf: foam.count, heartsOf: hearts.count } }), best: { ...this.best }, upgrades: { ...upgrades }, told: this.told,
       gold: [...this.golden], friends: { ...friends }, garden: Object.keys(garden) as GardenId[], plant,
       learned: [...this.learned],
+      made: { ...this.made }, feats: { ...this.feats }, guests: this.looked, rewards: [...this.rewards],
       ...(screen === 'service' && !tasting && { now: this.moment }),
       // The first bowl belongs to its story and starts over with the line before it.
-      ...((screen === 'story' || tasting) && { unread: true, line: this.state.storyLine }), ...(this.retell && { retell: true }), ...(this.untold && { untold: this.untold }), ...(this.state.joins && { joins: true }),
+      ...((screen === 'story' || tasting) && { unread: true, line: this.state.storyLine }), ...(this.retell && { retell: true }), ...(this.untold.size > 0 && { untold: [...this.untold] }), ...(this.state.joins && { joins: true }),
     };
   }
 
@@ -311,7 +330,7 @@ export class DayRun {
       [state.goal.have, state.foam.have, state.hearts.have] = have;
       state.flowLeft = this.flowTime / this.flowSeconds;
       state.party = this.partyTime / (TUNING.party.seconds * this.power('drum'));
-      this.countSeals(false);
+      this.countStars(false);
       this.aim();
       return true;
     } catch {
@@ -373,7 +392,8 @@ export class DayRun {
     if (this.state.screen !== 'story') return;
     if (!this.state.ending) this.told = this.plan.day;
     if (!this.state.ending && this.plan.day > 7) this.state.joins = false;
-    else if (this.untold === this.plan.day) this.untold = 0;
+    // Only the evening scene was still open, not the one of the morning.
+    if (this.state.ending) this.untold.delete(this.plan.day);
     this.show(this.state.ending ? 'dayEnd' : 'service');
   }
 
@@ -396,14 +416,132 @@ export class DayRun {
       this.bus.emit('notYet', { what: 'upgrade' });
       return false;
     }
-    if (next.needs && !this.state.upgrades[next.needs]) this.buy(next.needs);
-    this.plan = next;
-    this.prepare();
-    this.show(this.lines.length > 0 && (!this.best[next.day] || this.untold === next.day) ? 'story' : 'service');
+    this.begin(next);
     return true;
   }
 
-  /** Most seals on a day so far. 0 when it was never finished. */
+  private begin(plan: DayPlan): void {
+    if (plan.needs && !this.state.upgrades[plan.needs]) this.buy(plan.needs);
+    this.leave();
+    this.plan = plan;
+    this.prepare();
+    this.show(this.lines.length > 0 && (!this.best[plan.day] || this.untold.has(plan.day)) ? 'story' : 'service');
+  }
+
+  /** Before another day opens. An evening story that was not heard to its end comes again when its day is played once more. */
+  private leave(): void {
+    const { state } = this;
+    if (state.screen === 'story' && state.ending) this.untold.add(this.plan.day);
+    this.goOn();
+  }
+
+  /** Everything stands still until `resumePlay`. Whatever the finger holds is put down first. In the evening and at home nothing runs anyway. */
+  pause(timeMs: number): boolean {
+    const { state } = this;
+    if (state.home || state.paused || state.screen === 'dayEnd') return false;
+    if (state.screen === 'service') this.session.cancel(timeMs);
+    state.paused = true;
+    this.bus.emit('paused', { on: true });
+    return true;
+  }
+
+  resumePlay(): void {
+    if (!this.state.paused) return;
+    this.state.paused = false;
+    this.bus.emit('paused', { on: false });
+  }
+
+  /** From the pause page: the same day from its first guest. Coins stay, as they do for any day that is played again. */
+  startAgain(): boolean {
+    const { state } = this;
+    if (!state.paused || state.screen !== 'service' || state.tasting) return false;
+    const { retell } = this;
+    this.resumePlay();
+    this.prepare();
+    // A day opened from the map still ends with its scene.
+    this.retell = retell;
+    this.show('service');
+    return true;
+  }
+
+  /** Opens the home page over whatever is on. Nothing is lost, and time stands still. */
+  goHome(timeMs?: number): void {
+    const { state } = this;
+    if (state.home) return;
+    // The rest of a pause is over in no time.
+    if (state.paused && timeMs !== undefined) this.session.skip(timeMs);
+    this.resumePlay();
+    if (timeMs !== undefined && state.screen === 'service') this.session.cancel(timeMs);
+    state.fresh = this.farthest === 0 && this.told === 0 && state.screen === 'story' && state.storyLine === 0;
+    state.home = true;
+    this.lookAhead();
+    this.bus.emit('home', { open: true });
+  }
+
+  /** The day goes on where it was. */
+  goOn(): void {
+    if (!this.state.home) return;
+    this.state.home = false;
+    this.bus.emit('home', { open: false });
+  }
+
+  /** The first day that was never finished, if its part is there or can be paid. */
+  private get newest(): DayPlan | undefined {
+    const next = this.days.find(({ day }) => day > this.farthest);
+    if (!next || !next.needs || this.state.upgrades[next.needs] > 0) return next;
+    return this.state.nextPart === next.needs && this.purse >= this.costOf(next.needs)! ? next : undefined;
+  }
+
+  /** The day that is open right now, or null in the evening. */
+  get openDayNumber(): number | null {
+    const { screen, ending, day } = this.state;
+    return screen === 'dayEnd' || ending ? null : day;
+  }
+
+  /** Can this day be opened from the map? Finished ones can, and so can the one the road has come to. */
+  canOpen(day: number): boolean {
+    return day === this.openDayNumber || this.canVisit(day) || this.newest?.day === day;
+  }
+
+  /** What the road still needs for this day, when driving there buys it. */
+  fareOf(day: number): { part: UpgradeId; coins: number } | null {
+    const plan = this.canVisit(day) || day === this.openDayNumber ? undefined : this.newest;
+    if (!plan?.needs || plan.day !== day || this.state.upgrades[plan.needs] > 0) return null;
+    return { part: plan.needs, coins: this.costOf(plan.needs)! };
+  }
+
+  /** From the map at home. The day that is open goes on. Any other one starts from its beginning, and coins stay. */
+  openDay(day: number): boolean {
+    if (!this.state.home || !this.canOpen(day)) return false;
+    if (day === this.openDayNumber) this.goOn();
+    else if (this.canVisit(day)) return this.visit(day);
+    else this.begin(this.newest!);
+    return true;
+  }
+
+  /** Collects the coins of a finished task. */
+  collectTask(id: string): boolean {
+    const task = TASKS.find((one) => one.id === id);
+    const state = this.state.tasks.find((one) => one.id === id);
+    if (!task || !state || state.got || state.have < state.count) return false;
+    this.rewards.add(id);
+    this.state.coins += task.coins;
+    this.lookAhead();
+    this.bus.emit('rewarded', { task: id, coins: task.coins });
+    return true;
+  }
+
+  private countTasks(): void {
+    const { state } = this;
+    const { made, looked: guests } = this;
+    // Whoever hired the kitten has caught it for good.
+    const feats = state.upgrades.kitty > 0 ? { ...this.feats, kitten: Infinity } : this.feats;
+    const known = { ...state, golden: this.golden.size };
+    const daysOf = (chapter: number) => this.days.filter(({ stop }) => CHAPTERS[chapter]?.stops.includes(stop)).map(({ day }) => day);
+    state.tasks = TASKS.filter(({ from }) => from <= this.farthest + 1).map((task): TaskSnapshot => ({ id: task.id, count: task.count, have: haveOf(task, { made, feats, guests }, known, daysOf), got: this.rewards.has(task.id) }));
+  }
+
+  /** Most stars on a day so far. 0 when it was never finished. */
   bestOf(day: number): number {
     return this.best[day] ?? 0;
   }
@@ -421,7 +559,8 @@ export class DayRun {
   /** Opens a day that has been played before, from its first picture to its last. */
   visit(day: number): boolean {
     const plan = this.days.find((one) => one.day === day);
-    if (this.state.screen !== 'dayEnd' || !plan || !this.canVisit(day)) return false;
+    if (!this.atRest || !plan || !this.canVisit(day)) return false;
+    this.leave();
     this.plan = plan;
     this.prepare();
     this.retell = true;
@@ -545,7 +684,7 @@ export class DayRun {
 
   /** Strokes a friend who sits in the garden. */
   cuddle(guest: GuestId): boolean {
-    if (this.state.screen !== 'dayEnd' || (this.state.friends[guest] ?? 0) < TUNING.habits.friend) return false;
+    if (!this.atRest || (this.state.friends[guest] ?? 0) < TUNING.habits.friend) return false;
     this.bus.emit('pet', { table: -1 });
     return true;
   }
@@ -739,10 +878,9 @@ export class DayRun {
   /** Coins for the part that tomorrow needs are kept aside, so an extra never blocks the road. */
   canBuy(upgrade: UpgradeId): boolean {
     const cost = this.costOf(upgrade);
-    const { screen, coins, nextPart } = this.state;
-    if (screen !== 'dayEnd' || cost === null) return false;
-    if (isPart(upgrade)) return upgrade === nextPart && coins >= cost;
-    return coins - this.aside >= cost;
+    if (!this.atRest || cost === null) return false;
+    if (isPart(upgrade)) return upgrade === this.state.nextPart && this.purse >= cost;
+    return this.purse - this.aside >= cost;
   }
 
   /** Coins for the part that the first new day needs, also while the player is back on an old one. */
@@ -753,8 +891,19 @@ export class DayRun {
   }
 
   canPlant(piece: GardenId): boolean {
-    const { screen, coins, garden, gardenOpen } = this.state;
-    return screen === 'dayEnd' && gardenOpen && !garden[piece] && coins - this.aside >= TUNING.garden.costs[piece];
+    const { garden, gardenOpen } = this.state;
+    return this.atRest && gardenOpen && !garden[piece] && this.purse - this.aside >= TUNING.garden.costs[piece];
+  }
+
+  /** Time to buy something: in the evening, and at home. */
+  private get atRest(): boolean {
+    return this.state.screen === 'dayEnd' || this.state.home;
+  }
+
+  /** Coins that can be spent. What an open day has brought so far belongs to that day until it is over. */
+  get purse(): number {
+    const { screen, coins, earned } = this.state;
+    return screen === 'service' ? coins - earned : coins;
   }
 
   /** Puts something new into the garden at home. */
@@ -792,6 +941,8 @@ export class DayRun {
     if (this.clock === null) this.clock = timeMs;
     const passed = Math.max(0, timeMs - this.clock) / 1000;
     this.clock = Math.max(this.clock, timeMs);
+    // At home and in a pause the tea waits as well, exactly as it was.
+    if (this.state.home || this.state.paused) return this.session.skip(timeMs);
     this.session.step(timeMs);
     // A hidden page must not cool anybody's tea.
     const dt = Math.min(passed, TUNING.time.longestStep);
@@ -819,9 +970,9 @@ export class DayRun {
     this.aim();
   }
 
-  /** The truck is open and no page lies over it. */
+  /** The truck is open and no page lies over it. At home everything waits. */
   private get open(): boolean {
-    return this.state.screen === 'service' && !this.state.recipe;
+    return this.state.screen === 'service' && !this.state.recipe && !this.state.home && !this.state.paused;
   }
 
   private get canWork(): boolean {
@@ -854,7 +1005,9 @@ export class DayRun {
   private oldest(what: Kind): Guest | undefined {
     let first: Guest | undefined;
     for (const guest of this.state.guests) if (this.wants(guest, what) && (!first || guest.warmth < first.warmth)) first = guest;
-    return first;
+    // Water from Pon makes nobody a later guest: whoever minds being passed still goes first.
+    const proud = this.state.guests.find((guest) => guest.habit === 'first' && !guest.passed && guest.paws === 0 && this.wants(guest, what));
+    return proud && first && proud.id < first.id ? proud : first;
   }
 
   /**
@@ -873,7 +1026,10 @@ export class DayRun {
     if (!this.at(this.chosen)) this.chosen = -1;
     const made = kindOf(state.bowl);
     const aimed = this.at(this.chosen);
-    const guest = this.wants(aimed, isDrink) ? aimed : (made !== 'usucha' && (this.oldest((item) => item === made) || this.oldest((item) => isDrink(item) && STRENGTH.indexOf(item) >= STRENGTH.indexOf(made)))) || this.oldest(isDrink);
+    const now = this.at(state.target);
+    // Honey lemon takes two steps. After the first one it is still meant for the same guest.
+    const half = (made === 'honey' || made === 'lemon') && nextDrink(now) === 'honeylemon' && this.wants(now, isDrink);
+    const guest = this.wants(aimed, isDrink) ? aimed : half ? now : (made !== 'usucha' && (this.oldest((item) => item === made) || this.oldest((item) => isDrink(item) && canBecome(item, state.bowl)))) || this.oldest(isDrink);
     state.target = guest?.table ?? -1;
   }
 
@@ -962,6 +1118,7 @@ export class DayRun {
     const part = guest?.order.find((one) => one.sent && !one.served && one.item === item);
     if (!guest || !part) return;
     part.served = true;
+    this.made[item] = (this.made[item] ?? 0) + 1;
     if (isDrink(item) && (guest.habit !== 'two' || !guest.teaAt)) guest.teaAt = this.time;
     this.bus.emit('guestServed', { id: guest.id, table, item, paws });
     if (!guest.order.every((one) => one.served)) {
@@ -1039,8 +1196,9 @@ export class DayRun {
   /** Something done well. It counts for the day's challenge and lights a lantern. */
   private spark(why: Feat, table: number): void {
     const { state } = this;
+    this.feats[why] = (this.feats[why] ?? 0) + 1;
     if (state.goal.feat === why) state.goal.have += 1;
-    this.countSeals(false);
+    this.countStars(false);
     this.lightUp(why, table);
   }
 
@@ -1189,7 +1347,10 @@ export class DayRun {
   /** What still has to go into the bowl for the guest it is meant for. */
   private missing(): Taste | null {
     const { bowl } = this.state;
-    const wanted = nextDrink(this.at(this.state.target));
+    const guest = this.at(this.state.target);
+    // Some want nobody's paws but the player's.
+    if (guest?.habit === 'byHand') return null;
+    const wanted = nextDrink(guest);
     const made = kindOf(bowl);
     return made === 'usucha' || (wanted === 'honeylemon' && (made === 'honey' || made === 'lemon')) ? nextTaste(wanted, bowl) : null;
   }
@@ -1301,9 +1462,10 @@ export class DayRun {
     guest.stage = 'leaving';
     guest.progress = 0;
     this.state.served += 1;
+    this.looked += 1;
     this.state.tables[table] = { state: 'dirty', coins };
     this.earn(coins);
-    this.countSeals(false);
+    this.countStars(false);
     this.bus.emit('guestDone', { id, table, paws: guest.paws || 1, coins });
     this.countFriend(guest);
   }
@@ -1413,17 +1575,17 @@ export class DayRun {
     if (this.bowlAway <= 0) this.session.replay();
   }
 
-  private countSeals(over: boolean): void {
+  private countStars(over: boolean): void {
     const { state } = this;
     const good = state.foam.have >= state.foam.count;
     const won = state.goal.have >= state.goal.count;
-    state.seals = (Number(over) + Number(good) + Number(won)) as 0 | Paws;
+    state.stars = (Number(over) + Number(good) + Number(won)) as 0 | Paws;
     this.countGold();
   }
 
   private countGold(): void {
-    const { seals, hearts } = this.state;
-    this.state.gold = seals === 3 && hearts.have >= hearts.count;
+    const { stars, hearts } = this.state;
+    this.state.gold = stars === 3 && hearts.have >= hearts.count;
   }
 
   /** A habit shows from its own day on, and then also on days that are played again. */
@@ -1440,9 +1602,9 @@ export class DayRun {
   private close(): void {
     const { state } = this;
     state.tables.forEach((table, i) => table.state === 'dirty' && this.collect(i));
-    this.countSeals(true);
+    this.countStars(true);
     const first = !this.best[state.day];
-    this.best[state.day] = Math.max(this.best[state.day] ?? 0, state.seals);
+    this.best[state.day] = Math.max(this.best[state.day] ?? 0, state.stars);
     if (state.gold) this.golden.add(state.day);
     // The evening dew.
     state.plant += 1;
@@ -1457,7 +1619,7 @@ export class DayRun {
     if (state.gardenOpen && !wasOpen) state.news.garden = true;
     state.ending = true;
     state.storyLine = 0;
-    this.show((first || this.retell || this.untold === state.day) && this.lines.length > 0 ? 'story' : 'dayEnd');
+    this.show((first || this.retell || this.untold.has(state.day)) && this.lines.length > 0 ? 'story' : 'dayEnd');
   }
 
   /** Sets the truck up for `plan`, ready to open. */
@@ -1498,11 +1660,11 @@ export class DayRun {
     state.goal = { feat: plan.goal.feat, count: plan.goal.count, have: 0 };
     const wishes = visitors.map((guest) => this.habitOf(guest));
     const drinks = visitors.length + visitors.filter(({ second }) => second).length + wishes.filter((habit) => habit === 'encore').length;
-    state.foam = { count: Math.ceil(drinks * TUNING.seals.foam[plan.stop]), have: 0 };
-    state.hearts = { count: Math.max(1, Math.round(wishes.filter((habit) => habit !== null).length * TUNING.seals.hearts)), have: 0 };
+    state.foam = { count: Math.ceil(drinks * TUNING.stars.foam[plan.stop]), have: 0 };
+    state.hearts = { count: Math.max(1, Math.round(wishes.filter((habit) => habit !== null).length * TUNING.stars.hearts)), have: 0 };
     state.gold = false;
     state.bestGold = this.golden.has(plan.day);
-    state.seals = 0;
+    state.stars = 0;
     state.best = (this.best[plan.day] ?? 0) as 0 | Paws;
     state.flow = 0;
     state.flowLeft = 0;
@@ -1536,23 +1698,29 @@ export class DayRun {
   /** What to buy next, and whether the road is free. */
   private lookAhead(): void {
     const { state } = this;
+    if (state.home) this.countTasks();
     state.gardenOpen = this.farthest >= TUNING.garden.from;
-    state.nextPart = PARTS.find(({ id }) => state.upgrades[id] === 0)?.id ?? null;
+    const part = PARTS.find(({ id }) => state.upgrades[id] === 0);
+    // Some come along only when the story has come to them.
+    state.nextPart = part && (part.from ?? 0) <= this.farthest ? part.id : null;
     const next = this.following;
     state.nextDay = !!next && (!next.needs || state.upgrades[next.needs] > 0 || (state.nextPart === next.needs && state.coins >= this.costOf(next.needs)!));
   }
 
   /** Saved numbers can come from an older version, so each one is checked. Returns whether the shop was open. */
-  private bringBack({ day, evening, coins, best, upgrades, told, gold, friends, garden, untold, learned, plant, joins }: Progress): boolean {
+  private bringBack({ day, evening, coins, best, upgrades, told, gold, friends, garden, untold, learned, plant, joins, made, feats, guests, rewards }: Progress): boolean {
     const { state } = this;
+    for (const [mine, theirs] of [[this.made, made], [this.feats, feats]] as const) for (const [name, count] of Object.entries(theirs ?? {})) (mine as Record<string, number>)[name] = whole(count);
+    this.looked = whole(guests);
+    if (Array.isArray(rewards)) for (const { id } of TASKS) if (rewards.includes(id)) this.rewards.add(id);
     this.told = whole(told);
-    this.untold = whole(untold);
+    for (const one of Array.isArray(untold) ? untold : [untold]) if (whole(one)) this.untold.add(whole(one));
     this.state.joins = joins === true;
     state.coins = whole(coins);
     state.plant = whole(plant);
     for (const plan of this.days) {
-      const seals = Math.min(3, whole(best?.[plan.day]));
-      if (seals) this.best[plan.day] = seals;
+      const stars = Math.min(3, whole(best?.[plan.day]));
+      if (stars) this.best[plan.day] = stars;
     }
     if (Array.isArray(gold)) for (const one of gold) if (Number.isInteger(one) && this.best[one] === 3) this.golden.add(one);
     if (Array.isArray(garden)) for (const { id } of GARDEN) if (garden.includes(id)) state.garden[id] = true;
@@ -1628,14 +1796,22 @@ export const STRENGTH: readonly DrinkId[] = ['usucha', 'latte', 'iced', 'honey',
 /** A drink that is made with one step. */
 export type Taste = Exclude<DrinkId, 'usucha' | 'honeylemon'>;
 
+/** Can what is in the bowl still become this drink? A stronger taste wins over a milder one, but lemon on honey is a third drink. */
+export function canBecome(drink: DrinkId, bowl: GameSnapshot): boolean {
+  return STRENGTH.indexOf(drink) >= STRENGTH.indexOf(kindOf(bowl)) && !(drink === 'lemon' && bowl.honey);
+}
+
 /** What has to go into the bowl next for this drink, or null when it is only tea or cannot become it any more. */
 export function nextTaste(drink: DrinkId | null, bowl: GameSnapshot): Taste | null {
-  if (!drink || drink === 'usucha' || STRENGTH.indexOf(kindOf(bowl)) >= STRENGTH.indexOf(drink)) return null;
+  if (!drink || drink === 'usucha' || kindOf(bowl) === drink || !canBecome(drink, bowl)) return null;
   return drink === 'honeylemon' ? (bowl.honey ? 'lemon' : 'honey') : drink;
 }
 
 /** What warms the paws. */
 const HOT: ReadonlySet<DrinkId> = new Set<DrinkId>(['usucha', 'latte', 'honey', 'hojicha', 'sesame', 'lemon', 'honeylemon']);
+
+/** Whether there is anything to stop: a day or a story, with no other page over it. */
+export const canPause = ({ screen, home, paused, recipe }: Pick<DaySnapshot, 'screen' | 'home' | 'paused' | 'recipe'>): boolean => screen !== 'dayEnd' && !home && !paused && !recipe;
 
 /** What a guest still waits for to drink. Some have ordered two bowls. */
 export function nextDrink(guest: Pick<GuestSnapshot, 'order'> | null | undefined): DrinkId | null {
@@ -1651,16 +1827,15 @@ export function wantedNow({ bowl, guests }: Pick<DaySnapshot, 'bowl' | 'guests'>
 
 /** What is in the bowl can no longer become a drink that anybody here waits for. */
 export function spoiled({ bowl, guests }: Pick<DaySnapshot, 'bowl' | 'guests'>): boolean {
-  const made = STRENGTH.indexOf(kindOf(bowl));
-  if (made <= 0 || bowl.mix || bowl.phase === 'served') return false;
+  if (kindOf(bowl) === 'usucha' || bowl.mix || bowl.phase === 'served') return false;
   let waits = false;
   for (const { stage, thinking, order, more } of guests) {
     // Whoever never has enough will want the same once more.
-    if (more && stage === 'eating' && order.some(({ item }) => isDrink(item) && STRENGTH.indexOf(item) >= made)) return false;
+    if (more && stage === 'eating' && order.some(({ item }) => isDrink(item) && canBecome(item, bowl))) return false;
     if (stage !== 'waiting' || thinking) continue;
     for (const { item, sent } of order) {
       if (sent || !isDrink(item)) continue;
-      if (STRENGTH.indexOf(item) >= made) return false;
+      if (canBecome(item, bowl)) return false;
       waits = true;
     }
   }

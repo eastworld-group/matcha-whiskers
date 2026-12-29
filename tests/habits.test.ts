@@ -9,7 +9,7 @@ import type { GuestId } from '../src/shared/types';
 import { GOOD } from './helpers';
 import { MENU, Robot } from './robot';
 
-const { habits, seals, garden } = TUNING;
+const { habits, stars, garden } = TUNING;
 /** Late enough that everybody's habit is known. */
 const dayOf = (guests: readonly Visitor[]): number => Math.max(19, ...guests.map(({ guest }) => GUESTS[guest].from));
 /** Everybody has a habit here, all seats are free, and the helpers do the chores. */
@@ -155,7 +155,7 @@ describe('habits', () => {
     table.robot.bus.on('guestDone', ({ coins }) => paid.push(coins));
     table.run.tapCake(table.robot.ms);
     table.serve('ohagi').eats('ohagi');
-    expect(table.now.foam.count).toBe(Math.ceil(2 * seals.foam.osaka));
+    expect(table.now.foam.count).toBe(Math.ceil(2 * stars.foam.osaka));
     table.until(() => table.who('ohagi').stage === 'waiting');
     expect(table.now.served).toBe(0);
     expect(table.now.coins).toBe(0);
@@ -293,28 +293,28 @@ describe('habits', () => {
   });
 });
 
-describe('seals', () => {
+describe('stars', () => {
   it('counts silky foam, however long it took', () => {
     const table = new Table({ guest: 'tako', drink: 'usucha' }, { guest: 'kuri', drink: 'usucha', after: 60 });
     table.sit('tako').serve('tako').eats('tako');
-    expect(table.now.foam).toEqual({ count: Math.ceil(2 * seals.foam.osaka), have: 0 });
+    expect(table.now.foam).toEqual({ count: Math.ceil(2 * stars.foam.osaka), have: 0 });
     table.sit('kuri').wait(70).serve('kuri', 0.9);
     expect(table.now.foam.have).toBe(1);
   });
 
-  it('turns three seals gold with enough hearts, and remembers it', () => {
+  it('turns three stars gold with enough hearts, and remembers it', () => {
     const days = [{ ...plan({ guest: 'sakura', drink: 'usucha' }), day: 1, stop: 'hills' as const }];
     const play = (foam: number, kept?: Progress) => {
       const robot = new Robot(kept ?? { day: 1, evening: false, coins: 0, best: { 19: 1 }, upgrades: CREW }, foam, 0.3, [...days, plan()]);
       robot.playDay();
       return robot;
     };
-    expect(play(0.6).now).toMatchObject({ seals: 1, gold: false });
+    expect(play(0.6).now).toMatchObject({ stars: 1, gold: false });
     const won = play(0.95);
-    expect(won.now).toMatchObject({ seals: 3, gold: true });
+    expect(won.now).toMatchObject({ stars: 3, gold: true });
     expect(won.run.progress.gold).toEqual([1]);
     const back = new Robot(JSON.parse(JSON.stringify(won.run.progress)) as Progress, 0.5, 0.3, [...days, plan()]);
-    expect(back.now).toMatchObject({ screen: 'dayEnd', seals: 3, gold: true });
+    expect(back.now).toMatchObject({ screen: 'dayEnd', stars: 3, gold: true });
     expect(back.run.progress).toEqual(won.run.progress);
   });
 });

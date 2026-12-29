@@ -5,8 +5,8 @@ import { TUNING } from '../src/config/tuning';
 import type { ToolId, UpgradeId } from '../src/shared/types';
 import {
   AGAIN, beadPlace, CARD, CARD_DOTS, CARD_EFFECT, CARD_ICON, CARD_NAME, CARD_NEW, CARD_PRICE, cardPlace, CHAPTER, daysOf, DRIVE, effectOf, FLIP_FACE, flipPlace,
-  GOODNIGHT, isNew, type Line, moreToCome, onShelf, PAGE_FACE, PAGES, pagesFor, PART, PART_EFFECT, PART_ICON, PART_NAME, PART_PRICE, PURSE, reachedDay, ROAD, SEAL_WORDS,
-  SEAL_Y, SMALLEST, TAB_FACE, tabPlace, TABS, TITLE, type Touchable, touchAreas, TRUCK, within,
+  GOODNIGHT, isNew, type Line, moreToCome, onShelf, PAGE_FACE, PAGES, pagesFor, PART, PART_EFFECT, PART_ICON, PART_NAME, PART_PRICE, PURSE, reachedDay, ROAD, STAR_WORDS,
+  STAR_Y, SMALLEST, TAB_FACE, tabPlace, TABS, TITLE, type Touchable, touchAreas, TRUCK, within,
 } from '../src/view/eveningLayout';
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -66,7 +66,7 @@ describe('touch areas', () => {
 
   it('offers only what is there', () => {
     const names = (now: Partial<Touchable>) => touchAreas({ ...FULL, ...now }).map(([name]) => name);
-    expect(names({ part: null, back: false, on: false, garden: false, drive: false })).toEqual(['again', 'page-book', ...TABS.map(({ id }) => `shelf-${id}`)]);
+    expect(names({ part: null, back: false, on: false, garden: false, drive: false })).toEqual(['house', 'again', 'page-book', ...TABS.map(({ id }) => `shelf-${id}`)]);
     expect(names({ days: [1, 2, 3], canVisit: (day) => day < 3 })).toEqual(expect.arrayContaining(['visit-1', 'visit-2']));
     expect(names({ days: [1, 2, 3], canVisit: (day) => day < 3 })).not.toContain('visit-3');
     const cards = IDS.slice(0, 7);
@@ -154,7 +154,7 @@ describe('drawing', () => {
   it('leaves air between everything on the page', () => {
     const things: Record<string, Box> = {
       title: box(TITLE, 'middle'), goodnight: box(GOODNIGHT, 'top'),
-      ...Object.fromEntries(SEAL_WORDS.flatMap((words, i) => [[`seal ${i}`, { x: words.x, y: SEAL_Y, w: 40, h: 36 }], [`words ${i}`, box(words, 'top')]])),
+      ...Object.fromEntries(STAR_WORDS.flatMap((words, i) => [[`star ${i}`, { x: words.x, y: STAR_Y, w: 40, h: 36 }], [`words ${i}`, box(words, 'top')]])),
       truck: { x: TRUCK.x, y: TRUCK.y - TRUCK.h / 2, w: TRUCK.cats * 2 + TRUCK.cat, h: TRUCK.h },
       purse: { x: PURSE.coin - 13 + 178, y: PURSE.y, w: 356, h: 28 },
       ...Object.fromEntries(TABS.map(({ id }, i) => [id, tabPlace(i)])),
@@ -217,11 +217,11 @@ describe('words', () => {
     for (const { day, title, goodnight, goal } of DAYS) {
       fits(`Day ${day} · ${title}`, TITLE);
       fits(goodnight, GOODNIGHT);
-      fits(`${FEATS[goal.feat].text} ${goal.count}/${goal.count}`, SEAL_WORDS[2]!);
+      fits(`${FEATS[goal.feat].text} ${goal.count}/${goal.count}`, STAR_WORDS[2]!);
     }
-    for (const { text } of Object.values(FEATS)) fits(`${text} 12/12`, SEAL_WORDS[2]!);
-    fits('Everyone happy', SEAL_WORDS[0]!);
-    fits('Fine foam 12/12', SEAL_WORDS[1]!);
+    for (const { text } of Object.values(FEATS)) fits(`${text} 12/12`, STAR_WORDS[2]!);
+    fits('Everyone happy', STAR_WORDS[0]!);
+    fits('Fine foam 12/12', STAR_WORDS[1]!);
   });
 
   it('fit in the shop', () => {
@@ -248,7 +248,7 @@ describe('words', () => {
   });
 
   it('are never tiny, and whole sentences are larger', () => {
-    for (const { size } of [TITLE, ...SEAL_WORDS, CARD_NAME, PART_NAME, CHAPTER, FLIP_FACE, TAB_FACE, PAGE_FACE]) expect(size).toBeGreaterThanOrEqual(SMALLEST);
+    for (const { size } of [TITLE, ...STAR_WORDS, CARD_NAME, PART_NAME, CHAPTER, FLIP_FACE, TAB_FACE, PAGE_FACE]) expect(size).toBeGreaterThanOrEqual(SMALLEST);
     for (const { size } of [GOODNIGHT, CARD_EFFECT, PART_EFFECT]) expect(size).toBeGreaterThanOrEqual(13);
   });
 });

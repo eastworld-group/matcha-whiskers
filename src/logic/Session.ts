@@ -385,6 +385,13 @@ export class Session {
   /** The phone took the finger away (a call, a gesture, a hidden page). A pour can go on afterwards. */
   cancel(timeMs: number): void {
     this.letGo(timeMs, false);
+    // Nothing moves any more, so nothing is heard either.
+    this.state.strokeSpeed = 0;
+  }
+
+  /** Lets time pass without anything happening. */
+  skip(timeMs: number): void {
+    this.elapse(timeMs);
   }
 
   /** Call once per frame. */

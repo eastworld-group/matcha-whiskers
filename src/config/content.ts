@@ -22,7 +22,7 @@ export interface DayPlan {
   readonly needs?: PartId;
   readonly stations: readonly StationId[];
   readonly guests: readonly Visitor[];
-  /** The third seal. */
+  /** The third star. */
   readonly goal: { readonly feat: Feat; readonly count: number };
   /** Lanterns and their party. */
   readonly lanterns: boolean;
@@ -974,6 +974,8 @@ export interface Part {
   readonly icon: ArtName;
   readonly name: string;
   readonly effect: string;
+  /** Not before this day is finished, because the story comes first. */
+  readonly from?: number;
 }
 
 /** The truck's path, in order. */
@@ -999,7 +1001,7 @@ export const PARTS: readonly Part[] = [
   { id: 'sail', icon: 'sail', name: 'The old blue sail', effect: 'Shade: every guest pays 3 more' },
   { id: 'mill', icon: 'mill', name: 'Little stone mill', effect: 'Black sesame matcha' },
   { id: 'lemons', icon: 'lemon-crate', name: 'A crate of lemons', effect: 'Lemon matcha' },
-  { id: 'pon', icon: 'pon-wait', name: 'Take Pon along', effect: 'He brings water to whoever waits' },
+  { id: 'pon', icon: 'pon-wait', name: 'Take Pon along', effect: 'He brings water to whoever waits', from: 47 },
 ];
 
 /** The shop has one page for the truck, and one for each kind of improvement. */
@@ -1063,7 +1065,7 @@ export const EXTRAS: readonly Extra[] = [
   { id: 'tables', shelf: 'room', icon: 'up-tables', name: 'One more table', from: 8, effects: ['One table more every day', 'Two tables more every day'] },
   { id: 'shoes', shelf: 'crew', icon: 'chasen-stand', name: 'Quick paws', from: 1, effects: ['Chasen walks 10% faster', 'Chasen walks 20% faster', 'Chasen walks 30% faster', 'Chasen walks 45% faster', 'Faster than his own tail'] },
   { id: 'ponSkill', shelf: 'crew', icon: 'pon-happy', name: 'Teach Pon', from: 48, with: 'pon', effects: ['He sets off sooner', 'He never spills a drop', 'He sees who is thirsty'] },
-  { id: 'kitty', shelf: 'crew', icon: 'helper-sit', name: 'Hire the kitten', from: 4, effects: ['Collects the coins', 'Collects faster', 'Is there at once'] },
+  { id: 'kitty', shelf: 'crew', icon: 'helper-sit', name: 'Kitten helper', from: 4, effects: ['Collects the coins', 'Collects faster', 'Is there at once'] },
   { id: 'sobaSkill', shelf: 'crew', icon: 'soba-happy', name: 'Teach Soba', from: 5, with: 'soba', effects: ['He sifts faster', 'He whisks when you rest', 'He whisks faster'] },
   { id: 'kikuSkill', shelf: 'crew', icon: 'kiku-happy', name: 'Teach Kiku', from: 24, with: 'kiku', effects: ['Sweets are ready sooner', 'She puts one on by herself', 'Fresh for twice as long'] },
   { id: 'sumiSkill', shelf: 'crew', icon: 'sumi-happy', name: 'Teach Sumi', from: 9, with: 'sumi', effects: ['She pours faster', 'She pours just right', 'She adds milk, ice and fruit'] },
@@ -1145,16 +1147,32 @@ export const QUARREL = { cats: ['minato', 'kaede'] as readonly GuestId[], until:
 export const FIREWORKS: ReadonlySet<number> = new Set([27]);
 /** How the places are called on the drive button. */
 export const PLACES: Readonly<Record<StopId, string>> = { hills: 'Home', tokyo: 'Tokyo', hokkaido: 'Hokkaido', fuji: 'Mt Fuji', kyoto: 'Kyoto', nara: 'Nara', osaka: 'Osaka', okinawa: 'Okinawa', yame: 'Yame', hiroshima: 'the harbour', miyajima: 'the island' };
-/** The road is shown one chapter at a time. */
-export const CHAPTERS: readonly { readonly stops: readonly StopId[]; readonly name: string; readonly short: string; readonly next: string }[] = [
-  { stops: ['hills'], name: 'The promise', short: 'Home', next: 'Tokyo' },
-  { stops: ['tokyo'], name: 'Chapter 1 · Tokyo', short: 'Tokyo', next: 'North' },
-  { stops: ['hokkaido', 'fuji'], name: 'Chapter 2 · Snow and clouds', short: 'North', next: 'Kyoto' },
-  { stops: ['kyoto'], name: 'Chapter 3 · Kyoto', short: 'Kyoto', next: 'Osaka' },
-  { stops: ['nara', 'osaka'], name: 'Chapter 4 · The road to Osaka', short: 'Osaka', next: 'Okinawa' },
-  { stops: ['okinawa'], name: 'Chapter 5 · The wide blue sea', short: 'Okinawa', next: 'Kyushu' },
-  { stops: ['yame'], name: 'Chapter 6 · Under the shade', short: 'Kyushu', next: 'Miyajima' },
-  { stops: ['hiroshima', 'miyajima'], name: 'Chapter 7 · When the sea goes away', short: 'Miyajima', next: 'Nagano' },
+/** The road is shown one chapter at a time, in the evening and on the map at home. A chapter without stops is still to come. */
+export interface Chapter {
+  readonly stops: readonly StopId[];
+  readonly name: string;
+  readonly short: string;
+  readonly next: string;
+  /** Its sign on the map, and where the middle of the sign is, in shares of the map. */
+  readonly sign: ArtName;
+  readonly x: number;
+  readonly y: number;
+}
+export const CHAPTERS: readonly Chapter[] = [
+  { stops: ['hills'], name: 'The promise', short: 'Home', next: 'Tokyo', sign: 'place-home', x: 0.58, y: 0.693 },
+  { stops: ['tokyo'], name: 'Chapter 1 · Tokyo', short: 'Tokyo', next: 'North', sign: 'place-tokyo', x: 0.662, y: 0.634 },
+  { stops: ['hokkaido', 'fuji'], name: 'Chapter 2 · Snow and clouds', short: 'North', next: 'Kyoto', sign: 'place-north', x: 0.788, y: 0.162 },
+  { stops: ['kyoto'], name: 'Chapter 3 · Kyoto', short: 'Kyoto', next: 'Osaka', sign: 'place-kyoto', x: 0.425, y: 0.583 },
+  { stops: ['nara', 'osaka'], name: 'Chapter 4 · The road to Osaka', short: 'Osaka', next: 'Okinawa', sign: 'place-osaka', x: 0.39, y: 0.701 },
+  { stops: ['okinawa'], name: 'Chapter 5 · The wide blue sea', short: 'Okinawa', next: 'Kyushu', sign: 'place-okinawa', x: 0.074, y: 0.862 },
+  { stops: ['yame'], name: 'Chapter 6 · Under the shade', short: 'Kyushu', next: 'Miyajima', sign: 'place-kyushu', x: 0.188, y: 0.762 },
+  { stops: ['hiroshima', 'miyajima'], name: 'Chapter 7 · When the sea goes away', short: 'Miyajima', next: 'Nagano', sign: 'place-miyajima', x: 0.285, y: 0.687 },
+];
+/** Drawn on the map, but not on the road yet. */
+export const COMING: readonly Omit<Chapter, 'stops' | 'next'>[] = [
+  { name: 'Chapter 8 · Nagano', short: 'Nagano', sign: 'place-nagano', x: 0.558, y: 0.549 },
+  { name: 'Chapter 9 · Aomori and Sendai', short: 'Sendai', sign: 'place-sendai', x: 0.713, y: 0.489 },
+  { name: 'Chapter 10 · Uji, and home', short: 'Uji', sign: 'place-uji', x: 0.474, y: 0.695 },
 ];
 
 /** What the day's challenge asks for, and its picture. */

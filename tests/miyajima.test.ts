@@ -3,7 +3,7 @@ import { DAYS, type DayPlan, PARTS, QUARREL, RAIN, TIDE, type Visitor } from '..
 import { ponSpot, tableSpot } from '../src/config/floor';
 import { ENDINGS, STORY } from '../src/config/story';
 import { TUNING } from '../src/config/tuning';
-import { kindOf, nextTaste } from '../src/logic/DayRun';
+import { kindOf, nextTaste, spoiled } from '../src/logic/DayRun';
 import type { GuestId, UpgradeId } from '../src/shared/types';
 import { MENU, Robot } from './robot';
 
@@ -57,6 +57,47 @@ describe('honey and lemon in one bowl', () => {
     press(robot, 'honey');
     expect(robot.now.target).toBe(sitting(robot, 'umi')!.table);
   });
+
+  it('is not lemon matcha any more, so nothing leads the player there', () => {
+    const robot = tea(open({ sobaSkill: 2 }, { guest: 'nami', drink: 'lemon' }));
+    until(robot, () => !!sitting(robot, 'nami') && !sitting(robot, 'nami')!.thinking);
+    press(robot, 'honey');
+    expect(nextTaste('lemon', robot.now.bowl)).toBeNull();
+    expect(spoiled(robot.now)).toBe(true);
+    expect(robot.run.pourOut(robot.ms)).toBe(true);
+  });
+
+  it('stays meant for the same guest after the first step, also when somebody else wants only honey', () => {
+    const robot = open({ sobaSkill: 2 }, { guest: 'umi', drink: 'honeylemon' }, { guest: 'nami', drink: 'honey' });
+    until(robot, () => !!sitting(robot, 'nami') && !!sitting(robot, 'umi') && !robot.now.guests.some(({ thinking }) => thinking));
+    tea(robot);
+    const { target } = robot.now;
+    expect(target).toBe(sitting(robot, 'umi')!.table);
+    press(robot, 'honey');
+    robot.wait(0.5);
+    expect(robot.now.target).toBe(target);
+    press(robot, 'lemon');
+    expect(robot.run.send(robot.ms)).toBe(true);
+  });
+});
+
+describe('wishes of the two', () => {
+  it('keeps the paw on the captain after a glass of water', () => {
+    const robot = open({ pon: 1 }, { guest: 'minato', drink: 'usucha' }, { guest: 'nami', drink: 'usucha' });
+    until(robot, () => !!sitting(robot, 'minato') && !!sitting(robot, 'nami') && !robot.now.guests.some(({ thinking }) => thinking));
+    until(robot, () => sitting(robot, 'minato')!.warmth > sitting(robot, 'nami')!.warmth);
+    expect(robot.now.target).toBe(sitting(robot, 'minato')!.table);
+  });
+
+  it('leaves the taste for Kaede to the player', () => {
+    const helped = (guest: GuestId) => {
+      const robot = tea(open({ sobaSkill: 2, sumi: 1, sumiSkill: 3 }, { guest, drink: 'lemon' }));
+      robot.wait(8);
+      return kindOf(robot.now.bowl);
+    };
+    expect(helped('nami')).toBe('lemon');
+    expect(helped('kaede')).toBe('usucha');
+  });
 });
 
 describe('the captain and the carver', () => {
@@ -76,12 +117,17 @@ describe('the captain and the carver', () => {
     until(mine, () => mine.now.screen !== 'service' || glad.length > 0);
     expect(glad).toContain('kaede');
 
-    const hers = open({ sobaSkill: 2, sumi: 1, sumiSkill: 3 }, { guest: 'kaede', drink: 'lemon' });
+    const hers = open({ sobaSkill: 2, sumi: 1, sumiSkill: 3 }, { guest: 'nami', drink: 'lemon' }, { guest: 'kaede', drink: 'lemon' });
     const sad = hearts(hers);
+    until(hers, () => !!sitting(hers, 'kaede') && !hers.now.guests.some(({ thinking }) => thinking));
+    // Sumi made it for Nami, but it goes to Kaede.
+    hers.run.tapTable(sitting(hers, 'nami')!.table, hers.ms);
+    tea(hers);
     until(hers, () => hers.now.bowl.lemon);
     expect(hers.now.bowl.helped).toBe(true);
+    hers.run.tapTable(sitting(hers, 'kaede')!.table, hers.ms);
     expect(hers.run.send(hers.ms)).toBe(true);
-    until(hers, () => hers.now.screen !== 'service');
+    hers.playDay();
     expect(sad).not.toContain('kaede');
   });
 
@@ -153,6 +199,24 @@ describe('Pon', () => {
   it('is asked on the evening of day 47, for the day he helps', () => {
     expect(PARTS.some(({ id }) => id === 'pon')).toBe(true);
     expect(DAYS.find(({ day }) => day === 48)!.needs).toBe('pon');
+    const upgrades = Object.fromEntries(PARTS.filter(({ id }) => id !== 'pon').map(({ id }) => [id, 1]));
+    const evening = (day: number) => new Robot({ day, evening: true, coins: 5000, best: Object.fromEntries(DAYS.filter((one) => one.day <= day).map((one) => [one.day, 1])), upgrades });
+    for (const day of [44, 45, 46]) {
+      expect(evening(day).now.nextPart).toBeNull();
+      expect(evening(day).run.buy('pon')).toBe(false);
+      expect(evening(day).run.openNext()).toBe(true);
+    }
+    expect(evening(47).now.nextPart).toBe('pon');
+    expect(evening(47).run.openNext()).toBe(true);
+  });
+
+  it.each([[48, 0.6, 0.25], [48, 0.9, 0.5], [49, 0.6, 0.25]] as const)('has something to do on day %i, also with a quick player', (day, foam, pause) => {
+    const upgrades = Object.fromEntries(PARTS.map(({ id }) => [id, 1]));
+    const robot = new Robot({ day, evening: false, coins: 0, best: {}, upgrades, told: day, learned: MENU }, foam, pause);
+    let cups = 0;
+    robot.bus.on('water', () => (cups += 1));
+    robot.playDay();
+    expect(cups).toBeGreaterThanOrEqual(2);
   });
 });
 

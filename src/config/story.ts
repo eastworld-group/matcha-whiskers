@@ -645,7 +645,7 @@ export const ENDINGS: Readonly<Record<number, readonly StoryLine[]>> = {
     say('bag', 'chasen', 'Mrrp?', 'sad'),
   ],
   44: [
-    tell('ferrygate', 'The evening ferry takes the truck across. All at once, the captain is very quiet.'),
+    tell('ferrygate', 'After the last guest, the captain takes the truck across. All at once, he is very quiet.'),
     say('ferrygate', 'grandma', 'Who was it that put the lemon in last?'),
     say('ferrygate', 'minato', '…Kaede. We had a lemon stand, she and I. One small stand, for twenty years.', 'sad'),
     say('ferrygate', 'minato', 'I said first. She said last. I said, then do it alone. And she said, fine.', 'sad'),
@@ -674,6 +674,7 @@ export const ENDINGS: Readonly<Record<number, readonly StoryLine[]>> = {
     say('pier', 'minato', 'I am too old for this, Pon. Tell her that this was my last trip.', 'sad'),
     say('pier', 'pon', 'Shall I tell her why?', 'sad'),
     say('pier', 'minato', 'No.', 'sad'),
+    tell('pier', 'Pon looks at his bag for a while. Then he turns to Hana.'),
     say('pier', 'pon', 'If nobody sails, nobody needs my bag. Can I help on your truck tomorrow? I can carry water.', 'sad'),
     { ...say('pier', 'pon', 'I hardly ever spill.'), answer: 'Come along, Pon!' },
   ],

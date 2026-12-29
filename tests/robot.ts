@@ -17,6 +17,8 @@ export class Robot {
   parties = 0;
   private whiskFrom: number | null = null;
   private think = 0;
+  /** The robot holds the kettle. */
+  private pours = false;
 
   private readonly foam: number;
 
@@ -25,6 +27,11 @@ export class Robot {
     this.foam = Math.max(foam, 0.5);
     this.run = new DayRun(this.bus, days, kept);
     this.bus.on('party', ({ on }) => on && (this.parties += 1));
+    // A pause takes every finger off, like in the game.
+    this.bus.on('paused', () => {
+      this.pours = false;
+      this.whiskFrom = null;
+    });
   }
 
   get now(): DaySnapshot {
@@ -74,6 +81,8 @@ export class Robot {
       return;
     }
     if ((this.think -= 1 / 60) > 0) return;
+    // A page that opens, or a sip that ends the bowl, takes the kettle out of the paw.
+    if (now.recipe || bowl.phase !== 'pour') this.pours = false;
     if (now.recipe) {
       run.closeRecipe();
       return this.did(true);
@@ -101,9 +110,14 @@ export class Robot {
             run.press({ x: 0, y: 0 }, ms);
             this.actions += 1;
           }
-        } else if (bowl.water === 0) {
-          if (run.pressStation('kettle', ms)) this.actions += 1;
+        } else if (!this.pours && bowl.water < 0.7) {
+          // Also after the game was closed with a half full bowl.
+          if (run.pressStation('kettle', ms)) {
+            this.pours = true;
+            this.actions += 1;
+          }
         } else if (bowl.water >= 0.7 && (!now.upgrades.sumi || pourMatters(now))) {
+          this.pours = false;
           run.release(ms);
           this.rest();
         }

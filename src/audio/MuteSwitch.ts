@@ -1,27 +1,35 @@
-const KEY = 'matcha-whiskers.muted';
+type Choice = 'muted' | 'music' | 'shake';
+const PREFIX = 'matcha-whiskers.';
 
-/** Remembers whether sound and vibration are off. Works without storage too, just not next time. */
+/** Remembers the three switches. Without storage they still work for this visit. */
 export class MuteSwitch {
-  muted: boolean;
+  muted = read('muted', false);
+  music = read('music', true);
+  shake = read('shake', true);
 
-  constructor() {
-    this.muted = read();
+  turn(what: 'music' | 'shake'): void {
+    this.flip(what);
   }
 
   toggle(): void {
-    this.muted = !this.muted;
+    this.flip('muted');
+  }
+
+  private flip(what: Choice): void {
+    this[what] = !this[what];
     try {
-      localStorage.setItem(KEY, this.muted ? '1' : '0');
+      localStorage.setItem(PREFIX + what, this[what] ? '1' : '0');
     } catch {
-      // Private browsing can refuse storage. The switch still works for this visit.
+      // Private browsing can refuse storage.
     }
   }
 }
 
-function read(): boolean {
+function read(what: Choice, initial: boolean): boolean {
   try {
-    return localStorage.getItem(KEY) === '1';
+    const value = localStorage.getItem(PREFIX + what);
+    return value === '1' || value === '0' ? value === '1' : initial;
   } catch {
-    return false;
+    return initial;
   }
 }

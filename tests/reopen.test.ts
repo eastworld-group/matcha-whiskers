@@ -16,7 +16,7 @@ describe('an evening that is opened again', () => {
     }
     const rich = new Robot({ ...robot.run.progress, coins: 9999 });
     expect(rich.run.buy('tables')).toBe(true);
-    const { foam, hearts, seals, gold } = rich.now;
-    expect(open(rich.run.progress).snapshot).toMatchObject({ foam, hearts, seals, gold });
+    const { foam, hearts, stars, gold } = rich.now;
+    expect(open(rich.run.progress).snapshot).toMatchObject({ foam, hearts, stars, gold });
   });
 });

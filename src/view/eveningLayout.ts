@@ -10,7 +10,7 @@ export type ShelfTab = ShelfId | 'truck';
 export const TABS: readonly { readonly id: ShelfTab; readonly name: string }[] = [{ id: 'truck', name: 'Truck' }, ...SHELVES];
 
 export type EveningButton =
-  | 'page-book' | 'page-garden' | 'again' | 'drive' | `shelf-${ShelfTab}` | `buy-${UpgradeId}` | `visit-${number}`
+  | 'house' | 'page-book' | 'page-garden' | 'again' | 'drive' | `shelf-${ShelfTab}` | `buy-${UpgradeId}` | `visit-${number}`
   /** On the truck's tab another chapter, on the others more of the shelf. */
   | 'flip--1' | 'flip-1';
 
@@ -31,10 +31,10 @@ export const SMALLEST = 12;
 const LEFT = { x: -224, w: 236 };
 export const TITLE: Line = { x: LEFT.x, y: -149, w: LEFT.w - 10, size: 19, lines: 1 };
 /** From its upper edge. */
-export const GOODNIGHT: Line = { x: LEFT.x, y: -134, w: LEFT.w, size: 13, lines: 3 };
-export const SEAL_Y = -57;
-/** The words of the challenge are the longest, so the third seal has more room. From their upper edge. */
-export const SEAL_WORDS: readonly Line[] = [
+export const GOODNIGHT: Line = { x: LEFT.x, y: -132, w: LEFT.w, size: 13, lines: 3 };
+export const STAR_Y = -56;
+/** The words of the challenge are the longest, so the third star has more room. From their upper edge. */
+export const STAR_WORDS: readonly Line[] = [
   { x: -313.5, y: -35, w: 57, size: 12, lines: 3 },
   { x: -249.5, y: -35, w: 71, size: 12, lines: 3 },
   { x: -160, y: -35, w: 108, size: 12, lines: 3 },
@@ -60,10 +60,10 @@ export const CARD_NOW: Box = { x: -93, y: -5, w: 20, h: 26 };
 export const CARD_STEP = { x: -81.5, y: -5 };
 export const CARD_NEXT: Box = { x: -67, y: -5, w: 22, h: 34 };
 export const CARD_DOTS = { x: -80, y: 20, gap: 7.4 };
-export const CARD_NAME: Line = { x: -54, y: -17, w: 101, size: 14, lines: 1 };
+export const CARD_NAME: Line = { x: -54, y: -18, w: 95, size: 14, lines: 1 };
 /** By the middle of its lines. */
-export const CARD_EFFECT: Line = { x: -54, y: 11.5, w: 155, size: 13, lines: 2 };
-export const CARD_PRICE: Box = { x: 76, y: -15.5, w: 54, h: 22 };
+export const CARD_EFFECT: Line = { x: -54, y: 12, w: 155, size: 13, lines: 2 };
+export const CARD_PRICE: Box = { x: 76, y: -16.5, w: 54, h: 22 };
 export const CARD_NEW: Box = { x: -89, y: -27, w: 34, h: 17 };
 
 const ARROW = { x: 92, y: 81, w: 58, h: 46 };
@@ -89,6 +89,8 @@ export const PAGES: readonly { readonly id: 'book' | 'garden'; readonly name: st
   { id: 'book', name: 'Guests', place: { x: -188, y: 140, w: 98, h: 42 } },
   { id: 'garden', name: 'Garden', place: { x: -86, y: 140, w: 98, h: 42 } },
 ];
+/** The way home, in the same row. */
+export const HOUSE: Box = { x: 16, y: 140, w: 92, h: 42 };
 /** From the middle of such a button. */
 export const PAGE_FACE = { round: -27, r: 20, word: -2, size: 13 };
 
@@ -182,7 +184,7 @@ export interface Touchable {
 
 /** Every touch area of the page. They never overlap, so the order does not matter. */
 export function touchAreas(now: Touchable): readonly (readonly [EveningButton, Box])[] {
-  const areas: (readonly [EveningButton, Box])[] = [['again', AGAIN]];
+  const areas: (readonly [EveningButton, Box])[] = [['house', HOUSE], ['again', AGAIN]];
   if (now.drive) areas.push(['drive', DRIVE]);
   for (const { id, place } of PAGES) if (id === 'book' || now.garden) areas.push([`page-${id}`, place]);
   TABS.forEach(({ id }, i) => areas.push([`shelf-${id}`, tabPlace(i)]));
