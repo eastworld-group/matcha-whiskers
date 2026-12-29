@@ -339,7 +339,7 @@ export type Shot =
   | 'shade' | 'drizzle' | 'towelback' | 'sheet' | 'alone' | 'lend' | 'contest' | 'swap' | 'ribbon' | 'farewell'
   | 'harbour' | 'bag' | 'lemonface' | 'ferrygate' | 'workshop' | 'paddles' | 'mrrp' | 'pier' | 'late' | 'lantern' | 'stand' | 'kept'
   | 'inn' | 'footbath' | 'slippers' | 'stove' | 'basket' | 'guestbook' | 'coldpaws' | 'woodgame' | 'deepsnow' | 'carried' | 'forty' | 'nightstop' | 'wetslippers' | 'blank'
-  | 'shed' | 'bones' | 'peel' | 'shoulders' | 'paste' | 'eleven' | 'colours' | 'torn' | 'walk' | 'calling' | 'streamers' | 'wishes' | 'draw' | 'lit'
+  | 'shed' | 'bones' | 'peel' | 'shoulders' | 'paste' | 'eleven' | 'colours' | 'torn' | 'walk' | 'covered' | 'calling' | 'streamers' | 'wishes' | 'draw' | 'lit'
   | 'sea' | 'beach' | 'gate' | 'boat' | 'paw' | 'cross' | 'sail' | 'towel';
 
 export interface StoryLine {
