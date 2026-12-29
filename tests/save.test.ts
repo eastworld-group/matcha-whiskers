@@ -197,6 +197,19 @@ it('moves everything from the storm on by seven days, once, and brings Kiku', as
   expect((await openTab()).loadProgress()!.upgrades).not.toHaveProperty('kiku');
 });
 
+it('keeps a day in the middle when it moves, and sends whoever stands before the storm to the new days first', async () => {
+  const upgrades = { cake: 1, sieve: 0, drum: 1 };
+  const now = { plan: '20:3:anko', earned: 45 };
+  const old = { day: 20, evening: false, coins: 5, best: { 18: 1, 19: 2 }, told: 20, road: 28, tale: 2, upgrades, now };
+  kept.set('matcha-whiskers-progress-2', JSON.stringify(old));
+  expect((await openTab()).loadProgress()).toMatchObject({ day: 27, coins: 5, now: { plan: '27:3:anko', earned: 45 } });
+  kept.set('matcha-whiskers-progress-2', JSON.stringify({ ...old, day: 19, best: { 18: 1 }, told: 19, unread: true, line: 4, now: { ...now, plan: '19:3:anko' } }));
+  const progress = (await openTab()).loadProgress()!;
+  expect(progress).toMatchObject({ day: 19, coins: 50, told: 18 });
+  for (const gone of ['now', 'unread', 'line']) expect(progress).not.toHaveProperty(gone);
+  expect(progress.upgrades).not.toHaveProperty('kiku');
+});
+
 it('lets Hana catch up with somebody who left home without her, once', async () => {
   const upgrades = { cake: 1, sieve: 0 };
   kept.set('matcha-whiskers-progress-2', JSON.stringify({ day: 9, evening: true, coins: 5, best: { 8: 2, 9: 2 }, told: 9, road: 28, upgrades }));

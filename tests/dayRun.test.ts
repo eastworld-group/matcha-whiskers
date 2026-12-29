@@ -407,6 +407,15 @@ describe('saving', () => {
     expect([run.canVisit(1), run.canVisit(5)]).toEqual([true, false]);
   });
 
+  it('opens days that a longer road has put behind the player, and knows nobody from there yet', () => {
+    const upgrades = Object.fromEntries(PARTS.map(({ id }) => [id, 1]));
+    const run = new DayRun(new EventBus<GameEvents>(), DAYS, { day: 27, evening: true, coins: 5, best: { 18: 1, 27: 2 }, told: 27, friends: { kasa: 2 }, upgrades });
+    expect([19, 25, 28].map((day) => run.canVisit(day))).toEqual([true, true, false]);
+    expect(run.snapshot.friends).toEqual({ kasa: 2 });
+    expect(run.visit(19)).toBe(true);
+    expect(run.snapshot).toMatchObject({ day: 19, screen: 'story' });
+  });
+
   it('survives nonsense', () => {
     const odd = { day: 'x', evening: 1, coins: -4, best: null, upgrades: { grill: 99, soba: Number.NaN } } as unknown as Progress;
     const { snapshot } = new DayRun(new EventBus<GameEvents>(), DAYS, odd);
