@@ -17,7 +17,7 @@ export interface Boost {
 }
 
 /** A bowl that is not finished yet, as it is saved. */
-export interface KeptBowl extends Pick<GameSnapshot, 'phase' | 'powder' | 'water' | 'foam' | 'foamStage' | 'milk' | 'ice' | 'fizz' | 'berries' | 'honey' | 'roast' | 'ube' | 'sugar' | 'pour'> {
+export interface KeptBowl extends Pick<GameSnapshot, 'phase' | 'powder' | 'water' | 'foam' | 'foamStage' | 'milk' | 'ice' | 'fizz' | 'berries' | 'honey' | 'roast' | 'ube' | 'sugar' | 'sesame' | 'pour'> {
   readonly taps: number;
   /** Where the milk went: x, y, x, y... */
   readonly dabs: readonly number[];
@@ -49,6 +49,8 @@ export class Session {
     roast: false,
     ube: false,
     sugar: false,
+    sesame: false,
+    cracked: 0,
     pour: 0,
     band: 0,
     mix: null,
@@ -153,6 +155,7 @@ export class Session {
     state.whisking = state.pouringMilk = false;
     state.whisk.x = state.whisk.y = 0;
     state.mix = { what, progress: 0, held: false };
+    state.cracked = 0;
     this.bus.emit('mix', { what, progress: 0 });
     return true;
   }
@@ -194,6 +197,7 @@ export class Session {
     this.placeWhisk(at);
     this.stripe = 0;
     if (mix.what === 'berry') this.mixOn(1 / TUNING.mix.berry.taps);
+    if (mix.what === 'sesame') this.crack(this.state.whisk, this.state.whisk);
   }
 
   /** Every hand move is a different way of the finger. */
@@ -201,6 +205,7 @@ export class Session {
     const { mix, whisk } = this.state;
     const { x, y } = whisk;
     this.placeWhisk(at);
+    if (mix!.what === 'sesame') return this.crack({ x, y }, whisk);
     const dx = Math.abs(whisk.x - x);
     const dy = Math.abs(whisk.y - y);
     const { honey, roast, soda, sugar, across } = TUNING.mix;
@@ -219,12 +224,44 @@ export class Session {
     this.mixOn((this.stripe - before) / TUNING.mix.sugar.stripes);
   }
 
+  /** Every seed the finger passes on its way cracks. */
+  private crack(from: BowlPoint, to: BowlPoint): void {
+    const { seeds, reach } = TUNING.mix.sesame;
+    const { state } = this;
+    const [wx, wy] = [to.x - from.x, to.y - from.y];
+    const long = wx * wx + wy * wy;
+    let hits = 0;
+    for (let i = 0; i < seeds.length; i++) {
+      if (state.cracked & (1 << i)) continue;
+      const { x, y } = seeds[i]!;
+      const t = long > 0 ? Math.min(1, Math.max(0, ((x - from.x) * wx + (y - from.y) * wy) / long)) : 0;
+      if (Math.hypot(from.x + wx * t - x, from.y + wy * t - y) > reach) continue;
+      state.cracked |= 1 << i;
+      hits += 1;
+    }
+    if (hits) this.mixOn(hits / seeds.length);
+  }
+
+  /** The button cracks some as well, so that the seeds on the tea always tell how far it is. */
+  private crackAlong(): void {
+    const { seeds } = TUNING.mix.sesame;
+    const { state } = this;
+    let done = 0;
+    for (let i = 0; i < seeds.length; i++) if (state.cracked & (1 << i)) done += 1;
+    for (let i = 0; i < seeds.length && done / seeds.length < state.mix!.progress - NEARLY; i++) {
+      if (state.cracked & (1 << i)) continue;
+      state.cracked |= 1 << i;
+      done += 1;
+    }
+  }
+
   private mixOn(share: number): void {
     const mix = this.state.mix!;
     const { steps } = TUNING.mix;
     const before = Math.floor(mix.progress * steps + NEARLY);
     mix.progress = Math.min(1, mix.progress + share);
     const { what, progress } = mix;
+    if (what === 'sesame') this.crackAlong();
     if (Math.floor(progress * steps + NEARLY) > before) this.bus.emit('mix', { what, progress });
     if (progress > 1 - NEARLY) this.putIn(what);
   }
@@ -232,9 +269,9 @@ export class Session {
   /** The bowl as it is now, for saving. A bowl that is on its way out is not kept. */
   get kept(): KeptBowl | null {
     // A hand move that was not finished starts over: it takes a moment only.
-    const { phase, powder, water, foam, foamStage, milk, ice, fizz, berries, honey, roast, ube, sugar, pour } = this.state;
+    const { phase, powder, water, foam, foamStage, milk, ice, fizz, berries, honey, roast, ube, sugar, sesame, pour } = this.state;
     if (phase === 'served') return null;
-    return { phase, powder, water, foam, foamStage, milk, ice, fizz, berries, honey, roast, ube, sugar, pour, taps: this.taps, dabs: [...this.dabs] };
+    return { phase, powder, water, foam, foamStage, milk, ice, fizz, berries, honey, roast, ube, sugar, sesame, pour, taps: this.taps, dabs: [...this.dabs] };
   }
 
   /** Puts a saved bowl back on the counter. */
@@ -407,6 +444,8 @@ export class Session {
     state.roast = false;
     state.ube = false;
     state.sugar = false;
+    state.sesame = false;
+    state.cracked = 0;
     state.pour = 0;
     state.band = TUNING.pour.band[this.boost.kettle]!;
     state.mix = null;

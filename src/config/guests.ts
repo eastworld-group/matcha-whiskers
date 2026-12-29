@@ -97,6 +97,14 @@ export const GUESTS: Readonly<Record<GuestId, Regular>> = {
     name: 'Shika', habit: 'bow', from: 23, likes: 'maple', about: 'Bows first, then orders', wish: 'Bow back: one stroke before the tea',
     trait: 'Polite', says: { hello: ['After you. No, after you!', 'I bow, you bow.'], waits: ['I can bow again.'], glad: ['What lovely manners!'], fine: ['Thank you!'] },
   },
+  fuku: {
+    name: 'Fuku', habit: 'two', from: 36, likes: 'tea', about: 'Always orders two bowls', wish: 'Both bowls, one soon after the other',
+    trait: 'Merry', says: { hello: ['Two, please! Always two.', 'What? Oh. Yes, tea!'], waits: ['Shade makes it sweet.'], glad: ['One for whoever comes next!'], fine: ['Good leaves, good day.'] },
+  },
+  gen: {
+    name: 'Gen', habit: 'exact', from: 37, likes: 'stones', about: 'Says nothing and sees everything', wish: 'Water just to the line, and silky foam',
+    trait: 'Silent', says: { hello: ['…', '…Tea.'], waits: ['…'], glad: ['…Good.'], fine: ['…'] },
+  },
 };
 
 /** The order of the pages: as you meet them on the road. */

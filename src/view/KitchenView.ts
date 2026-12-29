@@ -3,7 +3,7 @@ import {
   type Box, type FoodId, foodPlace, foodsOf, guestPlace, kittenPlace, type Layout, menderPlace, onButton, pawPlace, railPlace, staffPlace, trayPlace,
 } from '../config/layout';
 import { TUNING } from '../config/tuning';
-import { wantedNow } from '../logic/DayRun';
+import { nextDrink, wantedNow } from '../logic/DayRun';
 import type { EventBus } from '../shared/events';
 import type { CookerId, CookSlot, DaySnapshot, GameEvents, ItemId, Parcel, Source } from '../shared/types';
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
@@ -239,7 +239,7 @@ export class KitchenView implements DayView {
       if (!kept) return;
       swap(one.cup, served(kept.item, this.upgrades));
       // A drink that suits the guest it would go to nods: tap me.
-      const wanted = guests.find((guest) => guest.table === target)?.order[0]?.item === kept.item;
+      const wanted = nextDrink(guests.find((guest) => guest.table === target)) === kept.item;
       const nod = wanted ? Math.abs(Math.sin(this.clock * motion.readyPulse)) * motion.readySize : 0;
       one.cup.setPosition(x, y + h * 0.27 + down - nod * h).setRotation(sway).setScale(fit(one.cup, w * 0.7, h * 0.72) * pop(one.pop));
     });

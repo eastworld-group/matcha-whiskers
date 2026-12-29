@@ -83,6 +83,11 @@ export const TUNING = {
     ube: { seconds: 1.1 },
     /** Stripes of syrup, each drawn in one go. This far, in half bowls, is a stripe. */
     sugar: { stripes: 3, way: 0.8 },
+    /** Where the sesame seeds lie, in half bowls, and how close the finger has to pass to crack one. */
+    sesame: {
+      seeds: [{ x: -0.62, y: -0.1 }, { x: -0.3, y: 0.42 }, { x: -0.26, y: -0.5 }, { x: 0.04, y: 0.02 }, { x: 0.2, y: 0.6 }, { x: 0.3, y: -0.48 }, { x: 0.6, y: 0.24 }, { x: 0.66, y: -0.2 }],
+      reach: 0.2,
+    },
     /** Tapping the button again and again does it, too. */
     buttonTaps: 4,
     /** Steps that can be heard. */
@@ -198,13 +203,15 @@ export const TUNING = {
     tip: 3,
     friend: 3,
     /** How fast tea cools for guests like these. 1 is normal. */
-    cooling: { hurry: 1.3, patient: 0.5, chilly: 1.4, impatient: 1.4, giving: 0.7, rain: 0.4 },
+    cooling: { two: 0.6, exact: 0.7, hurry: 1.3, patient: 0.5, chilly: 1.4, impatient: 1.4, giving: 0.7, rain: 0.4 },
     /** How long these stay with their tea. */
     eating: { hurry: 0.75, nap: 1.25, impatient: 0.7, giving: 1.15, rain: 1.4 },
     /** The steam at which a sleepy guest nods off, 1 to 0. */
     napBelow: 0.75,
     /** Seconds between the two cups that still count as together. */
     twinSeconds: 16,
+    /** The same for the two bowls of one guest. */
+    twoSeconds: 24,
     /** While somebody hums, foam grows this much faster. */
     hum: 1.3,
     /** While somebody tells stories, everybody else's tea cools this much slower. */
@@ -216,7 +223,7 @@ export const TUNING = {
   },
   seals: {
     /** Share of the drinks that must be good for the second seal. The road starts easy. */
-    foam: { hills: 0.4, tokyo: 0.5, hokkaido: 0.55, fuji: 0.55, kyoto: 0.6, nara: 0.6, osaka: 0.6, okinawa: 0.65 },
+    foam: { hills: 0.4, tokyo: 0.5, hokkaido: 0.55, fuji: 0.55, kyoto: 0.6, nara: 0.6, osaka: 0.6, okinawa: 0.65, yame: 0.65 },
     /** Share of the hearts of a day that turn three seals gold. */
     hearts: 0.85,
   },
@@ -348,6 +355,7 @@ export const TUNING = {
     sobaSkill: { costs: [140, 420, 820], power: [0, 0, 0.05, 0.1] },
     sumiSkill: { costs: [150, 420, 980], power: [0, 1, 2, 3] },
     kiku: { costs: [260], power: [0, 1] },
+    mill: { costs: [720], power: [0, 1] },
     kikuSkill: { costs: [260, 560, 980], power: [0, 1, 2, 3] },
     /** Seconds the kitten needs for one table. */
     kitty: { costs: [150, 360, 700], power: [0, 3.4, 2.1, 1.1] },
@@ -880,7 +888,7 @@ export const TUNING = {
       cat: [2, 520, 460],
     },
     /** How high each guest hums, in Hz. */
-    guests: { kasa: 340, mochi: 560, kuri: 500, goma: 540, postie: 400, yuzu: 620, anko: 460, kabocha: 380, ohagi: 330, yuki: 350, kumo: 300, sakura: 590, tako: 430, umi: 480, goya: 260, nami: 680, tsuyu: 320, shika: 600 },
+    guests: { kasa: 340, mochi: 560, kuri: 500, goma: 540, postie: 400, yuzu: 620, anko: 460, kabocha: 380, ohagi: 330, yuki: 350, kumo: 300, sakura: 590, tako: 430, umi: 480, goya: 260, nami: 680, tsuyu: 320, shika: 600, gen: 240, fuku: 360 },
     voice: { volume: 0.06, attack: 0.02, decay: 0.09, gap: 0.12, drop: 0.94 },
     /** Overall loudness, 0 to 1. */
     volume: 0.55,

@@ -6,6 +6,8 @@ export interface Visitor {
   readonly drink: DrinkId;
   /** At most one, next to the drink. */
   readonly sweet?: SweetId;
+  /** Another bowl in the place of a sweet. */
+  readonly second?: DrinkId;
   /** Seconds after the guest before. Left out: the usual gap. */
   readonly after?: number;
 }
@@ -40,6 +42,8 @@ const ROAST: readonly StationId[] = ['sifter', 'kettle', 'milk', 'ice', 'soda', 
 const HONEY: readonly StationId[] = ['sifter', 'kettle', 'milk', 'ice', 'soda', 'berry', 'roast', 'honey'];
 const UBE: readonly StationId[] = ['sifter', 'kettle', 'milk', 'ice', 'soda', 'berry', 'roast', 'ube'];
 const SUGAR: readonly StationId[] = ['sifter', 'kettle', 'milk', 'ice', 'soda', 'berry', 'ube', 'sugar'];
+const RAINY: readonly StationId[] = ['sifter', 'kettle', 'milk', 'ice', 'soda', 'berry', 'roast', 'sugar'];
+const SESAME: readonly StationId[] = ['sifter', 'kettle', 'milk', 'ice', 'soda', 'roast', 'sugar', 'sesame'];
 
 export const DAYS: readonly DayPlan[] = [
   {
@@ -665,6 +669,154 @@ export const DAYS: readonly DayPlan[] = [
     goal: { feat: 'heart', count: 9 },
     goodnight: 'On the road north, steam rises from the hills of Kyushu.',
   },
+  {
+    day: 36, stop: 'yame', title: 'Hills under straw', tables: 3, stations: RAINY, lanterns: true, kitten: 1,
+    guests: [
+      { guest: 'fuku', drink: 'usucha', second: 'hojicha' },
+      { guest: 'tsuyu', drink: 'usucha', after: 3 },
+      { guest: 'ohagi', drink: 'sugar', sweet: 'dango', after: 3 },
+      { guest: 'sakura', drink: 'latte', sweet: 'cake', after: 9 },
+      { guest: 'kabocha', drink: 'hojicha', sweet: 'dango', after: 2 },
+      { guest: 'kuri', drink: 'iced', sweet: 'taiyaki', after: 3 },
+      { guest: 'goma', drink: 'sugar', after: 2 },
+      { guest: 'fuku', drink: 'sugar', second: 'usucha', after: 6 },
+      { guest: 'postie', drink: 'float', sweet: 'cake', after: 3 },
+      { guest: 'kasa', drink: 'hojicha', sweet: 'dango', after: 4 },
+      { guest: 'yuzu', drink: 'strawberry', after: 3 },
+      { guest: 'tsuyu', drink: 'hojicha', sweet: 'cake', after: 4 },
+      { guest: 'mochi', drink: 'latte', sweet: 'taiyaki', after: 3 },
+    ],
+    goal: { feat: 'heart', count: 7 },
+    goodnight: 'Rain on straw. It sounds like somebody turning pages.',
+  },
+  {
+    day: 37, stop: 'yame', title: 'Same leaves, same water', tables: 3, stations: RAINY, lanterns: true, kitten: 1,
+    guests: [
+      { guest: 'gen', drink: 'usucha' },
+      { guest: 'fuku', drink: 'usucha', second: 'usucha', after: 3 },
+      { guest: 'anko', drink: 'float', sweet: 'dango', after: 3 },
+      { guest: 'yuki', drink: 'sugar', sweet: 'cake', after: 9 },
+      { guest: 'kumo', drink: 'latte', after: 2 },
+      { guest: 'nami', drink: 'iced', sweet: 'taiyaki', after: 3 },
+      { guest: 'gen', drink: 'sugar', after: 5 },
+      { guest: 'sakura', drink: 'usucha', sweet: 'cake', after: 3 },
+      { guest: 'tako', drink: 'strawberry', sweet: 'dango', after: 4 },
+      { guest: 'fuku', drink: 'hojicha', second: 'sugar', after: 5 },
+      { guest: 'ohagi', drink: 'sugar', sweet: 'cake', after: 3 },
+      { guest: 'goya', drink: 'usucha', sweet: 'dango', after: 4 },
+      { guest: 'umi', drink: 'iced', after: 3 },
+      { guest: 'gen', drink: 'latte', after: 4 },
+    ],
+    goal: { feat: 'pour', count: 7 },
+    goodnight: 'The old sheet lies in the red bag now, right next to the tin.',
+  },
+  {
+    day: 38, stop: 'yame', title: 'Black sesame', tables: 3, needs: 'mill', stations: SESAME, lanterns: true, kitten: 1,
+    guests: [
+      { guest: 'fuku', drink: 'sesame', second: 'usucha' },
+      { guest: 'tsuyu', drink: 'sesame', after: 4 },
+      { guest: 'gen', drink: 'usucha', after: 3 },
+      { guest: 'kuri', drink: 'sesame', sweet: 'dango', after: 8 },
+      { guest: 'goma', drink: 'latte', sweet: 'cake', after: 2 },
+      { guest: 'kabocha', drink: 'sesame', sweet: 'taiyaki', after: 3 },
+      { guest: 'yuzu', drink: 'iced', after: 4 },
+      { guest: 'gen', drink: 'sesame', after: 3 },
+      { guest: 'fuku', drink: 'sugar', second: 'sesame', after: 6 },
+      { guest: 'kasa', drink: 'hojicha', sweet: 'dango', after: 3 },
+      { guest: 'shika', drink: 'sesame', sweet: 'cake', after: 3 },
+      { guest: 'postie', drink: 'float', after: 4 },
+      { guest: 'tsuyu', drink: 'usucha', sweet: 'dango', after: 3 },
+      { guest: 'mochi', drink: 'sesame', after: 3 },
+    ],
+    goal: { feat: 'sesame', count: 5 },
+    goodnight: 'Far across the field, one lamp is still burning.',
+  },
+  {
+    day: 39, stop: 'yame', title: 'The first round', tables: 3, stations: SESAME, lanterns: true, kitten: 2,
+    guests: [
+      { guest: 'fuku', drink: 'usucha', second: 'sesame' },
+      { guest: 'sakura', drink: 'usucha', sweet: 'cake', after: 3 },
+      { guest: 'nami', drink: 'iced', sweet: 'dango', after: 3 },
+      { guest: 'tako', drink: 'sesame', after: 8 },
+      { guest: 'umi', drink: 'sugar', sweet: 'taiyaki', after: 2 },
+      { guest: 'ohagi', drink: 'sesame', sweet: 'cake', after: 3 },
+      { guest: 'yuki', drink: 'latte', after: 3 },
+      { guest: 'kumo', drink: 'hojicha', sweet: 'dango', after: 5 },
+      { guest: 'fuku', drink: 'sesame', second: 'latte', after: 4 },
+      { guest: 'goya', drink: 'usucha', after: 5 },
+      { guest: 'shika', drink: 'sesame', sweet: 'dango', after: 3 },
+      { guest: 'anko', drink: 'float', sweet: 'cake', after: 3 },
+      { guest: 'kasa', drink: 'usucha', after: 3 },
+      { guest: 'yuzu', drink: 'sugar', sweet: 'taiyaki', after: 3 },
+    ],
+    goal: { feat: 'paws', count: 28 },
+    goodnight: 'Gen folds his towel. Then he looks over once more.',
+  },
+  {
+    day: 40, stop: 'yame', title: 'Rain, all day', tables: 3, stations: SESAME, lanterns: true, kitten: 1,
+    guests: [
+      { guest: 'tsuyu', drink: 'usucha' },
+      { guest: 'gen', drink: 'usucha', after: 3 },
+      { guest: 'fuku', drink: 'hojicha', second: 'hojicha', after: 3 },
+      { guest: 'postie', drink: 'sesame', sweet: 'dango', after: 8 },
+      { guest: 'goma', drink: 'sugar', sweet: 'cake', after: 2 },
+      { guest: 'kabocha', drink: 'latte', after: 3 },
+      { guest: 'gen', drink: 'hojicha', after: 4 },
+      { guest: 'kuri', drink: 'sesame', sweet: 'taiyaki', after: 3 },
+      { guest: 'tsuyu', drink: 'sesame', after: 5 },
+      { guest: 'ohagi', drink: 'iced', sweet: 'dango', after: 3 },
+      { guest: 'fuku', drink: 'usucha', second: 'sugar', after: 4 },
+      { guest: 'mochi', drink: 'hojicha', sweet: 'cake', after: 4 },
+      { guest: 'gen', drink: 'sesame', after: 3 },
+      { guest: 'shika', drink: 'usucha', after: 3 },
+    ],
+    goal: { feat: 'silky', count: 8 },
+    goodnight: 'Tomorrow is the final. The rain has nothing to say about it.',
+  },
+  {
+    day: 41, stop: 'yame', title: 'A bowl for somebody', tables: 3, stations: SESAME, lanterns: true, kitten: 2,
+    guests: [
+      { guest: 'fuku', drink: 'sesame', second: 'usucha' },
+      { guest: 'umi', drink: 'sugar', sweet: 'dango', after: 3 },
+      { guest: 'goya', drink: 'usucha', after: 2 },
+      { guest: 'nami', drink: 'sesame', sweet: 'taiyaki', after: 8 },
+      { guest: 'sakura', drink: 'usucha', sweet: 'cake', after: 3 },
+      { guest: 'tako', drink: 'float', after: 3 },
+      { guest: 'yuki', drink: 'hojicha', sweet: 'dango', after: 3 },
+      { guest: 'kumo', drink: 'sesame', after: 5 },
+      { guest: 'kasa', drink: 'usucha', sweet: 'cake', after: 3 },
+      { guest: 'fuku', drink: 'usucha', second: 'hojicha', after: 5 },
+      { guest: 'yuzu', drink: 'iced', sweet: 'taiyaki', after: 3 },
+      { guest: 'anko', drink: 'sesame', after: 3 },
+      { guest: 'ohagi', drink: 'sugar', sweet: 'cake', after: 3 },
+      { guest: 'shika', drink: 'latte', sweet: 'dango', after: 4 },
+      { guest: 'kabocha', drink: 'usucha', after: 3 },
+    ],
+    goal: { feat: 'paws', count: 30 },
+    goodnight: 'Two empty bowls stand side by side, upside down, to dry.',
+  },
+  {
+    day: 42, stop: 'yame', title: 'Out of the shade', tables: 3, stations: SESAME, lanterns: true, kitten: 2,
+    guests: [
+      { guest: 'gen', drink: 'usucha' },
+      { guest: 'fuku', drink: 'usucha', second: 'sesame', after: 3 },
+      { guest: 'sakura', drink: 'sesame', sweet: 'cake', after: 3 },
+      { guest: 'nami', drink: 'iced', sweet: 'dango', after: 8 },
+      { guest: 'kuri', drink: 'sugar', after: 2 },
+      { guest: 'goma', drink: 'sesame', sweet: 'taiyaki', after: 3 },
+      { guest: 'gen', drink: 'sesame', after: 5 },
+      { guest: 'postie', drink: 'float', sweet: 'cake', after: 3 },
+      { guest: 'yuki', drink: 'latte', after: 3 },
+      { guest: 'fuku', drink: 'hojicha', second: 'usucha', after: 5 },
+      { guest: 'tako', drink: 'sesame', sweet: 'dango', after: 3 },
+      { guest: 'kumo', drink: 'usucha', after: 3 },
+      { guest: 'umi', drink: 'sugar', sweet: 'cake', after: 4 },
+      { guest: 'ohagi', drink: 'sesame', sweet: 'dango', after: 3 },
+      { guest: 'gen', drink: 'sugar', after: 3 },
+    ],
+    goal: { feat: 'heart', count: 10 },
+    goodnight: 'Somewhere in the north, it is already snowing a little.',
+  },
 ];
 
 export interface Part {
@@ -695,6 +847,7 @@ export const PARTS: readonly Part[] = [
   { id: 'ube', icon: 'ube-yam', name: 'Purple yams', effect: 'Ube matcha' },
   { id: 'sugar', icon: 'sugar-jar', name: 'Brown sugar', effect: 'Brown sugar matcha' },
   { id: 'sail', icon: 'sail', name: 'The old blue sail', effect: 'Shade: every guest pays 3 more' },
+  { id: 'mill', icon: 'mill', name: 'Little stone mill', effect: 'Black sesame matcha' },
 ];
 
 /** The shop has one page for the truck, and one for each kind of improvement. */
@@ -774,7 +927,7 @@ export function stationsFor({ stations }: DayPlan, upgrades: Readonly<Record<str
 
 /** Everything a guest of this day may order. */
 export function menuOf({ guests }: DayPlan): readonly ItemId[] {
-  return [...new Set(guests.flatMap(({ drink, sweet }): ItemId[] => (sweet ? [drink, sweet] : [drink])))];
+  return [...new Set(guests.flatMap(({ drink, sweet, second }): ItemId[] => [drink, ...(sweet ? [sweet] : []), ...(second ? [second] : [])]))];
 }
 
 export interface Recipe {
@@ -800,6 +953,7 @@ export const RECIPES: Readonly<Record<ItemId, Recipe>> = {
   hojicha: { name: 'Hojicha latte', picture: 'hojicha', steps: [TEA, { icon: 'roast', text: 'Tap the roasted tea' }, { icon: 'hojicha', text: 'Shake it side to side' }, SEND] },
   ube: { name: 'Ube matcha', picture: 'ube', steps: [TEA, { icon: 'ube-yam', text: 'Tap the purple yam' }, { icon: 'ube', text: 'Hold to pour the cream' }, SEND] },
   sugar: { name: 'Brown sugar matcha', picture: 'sugar', steps: [TEA, { icon: 'sugar-jar', text: 'Tap the syrup' }, { icon: 'sugar-spoon', text: 'Draw three stripes' }, SEND] },
+  sesame: { name: 'Black sesame matcha', picture: 'sesame', steps: [TEA, { icon: 'sesame-jar', text: 'Tap the sesame' }, { icon: 'pestle', text: 'Crack every seed' }, SEND] },
   dango: {
     name: 'Sweet dango', picture: 'dango-golden',
     steps: [{ icon: 'grill', text: 'Tap to toast' }, { icon: 'dango-raw', text: 'Wait until golden' }, { icon: 'dango-golden', text: 'Tap again to send' }],
@@ -825,11 +979,13 @@ export const RIGS: readonly { readonly part: PartId | null; readonly picture: Ar
 /** Days when the place hides in fog: all day, or until the story after that day has opened the sky. */
 export const FOG: Readonly<Partial<Record<number, 'stays' | 'lifts'>>> = { 15: 'stays', 16: 'lifts' };
 /** Soft rain all day. Guests stay longer, and something hot is worth a little more. */
-export const RAIN: ReadonlySet<number> = new Set([17, 32]);
+export const RAIN: ReadonlySet<number> = new Set([17, 32, 36, 38, 40]);
+/** Days of the tea contest in Yame: Gen collects paw prints, too. */
+export const CONTEST: ReadonlySet<number> = new Set([39, 41]);
 /** Nights with the big fireworks over the river. */
 export const FIREWORKS: ReadonlySet<number> = new Set([27]);
 /** How the places are called on the drive button. */
-export const PLACES: Readonly<Record<StopId, string>> = { hills: 'Home', tokyo: 'Tokyo', hokkaido: 'Hokkaido', fuji: 'Mt Fuji', kyoto: 'Kyoto', nara: 'Nara', osaka: 'Osaka', okinawa: 'Okinawa' };
+export const PLACES: Readonly<Record<StopId, string>> = { hills: 'Home', tokyo: 'Tokyo', hokkaido: 'Hokkaido', fuji: 'Mt Fuji', kyoto: 'Kyoto', nara: 'Nara', osaka: 'Osaka', okinawa: 'Okinawa', yame: 'Yame' };
 /** The road is shown one chapter at a time. */
 export const CHAPTERS: readonly { readonly stops: readonly StopId[]; readonly name: string; readonly short: string; readonly next: string }[] = [
   { stops: ['hills'], name: 'The promise', short: 'Home', next: 'Tokyo' },
@@ -838,6 +994,7 @@ export const CHAPTERS: readonly { readonly stops: readonly StopId[]; readonly na
   { stops: ['kyoto'], name: 'Chapter 3 · Kyoto', short: 'Kyoto', next: 'Osaka' },
   { stops: ['nara', 'osaka'], name: 'Chapter 4 · The road to Osaka', short: 'Osaka', next: 'Okinawa' },
   { stops: ['okinawa'], name: 'Chapter 5 · The wide blue sea', short: 'Okinawa', next: 'Kyushu' },
+  { stops: ['yame'], name: 'Chapter 6 · Under the shade', short: 'Kyushu', next: 'Hiroshima' },
 ];
 
 /** What the day's challenge asks for, and its picture. */
@@ -854,6 +1011,8 @@ export const FEATS: Readonly<Record<Feat, { readonly icon: ArtName; readonly tex
   roast: { icon: 'hojicha', text: 'Add hojicha by hand' },
   ube: { icon: 'ube', text: 'Add purple yam by hand' },
   sugar: { icon: 'sugar', text: 'Draw syrup by hand' },
+  sesame: { icon: 'sesame', text: 'Crack sesame by hand' },
+  paws: { icon: 'ribbon-first', text: 'As many paw prints as Gen' },
   pour: { icon: 'kettle', text: 'Pour just to the line' },
   cake: { icon: 'cake-slice', text: 'Serve slices of cake' },
   pair: { icon: 'yoke', text: 'Let Chasen carry two' },

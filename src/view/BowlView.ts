@@ -23,10 +23,12 @@ const LOOK = TUNING.foamLook;
 /** The rim that fills up, in drawing units, and its two colours. */
 const RIM = { rx: 111, ry: 76, y: -4, width: 8, steps: 120, done: 0x8cc06a, silky: 0xfbd868, water: 0x8fcfe6, near: 0xd6ecb8, right: 0x8cc06a, mark: 0x4f7f3a };
 /** Its colour while something is worked in. */
-const MIXES: Readonly<Record<MixId, number>> = { honey: 0xf6b13c, roast: 0xb57a4e, ube: 0xa978d4, soda: 0x8fd3d6, berry: 0xf2808e, sugar: 0x8a5230 };
+const MIXES: Readonly<Record<MixId, number>> = { honey: 0xf6b13c, roast: 0xb57a4e, ube: 0xa978d4, soda: 0x8fd3d6, berry: 0xf2808e, sugar: 0x8a5230, sesame: 0x6d625c };
 const BUBBLES = 14;
 /** Stripes of brown sugar, side by side on the tea. */
 const STRIPES = [-34, 0, 34];
+/** How far out the sesame seeds lie, as a share of the tea. */
+const SEEDS = 0.9;
 /** Radius each bubble picture is drawn at. */
 const BIG = 16;
 const SMALL = 6.5;
@@ -90,7 +92,8 @@ export class BowlView implements View {
   private readonly curl: Phaser.GameObjects.Image;
   private readonly stripes: readonly Phaser.GameObjects.Image[];
   /** Roasted tea and purple yam colour all of the tea. */
-  private readonly blends: Readonly<Record<'roast' | 'ube' | 'berry', Phaser.GameObjects.Image>>;
+  private readonly seeds: { readonly whole: Phaser.GameObjects.Image; readonly crumb: Phaser.GameObjects.Image; age: number }[];
+  private readonly blends: Readonly<Record<'roast' | 'ube' | 'berry' | 'sesame', Phaser.GameObjects.Image>>;
   /** Soda bubbles that rise and pop. */
   private readonly bubbles: readonly Phaser.GameObjects.Image[];
   /** The rim of the bowl fills up while the player whisks: green until the tea is done, then gold until it is silky. */
@@ -172,8 +175,20 @@ export class BowlView implements View {
     this.stripes = STRIPES.map((x) => art.image('stripe').setPosition(x, 0).setVisible(false));
     art.add('roast', box(RX, RY), (pen) => drawBlend(pen, RX * 0.93, RY * 0.93, '#a9704a', '#d9ab84'));
     art.add('ube', box(RX, RY), (pen) => drawBlend(pen, RX * 0.93, RY * 0.93, '#b283d6', '#e4cbf3'));
+    art.add('grey', box(RX, RY), (pen) => drawBlend(pen, RX * 0.93, RY * 0.93, '#9d948c', '#d3cdc3'));
     art.add('pink', box(RX, RY), (pen) => drawBlend(pen, RX * 0.93, RY * 0.93, '#f0a0ad', '#fbd3d8'));
-    this.blends = { roast: art.image('roast').setVisible(false), ube: art.image('ube').setVisible(false), berry: art.image('pink').setVisible(false) };
+    this.blends = { roast: art.image('roast').setVisible(false), ube: art.image('ube').setVisible(false), berry: art.image('pink').setVisible(false), sesame: art.image('grey').setVisible(false) };
+    art.add('seed', box(9), (pen) => {
+      ellipse(pen, 0, 0, 6.6, 4.4);
+      finish(pen, '#4b433f', INK, 1.6);
+    });
+    art.add('crumb', box(9), (pen) => {
+      for (const [x, y, r] of [[-4, 1, 2.2], [1, -2, 1.8], [4, 2, 2]] as const) {
+        ellipse(pen, x, y, r, r * 0.8);
+        finish(pen, '#6d625c', null);
+      }
+    });
+    this.seeds = TUNING.mix.sesame.seeds.map(({ x, y }) => ({ whole: art.image('seed').setPosition(x * RX * SEEDS, y * RY * SEEDS).setRotation(x * 5).setVisible(false), crumb: art.image('crumb').setPosition(x * RX * SEEDS, y * RY * SEEDS).setVisible(false), age: 0 }));
     this.bubbles = Array.from({ length: BUBBLES }, () => art.image('small').setVisible(false));
     art.add('done', box(19), (pen) => {
       ellipse(pen, 0, 0, 16, 16);
@@ -193,8 +208,10 @@ export class BowlView implements View {
       this.blends.roast,
       this.blends.ube,
       this.blends.berry,
+      this.blends.sesame,
       this.curl,
       ...this.stripes,
+      ...this.seeds.flatMap(({ crumb, whole }) => [crumb, whole]),
       ...this.bubbles,
       ...this.dabs,
       this.milkCat.cat,
@@ -224,6 +241,7 @@ export class BowlView implements View {
       bus.on('roast', bounce),
       bus.on('ube', bounce),
       bus.on('sugar', bounce),
+      bus.on('sesame', bounce),
       bus.on('pourEnd', ({ pour }) => pour === 2 && bounce()),
       bus.on('milk', ({ at }) => this.dab(at)),
       bus.on('replay', () => this.reset()),
@@ -307,7 +325,7 @@ export class BowlView implements View {
     this.tea.setVisible(false);
     this.powder.setVisible(false);
     this.milkCat.update(0, 0);
-    for (const image of [...this.dabs, ...this.cubes, this.scoop, this.curl, ...this.stripes, ...this.berries, ...this.blushes, ...this.bubbles, ...Object.values(this.blends)]) image.setVisible(false);
+    for (const image of [...this.dabs, ...this.cubes, this.scoop, this.curl, ...this.stripes, ...this.berries, ...this.blushes, ...this.bubbles, ...this.seeds.flatMap(({ whole, crumb }) => [whole, crumb]), ...Object.values(this.blends)]) image.setVisible(false);
     this.fizzing = 0;
     for (const ripple of this.ripples) {
       ripple.age = 1;
@@ -366,8 +384,8 @@ export class BowlView implements View {
     }
   }
 
-  private showToppings({ ice, fizz, berries, honey, roast, ube, sugar, mix }: GameSnapshot, dt: number): void {
-    this.topAge = ice > 0 || fizz || berries > 0 || honey || roast || ube || sugar || mix ? this.topAge + dt : 0;
+  private showToppings({ ice, fizz, berries, honey, roast, ube, sugar, sesame, cracked, mix }: GameSnapshot, dt: number): void {
+    this.topAge = ice > 0 || fizz || berries > 0 || honey || roast || ube || sugar || sesame || mix ? this.topAge + dt : 0;
     /** How much of it is in: some while it is worked in, and then all of it. */
     const share = (what: MixId, done: boolean) => (done ? 1 : mix?.what === what ? mix.progress : 0);
     const mash = share('berry', berries > 0);
@@ -391,10 +409,23 @@ export class BowlView implements View {
       const part = clamp01(drawn - i);
       stripe.setVisible(part > 0).setScale(this.art.unit, this.art.unit * Math.max(0.05, part)).setY(-(1 - part) * 40);
     });
+    this.showSeeds(mix?.what === 'sesame', sesame, cracked, dt);
+    this.blend(this.blends.sesame, share('sesame', sesame), dt);
     this.showFizz(share('soda', fizz), fizz, dt);
     if (fizz && !this.scoop.visible) this.scoop.setVisible(true).setData('from', this.topAge);
     if (!fizz) this.scoop.setVisible(false);
     else this.scoop.setScale(this.art.unit * pop((this.topAge - (this.scoop.getData('from') as number)) * 3)).setY(-8 + Math.sin(this.clock * 2) * 1.5);
+  }
+
+  /** Whole seeds wait for the pestle, and jump apart when it comes by. A few crumbs stay on the finished tea. */
+  private showSeeds(working: boolean, done: boolean, cracked: number, dt: number): void {
+    this.seeds.forEach((seed, i) => {
+      const broken = done || (cracked & (1 << i)) !== 0;
+      const shows = working || done;
+      seed.age = shows && broken ? seed.age + dt : 0;
+      seed.whole.setVisible(working && !broken).setScale(this.art.unit * pop(this.topAge * 3));
+      seed.crumb.setVisible(shows && broken).setScale(this.art.unit * (1 + 0.6 * Math.max(0, 1 - seed.age * 4)));
+    });
   }
 
   /** Spreads from the middle as far as it is worked in. */

@@ -65,6 +65,8 @@ export const SURROUNDINGS: Readonly<Record<StopId | 'evening' | 'rain', Surround
   osaka: { air: [0.024, 330, 0.35, 5], calls: [CALLS.drum, CALLS.cricket], every: [6, 7] },
   /** Waves that come and go. */
   okinawa: { air: [0.034, 360, 0.85, 7], calls: [CALLS.gull, CALLS.glass], every: [9, 11] },
+  /** Wide wet hills, a bird somewhere, bamboo. */
+  yame: { air: [0.018, 620, 0.5, 9], calls: [CALLS.warbler, CALLS.bamboo, CALLS.drip], every: [6, 8] },
   /** Steady and soft, with a drop from the awning now and then. */
   rain: { air: [0.05, 1500, 0.18, 6], calls: [CALLS.drip, CALLS.drip, CALLS.glass], every: [2, 4] },
   evening: { air: [0.006, 420, 0.5, 9], calls: [CALLS.cricket, CALLS.cricket, CALLS.cricket, CALLS.glass], every: [2, 4] },

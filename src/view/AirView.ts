@@ -67,7 +67,7 @@ export class AirView implements DayView {
     for (let table = 0; table < MOST_TABLES; table++) {
       const hot = guests.some((guest) => {
         const cup = guest.table === table && (guest.stage === 'waiting' || guest.stage === 'eating') ? guest.order[0] : undefined;
-        return cup?.served === true && (cup.item === 'usucha' || cup.item === 'latte' || cup.item === 'honey' || cup.item === 'hojicha');
+        return cup?.served === true && (cup.item === 'usucha' || cup.item === 'latte' || cup.item === 'honey' || cup.item === 'hojicha' || cup.item === 'sesame');
       });
       for (let i = 0; i < WISPS; i++) this.rise(this.steam[table * WISPS + i]!, i, hot, table, tables.length);
     }

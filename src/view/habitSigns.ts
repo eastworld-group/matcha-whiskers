@@ -3,7 +3,7 @@ import { ellipse, finish, line, type Pen } from './ArtSheet';
 import { drawHeart } from './hearts';
 import { INK, PAINT } from './palette';
 
-export const HABITS = ['patient', 'hurry', 'nap', 'twins', 'encore', 'sweet', 'hum', 'chat', 'chilly', 'dreamy', 'gourmet', 'cheer', 'giving', 'grumpy', 'impatient', 'rain', 'bow'] as const satisfies readonly HabitId[];
+export const HABITS = ['patient', 'hurry', 'nap', 'twins', 'encore', 'sweet', 'hum', 'chat', 'chilly', 'dreamy', 'gourmet', 'cheer', 'giving', 'grumpy', 'impatient', 'rain', 'bow', 'exact', 'two'] as const satisfies readonly HabitId[];
 
 /** The small round sign that tells what a guest is like. `r` is its radius. */
 export function drawHabit(pen: Pen, habit: HabitId, r: number): void {
@@ -116,6 +116,23 @@ export function drawHabit(pen: Pen, habit: HabitId, r: number): void {
       }
       for (const x of [-3, 0.2, 3.4]) stroke([x, 3.4, x - 1, 6], PAINT.indigo, w * 0.9);
       break;
+    case 'exact':
+      // Water, just to the line.
+      pen.beginPath();
+      pen.arc(0, -1.4 * u, 5 * u, 0, Math.PI);
+      pen.closePath();
+      finish(pen, '#7ea6c4', INK, w * 0.8);
+      stroke([-6.6, -1.4, 6.6, -1.4], PAINT.matcha, w * 1.2);
+      break;
+    case 'two':
+      // Two bowls, side by side.
+      for (const side of [-1, 1]) {
+        pen.beginPath();
+        pen.arc(side * 3.3 * u, -1 * u, 3 * u, 0, Math.PI);
+        pen.closePath();
+        finish(pen, side < 0 ? PAINT.matcha : PAINT.glaze, INK, w * 0.8);
+      }
+      break;
     case 'bow':
       // Two little paper antlers.
       for (const side of [-1, 1]) line(pen, [side * 1.2 * u, 5.4 * u, side * 2.6 * u, 0.6 * u, side * 5.6 * u, -4.4 * u], INK, w), line(pen, [side * 2.6 * u, 0.6 * u, side * 1.2 * u, -4.8 * u], INK, w);
@@ -142,7 +159,7 @@ export function drawHabit(pen: Pen, habit: HabitId, r: number): void {
 
 const FILL: Readonly<Record<HabitId, string>> = {
   patient: '#f4fae3', hurry: '#fbd9cf', nap: '#dfe6fa', twins: '#fff1dc', encore: '#f4fae3', sweet: '#fff6e6',
-  hum: '#fdf0b9', chat: '#fbe3cf', chilly: '#e2f3fb', dreamy: '#cfe3f5', gourmet: '#fbe1e4', cheer: '#fdf0b9', giving: '#d8f1e6', grumpy: '#dcdde8', impatient: '#d9ecfb', rain: '#cfe0ea', bow: '#e6efc8',
+  hum: '#fdf0b9', chat: '#fbe3cf', chilly: '#e2f3fb', dreamy: '#cfe3f5', gourmet: '#fbe1e4', cheer: '#fdf0b9', giving: '#d8f1e6', grumpy: '#dcdde8', impatient: '#d9ecfb', rain: '#cfe0ea', bow: '#e6efc8', exact: '#e3e6ee', two: '#eef4d6',
 };
 
 export function drawZ(pen: Pen, x: number, y: number, size: number, width: number, ink: string = PAINT.indigo): void {
