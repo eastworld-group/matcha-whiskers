@@ -1,6 +1,7 @@
 # A light of your own
 
 - **Torn, left.** Tuck Chasen between the wheels. Rest Yama’s chin on both paws. Show the whole rings through the wet blue and brown tear.
+- **Covered, right.** Bring the truck from Walk back to the shed in the morning sun. Tie the opening scene’s lilac cloth over the lantern with every rope in the street. Let just the blue tip of Grandpa’s headband peek out. Kneel Yama beside the last knot and send Ringo into the air with both sticks up. Tilt Hana’s smile towards the roof. Give Chasen a coil so big he could step through it.
 - **Walk, right.** Light the frame from Bones. Give it Grandpa’s caramel patches, blue headband and laugh. Leave every window dark. Lift Ringo’s sticks just before the first beat.
 - **Calling, left.** Put Hana on Yama’s left shoulder and Chasen on his right. Bring a paw to Hana’s mouth as she laughs through tears. Let the street call back.
 - **Streamers, right.** Part the blue paper around Sasa’s crane. Drape the violet ribbons over Chasen’s ears.

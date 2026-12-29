@@ -3,7 +3,7 @@ import { ANSWER, CHORDS, THEME, TUNES } from '../src/config/music';
 import { SURROUNDINGS } from '../src/config/partyTuning';
 import { SCENES, speaksThere } from '../src/config/scenes';
 import { CAST, ENDINGS, STORY } from '../src/config/story';
-import { sideOf } from '../src/view/storyLayout';
+import { focusOf, sideOf } from '../src/view/storyLayout';
 
 const days = [57, 58, 59, 60, 61, 62, 63];
 const lines = days.flatMap((day) => [...STORY[day]!, ...ENDINGS[day]!]);
@@ -15,7 +15,7 @@ describe('A light of your own', () => {
   it('opens each morning and evening, with an answer at the truck and on the road home', () => {
     expect(STORY[57]![0]).toEqual({ shot: 'title', title: 'Chapter 9', text: 'A light of your own' });
     expect(days.map((day) => [STORY[day]!.length, ENDINGS[day]!.length])).toEqual([
-      [8, 10], [6, 8], [6, 6], [7, 11], [5, 15], [8, 8], [4, 17],
+      [10, 10], [6, 8], [6, 6], [7, 11], [5, 15], [10, 8], [4, 17],
     ]);
     expect(ENDINGS[60]!.at(-1)).toMatchObject({ shot: 'torn', answer: 'It can carry!' });
     expect(ENDINGS[63]!.at(-1)).toMatchObject({ shot: 'map', answer: 'Let us go home!' });
@@ -29,7 +29,7 @@ describe('A light of your own', () => {
   });
 
   it('keeps the words on the empty side of each painting', () => {
-    const left = ['shed', 'peel', 'paste', 'colours', 'walk', 'streamers', 'draw'];
+    const left = ['shed', 'peel', 'paste', 'colours', 'covered', 'walk', 'streamers', 'draw'];
     const right = ['map', 'bones', 'shoulders', 'eleven', 'torn', 'calling', 'wishes', 'lit'];
     expect(paintings).toEqual(new Set([...left, ...right]));
     for (const shot of paintings) {
@@ -37,6 +37,18 @@ describe('A light of your own', () => {
       expect(sideOf(shot), shot).toBe(left.includes(shot) ? 'left' : 'right');
       expect(SCENES[shot]?.cats.length, shot).toBeGreaterThan(0);
     }
+  });
+
+  it('keeps the lantern covered all morning on day 61 and reveals it at night', () => {
+    expect(STORY[61]!.map(({ shot }) => shot)).toEqual(Array(5).fill('covered'));
+    expect(ENDINGS[61]![0]!.shot).toBe('walk');
+    expect(focusOf('covered')).toBe(0.6);
+    expect(SCENES.covered!.cats).toEqual([
+      { who: 'yama', x: 0.789, foot: 0.845, top: 0.481, w: 0.306 },
+      { who: 'ringo', x: 0.102, foot: 0.770, top: 0.602, w: 0.136, dances: true },
+      { who: 'grandma', x: 0.309, foot: 0.842, top: 0.632, w: 0.168 },
+      { who: 'chasen', x: 0.498, foot: 0.850, top: 0.655, w: 0.157 },
+    ]);
   });
 
   it('places Grandpa in the memory and both passengers on Yama’s shoulders on the big night', () => {
