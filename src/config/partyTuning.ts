@@ -45,6 +45,11 @@ const CALLS = {
   glass: [[0, [2637, 2637, 0.012, 0.003, 0.7]], [0.28, [3136, 3136, 0.009, 0.003, 0.7]], [0.4, [2637, 2637, 0.007, 0.003, 0.8]]],
   bicycle: [[0, [2093, 2093, 0.008, 0.003, 0.28]], [0.13, [2093, 2093, 0.008, 0.003, 0.4]]],
   cricket: [[0, [4100, 4100, 0.005, 0.012, 0.03]], [0.07, [4100, 4100, 0.006, 0.012, 0.03]], [0.14, [4100, 4100, 0.006, 0.012, 0.03]], [0.21, [4100, 4100, 0.004, 0.012, 0.05]]],
+  /** Two close pitches make the distant cicadas pulse as their song rises and falls. */
+  cicadas: [
+    [0, [3450, 3590, 0.003, 0.21, 0.46]], [0, [3474, 3614, 0.002, 0.21, 0.46]],
+    [0.58, [3590, 3380, 0.003, 0.14, 0.68]], [0.58, [3614, 3404, 0.002, 0.14, 0.68]],
+  ],
   /** Far out over the water. */
   gull: [[0, [1250, 900, 0.007, 0.04, 0.22]], [0.38, [1300, 880, 0.006, 0.04, 0.24]], [0.8, [1180, 860, 0.004, 0.04, 0.26]]],
   drum: [[0, [130, 72, 0.035, 0.01, 0.2]], [0.33, [130, 72, 0.02, 0.01, 0.18]], [0.5, [130, 72, 0.03, 0.01, 0.2]]],
@@ -82,8 +87,10 @@ export const SURROUNDINGS: Readonly<Record<StopId | 'evening' | 'rain' | 'snow',
   miyajima: { air: [0.024, 420, 0.8, 8], calls: [CALLS.bamboo, CALLS.gull, CALLS.warbler], every: [7, 9] },
   /** Dry wind at the inn. In deep snow even the spring is muffled. */
   nagano: { air: [0.016, 570, 0.65, 11], calls: [CALLS.geta, CALLS.spring, CALLS.geta, CALLS.spring, CALLS.glass], every: [9, 10] },
-  aomori: { air: [0.024, 420, 0.8, 8], calls: [CALLS.geta, CALLS.glass], every: [7, 9] },
-  sendai: { air: [0.024, 420, 0.8, 8], calls: [CALLS.bamboo, CALLS.glass], every: [7, 9] },
+  /** The drum carries across the orchards. */
+  aomori: { air: [0.012, 670, 0.5, 8], calls: [CALLS.cicadas, CALLS.cicadas, CALLS.drum], every: [6, 7] },
+  /** Short gusts through the paper, with a glass bell high above it. */
+  sendai: { air: [0.017, 1350, 0.8, 4], calls: [CALLS.glass], every: [10, 9] },
   snow: { air: [0.003, 210, 0.45, 14], calls: [CALLS.buried], every: [20, 17] },
   /** Steady and soft, with a drop from the awning now and then. */
   rain: { air: [0.05, 1500, 0.18, 6], calls: [CALLS.drip, CALLS.drip, CALLS.glass], every: [2, 4] },

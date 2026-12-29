@@ -90,7 +90,7 @@ describe('the story of the trip', () => {
 
   it('keeps the love story in order, and tells it only once each', () => {
     const all = DAYS.map(({ day }) => `${text(STORY, day)} ${text(ENDINGS, day)}`).join('\n');
-    const steps = ['All day long he talked about one girl', 'One bowl is yours, and one is mine', 'you have the coldest paws in Japan', 'a face like a lemon', 'dropped the cup', 'A whole year', 'Make it for two', 'How does one warm the coldest paws in Japan?'];
+    const steps = ['All day long he talked about one girl', 'One bowl is yours, and one is mine', 'you have the coldest paws in Japan', 'a face like a lemon', 'dropped the cup', 'Then he was gone. A whole year', 'Make it for two', 'How does one warm the coldest paws in Japan?'];
     const at = steps.map((step) => all.indexOf(step));
     expect(at).toEqual([...at].sort((a, b) => a - b));
     expect(at[0]).toBeGreaterThan(0);

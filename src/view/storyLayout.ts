@@ -10,7 +10,10 @@ export const SHEET = { w: 2324, h: 1300, part: 1024 };
 /** Where the quiet scenery is. */
 export type Side = 'left' | 'right';
 /** Most scenes open to the right. These open to the left, some because a truck or a house drives out of them on the right. */
-const LEFTWARD: ReadonlySet<Shot> = new Set<Shot>(['goodbye', 'rain', 'warm', 'fog', 'sunrise', 'teahouse', 'under', 'sparkler', 'reunion', 'snow', 'storm', 'river', 'beach', 'boat', 'cross', 'towel', 'aboard', 'shopping', 'mend', 'plank', 'coin', 'gold', 'maples', 'goldcup', 'shade', 'drizzle', 'sheet', 'farewell', 'contest', 'swap', 'harbour', 'lemonface', 'workshop', 'mrrp', 'late', 'stand', 'inn', 'slippers', 'basket', 'guestbook', 'woodgame', 'carried', 'nightstop', 'wetslippers']);
+const LEFTWARD: ReadonlySet<Shot> = new Set<Shot>([
+  'goodbye', 'rain', 'warm', 'fog', 'sunrise', 'teahouse', 'under', 'sparkler', 'reunion', 'snow', 'storm', 'river', 'beach', 'boat', 'cross', 'towel', 'aboard', 'shopping', 'mend', 'plank', 'coin', 'gold', 'maples', 'goldcup', 'shade', 'drizzle', 'sheet', 'farewell', 'contest', 'swap', 'harbour', 'lemonface', 'workshop', 'mrrp', 'late', 'stand', 'inn', 'slippers', 'basket', 'guestbook', 'woodgame', 'carried', 'nightstop', 'wetslippers',
+  'shed', 'peel', 'paste', 'colours', 'walk', 'streamers', 'draw',
+]);
 export const sideOf = (shot: Shot): Side => (LEFTWARD.has(shot) ? 'left' : 'right');
 
 export interface StoryPlace {
@@ -78,6 +81,9 @@ export const FOCUS: Readonly<Partial<Record<Shot, number>>> = {
   shade: 0.75, drizzle: 0.75, towelback: 0.45, sheet: 0.6, alone: 0.5, contest: 0.5, lend: 0.45, swap: 0.5, ribbon: 0.55, farewell: 0.5,
   harbour: 0.62, bag: 0.5, lemonface: 0.5, ferrygate: 0.45, workshop: 0.65, paddles: 0.5, mrrp: 0.55, pier: 0.45, late: 0.5, lantern: 0.5, stand: 0.7, kept: 0.5,
   inn: 0.6, footbath: 0.3, slippers: 0.8, stove: 0.75, basket: 0.85, guestbook: 0.5, coldpaws: 0.3, woodgame: 0.5, deepsnow: 0.95, carried: 0.5, forty: 0.5, nightstop: 0.6, wetslippers: 0.8, blank: 0.6,
+  // In the widest crops keep Grandpa's headband and the kitten on the paper ear in view.
+  shed: 0.7, bones: 0.66, peel: 0.7, shoulders: 0.63, paste: 0.38, eleven: 0.76, colours: 0.4,
+  torn: 0.78, walk: 0.74, calling: 0.73, streamers: 0.75, wishes: 0.43, draw: 0.78, lit: 0.68,
 };
 /** For all others: everything that matters is in the upper three quarters. */
 const UPPER = 0.1;

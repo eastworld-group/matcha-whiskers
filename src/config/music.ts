@@ -70,8 +70,6 @@ export const ANSWER: Readonly<Record<8 | 6, Phrase>> = {
 };
 
 export const TUNES: Readonly<Record<TuneId, Tune>> = {
-  aomori: { bpm: 84, steps: 8, picks: 'koto', pattern: '0.2.3.2.', parts: [{ phrase: 'theme', lead: 'flute' }, { phrase: 'answer' }] },
-  sendai: { bpm: 72, steps: 6, picks: 'keys', pattern: '0.2.3.', parts: [{ phrase: 'theme', lead: 'box' }, { phrase: 'answer' }] },
   story: {
     bpm: 60, steps: 8, picks: 'koto', pattern: '0..2..3.',
     parts: [{ phrase: 'theme', lead: 'keys' }, { phrase: 'answer', lead: 'flute' }, { phrase: 'theme', lead: 'box', under: 'keys', bass: true }, { phrase: 'answer' }],
@@ -220,6 +218,32 @@ export const TUNES: Readonly<Record<TuneId, Tune>> = {
     parts: [
       { phrase: 'own', lead: 'box' }, { phrase: 'own', lead: 'koto' }, { phrase: 'theme', lead: 'box', under: 'koto' },
       { phrase: 'own' }, { phrase: 'own', lead: 'box', bass: true },
+    ],
+  },
+  /** Two calls down the street. The flute carries Grandpa's tune back over the drum. */
+  aomori: {
+    bpm: 76, steps: 8, picks: 'koto', pattern: '0..2..1.',
+    own: {
+      chords: ['C', 'Am', 'F', 'G', 'C', 'Am', 'G', 'C'],
+      line: `. G4 C5 - . G4 C5 - | E5 - - - D5 C5 . . | . A4 C5 - . A4 D5 - | G5 - - E5 D5 - . . |
+             . G4 C5 - . C5 E5 - | A5 - - G5 E5 - . . | D5 - G4 - A4 C5 D5 - | C5 - - - - . . .`,
+    },
+    parts: [
+      { phrase: 'own', lead: 'flute', beat: true }, { phrase: 'own', lead: 'koto', bass: true }, { phrase: 'answer' },
+      { phrase: 'theme', lead: 'flute', under: 'koto', bass: true, beat: true }, { phrase: 'own', lead: 'flute', bass: true, beat: true },
+    ],
+  },
+  /** The two stars answer one another across a rest, then meet in the last bar. */
+  sendai: {
+    bpm: 72, steps: 6, picks: 'koto', pattern: '0..2.3',
+    own: {
+      chords: ['C', 'Em', 'Am', 'G', 'F', 'C', 'G', 'C'],
+      line: `E5 . G5 - . . | . . B4 . E5 - | C5 . E5 - . . | . . G4 . D5 - |
+             A4 . C5 - E5 . | G5 . E5 - . . | D5 . B4 . G4 . | C5 - - . . .`,
+    },
+    parts: [
+      { phrase: 'own', lead: 'box' }, { phrase: 'own', lead: 'koto' }, { phrase: 'theme', lead: 'box', under: 'koto' },
+      { phrase: 'answer' }, { phrase: 'own', lead: 'box', under: 'koto' },
     ],
   },
   /** Slow waves and island strings, in the bright scale of the south: C E F G B. */
