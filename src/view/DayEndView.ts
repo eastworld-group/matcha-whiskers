@@ -13,7 +13,7 @@ import {
   CREW, reachedDay, ROAD, STAR_WORDS, STAR_Y, type ShelfTab, SMALLEST, TAB_FACE, tabPlace, TABS, TITLE, touchAreas, TRUCK, waitsUntil, within,
 } from './eveningLayout';
 import { drawHeart } from './hearts';
-import { follow, lerp, pop, smooth } from './motion';
+import { CALM, follow, lerp, pop, smooth } from './motion';
 import { earnedSeal, farewellAge, lastGuest, sealAt } from './moments';
 import { COLOUR, INK, PAINT } from './palette';
 import { Crisp, fit, picture, scaleFor, swap } from './pictures';
@@ -117,6 +117,7 @@ export class DayEndView implements DayView {
   private centreY = 0;
   private shown = 0;
   private active = false;
+  private whiskReceipt = 0;
   private tab: ShelfTab = 'truck';
   private page = 0;
   /** How far the cards of the open tab have come up, 0 to 1. */
@@ -225,7 +226,8 @@ export class DayEndView implements DayView {
       bus.on('upgraded', ({ upgrade }) => {
         this.stale = true;
         const card = this.extras.find(({ extra }) => extra.id === upgrade) ?? this.part;
-        card.hop = 1;
+        card.hop = CALM ? 0 : 1;
+        if (upgrade === 'whisk') this.whiskReceipt = TUNING.whisk.purchaseSeconds;
         if (card === this.part) this.truckHop = 1;
       }),
       bus.on('notYet', ({ what }) => {
@@ -280,7 +282,9 @@ export class DayEndView implements DayView {
       garden: this.garden,
       drive: this.drive.visible,
     });
-    return areas.find(([, place]) => within(place, px, py))?.[0] ?? null;
+    const button = areas.find(([, place]) => within(place, px, py))?.[0] ?? null;
+    // Never charge the next price while the card still shows the step just bought.
+    return button === 'buy-whisk' && this.whiskReceipt > 0 ? null : button;
   }
 
   /** Shows a tab: `truck` or one of the shelves. */
@@ -316,6 +320,10 @@ export class DayEndView implements DayView {
     const opened = !this.active && day.screen === 'dayEnd';
     if (this.active && day.screen !== 'dayEnd') this.leaving = 0;
     this.active = day.screen === 'dayEnd';
+    if (this.whiskReceipt > 0) {
+      this.whiskReceipt = this.active ? Math.max(0, this.whiskReceipt - dt) : 0;
+      if (!this.whiskReceipt) this.stale = true;
+    }
     if (opened) {
       this.carry = this.onTerrace;
       this.welcome(day);
@@ -458,11 +466,13 @@ export class DayEndView implements DayView {
     for (const card of this.extras) {
       const { extra, fresh, done, price } = card;
       const level = upgrades[extra.id];
+      card.dots.forEach((image, i) => image.setVisible(i < level));
       const best = level === extra.effects.length;
+      const bought = extra.id === 'whisk' && this.whiskReceipt > 0;
       card.waits = waitsUntil(extra, level, this.reached);
-      fresh.setVisible(isNew(extra, this.reached, upgrades));
-      price.setVisible(!best && !card.waits);
-      done.setVisible(best || !!card.waits).setAlpha(best ? 1 : ui.notYetAlpha).setText(card.waits ? `Day ${card.waits}` : 'Best!');
+      fresh.setVisible(!bought && isNew(extra, this.reached, upgrades));
+      price.setVisible(!bought && !best && !card.waits);
+      done.setVisible(bought || best || !!card.waits).setAlpha(bought || best ? 1 : ui.notYetAlpha).setText(bought ? 'Bought' : card.waits ? `Day ${card.waits}` : 'Best!');
     }
     this.arrange();
   }
@@ -540,13 +550,14 @@ export class DayEndView implements DayView {
 
   private showExtra(card: ExtraCard, level: number, dt: number): void {
     const { id } = card.extra;
-    if (level !== card.level) {
-      card.level = level;
-      const next = TUNING.upgrades[id].costs[level];
+    const receipt = id === 'whisk' && this.whiskReceipt > 0;
+    const shown = receipt ? level - 1 : level;
+    if (shown !== card.level) {
+      card.level = shown;
+      const next = TUNING.upgrades[id].costs[shown];
       card.cost.setText(next === undefined ? '' : String(next));
-      card.effect.setText(effectOf(card.extra, level));
-      this.showSteps(card, level);
-      card.dots.forEach((image, i) => image.setVisible(i < level));
+      card.effect.setText(effectOf(card.extra, shown));
+      this.showSteps(card, shown);
     }
     if (!card.body.visible) return;
     card.wiggle = Math.max(0, card.wiggle - dt * ui.wiggleSpeed);

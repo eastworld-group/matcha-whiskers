@@ -48,8 +48,8 @@ import { WaiterView } from '../view/WaiterView';
 import { askCode, askRestore, openFile, saveFile, showCode } from './codePage';
 import { PointerInput, type PointerHandler } from './PointerInput';
 import { readSafeArea } from './safeArea';
-import { hideLoading, isCovered, keepOffline, keepSave, showFailure, showLoading, showNote, showProgress, showSaved } from './page';
-import { isBehind, lastCopy, loadProgress, outdated, portableGame, previousGame, rememberCopy, replaceGame, saveProgress } from './save';
+import { hideLoading, hideSign, isCovered, isHomeScreenApp, keepOffline, keepSave, showFailure, showLoading, showNote, showProgress, showSaved, showSign } from './page';
+import { isBehind, isSave, keptGame, lastCopy, loadProgress, outdated, portableGame, previousGame, rememberCopy, replaceGame, saveProgress } from './save';
 import { toCode } from './saveCode';
 
 /** Longest frame the pictures play through, so nothing jumps after a pause. */
@@ -64,6 +64,9 @@ type ButtonName = 'mute' | 'help' | 'pause' | StopButton | 'out' | RecipeButton 
 /** Connects fingers to the day, and the day to everything that shows or plays it. */
 /** Buttons that only turn a page or choose something. */
 const QUIET_BUTTONS: ReadonlySet<string> = new Set(['mute', 'help', 'pause', 'stop', 'recipe', 'skip', 'shelf', 'flip', 'again', 'visit', 'page', 'piece', 'cat', 'home', 'house', 'place', 'day', 'leaf', 'set']);
+
+/** Left for the page that loads next: another game was just put in the place of the old one. */
+const LOADED = 'matcha-whiskers-loaded';
 
 export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName> {
   private readonly bus = new EventBus<GameEvents>();
@@ -242,8 +245,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       }
       if (!document.hidden && isBehind()) location.reload();
     };
-    // Another tab that only noted a copy has not played on.
-    const onStorage = ({ key }: StorageEvent): void => { if (!key?.endsWith('-copy')) onReturn(); };
+    // Another tab that only noted a copy or turned off the sound has not played on.
+    const onStorage = ({ key }: StorageEvent): void => { if (isSave(key) && !document.hidden && isBehind()) location.reload(); };
     document.addEventListener('visibilitychange', onReturn);
     window.addEventListener('storage', onStorage);
     window.addEventListener('pagehide', onLeave);
@@ -268,7 +271,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.background, this);
     this.loading = false;
     hideLoading();
-    if (outdated) this.tellOutdated();
+    this.tellLoaded();
     keepOffline(PICTURE_FILES);
   }
 
@@ -395,6 +398,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     const { screen, tables } = snapshot;
     if (this.savePage?.visible) return this.savePage.buttonAt(x, y) as PageButton | null;
     if (this.stop.visible) return this.stop.buttonAt(x, y) as StopButton | SettingsButton | null;
+    // The pause page is only drawn with the next frame. Nothing behind it may be tapped before that.
+    if (snapshot.paused) return null;
     if (this.home.visible) {
       const page = this.pages.find((one) => one.visible);
       return page ? (page.buttonAt(x, y) as PageButton | null) : this.home.buttonAt(x, y);
@@ -497,6 +502,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
 
   /** Opens the garden or the guest book over the evening, or goes back to it. */
   private turnTo(page: string): void {
+    hideSign();
     if (page === 'save') return this.change('save');
     if (page === 'close' && this.savePage.visible) return this.savePage.close();
     if (page === 'turn') return this.book.turnPage();
@@ -576,8 +582,28 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
 
   /** Another game, or a new one. Everything is loaded again, so nothing of the old one is left. */
   private changeGame(kept?: object): void {
-    if (replaceGame(kept)) location.reload();
-    else this.warn();
+    if (!replaceGame(kept)) return showNote('There is no room to load this game here. Your game now is unchanged.', TUNING.save.noteSeconds);
+    try {
+      if (kept) sessionStorage.setItem(LOADED, '1');
+    } catch {
+      // Then the game comes without a word.
+    }
+    location.reload();
+  }
+
+  /** The first words after the page has loaded, when there is something to say. */
+  private tellLoaded(): void {
+    if (outdated) return this.tellOutdated();
+    let loaded = false;
+    try {
+      loaded = sessionStorage.getItem(LOADED) !== null;
+      sessionStorage.removeItem(LOADED);
+    } catch {
+      // Nothing was loaded then, as far as anybody knows.
+    }
+    const { noteSeconds } = TUNING.save;
+    if (loaded) showSign(`Loaded · ${this.placeName}`, noteSeconds);
+    else if (isHomeScreenApp() && !keptGame()) showSign('Played in Safari? Tap Load', noteSeconds);
   }
 
   /** Another screen still lies over the truck, so a tap meant for it must not work the bowl. */

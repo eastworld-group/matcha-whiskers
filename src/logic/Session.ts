@@ -2,7 +2,7 @@ import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 import type { BowlPoint, DrawWish, FoamStage, GameEvents, GameSnapshot, MixId, Pour } from '../shared/types';
 import { fits, validStarts } from './drawWish';
-import { foamRate, pawsFor, qualityOf, stageOf } from './foam';
+import { foamRate, pawsFor, qualityOf, splashLimit, stageOf } from './foam';
 import { StrokeTracker } from './StrokeTracker';
 
 type Writable<T> = { -readonly [K in keyof T]: T[K] };
@@ -11,7 +11,7 @@ type State = Writable<Omit<GameSnapshot, 'whisk' | 'mix' | 'peel'>> & { peel: Pe
 
 /** What the tools bought with coins do. */
 export interface Boost {
-  /** How much faster than normal foam grows. */
+  /** Party and humming bonuses shared by both whisks. */
   foam: number;
   /** Tool levels. */
   kettle: number;
@@ -74,6 +74,8 @@ export class Session {
     water: 0,
     foam: 0,
     foamStage: 0,
+    whiskLevel: 0,
+    oldFoam: null,
     whisk: { x: 0, y: 0 },
     whisking: false,
     strokeSpeed: 0,
@@ -135,6 +137,11 @@ export class Session {
 
   get snapshot(): GameSnapshot {
     return this.state;
+  }
+
+  equipWhisk(level: number, oldFoam: number | null = null): void {
+    this.tracker.level = this.state.whiskLevel = level;
+    this.state.oldFoam = level > 0 && oldFoam !== null ? Math.min(this.state.foam, Math.max(0, oldFoam)) : null;
   }
 
   /** Finger down on the bowl area. `at` may lie outside the bowl. */
@@ -493,7 +500,9 @@ export class Session {
   /** Puts a saved bowl back on the counter. */
   bringBack({ taps, dabs, cream = [], starts, drawn, mixing, apple, whole, peel, ...bowl }: KeptBowl): void {
     this.fresh();
-    Object.assign(this.state, bowl);
+    // Which whisk it is, the shop knows.
+    const { whiskLevel, oldFoam } = this.state;
+    Object.assign(this.state, bowl, { whiskLevel, oldFoam });
     this.state.apple = apple === true;
     this.state.whole = this.state.apple && whole === true;
     this.taps = taps;
@@ -549,6 +558,8 @@ export class Session {
     const { state } = this;
     if (state.phase !== 'whisk' || this.held || state.foamStage >= TUNING.serve.done) return;
     state.foam = Math.min(1, state.foam + foam);
+    // Soba contributes the same work to both bowls, independent of the player's whisk.
+    if (state.oldFoam !== null) state.oldFoam = Math.min(state.foam, state.oldFoam + foam);
     this.reachStage();
   }
 
@@ -651,7 +662,7 @@ export class Session {
     } else if (this.state.phase === 'whisk') {
       const quiet = Math.max(0, timeMs - this.reading) / 1000;
       this.state.strokeSpeed = this.tracker.speedAfter(quiet);
-      this.state.strokeQuality = qualityOf(this.state.strokeSpeed);
+      this.state.strokeQuality = qualityOf(this.state.strokeSpeed, this.state.whiskLevel);
     }
   }
 
@@ -662,6 +673,7 @@ export class Session {
     if (state.phase !== 'whisk' && state.phase !== 'milk') return false;
     this.tracker.reset();
     state.phase = 'served';
+    state.oldFoam = null;
     this.undoMix();
     state.pouringMilk = false;
     state.whisking = false;
@@ -696,6 +708,7 @@ export class Session {
     state.powder = 0;
     state.water = 0;
     state.foam = 0;
+    state.oldFoam = null;
     state.foamStage = 0;
     state.whisk.x = 0;
     state.whisk.y = 0;
@@ -823,8 +836,16 @@ export class Session {
   /** Foam only grows with movement, over the time that movement took. */
   private growFoam(dt: number): void {
     const { state } = this;
-    const rate = foamRate(state.strokeSpeed, state.steadiness) * this.boost.foam;
-    state.foam = Math.min(1, state.foam + rate * growthTime(dt));
+    const { whiskLevel, strokeSpeed, steadiness, oldFoam } = state;
+    const { power } = TUNING.upgrades.whisk;
+    const time = growthTime(dt) * this.boost.foam;
+    const rate = foamRate(strokeSpeed, steadiness, whiskLevel) * power[whiskLevel]!;
+    state.foam = Math.min(1, state.foam + rate * time);
+    if (oldFoam !== null) {
+      const previous = whiskLevel - 1;
+      const oldRate = foamRate(strokeSpeed, this.tracker.previousSteadiness, previous) * power[previous]!;
+      state.oldFoam = Math.min(state.foam, oldFoam + oldRate * time);
+    }
     this.reachStage();
   }
 
@@ -842,7 +863,7 @@ export class Session {
     const { cooldown, minimumStrength } = TUNING.splash;
     if (now - this.lastSplash < cooldown * 1000) return;
     this.lastSplash = now;
-    const over = this.state.strokeSpeed / TUNING.stroke.splashAbove - 1;
+    const over = this.state.strokeSpeed / splashLimit(this.state.whiskLevel) - 1;
     this.bus.emit('splash', {
       at: { x: this.state.whisk.x, y: this.state.whisk.y },
       strength: Math.min(1, minimumStrength + over),
@@ -851,7 +872,7 @@ export class Session {
 
   private readTracker(): void {
     this.state.strokeSpeed = this.tracker.speed;
-    this.state.strokeQuality = qualityOf(this.tracker.speed);
+    this.state.strokeQuality = qualityOf(this.tracker.speed, this.state.whiskLevel);
     this.state.steadiness = this.tracker.steadiness;
   }
 }

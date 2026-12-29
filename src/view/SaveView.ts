@@ -35,7 +35,7 @@ export class SaveView extends Page {
 
   showGame(day: DaySnapshot, last: number | undefined, before: boolean, blocked: boolean): void {
     this.place.setText(continueAt(day.stop, day.day, 'service'));
-    this.status.setText(blocked ? 'This browser can’t save your game. Keep a copy.' : 'Your game saves by itself on this phone');
+    this.status.setText(blocked ? 'This browser can’t save your game. Keep a copy.' : 'Your game saves by itself');
     this.tellCopy(last);
     this.hint.setVisible(!before);
     for (const { place, body } of this.buttons) if (place === RESTORE) body.setVisible(before);

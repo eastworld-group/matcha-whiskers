@@ -52,19 +52,47 @@ function unpack(binary: string): string | null {
   return out;
 }
 
-/** A running day starts again in the copy. The game on this phone stays where it is. */
+/** The copy goes on in the middle of the day, with the same tables, bowl and coins. */
 export function toCode(kept: object): string {
-  const { now: _, saves: __, by: ___, ...game } = kept as Record<string, unknown>;
+  const { saves: _, by: __, ...game } = kept as Record<string, unknown>;
   const letters = btoa(pack(JSON.stringify(game))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const code = PREFIX + letters;
   return code + check(code);
 }
 
-/** The saved game in this text, or null when something is missing or was changed. */
+/** Signs nobody can see, quotes and the stars of a chat app. None of them belongs to a code. */
+const DECORATION = /["'‘’“”`*\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g;
+const DASHES = /[\u2010-\u2015\u2212]/g;
+/** Longest search, in pieces of text, for a code between other words. */
+const PIECES = 60;
+
+/** The saved game in this text, or null when something is missing or was changed. Words around the code do no harm. */
 export function fromCode(text: string): object | null {
+  if (text.length > CODE_LIMIT || new TextEncoder().encode(text).length > CODE_LIMIT) return null;
+  const plain = text.replace(DECORATION, '');
+  // A phone likes to turn two short dashes into a long one. The checksum tells which it was.
+  const wordings = new Set([plain.replace(DASHES, '-'), plain.replace(DASHES, '--')]);
+  for (const words of wordings) {
+    const whole = readCode(words.replace(/\s/g, ''));
+    if (whole) return whole;
+    // The newest message stands last. A few starts are enough.
+    for (const { index } of [...words.matchAll(/MW[12]\./g)].slice(-4).reverse()) {
+      let code = '';
+      // Long codes arrive in several lines, and other words may follow.
+      for (const piece of words.slice(index).split(/\s+/, PIECES)) {
+        const letters = piece.match(/^[A-Za-z0-9_.-]+/)?.[0];
+        if (!letters) continue;
+        const game = readCode(code + letters) ?? readCode(code + letters.replace(/\.+$/, ''));
+        if (game) return game;
+        code += letters;
+      }
+    }
+  }
+  return null;
+}
+
+function readCode(code: string): object | null {
   try {
-    if (text.length > CODE_LIMIT || new TextEncoder().encode(text).length > CODE_LIMIT) return null;
-    const code = text.replace(/[\s"'‘’“”]/g, '');
     const legacy = code.startsWith('MW1.');
     if (!legacy && !code.startsWith(PREFIX)) return null;
     const letters = code.slice(PREFIX.length, -CHECK_LENGTH);
@@ -74,7 +102,8 @@ export function fromCode(text: string): object | null {
     if (!binary) return null;
     const bytes = Uint8Array.from(binary, (letter) => letter.charCodeAt(0));
     const game = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
-    if (!game || !Number.isSafeInteger(game.day) || game.day < 1 || 'now' in game) return null;
+    if (!game || !Number.isSafeInteger(game.day) || game.day < 1) return null;
+    if ('now' in game && !(Number.isSafeInteger(game.now?.earned) && game.now.earned >= 0 && Array.isArray(game.now.guests) && Array.isArray(game.now.tables))) return null;
     for (const key of ['coins', 'told', 'road', 'tale']) if (key in game && !Number.isFinite(game[key])) return null;
     for (const key of ['gold', 'garden', 'learned', 'rewards']) if (key in game && !Array.isArray(game[key])) return null;
     for (const key of ['best', 'upgrades', 'friends', 'made', 'feats']) {
