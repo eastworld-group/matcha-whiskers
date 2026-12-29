@@ -130,7 +130,7 @@ export const GUESTS: Readonly<Record<GuestId, Regular>> = {
     trait: 'Honest', says: { hello: ['We are lost. It is nice.', 'He forgot the map.'], waits: ['I wait for him. As always.'], glad: ['Together. Good.'], fine: ['Better than his last game.'] },
   },
   yama: {
-    name: 'Yama', habit: 'room', from: 57, size: 4 / 3, likes: 'lantern', about: 'Builds the biggest lantern', wish: 'Clear the tables beside him first',
+    name: 'Yama', habit: 'room', from: 57, size: 4 / 3, likes: 'lantern', about: 'Builds the biggest lantern', wish: 'Clear tables beside him',
     trait: 'Soft-hearted', says: { hello: ['Is there room?', 'Such little cups.'], waits: ['I can wait.'], glad: ['Room for my paws!'], fine: ['Oh, how beautiful.'] },
   },
   ringo: {
