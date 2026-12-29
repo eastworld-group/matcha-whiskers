@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  type Box, computeLayout, type FoodId, foodPlace, goalPlace, inBox, kittenPlace, lanternPlace, PAGE, PAGE_CORNER, pagePlace, pawPlace, plantPlace, railPlace, slipPlace, staffPlace, stationPlace,
+  type Box, computeLayout, type FoodId, foodPlace, goalPlace, guestPlace, inBox, kittenPlace, lanternPlace, PAGE, PAGE_CORNER, pagePlace, pawPlace, plantPlace, railPlace, slipPlace, staffPlace, stationPlace,
   tableTouch, trayPlace,
 } from '../src/config/layout';
 
@@ -43,6 +43,18 @@ describe.each(SCREENS)('%s', (_, width, height, safe) => {
       const slip = slipPlace(layout, i, tables, 2);
       expect(slip.x + slip.w / 2).toBeLessThanOrEqual(stage.x + stage.w);
       expect(slip.y - slip.h / 2).toBeGreaterThan(view.y);
+    }
+  });
+
+  it.each([2, 3, 4, 5])('orders of %i tables leave the eyes free and do not hide each other', (tables) => {
+    for (const items of [1, 2]) {
+      const slips = Array.from({ length: tables }, (_none, i) => slipPlace(layout, i, tables, items));
+      for (const [i, slip] of slips.entries()) {
+        const { x, y, height: tall } = guestPlace(layout, i, tables);
+        const face = { x, y: y - tall * 0.62, w: tall * 0.34, h: tall * 0.24 };
+        expect(apart(slip, face), `table ${i} with ${items}`).toBe(true);
+        for (const other of slips.slice(i + 1)) if (items === 1) expect(apart(slip, other)).toBe(true);
+      }
     }
   });
 

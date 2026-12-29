@@ -12,7 +12,7 @@ import { DEPTH, type DayView } from './View';
 
 const { ui } = TUNING;
 
-/** A page that lies over the evening until it is closed: the garden and the guest book. It is laid out once in units of `PAGE`. */
+/** A page that lies over the evening or the home page until it is closed: the garden, the guest book, the map, the tasks and the settings. It is laid out once in units of `PAGE`. */
 export abstract class Page implements DayView {
   protected readonly art: ArtSheet;
   protected readonly panel: Phaser.GameObjects.Container;
@@ -22,8 +22,8 @@ export abstract class Page implements DayView {
   protected open = false;
   /** Canvas pixels per unit of the page. */
   protected sharpness = 1;
-  private readonly shade: Phaser.GameObjects.Graphics;
-  private readonly back: Phaser.GameObjects.Container;
+  protected readonly shade: Phaser.GameObjects.Graphics;
+  protected readonly back: Phaser.GameObjects.Container;
   protected scale = 1;
   private centreX = 0;
   private centreY = 0;
@@ -77,7 +77,7 @@ export abstract class Page implements DayView {
 
   update(day: DaySnapshot, dtMs: number): void {
     const dt = dtMs / 1000;
-    if (day.screen !== 'dayEnd') this.open = false;
+    if (day.screen !== 'dayEnd' && !day.home && !day.paused) this.open = false;
     this.shown = this.open ? Math.min(1, this.shown + dt * ui.panelIn * 1.6) : Math.max(0, this.shown - dt * ui.panelOut);
     this.shade.setVisible(this.shown > 0).setAlpha(this.shown);
     this.panel.setVisible(this.shown > 0);

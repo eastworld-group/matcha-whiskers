@@ -437,7 +437,7 @@ describe('the whole road', () => {
       expect(robot.now.day).toBe(day);
       robot.playDay();
       expect(robot.now.served).toBe(guests.length);
-      expect(robot.now.seals).toBeGreaterThan(0);
+      expect(robot.now.stars).toBeGreaterThan(0);
       const part = robot.now.nextPart;
       if (part) robot.run.buy(part);
       if (day < DAYS.length) expect(robot.run.openNext(), `after day ${day}`).toBe(true);

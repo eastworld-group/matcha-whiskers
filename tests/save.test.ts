@@ -85,7 +85,7 @@ it('tells the ending to somebody who left in the middle of it', async () => {
   const old = { day: 20, evening: true, unread: true, coins: 5, best: { 19: 3, 20: 3 }, gold: [20], told: 20, upgrades };
   kept.set('matcha-whiskers-progress-2', JSON.stringify(old));
   const progress = (await openTab()).loadProgress()!;
-  expect(progress).toMatchObject({ day: 27, evening: false, unread: false, told: 26, untold: 28, best: { 26: 3, 28: 3 }, gold: [28] });
+  expect(progress).toMatchObject({ day: 27, evening: false, unread: false, told: 26, untold: [28], best: { 26: 3, 28: 3 }, gold: [28] });
   kept.set('matcha-whiskers-progress-2', JSON.stringify({ ...old, unread: false }));
   const heard = (await openTab()).loadProgress()!;
   expect(heard.best).toEqual({ 26: 3, 28: 3 });

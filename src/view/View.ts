@@ -27,6 +27,8 @@ export const DEPTH = {
   hint: 70,
   story: 80,
   dayEnd: 90,
+  /** The home page lies over the evening, and its pages (92 and 93) over both. */
+  home: 91.5,
   mute: 100,
 } as const;
 

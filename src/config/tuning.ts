@@ -3,6 +3,17 @@
  * Speeds are in bowl widths per second, so they match on any screen size.
  */
 export const TUNING = {
+  board: {
+    /** A little lift for Collect, then a check and the coins in the purse. */
+    hopSeconds: 2.6,
+    hopHeight: 2.5,
+    popSeconds: 0.32,
+    countSeconds: 0.55,
+    pale: 0.56,
+    veil: 0.82,
+    slideLag: 0.055,
+    musicLag: 0.025,
+  },
   time: {
     /** Longest step, in seconds, that foam or water may grow in one go. Guards against hidden tabs. */
     longestStep: 0.1,
@@ -223,10 +234,10 @@ export const TUNING = {
     /** Seconds a dreamy guest needs to choose. */
     thinkSeconds: 5,
   },
-  seals: {
-    /** Share of the drinks that must be good for the second seal. The road starts easy. */
+  stars: {
+    /** Share of the drinks that must be good for the second star. The road starts easy. */
     foam: { hills: 0.4, tokyo: 0.5, hokkaido: 0.55, fuji: 0.55, kyoto: 0.6, nara: 0.6, osaka: 0.6, okinawa: 0.65, yame: 0.65, hiroshima: 0.65, miyajima: 0.68 },
-    /** Share of the hearts of a day that turn three seals gold. */
+    /** Share of the hearts of a day that turn three stars gold. */
     hearts: 0.85,
   },
   garden: {
@@ -467,14 +478,23 @@ export const TUNING = {
     nextRise: 2,
     replyPulse: 0.025,
   },
+  home: {
+    inSeconds: 0.18, outSeconds: 0.3, skySeconds: 0.35, veil: 0.22,
+    idleSeconds: 3.8, idle: 0.005, pulseSeconds: 3.2, pulse: 0.013,
+    petSeconds: 1.7, knock: 0.65, breathSeconds: 3.6, breath: 0.022,
+    turnSeconds: 14, together: 3, smile: 1.8, knitting: 5, phase: 0.37,
+    glance: 0.65, glanceLag: 0.35, tilt: 0.05, stitch: 6, nod: 0.12,
+    steamSeconds: 2.3, rise: 19, drift: 2.5, steamAlpha: 0.85,
+    hopSeconds: 2.8, hop: 3, later: 0.48,
+  },
   ui: {
     panelIn: 2.2,
     panelOut: 5,
     panelRise: 40,
     /** How fast the truck drives off the page. */
     driveOff: 9000,
-    sealGap: 0.9,
-    sealSpeed: 3.2,
+    starGap: 0.9,
+    starSpeed: 3.2,
     /** The purse grows this much with every coin that falls in. */
     purseHop: 0.1,
     /** What is in hand bobs a little until somebody takes it, and leans with its speed. */
@@ -629,6 +649,32 @@ export const TUNING = {
     twitchSeconds: 0.3,
     /** Where heads start, as a share of the picture height. */
     neck: { chasen: 0.46, standing: 0.46, seated: 0.36, talking: 0.43 },
+  },
+  /** How waiting looks. All times in seconds, distances in guest heights. */
+  moods: {
+    calm: 5,
+    /** Shares of warm tea. On a truck without cushions a guest looks around after 12 seconds and is sad after 40, with all of them after a minute and a half. */
+    looking: 0.8,
+    impatient: 0.6,
+    early: 0.7,
+    sad: 0.34,
+    rhythm: { phase: 0.618034, spread: 0.24, twins: 0.35 },
+    search: { seconds: 5.6, turn: 0.96, lean: 0.047, glance: 0.17 },
+    tap: {
+      every: 2.45, gap: 0.26, seconds: 0.17, quick: 1.48, gentle: 0.43,
+      size: 0.18, side: 0.18, above: 0.105, up: 0.065,
+      lean: 0.04, tilt: 0.06, give: 0.046, turn: 0.027, sway: 0.043, swaySeconds: 1.85,
+    },
+    droop: { breath: 4.3, lower: 0.048, nod: 0.92, sway: 0.014, every: 6.8, seconds: 1.8, lift: 1.4 },
+    sigh: { every: 8.6, sadEvery: 11.2, seconds: 1.25, mouth: 0.085, drift: 0.55, rise: 0.21, size: 0.16, alpha: 0.85 },
+    humEvery: 3,
+    brighten: { seconds: 0.85, hop: 0.075, ear: 0.32, side: 0.39, above: 0.73, rise: 0.16, size: 0.2 },
+    eggs: { latte: 1 / 20, joy: 1 / 25 },
+    fold: 0.99,
+    delight: {
+      seconds: 2, glance: 0.85, float: 0.27, melt: 0.34, star: 1.68, minStar: 0.155, fade: 0.13, stare: 1, tilt: 0.09,
+      cupSide: 0.29, cupLower: 0.16, cupSize: 0.7,
+    },
   },
   terrace: {
     breathSeconds: 2.6,

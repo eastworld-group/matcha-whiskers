@@ -5,16 +5,16 @@ import { type Box, type Layout, PAGE, pagePlace } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents, PartId, UpgradeId } from '../shared/types';
-import { ArtSheet, box, drawPaw, ellipse, finish, line, type Pen } from './ArtSheet';
+import { ArtSheet, box, ellipse, finish, line } from './ArtSheet';
 import {
   AGAIN, arrowPlace, beadPlace, CARD, CARD_DOTS, CARD_EFFECT, CARD_ICON, CARD_NAME, CARD_NEW, CARD_NEXT, CARD_NOW, CARD_PRICE, CARD_STEP, cardPlace, CHAPTER, daysOf, DRIVE, effectOf, type EveningButton,
-  FLIP_FACE, flipPlace, GOODNIGHT, isNew, type Line, moreToCome, nameOf, onShelf, PAGE_DOTS, PAGE_FACE, PAGES, pagesFor, PART, PART_EFFECT, PART_ICON, PART_NAME, PART_PRICE, PURSE,
-  reachedDay, ROAD, SEAL_WORDS, SEAL_Y, type ShelfTab, SMALLEST, TAB_FACE, tabPlace, TABS, TITLE, touchAreas, TRUCK, within,
+  FLIP_FACE, flipPlace, GOODNIGHT, HOUSE, isNew, type Line, moreToCome, nameOf, onShelf, PAGE_DOTS, PAGE_FACE, PAGES, pagesFor, PART, PART_EFFECT, PART_ICON, PART_NAME, PART_PRICE, PURSE,
+  reachedDay, ROAD, STAR_WORDS, STAR_Y, type ShelfTab, SMALLEST, TAB_FACE, tabPlace, TABS, TITLE, touchAreas, TRUCK, within,
 } from './eveningLayout';
 import { drawHeart } from './hearts';
 import { follow, pop, smooth } from './motion';
 import { COLOUR, INK, PAINT } from './palette';
-import { fit, picture, scaleFor, swap } from './pictures';
+import { Crisp, fit, picture, scaleFor, swap } from './pictures';
 import { label, sharpen } from './text';
 import { DEPTH, type DayView } from './View';
 
@@ -26,6 +26,8 @@ const { ui } = TUNING;
 const SHELF_FADE = 6;
 /** Something that is not possible yet, but will be. */
 const LATER = 0.45;
+/** How wide a star is. */
+const STAR = 42;
 const PAGE_ICONS = { book: 'postie-happy', garden: 'lantern' } as const satisfies Record<string, ArtName>;
 
 type Image = Phaser.GameObjects.Image;
@@ -69,11 +71,14 @@ interface Tab {
 /** The evening: what the day brought on the left, the shop and the road ahead on the right. */
 export class DayEndView implements DayView {
   private readonly art: ArtSheet;
+  /** Pictures that are shown much smaller than they were painted. */
+  private readonly crisp: Crisp;
+  private readonly house: Container;
   private readonly shade: Phaser.GameObjects.Graphics;
   private readonly panel: Container;
   private readonly texts: Text[] = [];
   private readonly title: Text;
-  private readonly seals: { readonly on: Image; readonly gold: Image; readonly text: Text; age: number }[] = [];
+  private readonly stars: { readonly on: Image; readonly gold: Image; readonly text: Text; age: number }[] = [];
   private readonly heartCount: Text;
   private readonly pages: { readonly id: 'book' | 'garden'; readonly body: Container; readonly news: Image }[] = [];
   private readonly earned: Text;
@@ -138,19 +143,20 @@ export class DayEndView implements DayView {
   ) {
     const art = (this.art = new ArtSheet(scene));
     drawParts(art);
+    this.crisp = new Crisp(scene);
     this.shade = scene.add.graphics().setDepth(DEPTH.dayEnd).setVisible(false);
     const parts: Phaser.GameObjects.GameObject[] = [art.image('panel')];
     this.title = this.line(TITLE);
     this.goodnight = this.line(GOODNIGHT).setOrigin(0.5, 0);
     parts.push(this.title, this.goodnight);
-    for (const words of SEAL_WORDS) {
-      const on = art.image('seal').setPosition(words.x, SEAL_Y);
-      const gold = art.image('sealGold').setPosition(words.x, SEAL_Y);
+    for (const words of STAR_WORDS) {
+      const on = this.crisp.image('star', STAR).setPosition(words.x, STAR_Y);
+      const gold = this.crisp.image('star-gold', STAR).setPosition(words.x, STAR_Y);
       const text = this.line(words).setOrigin(0.5, 0);
-      this.seals.push({ on, gold, text, age: 0 });
-      parts.push(art.image('sealOff').setPosition(words.x, SEAL_Y), on, gold, text);
+      this.stars.push({ on, gold, text, age: 0 });
+      parts.push(this.crisp.image('star-empty', STAR).setPosition(words.x, STAR_Y), on, gold, text);
     }
-    this.seals[0]!.text.setText('Everyone happy');
+    this.stars[0]!.text.setText('Everyone happy');
 
     const coin = picture(scene, 'coin').setPosition(PURSE.coin, PURSE.y);
     this.owned = this.write(PURSE.size, PURSE.x, PURSE.y, '', 'left');
@@ -204,7 +210,8 @@ export class DayEndView implements DayView {
     }
     this.driveText = this.write(18, 0, 0, '');
     this.drive = scene.add.container(DRIVE.x, DRIVE.y, [art.image('drive'), this.driveText]);
-    parts.push(this.again, this.drive);
+    this.house = scene.add.container(HOUSE.x, HOUSE.y, [art.image('page').setX(PAGE_FACE.round), this.crisp.image('icon-house', 28).setX(PAGE_FACE.round), this.write(PAGE_FACE.size, PAGE_FACE.word, 0, 'Home', 'left')]);
+    parts.push(this.again, this.house, this.drive);
     this.panel = scene.add.container(0, 0, parts).setDepth(DEPTH.dayEnd + 1).setVisible(false);
 
     this.offs = [
@@ -238,6 +245,7 @@ export class DayEndView implements DayView {
     this.centreX = x;
     this.centreY = y;
     this.art.paint(scale * layout.density);
+    this.crisp.paint(scale * layout.density);
     sharpen(this.texts, scale * layout.density);
     this.shade.clear().fillStyle(COLOUR.wallShade, 0.78).fillRect(0, 0, layout.width, layout.height);
   }
@@ -295,7 +303,7 @@ export class DayEndView implements DayView {
     if (this.active && day.screen !== 'dayEnd') this.leaving = 0;
     this.active = day.screen === 'dayEnd';
     if (opened) {
-      this.won = wonSeals(day);
+      this.won = wonStars(day);
       this.welcome(day);
     }
     this.shown = this.active ? Math.min(1, this.shown + dt * ui.panelIn) : Math.max(0, this.shown - dt * ui.panelOut);
@@ -309,12 +317,12 @@ export class DayEndView implements DayView {
 
     const { won } = this;
     const golden = day.gold;
-    this.seals.forEach((seal, i) => {
-      seal.age = this.shown < 1 ? -i * ui.sealGap : Math.min(1, seal.age + dt * ui.sealSpeed);
-      const t = won[i] ? seal.age : 0;
-      const all = golden && this.seals.every(({ age }) => age >= 1);
-      seal.on.setVisible(t > 0 && !all).setScale(this.art.unit * (t > 0 ? pop(t) : 1));
-      seal.gold.setVisible(all).setScale(this.art.unit * (1 + 0.04 * Math.sin(this.clock * ui.goldPulse + i)));
+    this.stars.forEach((star, i) => {
+      star.age = this.shown < 1 ? -i * ui.starGap : Math.min(1, star.age + dt * ui.starSpeed);
+      const t = won[i] ? star.age : 0;
+      const all = golden && this.stars.every(({ age }) => age >= 1);
+      star.on.setVisible(t > 0 && !all).setScale(this.crisp.unit * (t > 0 ? pop(t) : 1));
+      star.gold.setVisible(all).setScale(this.crisp.unit * (1 + 0.04 * Math.sin(this.clock * ui.goldPulse + i)));
     });
     this.clock += dt;
     const glow = this.art.unit * (1 + 0.12 * Math.sin(this.clock * ui.glowPulse));
@@ -340,6 +348,7 @@ export class DayEndView implements DayView {
     for (const { by, body } of this.arrows) this.press(body, `flip-${by}`, dt);
     for (const { by, body } of this.flips) this.press(body, `flip-${by}`, dt);
     this.drive.setVisible(this.days.some((plan) => plan.day === day.day + 1)).setAlpha(day.nextDay ? 1 : LATER);
+    this.press(this.house, 'house', dt);
     this.press(this.again, 'again', dt);
     this.press(this.drive, 'drive', dt);
   }
@@ -348,6 +357,7 @@ export class DayEndView implements DayView {
     for (const off of this.offs) off();
     this.shade.destroy();
     this.panel.destroy();
+    this.crisp.destroy();
     this.art.destroy();
   }
 
@@ -356,14 +366,14 @@ export class DayEndView implements DayView {
     this.refused = this.truckHop = 0;
     this.touched = null;
     for (const one of [this.part, ...this.extras, ...this.tabs]) one.hop = 0;
-    for (const seal of this.seals) seal.age = 0;
+    for (const star of this.stars) star.age = 0;
     const plan = this.days.find((one) => one.day === day);
     this.put(this.title, TITLE, `Day ${day} · ${plan?.title ?? ''}`);
     this.goodnight.setText(plan?.goodnight ?? '');
     this.earned.setText(earned > 0 ? `+${earned} today` : '');
     const tally = (one: { readonly have: number; readonly count: number }) => `${Math.min(one.have, one.count)}/${one.count}`;
-    this.seals[1]!.text.setText(`Fine foam ${tally(foam)}`);
-    this.seals[2]!.text.setText(`${FEATS[goal.feat].text} ${tally(goal)}`);
+    this.stars[1]!.text.setText(`Fine foam ${tally(foam)}`);
+    this.stars[2]!.text.setText(`${FEATS[goal.feat].text} ${tally(goal)}`);
     this.heartCount.setText(tally(hearts));
     const next = this.days.find((one) => one.day === day + 1);
     this.driveText.setText(next && next.stop !== plan?.stop ? `Drive to ${PLACES[next.stop]}` : 'Next day');
@@ -597,9 +607,9 @@ export class DayEndView implements DayView {
   }
 }
 
-/** Which of the three seals the day brought. */
-function wonSeals({ goal, foam, seals }: DaySnapshot): readonly [boolean, boolean, boolean] {
-  return [seals > 0, foam.have >= foam.count && seals > 0, goal.have >= goal.count && seals > 0];
+/** Which of the three stars the day brought. */
+function wonStars({ goal, foam, stars }: DaySnapshot): readonly [boolean, boolean, boolean] {
+  return [stars > 0, foam.have >= foam.count && stars > 0, goal.have >= goal.count && stars > 0];
 }
 
 function drawParts(art: ArtSheet): void {
@@ -655,8 +665,6 @@ function drawParts(art: ArtSheet): void {
     finish(pen, null, INK, 2);
     pen.setLineDash([]);
   });
-  art.add('seal', box(24), (pen) => drawSeal(pen, PAINT.seal));
-  art.add('sealGold', box(24), (pen) => drawSeal(pen, PAINT.goldShade));
   art.add('heart', box(11), (pen) => drawHeart(pen, 8, PAINT.heart));
   art.add('page', box(PAGE_FACE.r + 2), (pen) => {
     ellipse(pen, 0, 0, PAGE_FACE.r, PAGE_FACE.r);
@@ -677,18 +685,4 @@ function drawParts(art: ArtSheet): void {
     pen.lineTo(-3, 6);
     finish(pen, null, INK, 3);
   });
-  art.add('sealOff', box(24), (pen) => {
-    ellipse(pen, 0, 0, 16.5, 16.5);
-    pen.setLineDash([5, 5]);
-    finish(pen, null, PAINT.glazeShade, 2);
-    pen.setLineDash([]);
-  });
-}
-
-function drawSeal(pen: Pen, colour: string): void {
-  ellipse(pen, 0, 0, 18, 18);
-  finish(pen, colour, null);
-  ellipse(pen, 0, 0, 15.2, 15.2);
-  finish(pen, null, PAINT.paper, 1.6);
-  drawPaw(pen, 0.85, PAINT.paper);
 }

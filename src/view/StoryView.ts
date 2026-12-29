@@ -150,6 +150,8 @@ export class StoryView implements DayView {
   /** The whole sentence was asked for, and shows with the next frame. */
   private finishing = false;
   private told = 0;
+  /** Which story is open. */
+  private tale = -1;
   private lineAge = 0;
   private shotAge = 0;
   private clock = 0;
@@ -284,9 +286,12 @@ export class StoryView implements DayView {
 
   update({ screen, storyLine, ending, joins, day, upgrades, tasting }: DaySnapshot, dtMs: number): void {
     const dt = dtMs / 1000;
-    const opens = screen === 'story' && !this.open;
+    // From the map another story can open in the same moment.
+    const scene = day * 2 + Number(ending);
+    const opens = screen === 'story' && (!this.open || scene !== this.tale);
     this.open = screen === 'story';
     if (opens) {
+      this.tale = scene;
       this.tidy(day, ending);
       this.start(upgrades, ending);
     }

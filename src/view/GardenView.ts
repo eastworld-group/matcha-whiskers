@@ -207,8 +207,10 @@ export class GardenView extends Page {
     this.tell(day, dt);
   }
 
-  private tell({ coins, garden, friends }: DaySnapshot, dt: number): void {
+  private tell({ coins, earned, screen, garden, friends }: DaySnapshot, dt: number): void {
     const { chosen } = this;
+    // What an open day has brought can be spent in its evening.
+    const purse = screen === 'service' ? coins - earned : coins;
     const has = garden[chosen.id] === true;
     const likers = REGULARS.filter((guest) => GUESTS[guest].likes === chosen.id);
     const known = likers.filter((guest) => friends[guest] !== undefined);
@@ -218,13 +220,14 @@ export class GardenView extends Page {
       : has && here.length === known.length ? `${names(known)} ${known.length > 1 ? 'love' : 'loves'} it here`
         : here.length === known.length ? `${names(known)} would love this`
           : `${names(known)} would come, as a friend`;
-    const text = `${chosen.id}|${coins}|${has}|${about}`;
+    const text = `${chosen.id}|${coins}|${purse}|${has}|${about}`;
     if (text !== this.written) {
       this.written = text;
-      this.owned.setText(String(coins));
+      const cost = feel.costs[chosen.id];
+      this.owned.setText(String(purse));
       this.name.setText(chosen.name);
-      this.about.setText(about);
-      this.cost.setText(String(feel.costs[chosen.id]));
+      this.about.setText(!has && purse < cost && coins >= cost ? 'You can buy this tonight' : about);
+      this.cost.setText(String(cost));
       this.plant.setVisible(!has && this.shop.some(({ piece }) => piece === chosen));
     }
     this.refused = Math.max(0, this.refused - dt * ui.wiggleSpeed);
