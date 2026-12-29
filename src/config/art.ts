@@ -173,6 +173,10 @@ export const ART = {
   'story-tokyo': { x: 0.5, y: 0.5 },
   'story-stall': { x: 0.5, y: 0.5 },
   'story-letter': { x: 0.5, y: 0.5 },
+  'story-ceiling': { x: 0.5, y: 0.5 },
+  'story-crossedout': { x: 0.5, y: 0.5 },
+  'story-kitchendance': { x: 0.5, y: 0.5 },
+  'story-wave': { x: 0.5, y: 0.5 },
   'story-reunion': { x: 0.5, y: 0.5 },
   'story-bowls': { x: 0.5, y: 0.5 },
   // Cats who only speak in the story, framed like the guests.

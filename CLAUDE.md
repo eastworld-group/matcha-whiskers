@@ -20,6 +20,7 @@ Around it: guests with habits, a guest book and a tea garden at home. Cozy comes
 - Every taste is worked in by a hand move of its own (`GameSnapshot.mix`, `TUNING.mix`), a few seconds long. Tapping its button again and again works too. Helpers wait while the player is busy, and ice or milk undoes a wrong tap.
 - Once a day a group of friends comes together (`friendsIn`, `TUNING.rush`): a full terrace, but tea cools slower and nobody else comes in. Busy, never stressful.
 - The first thing a new player does is whisk a bowl for Grandma, in the middle of the story of day 1.
+- The story brings the menu: somebody in the story brings every new ingredient, on the day it reaches the counter, and there is a reason to care about it. Every place serves what it is known for, and some of it only there. See `docs/story-and-menu.md`.
 - The story is told in short chat boxes, one tap each, always with a Skip button. A scene is told once, and again when its day is opened from the road.
 - A story scene fills the whole screen. The words lie on its quiet side. A cat who is already big in the picture speaks from there, and any other cat looks over the chat box, seen down to the waist with two paws on its edge.
 - Tea goes out once the green ring around the bowl is full (`TUNING.serve.done`). The reaction is always warm, with 1 to 3 paw prints. The gold ring after it is silky foam.

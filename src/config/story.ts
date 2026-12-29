@@ -48,6 +48,9 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
   4: [
     say('home', 'soba', 'Grandma Hana fed me all winter. Let me sift for you!', 'happy'),
     say('home', 'grandma', 'And watch out for the kitten at the grill. It is small, but so quick.'),
+    tell('home', 'And Soba has brought something. A can of milk, still warm from the farm down the road.'),
+    say('home', 'grandma', 'Milk in the tea? Well, well. Give me that cup.', 'happy'),
+    tell('home', 'Chasen pours. A drop here, a drop there. And in the foam, quite by accident, sits a cat.'),
   ],
   5: [
     say('home', 'ohagi', 'Hana! Your old recipe was in my jam jar all along!', 'happy'),
@@ -57,6 +60,7 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('photo', 'grandma', 'Tonight we light the lanterns. He and I did it every year.'),
     say('photo', 'chasen', 'Mrrp?'),
     say('photo', 'grandma', 'Yes, dear. We light one for him, too.', 'sad'),
+    say('photo', 'grandma', 'He always put one piece of ice into my tea. “So that the evening lasts longer,” he said.', 'happy'),
   ],
   7: [
     say('goodbye', 'grandma', 'Somebody must keep the kettle warm here. So go, my dears, and tell me everything.'),
@@ -70,6 +74,8 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     chapter('Chapter 1', 'City of lights'),
     tell('along', 'The truck rolls all night. In the morning, a train hums over the bridge.'),
     tell('along', 'New streets, new lights. And the friends from home took the early train to cheer!'),
+    tell('along', 'The twins have found a bottle of soda. Goma wants to shake it. Kuri says no. Too late.'),
+    say('along', 'grandma', 'Oh! It tickles! Quick, into the tea with it!', 'happy'),
   ],
   8: [
     say('along', 'grandma', 'Do not mind me. I am only a passenger. I will sit here and have opinions.', 'happy'),
@@ -86,9 +92,14 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('stall', 'tetsu', 'Wait. That whisk on your roof. I know that whisk!'),
     say('stall', 'tetsu', 'A young cat learned to make matcha right here, at my stall. All day long he talked about one girl. Hana.', 'happy'),
     say('stall', 'chasen', 'Mrrp!!', 'happy'),
+    say('stall', 'tetsu', 'And you have my old fish iron! He always gave the first one away. “For whoever looks hungry.”', 'happy'),
+    say('stall', 'tetsu', 'And then he looked hungry himself. So I baked two. Every single day.', 'happy'),
   ],
   11: [
     tell('tokyo', 'Today she took the train, to ask at the far end of the city.'),
+    say('ceiling', 'tetsu', 'His first day here? He whisked so hard that it rained tea. Look up, little one.', 'happy'),
+    tell('ceiling', 'High up on the old lamp, there is still a small green spot.'),
+    say('ceiling', 'tetsu', 'I never wiped it off. When he was gone, it was so quiet here.', 'sad'),
     say('letter', 'tetsu', 'He left this here. “For the day we come back together,” he said. So I kept it safe.'),
     tell('letter', '“Hana, if you read this, we made it past the hill. One bowl is yours, and one is mine.”'),
     tell('letter', 'Chasen knows what to do. He washes both bowls. Now she only has to come back.'),
@@ -102,7 +113,8 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('map', 'grandma', 'Three more crosses. All in Grandpa’s wobbly red pencil.'),
     say('map', 'grandma', 'The summer after our wedding, he was gone for weeks. “Visiting my brother.” He has no brother!', 'happy'),
     tell('snow', 'The first cross lies far in the north. In Hokkaido.'),
-    say('snow', 'grandma', 'He promised me snow on our wedding day. But it only rained, and we danced in the kitchen.'),
+    say('kitchendance', 'grandma', 'He promised me snow on our wedding day. But it only rained, and we danced in the kitchen.'),
+    say('kitchendance', 'grandma', 'He stepped on my paws eleven times. I never danced better.', 'happy'),
     say('snow', 'grandma', 'Look, my dear. Now it is snowing.', 'sad'),
     say('snow', 'chasen', 'Mrrp?!', 'happy'),
   ],
@@ -116,11 +128,13 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('fog', 'chasen', 'Mrrp?'),
     say('fog', 'kumo', 'Shh. She is shy today. I am Kumo. I keep the hut, the kettle and the big bell.'),
     say('fog', 'kumo', 'A loud cat with a blue headband waited here once. Three mornings! He saw nothing but fog.', 'happy'),
+    say('fog', 'kumo', 'Here, strawberries! From the warm stone walls by the sea. They have not seen her all week, either.'),
+    say('fog', 'kumo', 'They turned red anyway.', 'happy'),
   ],
   16: [
     tell('fog', 'In the hut book, in wobbly red pencil: “Day one, fog. Day two, fog. Day three, fog. Lovely tea, though.”'),
     say('fog', 'grandma', 'All that way, and he never saw her. Was he very sad?', 'sad'),
-    say('fog', 'kumo', 'Not at all. “She is there,” he said. “I only cannot see her.” And then he waved at the fog.', 'happy'),
+    say('wave', 'kumo', 'Not at all. “She is there,” he said. “I only cannot see her.” And then he waved at the fog.', 'happy'),
     say('fog', 'kumo', 'Every hut up here burns its stamp into your walking stick. He had no stick. So I stamped his whisk.', 'happy'),
   ],
   17: [
@@ -130,6 +144,8 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('teahouse', 'grandma', 'Thirty days he ordered matcha. And thirty days he made a face like a lemon!', 'happy'),
     say('teahouse', 'grandma', 'I asked him, “Why do you order it, if it is so bitter?” He turned red and dropped the cup.', 'happy'),
     say('teahouse', 'grandma', 'Then he was gone. A whole year. He came back with a whisk, and he had learned to make it himself.'),
+    say('teahouse', 'grandma', 'And do you know what we drank ourselves, in the evening? Roasted tea. Brown, and not bitter at all.'),
+    say('teahouse', 'grandma', 'Thirty days long, it stood on the shelf right behind me. And he never asked!', 'happy'),
     say('teahouse', 'chasen', 'Mrrp!', 'happy'),
   ],
   18: [
@@ -140,6 +156,8 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('carver', 'take', '“For whoever comes after me,” he said. It has waited here for years.'),
     tell('whisk', 'Chasen holds out his paws. It fits exactly.'),
     say('whisk', 'grandma', 'He never met you, my boy. But he was already thinking of you.', 'sad'),
+    say('whisk', 'take', 'A new whisk gets honey in its first bowl. From my own bees. That is how we say welcome here.', 'happy'),
+    tell('whisk', 'The honey falls as slowly as it wants to. Chasen waits. So does everybody.'),
   ],
   19: [
     tell('tin', 'Early in the morning, Hana takes a small round tin out of the red bag. It rattles.'),
@@ -210,6 +228,8 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('under', 'grandma', 'Every summer, the same button. So we stayed home, with one tiny sparkler. The quiet kind.', 'happy'),
     say('festival', 'chasen', 'Mrrp!', 'happy'),
     tell('festival', 'Chasen has already packed the blanket.'),
+    say('festival', 'tako', 'And look, a crate from the ferry! Purple yams, from somebody called Umi. For the cats with the warm bowls.'),
+    say('festival', 'grandma', 'I do not know any Umi. …Oh! As if the evening had fallen into the bowl.', 'happy'),
   ],
   28: [
     say('festival', 'tako', 'A cat with a blue headband once sang on my stage. Terribly! He dedicated it to a Hana.', 'happy'),
@@ -357,6 +377,8 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('mrrp', 'chasen', 'Mrrp.'),
     say('mrrp', 'kaede', '…Did he really say that?', 'happy'),
     tell('mrrp', 'Chasen knows only one word. So everybody hears the one they have been waiting for.'),
+    tell('mrrp', 'From her side comes a jar of honey. From his side, one lemon. Neither says who it is for.'),
+    tell('mrrp', 'Chasen has only one bowl. So he puts in both.'),
   ],
   48: [
     tell('late', 'Rain. At four o’clock, somebody stands on the pier, with an umbrella.'),
@@ -466,6 +488,12 @@ export const ENDINGS: Readonly<Record<number, readonly StoryLine[]>> = {
     tell('along', 'In the evening, Chasen tells her everything.'),
     say('along', 'chasen', 'Mrrp! Mrrp mrrp! Mrrp!!', 'happy'),
     say('along', 'grandma', 'Yes, my dear. You must be hungry.', 'happy'),
+  ],
+  11: [
+    say('crossedout', 'tetsu', 'He wrote that letter here, at my counter. All night long. With a red pencil this short.', 'happy'),
+    tell('crossedout', '“Dear Hana.” Crossed out. “Hana!” Crossed out. “To the coldest paws in Japan.” Crossed out twice.'),
+    say('crossedout', 'tetsu', 'In the morning there were eleven paper balls on my floor. And one letter.'),
+    say('crossedout', 'chasen', 'Mrrp.', 'happy'),
   ],
   12: [
     say('reunion', 'grandma', 'Thirty-three stalls, and nobody remembers him. It is such a big city, Chasen.', 'sad'),

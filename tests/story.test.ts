@@ -17,6 +17,24 @@ describe('the story', () => {
     for (const { text } of all) expect(text.length, text).toBeLessThanOrEqual(112);
   });
 
+  it('brings every new ingredient on the day it reaches the counter', () => {
+    const words: Readonly<Record<string, RegExp>> = {
+      usucha: /matcha/i, dango: /dango/i, latte: /milk/i, cake: /cake/i, iced: /ice\b/i, float: /soda/i, taiyaki: /fish/i, strawberry: /strawberr/i, hojicha: /roasted/i,
+      honey: /honey/i, ube: /purple yam/i, sugar: /brown sugar/i, sesame: /sesame/i, lemon: /lemon/i, honeylemon: /honey.*lemon/i, chestnut: /chestnut/i,
+    };
+    const known = new Set<string>();
+    for (const { day, guests } of DAYS) {
+      const told = (STORY[day] ?? []).map(({ text }) => text).join(' ');
+      for (const item of guests.flatMap(({ drink, second, sweet }) => [drink, second, sweet])) {
+        if (!item || known.has(item)) continue;
+        known.add(item);
+        expect(words[item], item).toBeDefined();
+        expect(told, `day ${day}: ${item}`).toMatch(words[item]!);
+      }
+    }
+    expect(known.size).toBe(Object.keys(words).length);
+  });
+
   it('has a face and a name for everyone who speaks', () => {
     for (const { who } of all) {
       if (!who) continue;
