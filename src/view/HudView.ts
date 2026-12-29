@@ -207,7 +207,7 @@ export class HudView implements DayView {
     const works = screen === 'service' && !snapshot.tasting;
     this.purseHop = Math.max(0, this.purseHop - dt / PURSE_SECONDS);
     this.purse.setVisible(works).setScale(this.ui * (1 + TUNING.ui.purseHop * Math.abs(Math.sin(this.purseHop * Math.PI * 3)) * (this.purseHop > 0 ? 1 : 0)));
-    this.help.setVisible(works);
+    this.help.setVisible(screen === 'service' && snapshot.tasting !== 'sip');
     this.help.setScale(follow(this.help.scaleX, this.ui * (this.helpHeld ? 1 - TUNING.ui.pressDepth : 1), TUNING.ui.pressLag, dt));
     this.pause.setVisible(canPause(snapshot)).setScale(follow(this.pause.scaleX, this.ui * (this.pauseHeld ? 1 - TUNING.ui.pressDepth : 1), TUNING.ui.pressLag, dt));
     this.showGoal(snapshot, dt);

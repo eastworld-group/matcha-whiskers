@@ -24,6 +24,8 @@ const pieces = [
   ...'usucha latte iced float strawberry honey hojicha ube sugar sesame lemon chestnut honeylemon dango cake taiyaki'
     .split(' ').map((item) => `"${item}"`),
   '0,', '1,', '2,', '3,',
+  // Last three available bytes. Further names must travel literally.
+  '"snowcheese"', '"cheese"', '"readyPie"',
 ];
 // JSON.stringify never emits raw control bytes. Reserve zero for escaping non-ASCII UTF-8 bytes.
 const tokens = new Map(pieces.map((piece, i) => [piece, String.fromCharCode(i < 31 ? i + 1 : i - 31 + 128)]));
@@ -106,6 +108,8 @@ function readCode(code: string): object | null {
     if ('now' in game && !(Number.isSafeInteger(game.now?.earned) && game.now.earned >= 0 && Array.isArray(game.now.guests) && Array.isArray(game.now.tables))) return null;
     for (const key of ['coins', 'told', 'road', 'tale']) if (key in game && !Number.isFinite(game[key])) return null;
     for (const key of ['gold', 'garden', 'learned', 'rewards']) if (key in game && !Array.isArray(game[key])) return null;
+    // New lesson names such as "jar" travel literally, outside the frozen MW2 dictionary.
+    if (game.learned?.some((lesson: unknown) => typeof lesson !== 'string')) return null;
     for (const key of ['best', 'upgrades', 'friends', 'made', 'feats']) {
       const values = game[key];
       if (key in game && (!values || typeof values !== 'object' || Array.isArray(values) || !Object.values(values).every(Number.isFinite))) return null;

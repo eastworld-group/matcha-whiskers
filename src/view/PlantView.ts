@@ -2,7 +2,7 @@ import type * as Phaser from 'phaser';
 import type { ArtName } from '../config/art';
 import { type Layout, onButton, pawPlace, plantPlace, trayPlace } from '../config/layout';
 import { TUNING } from '../config/tuning';
-import { spoiled, tapAgain } from '../logic/DayRun';
+import { forPlant, tapAgain } from '../logic/DayRun';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, DrinkId, GameEvents } from '../shared/types';
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
@@ -104,7 +104,7 @@ export class PlantView implements DayView {
       return;
     }
     const { x, y, w, h } = plantPlace(place);
-    const useless = spoiled(day);
+    const useless = forPlant(day);
     this.wiggle = Math.max(0, this.wiggle - dt * ui.wiggleSpeed);
     this.press = follow(this.press, this.held ? 1 : 0, ui.pressLag, dt);
     this.showCup(day, x, y - h * 0.3, h, dt);

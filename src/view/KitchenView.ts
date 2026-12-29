@@ -4,7 +4,7 @@ import {
 } from '../config/layout';
 import { OVEN_FROM, STAND_ART } from '../config/content';
 import { TUNING } from '../config/tuning';
-import { nextDrink, wantedNow } from '../logic/DayRun';
+import { finished, nextDrink, wantedNow } from '../logic/DayRun';
 import type { EventBus } from '../shared/events';
 import type { CookerId, CookSlot, DaySnapshot, GameEvents, ItemId, Parcel, Source } from '../shared/types';
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
@@ -307,7 +307,7 @@ export class KitchenView implements DayView {
       if (!kept) return;
       this.drawings.show(one.cup, kept, this.upgrades);
       // A drink that suits the guest it would go to nods: tap me.
-      const wanted = nextDrink(guests.find((guest) => guest.table === target)) === kept.item;
+      const wanted = target >= 0 && nextDrink(guests.find((guest) => guest.table === target)) === kept.item;
       const nod = wanted ? Math.abs(Math.sin(this.clock * motion.readyPulse)) * motion.readySize : 0;
       one.cup.setPosition(x, y + h * 0.27 + down - nod * h).setRotation(sway).setScale(fit(one.cup, w * 0.7, h * 0.72) * pop(one.pop));
     });
@@ -474,7 +474,7 @@ export class KitchenView implements DayView {
     const { bowl, target, tasting } = day;
     const { x, y, w, h } = pawPlace(this.place);
     // Pale until the ring around the tea is full.
-    const can = !bowl.mix && (bowl.phase === 'whisk' || bowl.phase === 'milk') && bowl.foamStage >= TUNING.serve.done;
+    const can = finished(bowl);
     // It only shines when somebody takes what is in the bowl.
     const ready = can && target >= 0 && (tasting !== null || wantedNow(day));
     this.pawWiggle = Math.max(0, this.pawWiggle - dt * ui.wiggleSpeed);

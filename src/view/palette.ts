@@ -53,5 +53,10 @@ export const PAINT = {
   paper: '#fff6e6',
 } as const;
 
+/** Dry powder, shade, foam and highlights for the two teas. */
+export const MATCHA = { powder: PAINT.matcha, shade: PAINT.matchaDark, foam: PAINT.foam, light: PAINT.foamLight };
+export const HOJICHA = { powder: '#a9704a', shade: '#804728', foam: '#d9ab84', light: '#ffe4c7' };
+export type TeaPaint = typeof MATCHA | typeof HOJICHA;
+
 /** Rounded system fonts, because the game loads nothing from the internet. */
 export const FONT = '"Hiragino Maru Gothic ProN", "Arial Rounded MT Bold", "Nunito", "Quicksand", "Trebuchet MS", sans-serif';

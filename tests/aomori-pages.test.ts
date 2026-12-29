@@ -2,7 +2,7 @@ import type * as Phaser from 'phaser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ART, type ArtName } from '../src/config/art';
 import { DAYS, EXTRAS, PARTS, RECIPES } from '../src/config/content';
-import { GARDEN } from '../src/config/garden';
+import { GARDEN, HOUSE } from '../src/config/garden';
 import { GUESTS, REGULARS } from '../src/config/guests';
 import { type Box, computeLayout, PAGE, pagePlace } from '../src/config/layout';
 import { SCENES, speaksThere } from '../src/config/scenes';
@@ -18,7 +18,11 @@ import { AOMORI, CARD, CHAPTER_DAYS, dayPlace, MAP, NORTH_ROAD, OPEN, SIGNS } fr
 import { LivePainting } from '../src/view/LivePainting';
 import { MapView } from '../src/view/MapView';
 import { lampsLit, TruckParts } from '../src/view/moments';
-import { bookCard, lovedBy, NOTE } from '../src/view/pageLayout';
+import { Robot } from './robot';
+import { TasksView } from '../src/view/TasksView';
+import { ALL, ARROWS, collectPlace, LEAF } from '../src/view/tasksLayout';
+import { GardenView } from '../src/view/GardenView';
+import { BACK, bookCard, lovedBy, NOTE, PLANT, UNDER_PURSE } from '../src/view/pageLayout';
 import { Crisp, fileOf } from '../src/view/pictures';
 import { focusOf, HALF, paintingHeight, paintingLeft, paintingScaleX, paintingSway, paintingTop, coverScale, SHEET, sideOf, storyPlace } from '../src/view/storyLayout';
 import { scenesFor, StoryView } from '../src/view/StoryView';
@@ -132,6 +136,7 @@ class Drawing {
   addAt() { return this; }
   setOrigin() { return this; }
   setLineSpacing() { return this; }
+  setRotation() { return this; }
   setDepth() { return this; }
   setAlpha() { return this; }
   setFlipX() { return this; }
@@ -299,4 +304,95 @@ it('fits the lantern to the cab and brings the branch along only after purchase'
   show(true);
   expect(lamp.texture.key).toBe('big-light-on');
   expect([lampsLit({ day: 60, screen: 'service' }), lampsLit({ day: 61, screen: 'service' }), lampsLit({ day: 60, screen: 'dayEnd' })]).toEqual([false, true, true]);
+});
+
+const devices = [[568, 320], [667, 375], [852, 393], [1133, 744], [1180, 820]] as const;
+
+it.each(devices)('keeps Collect all clear of navigation and individual rewards at %i × %i', (w, h) => {
+  const layout = computeLayout(w, h, { top: 0, right: 0, bottom: 0, left: 0 }, 2);
+  const { scale, x, y } = pagePlace(layout);
+  expect(Math.min(ALL.w, ALL.h) * scale).toBeGreaterThanOrEqual(44);
+  expect(inside(ALL, { ...PAGE, x: 0, y: 0 })).toBe(true);
+  expect(apart({ x: x + ALL.x * scale, y: y + ALL.y * scale, w: ALL.w * scale, h: ALL.h * scale }, layout.mute)).toBe(true);
+  for (const box of [BACK, ...ARROWS, ...Array.from({ length: LEAF }, (_, i) => collectPlace(i))]) {
+    expect(apart(ALL, { ...box, w: Math.max(box.w, 44 / scale), h: Math.max(box.h, 44 / scale) })).toBe(true);
+  }
+});
+
+it('pays exactly the displayed sum across task pages in one save, without paying twice', () => {
+  const best = Object.fromEntries(DAYS.map(({ day }) => [day, 3]));
+  const { run, now, bus } = new Robot({ day: 1, best, evening: true, coins: 10, upgrades: {}, rewards: ['stars-hills'] });
+  run.goHome();
+  const view = new TasksView(scene());
+  view.show();
+  view.update(now, 1000);
+  const done = now.tasks.filter(t => t.have >= t.count && !t.got);
+  expect(done.length).toBeGreaterThan(LEAF);
+  const sum = TASKS.filter(t => done.some(d => d.id === t.id)).reduce((n, t) => n + t.coins, 0);
+  const coins = now.coins;
+  view.flip(1);
+  expect(view['total'].text).toBe(String(sum));
+  expect(view.buttonAt(ALL.x, ALL.y)).toBe('task-all');
+  const reward = vi.fn();
+  bus.on('rewarded', reward);
+  expect(run.collectTask('all')).toBe(true);
+  expect(now.coins).toBe(coins + sum);
+  expect(reward).toHaveBeenCalledTimes(1);
+  expect(run.collectTask('all')).toBe(false);
+  expect(run.collectTask(done[0]!.id)).toBe(false);
+  expect(now.tasks.filter(t => !t.got).every(t => t.have < t.count)).toBe(true);
+  view.update(now, 16);
+  expect(view.buttonAt(ALL.x, ALL.y)).toBeNull();
+  const resumed = new Robot(run.progress);
+  resumed.run.goHome();
+  expect(resumed.run.collectTask('all')).toBe(false);
+  expect(resumed.now.coins).toBe(coins + sum);
+});
+
+it('leaves a single reward on its card', () => {
+  const { run, now } = new Robot({ day: 1, best: {}, evening: false, coins: 0, upgrades: {}, guests: 10 });
+  run.goHome();
+  const view = new TasksView(scene());
+  view.show();
+  view.update(now, 1000);
+  expect(view.buttonAt(ALL.x, ALL.y)).toBeNull();
+  expect(run.collectTask('all')).toBe(false);
+  const one = collectPlace(0);
+  expect(view.buttonAt(one.x, one.y)).toBe('task-guests-10');
+  expect(run.collectTask('guests-10')).toBe(true);
+});
+
+it('labels garden and house purchases, leaving future pieces dated and owned pieces off sale', () => {
+  const { now, bus } = new Robot();
+  const view = new GardenView(scene(), bus, () => true);
+  const day = { ...now, home: true, record: { 39: 1 } };
+  view['build'](day);
+  view.show();
+  view['tell'](day);
+  for (const piece of [...GARDEN, ...HOUSE]) {
+    if (piece === HOUSE[0]) {
+      view.choose('house');
+      view['tell'](day);
+    }
+    view.choose(piece.id);
+    view['tell']({ ...day, record: { 50: 1 } });
+    expect(view['plant'].visible).toBe(true);
+    expect(view['buy']).toMatchObject({ visible: true, text: 'Buy' });
+    expect(view['priceCoin'].visible).toBe(true);
+    const cost = view['cost'];
+    expect(cost.text).toBe(String(TUNING.garden.costs[piece.id]));
+    expect(cost.x + cost.displayWidth / 2).toBeLessThan(PLANT.w / 2);
+    expect(cost.x - cost.displayWidth / 2).toBeGreaterThan(view['priceCoin'].x + 19 / 2);
+    expect(view['buy'].y + view['buy'].displayHeight / 2).toBeLessThan(cost.y - cost.displayHeight / 2);
+    for (const [w, h] of devices) {
+      const { scale } = pagePlace(computeLayout(w, h, { top: 0, right: 0, bottom: 0, left: 0 }, 2));
+      expect(Math.min(view['buy'].displayHeight, cost.displayHeight) * scale).toBeGreaterThan(14);
+      expect(cost.y + cost.displayHeight / 2).toBeLessThan(UNDER_PURSE.h / 2);
+    }
+  }
+  view['tell'](day);
+  expect(view['cost']).toMatchObject({ text: 'Day 50', x: 0, y: 0 });
+  expect(view['buy'].visible || view['priceCoin'].visible).toBe(false);
+  view['tell']({ ...day, garden: { sign: true } });
+  expect(view['plant'].visible).toBe(false);
 });

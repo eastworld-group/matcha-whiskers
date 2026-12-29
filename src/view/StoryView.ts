@@ -8,6 +8,7 @@ import { CAST, linesOf } from '../config/story';
 import { TUNING } from '../config/tuning';
 import type { DaySnapshot, Mood, Shot, Speaker, StoryLine } from '../shared/types';
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
+import { ActView } from './ActView';
 import { AOMORI_START } from './eveningLayout';
 import { Fireworks } from './Fireworks';
 import { LivePainting } from './LivePainting';
@@ -30,7 +31,7 @@ type Text = Phaser.GameObjects.Text;
 const PAINTED: Partial<Record<Shot, ArtName>> = {
   photo: 'story-photo', rain: 'story-rain', spill: 'story-spill', promise: 'story-promise', goodbye: 'story-goodbye',
   tokyo: 'story-tokyo', stall: 'story-stall', letter: 'story-letter', reunion: 'story-reunion', bowls: 'story-bowls',
-  map: 'story-map', snow: 'story-snow', lodge: 'story-lodge', carver: 'story-carver', whisk: 'story-whisk', festival: 'story-festival',
+  map: 'story-map', snow: 'story-snow', snowcheese: 'story-snowcheese', lodge: 'story-lodge', carver: 'story-carver', whisk: 'story-whisk', festival: 'story-festival',
   together: 'story-together', note: 'story-note', ferry: 'story-ferry',
   storm: 'story-storm', warm: 'story-warm', friends: 'story-friends', song: 'story-song', newphoto: 'story-newphoto',
   ceiling: 'story-ceiling', crossedout: 'story-crossedout', kitchendance: 'story-kitchendance', wave: 'story-wave',
@@ -85,6 +86,8 @@ const PAWS = { apart: 98, wide: 112, high: 84, line: 10, ink: 0x5b2c1a, colour: 
 
 type Air = 'petal' | 'drop' | 'light' | 'wisp' | 'snow' | 'maple';
 const AIR: Partial<Record<Shot, Air>> = {
+  open: 'petal', photo: 'light', spill: 'light', promise: 'light', nighttrain: 'light',
+  map: 'light', lodge: 'snow', note: 'wisp', sunrise: 'light',
   title: 'petal', cloth: 'petal', gust: 'petal', asleep: 'petal', awake: 'petal', home: 'petal', goodbye: 'petal', reunion: 'petal',
   rain: 'drop', drizzle: 'drop', storm: 'drop', warm: 'drop', friends: 'drop', newphoto: 'petal', teahouse: 'petal', dance: 'light', fog: 'wisp', tokyo: 'light', stall: 'light', letter: 'light', bowls: 'wisp',
   ceiling: 'light', crossedout: 'light', kitchendance: 'light', wave: 'wisp',
@@ -101,11 +104,19 @@ const FEW: Readonly<Partial<Record<Air, number>>> = { petal: 18, maple: 18, ligh
 const WIDE = CANVAS.w / 2 / CANVAS.wide;
 /** Phaser's own clear picture. */
 const NOTHING = '__DEFAULT';
-const lamps: Partial<Record<Shot, { x: number; y: number; radius: number }>> = story9.lamps;
+const lamps: Partial<Record<Shot, { x: number; y: number; radius: number }>> = {
+  ...story9.lamps,
+  snowcheese: story.lodge.stove,
+  photo: { x: 515, y: 545, radius: 300 },
+  crossedout: { x: 1484, y: 274, radius: 260 },
+  lodge: { x: 122, y: 547, radius: 217 },
+  sunrise: { x: 2008, y: 301, radius: 495 },
+};
 const streetCall = (line: StoryLine) => line.shot === 'calling' && line.text.includes('HANA! HANA! LOOK!');
 
 /** Animated scenes that fill the whole screen. The cat who speaks looks over a chat box on the quiet side of the picture. A tap anywhere goes on. */
 export class StoryView implements DayView {
+  readonly action: ActView;
   private readonly art: ArtSheet;
   private readonly space: Phaser.GameObjects.Container;
   private readonly back: Phaser.GameObjects.Graphics;
@@ -228,12 +239,13 @@ export class StoryView implements DayView {
     this.replyText = label(scene, 18);
     this.reply = add.container(0, 0, [this.replyBack, this.replyText]);
     this.chat = add.container(0, 0, [this.panel, this.tag, this.name, this.words, this.next, this.reply]);
+    this.action = new ActView(scene);
     this.skipBack = add.graphics();
     this.skip = label(scene, 15).setText('Skip');
     this.space = add
       .container(0, 0, [
         this.back, this.before, this.painting, ...(this.alive.mesh ? [this.alive.mesh] : []), this.stage, this.inside, ...this.fireworks.images, this.page, ...this.motes, this.crest, this.title, this.subtitle,
-        this.cat.mesh, this.chat, this.paws, this.skipBack, this.skip,
+        this.cat.mesh, this.chat, this.paws, this.action.space, this.skipBack, this.skip,
       ])
       .setDepth(DEPTH.story)
       .setVisible(false);
@@ -245,6 +257,7 @@ export class StoryView implements DayView {
     this.sides = { left: storyPlace(layout, 'left'), right: storyPlace(layout, 'right') };
     const { unit, picture: frame, box: chatBox, skip } = (this.spread = this.sides[this.shot ? sideOf(this.shot) : 'right']);
     this.art.paint(density);
+    this.action.layout(layout, this.spread);
     this.fireworks.paint(density);
     sharpen([this.words, this.skip, this.name, this.replyText, this.title, this.subtitle], density);
     this.page.clear().fillStyle(COLOUR.dawn).fillRect(0, 0, width, height);
@@ -303,7 +316,7 @@ export class StoryView implements DayView {
     return true;
   }
 
-  update({ screen, storyLine, ending, joins, day, upgrades, tasting }: DaySnapshot, dtMs: number): void {
+  update({ screen, storyLine, ending, joins, day, upgrades, tasting, act }: DaySnapshot, dtMs: number): void {
     const dt = dtMs / 1000;
     // From the map another story can open in the same moment.
     const scene = day * 2 + Number(ending);
@@ -334,6 +347,12 @@ export class StoryView implements DayView {
     else this.lineAge += dt;
     this.shotAge += dt;
     this.playShot(dt);
+    if (act) {
+      this.chat.setVisible(false);
+      this.cat.mesh.setVisible(false);
+      this.paws.setVisible(false);
+      return this.action.update(act, this.shot === 'fog', dt, this.place, this.spread);
+    }
     this.playChat(dt);
   }
 
@@ -415,6 +434,7 @@ export class StoryView implements DayView {
   }
 
   private tell(line: StoryLine): void {
+    this.action.hide();
     this.line = line;
     this.lineAge = this.told = this.held = 0;
     this.rest = 0;
@@ -468,7 +488,14 @@ export class StoryView implements DayView {
       mote.setVisible(!!air);
       if (air) this.art.use(mote, air);
     }
+    if (shot === 'snowcheese' && !CALM) {
+      const { flakes, steam } = story.lodge;
+      for (let i = 0; i < flakes.length + steam.length; i++) this.art.use(this.motes[i + 1]!, i < flakes.length ? 'snow' : 'wisp');
+    }
     if (lamps[shot] || shot === 'torn') this.art.use(this.motes[0]!, shot === 'torn' ? 'lastDrop' : 'glow');
+    if (SCENES[shot]?.steam) {
+      for (let i = 0; i < FEW.wisp!; i++) this.art.use(this.motes[i]!, 'wisp');
+    }
   }
 
   /** While a painting is still on its way, its frame has the colour of its floor. */
@@ -551,6 +578,7 @@ export class StoryView implements DayView {
     if (this.inside.getData('here')) this.playShutter();
     this.playAir(AIR[shot]);
     if (lamps[shot] || shot === 'torn') this.playLight(shot);
+    if (shot === 'snowcheese' && !CALM) this.playLodge();
     this.playSky(dt);
   }
 
@@ -609,6 +637,23 @@ export class StoryView implements DayView {
       paintingLeft(frame, image.displayWidth, image.getData('side') as Side, sway) + image.displayWidth / 2,
       paintingTop(frame, image.displayHeight, focusOf(shot)),
     );
+  }
+
+  /** The first mote lights the stove. The others stay in the coordinates of the painting as it drifts. */
+  private playLodge(): void {
+    const { painting, clock } = this;
+    const { flakes, steam, top, fall, drift, seconds, tea, rise, curl, scale, alpha } = story.lodge;
+    for (let i = 0; i < flakes.length + steam.length; i++) {
+      const mote = this.motes[i + 1]!;
+      const snow = i < flakes.length;
+      const t = (clock / (snow ? seconds : story.steamSeconds) + (snow ? i / flakes.length : (i - flakes.length) / steam.length)) % 1;
+      const x = (snow ? flakes[i]! : steam[i - flakes.length]!) + Math.sin(t * TAU) * (snow ? drift : curl);
+      const y = snow ? top + fall * t : tea - rise * t;
+      const size = scale * this.art.unit;
+      mote.setVisible(painting.texture.key === PAINTED.snowcheese)
+        .setPosition(painting.x + (x - SHEET.w / 2) * painting.scaleX, painting.y + y * painting.scaleY)
+        .setScale(size * painting.scaleX, size * painting.scaleY).setRotation(0).setAlpha(Math.sin(t * Math.PI) * alpha * painting.alpha);
+    }
   }
 
   /** Reuse one of the rain sprites. The drop falls just once, even across several taps. */
@@ -699,9 +744,11 @@ export class StoryView implements DayView {
 
   private playAir(air: Air | undefined): void {
     if (!air) return;
-    const { place, clock } = this;
+    const { place, painting } = this;
+    const clock = CALM ? 0 : this.clock;
     const { width, height } = place;
     const few = FEW[air] ?? MOTES;
+    const scene = this.shot && SCENES[this.shot];
     // Steam rises where the cats are.
     const cats = this.catsWide;
     const from = this.shot && sideOf(this.shot) === 'left' ? width - cats : 0;
@@ -709,7 +756,25 @@ export class StoryView implements DayView {
     for (let i = 0; i < MOTES; i++) {
       const mote = this.motes[i]!;
       const own = (i * 0.618) % 1;
-      if (air === 'drop') {
+      if (scene?.steam && i < FEW.wisp!) {
+        const [x, y, rise] = scene.steam[i % scene.steam.length]!;
+        const t = (clock / story.steamSeconds + own) % 1;
+        mote.setPosition(painting.x + (x - SHEET.w / 2 + 24 * Math.sin(t * TAU + i)) * painting.scaleX,
+          painting.y + (y - t * rise) * painting.scaleY).setRotation(0).setScale(this.art.unit * 1.2)
+          .setAlpha(Math.sin(t * Math.PI) * 0.7 * painting.alpha);
+      } else if (scene?.window) {
+        // All the falling snow stays outdoors, behind the stove.
+        const pane = scene.window;
+        const t = (clock / story.steamSeconds + own) % 1;
+        mote.setPosition(painting.x + (pane.x + own * pane.w - SHEET.w / 2) * painting.scaleX,
+          painting.y + (pane.y + t * pane.h) * painting.scaleY).setRotation(0).setScale(this.art.unit * 0.48)
+          .setAlpha(i < FEW.petal! ? Math.sin(t * Math.PI) * painting.alpha : 0);
+      } else if (this.shot === 'snow' && i === 0) {
+        // One flake comes to rest between Chasen's ears.
+        const landed = CALM ? 1 : smooth(this.shotAge / story.steamSeconds);
+        mote.setPosition(painting.x + (2015 - SHEET.w / 2) * painting.scaleX,
+          painting.y + (160 + 305 * landed) * painting.scaleY).setRotation(0).setScale(this.art.unit).setAlpha(painting.alpha);
+      } else if (air === 'drop') {
         const t = (clock * story.rainSpeed + own) % 1;
         mote.setPosition((((i * 0.37) % 1) * 1.15 - t * 0.08) * width, t * height * 0.94).setRotation(0.12).setAlpha(0.55).setScale(this.art.unit);
       } else if (air === 'petal' || air === 'maple' || air === 'snow') {

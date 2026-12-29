@@ -20,6 +20,7 @@ import { HandHint } from '../view/HandHint';
 import { type HomeButton, HomeView } from '../view/HomeView';
 import { PLACES_ON_MAP } from '../view/homeLayout';
 import { HudView } from '../view/HudView';
+import { KeepsakeView } from '../view/KeepsakeView';
 import { type KitchenButton, KitchenView } from '../view/KitchenView';
 import { MapView } from '../view/MapView';
 import type { Page } from '../view/Page';
@@ -95,6 +96,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   private stop!: PauseView;
   /** Everything that can lie over the evening or the home page, one at a time. */
   private pages: readonly Page[] = [];
+  private keepsake!: KeepsakeView;
   private kitchen!: KitchenView;
   private tea!: PlantView;
   private terrace!: TerraceView;
@@ -174,6 +176,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       (this.terrace = new TerraceView(this, bus, drawings)),
       new WaiterView(this, bus, drawings),
       this.kitchen,
+      (this.keepsake = new KeepsakeView(this)),
       this.tea,
       new TalkView(this, bus),
       new PartyView(this, bus),
@@ -199,6 +202,11 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       this.letGo();
     };
     bus.on('replay', dropBowl);
+    bus.on('recipe', ({ item }) => { if (item) dropBowl(); });
+    // A held paw cannot carry over to the other cup, or into the next line.
+    bus.on('act', ({ progress, what }) => {
+      if (progress === 0 || progress === 1 || (what !== 'whisk' && progress === 0.5)) dropBowl();
+    });
     bus.on('screen', () => {
       this.pointers.dropAll();
       this.letGo();
@@ -225,6 +233,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     // Only take note here. Resizing the canvas between frames would show a blank one.
     const onResize = () => {
       this.resized = true;
+      if (this.snapshot.act) return this.pointers.letGo();
       const { whisking, pouringMilk, mix } = this.snapshot.bowl;
       if (!whisking && !pouringMilk && !mix?.held) return;
       // The bowl is about to move under the finger. That must not count as a stroke.
@@ -355,6 +364,13 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     if (this.loading) return false;
     this.greet();
     if (this.resized) this.fitScreen();
+    const { act, home, paused } = this.snapshot;
+    if (act && !home && !paused && !this.home.visible && !this.stop.visible) {
+      const at = this.story.action.point(act, x, y);
+      if (!at || Math.hypot(at.x, at.y) > TUNING.act.reach) return false;
+      this.day.press(at, timeMs);
+      return true;
+    }
     if (!this.place || this.snapshot.screen !== 'service' || this.covered) return false;
     const station = this.stations.stationAt(x, y);
     if (station) {
@@ -364,13 +380,22 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       this.station = station;
       return true;
     }
-    if (!inBox(this.place.touchArea, x, y)) return false;
+    if (!inBox(this.place.touchArea, x, y)) {
+      // Only spare counter space, after every button, station and bowl has had first choice.
+      if (this.keepsake.tap(x, y)) this.speaker.button();
+      return false;
+    }
     this.day.press(this.toBowl(x, y), timeMs);
     return true;
   }
 
   move(x: number, y: number, timeMs: number): void {
     if (this.resized) return;
+    if (this.snapshot.act) {
+      const at = this.story.action.point(this.snapshot.act, x, y);
+      if (at) this.day.move(at, timeMs);
+      return;
+    }
     if (this.station) {
       // Once the water is in, a finger can slide from the kettle straight into the bowl.
       if (this.station !== 'kettle' || this.snapshot.bowl.phase !== 'whisk' || !inBox(this.place!.touchArea, x, y)) return;
@@ -409,14 +434,14 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     // The evening may still be closing. A second tap must not skip the next story.
     if (screen === 'story' && this.evening.visible) return null;
     if (canPause(snapshot) && this.hud.onPause(x, y)) return 'pause';
-    if (screen === 'story') return this.story.onSkip(x, y) ? 'skip' : 'next';
+    if (screen === 'story') return this.story.onSkip(x, y) ? 'skip' : snapshot.act ? null : 'next';
     if (screen === 'dayEnd') {
       const page = this.pages.find((one) => one.visible);
       return page ? (page.buttonAt(x, y) as PageButton | null) : this.evening.buttonAt(x, y);
     }
     if (this.recipe.visible) return this.recipe.buttonAt(x, y);
     if (!place || this.covered) return null;
-    if (!snapshot.tasting && this.hud.onHelp(x, y)) return 'help';
+    if (snapshot.tasting !== 'sip' && this.hud.onHelp(x, y)) return 'help';
     if (this.tea.at(x, y)) return 'out';
     const kitchen = this.kitchen.buttonAt(x, y, snapshot);
     if (kitchen) return kitchen;

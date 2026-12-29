@@ -685,6 +685,10 @@ function drawStar(p: Pen, name: Feat): void {
       disc(p, 0, 0, r, '#8a5230', INK);
       for (const x of [-half * 0.7, half * 0.7]) line(p, [x, -half, x, half], PAINT.cream, art.edge);
       break;
+    case 'cheese':
+      disc(p, 0, 0, r, '#d6ecb8', INK);
+      disc(p, 0, 0, r - art.edge, '#fffefa', null);
+      break;
     case 'sesame':
       disc(p, 0, 0, r, '#8d8078', INK);
       for (const [x, y] of [[-half * 0.8, -half * 0.3], [half * 0.7, -half * 0.6], [0, half * 0.8]] as const) disc(p, x, y, r * 0.16, INK, null);
