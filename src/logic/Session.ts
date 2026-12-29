@@ -41,7 +41,7 @@ const isShare = (value: unknown): value is number => typeof value === 'number' &
 
 /** A damaged save loses the hand move at most, never the game. */
 const canGoOn = ({ what, progress, stripe, cracked, twist, twisted }: NonNullable<KeptBowl['mixing']>): boolean =>
-  HAND_MOVES.has(what) && isShare(progress) && isShare(stripe) && Number.isInteger(cracked) && Number.isFinite(twist) && Number.isFinite(twisted);
+  HAND_MOVES.has(what) && isShare(progress) && isShare(stripe) && Number.isInteger(cracked) && cracked >= 0 && Number.isFinite(twist) && Number.isFinite(twisted);
 
 /**
  * One bowl of matcha, from sifting to serving. Owns the snapshot and sends every game event.

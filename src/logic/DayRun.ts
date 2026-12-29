@@ -210,6 +210,7 @@ export class DayRun {
       waiter: this.waiter.snapshot,
       rail: this.waiter.rail,
       trays: [],
+      pair: null,
       grill: null,
       iron: null,
       cake: null,
