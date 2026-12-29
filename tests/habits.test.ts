@@ -294,12 +294,12 @@ describe('habits', () => {
 });
 
 describe('stars', () => {
-  it('counts silky foam, however long it took', () => {
+  it('counts both fine and silky foam, however long it took', () => {
     const table = new Table({ guest: 'tako', drink: 'usucha' }, { guest: 'kuri', drink: 'usucha', after: 60 });
     table.sit('tako').serve('tako').eats('tako');
-    expect(table.now.foam).toEqual({ count: Math.ceil(2 * stars.foam.osaka), have: 0 });
+    expect(table.now.foam).toEqual({ count: Math.ceil(2 * stars.foam.osaka), have: 1 });
     table.sit('kuri').wait(70).serve('kuri', 0.9);
-    expect(table.now.foam.have).toBe(1);
+    expect(table.now.foam.have).toBe(2);
   });
 
   it('turns three stars gold with enough hearts, and remembers it', () => {
@@ -309,7 +309,7 @@ describe('stars', () => {
       robot.playDay();
       return robot;
     };
-    expect(play(0.6).now).toMatchObject({ stars: 1, gold: false });
+    expect(play(0.6).now).toMatchObject({ stars: 2, gold: false });
     const won = play(0.95);
     expect(won.now).toMatchObject({ stars: 3, gold: true });
     expect(won.run.progress.gold).toEqual([1]);
@@ -335,9 +335,11 @@ describe('the tea garden', () => {
   });
 
   it('never takes the coins that tomorrow needs', () => {
+    // With better bowls the following days can pay for their own parts.
     const needed = TUNING.upgrades.sumi.costs[0];
-    expect(new Robot(evening(7, needed + garden.costs.stones - 1)).run.canPlant('stones')).toBe(false);
-    expect(new Robot(evening(7, needed + garden.costs.stones)).run.canPlant('stones')).toBe(true);
+    const upgrades = { ...evening(7, 0).upgrades, bowls: 4 };
+    expect(new Robot(evening(7, needed + garden.costs.stones - 1, { upgrades })).run.canPlant('stones')).toBe(false);
+    expect(new Robot(evening(7, needed + garden.costs.stones, { upgrades })).run.canPlant('stones')).toBe(true);
   });
 
   it('gives an older save its pages, and survives nonsense', () => {

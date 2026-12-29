@@ -212,8 +212,6 @@ export const TUNING = {
     /** Orders finished during the party pay this many times as much. */
     party: 2,
   },
-  /** Coins kept for the next parts of the truck: what a drink brings on a careful day, and the day from which the part after the next counts too. */
-  saving: { drink: 24, from: 50 },
   /** What the guests are like. Hearts are earned by meeting a habit. */
   habits: {
     /** Extra coins for a heart, and hearts until a guest is a friend. */
@@ -225,6 +223,8 @@ export const TUNING = {
     eating: { hurry: 0.75, nap: 1.25, impatient: 0.7, giving: 1.15, rain: 1.4 },
     /** The steam at which a sleepy guest nods off, 1 to 0. */
     napBelow: 0.75,
+    /** Seconds between the twins taking their seats on their first visit. */
+    twinGap: 1,
     /** Seconds between the two cups that still count as together. */
     twinSeconds: 16,
     /** The same for the two bowls of one guest. */
