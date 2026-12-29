@@ -36,3 +36,6 @@ Gen's grandmother keeps an inn that nobody finds any more. The night train has n
 - **Two who wait for each other:** the first of the couple gets a bowl and only holds it until the other has one, too.
 - **Snow lanterns** (day 55, part `lamps`): they stand along the terrace from then on, and every guest pays a little more.
 - **The tea house at home** (from day 50): seven big pieces in the garden painting, for coins that would only lie around. All of them are optional. See `docs/world-tour.md`.
+- **Snow lanterns in the shop** are called "Lights for the path": outside the snow they are low paper lamps.
+- **Haru and Natsu come along** (day 56, part `couple`): they carry Haru's little game to two guests who wait at the same time. While these two play, their tea does not cool. It takes two. Teaching (`gameSkill`): a longer round, the next one sooner, and whoever plays pays a little more. From then on they are crew and no guests.
+- **Foot bath** (`footbath`, from day 50, three steps): whoever sits down warms the paws first, and only then the tea begins to cool.

@@ -115,6 +115,18 @@ export const GUESTS: Readonly<Record<GuestId, Regular>> = {
     name: 'Kaede', habit: 'byHand', from: 45, likes: 'tea', about: 'Carves rice paddles, and opinions', wish: 'Your own paws, no helpers',
     trait: 'Also stubborn', says: { hello: ['Lemon goes in last.', 'No hurry. I am carving.'], waits: ['Good things take time.'], glad: ['One can feel the paw in it.'], fine: ['Hm. Not bad.'] },
   },
+  yone: {
+    name: 'Yone', habit: 'late', from: 50, likes: 'bath', about: 'Keeps an inn, and one light on', wish: 'No hurry. Late is just right',
+    trait: 'Unhurried', says: { hello: ['You are late. How nice.', 'Take your time, dear.'], waits: ['Lovely, this waiting.'], glad: ['Late. Just right.'], fine: ['So soon already?'] },
+  },
+  haru: {
+    name: 'Haru', habit: 'couple', from: 51, likes: 'bench', about: 'Carves little games for Natsu', wish: 'A bowl for Natsu, too',
+    trait: 'Tinkerer', says: { hello: ['Tea for two, please!', 'Do you like games?'], waits: ['Ladies first. No, you. No, you.'], glad: ['Now we can drink!'], fine: ['Shall we play a round?'] },
+  },
+  natsu: {
+    name: 'Natsu', habit: 'couple', from: 51, likes: 'bench', about: 'Says so when a game is boring', wish: 'A bowl for Haru, too',
+    trait: 'Honest', says: { hello: ['We are lost. It is nice.', 'He forgot the map.'], waits: ['I wait for him. As always.'], glad: ['Together. Good.'], fine: ['Better than his last game.'] },
+  },
 };
 
 /** The order of the pages: as you meet them on the road. */
