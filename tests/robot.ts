@@ -17,6 +17,8 @@ export class Robot {
   parties = 0;
   private whiskFrom: number | null = null;
   private think = 0;
+  /** The robot holds the kettle. */
+  private pours = false;
 
   private readonly foam: number;
 
@@ -101,9 +103,14 @@ export class Robot {
             run.press({ x: 0, y: 0 }, ms);
             this.actions += 1;
           }
-        } else if (bowl.water === 0) {
-          if (run.pressStation('kettle', ms)) this.actions += 1;
+        } else if (!this.pours && bowl.water < 0.7) {
+          // Also after the game was closed with a half full bowl.
+          if (run.pressStation('kettle', ms)) {
+            this.pours = true;
+            this.actions += 1;
+          }
         } else if (bowl.water >= 0.7 && (!now.upgrades.sumi || pourMatters(now))) {
+          this.pours = false;
           run.release(ms);
           this.rest();
         }
