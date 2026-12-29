@@ -4,15 +4,17 @@ import { DAYS } from '../src/config/content';
 import { GARDEN } from '../src/config/garden';
 import { GUESTS, REGULARS } from '../src/config/guests';
 import { TUNING } from '../src/config/tuning';
-import type { Progress } from '../src/logic/DayRun';
+import { pourMatters, type Progress, spoiled } from '../src/logic/DayRun';
 import type { GuestId } from '../src/shared/types';
 import { GOOD } from './helpers';
 import { MENU, Robot } from './robot';
 
 const { habits, seals, garden } = TUNING;
+/** Late enough that everybody's habit is known. */
+const dayOf = (guests: readonly Visitor[]): number => Math.max(19, ...guests.map(({ guest }) => GUESTS[guest].from));
 /** Everybody has a habit here, all seats are free, and the helpers do the chores. */
 const plan = (...guests: Visitor[]): DayPlan => ({
-  day: 19, stop: 'osaka', title: '', tables: 3, stations: ['ice'], guests, goal: { feat: 'silky', count: 1 }, lanterns: true, kitten: 0, goodnight: '',
+  day: dayOf(guests), stop: 'osaka', title: '', tables: 3, stations: ['ice', 'berry'], guests, goal: { feat: 'silky', count: 1 }, lanterns: true, kitten: 0, goodnight: '',
 });
 const CREW = { soba: 1, sumi: 1, grill: 1, cake: 1 };
 
@@ -20,7 +22,7 @@ class Table {
   readonly robot: Robot;
   readonly hearts: GuestId[] = [];
   constructor(...guests: Visitor[]) {
-    this.robot = new Robot({ day: 19, evening: false, coins: 0, best: {}, upgrades: CREW, learned: MENU }, 0.5, 0.3, [plan(...guests)]);
+    this.robot = new Robot({ day: dayOf(guests), evening: false, coins: 0, best: {}, upgrades: CREW, learned: MENU }, 0.5, 0.3, [plan(...guests)]);
     this.robot.bus.on('heart', ({ guest }) => this.hearts.push(guest));
     this.robot.run.skipStory();
   }
@@ -160,10 +162,68 @@ describe('habits', () => {
     expect(table.who('ohagi').order).toEqual([{ item: 'usucha', sent: false, served: false }]);
     table.serve('ohagi').eats('ohagi').until(() => table.now.served === 1);
     expect(table.hearts).toEqual(['ohagi']);
-    const { order, sweet, foamTip, warmTip } = TUNING.coins;
-    const total = 2 * (order + foamTip[1] + warmTip[0]) + sweet + habits.tip;
+    const { order, sweet, foamTip, pourTip, warmTip } = TUNING.coins;
+    // Sumi pours close to the line, but not on it.
+    const total = 2 * (order + foamTip[1] + pourTip[1] + warmTip[0]) + sweet + habits.tip;
     expect(paid).toEqual([total]);
     expect(table.now.coins).toBe(total);
+  });
+
+  it('gives a drink that nobody wants to the plant with one tap, and the next bowl can be right', () => {
+    const table = new Table({ guest: 'kasa', drink: 'usucha' }).sit('kasa');
+    const { run, robot } = table;
+    table.until(() => table.now.bowl.phase === 'whisk');
+    const start = robot.ms;
+    run.press(GOOD(0), start);
+    table.until(() => { robot.wait(1 / 60); run.move(GOOD((robot.ms - start) / 1000), robot.ms); return table.now.bowl.foam >= 0.55; });
+    run.release(robot.ms);
+    expect(spoiled(table.now)).toBe(false);
+    for (let i = 0; i < 1 + TUNING.mix.buttonTaps; i++) run.pressStation('berry', robot.ms);
+    expect(spoiled(table.now)).toBe(true);
+    expect(run.send(robot.ms)).toBe(false);
+    expect(run.pourOut(robot.ms)).toBe(true);
+    expect(table.now).toMatchObject({ plant: 1, coins: 0, bowl: { phase: 'sift', berries: 0 } });
+    expect(table.serve('kasa').eats('kasa').hearts).toEqual(['kasa']);
+  });
+
+  it('does not call the second bowl of whoever never has enough spoiled', () => {
+    const table = new Table({ guest: 'ohagi', drink: 'iced' }, { guest: 'kasa', drink: 'usucha', after: 0 }).sit('ohagi').sit('kasa');
+    const iced = () => {
+      table.until(() => table.now.bowl.phase === 'whisk');
+      const start = table.robot.ms;
+      table.run.press(GOOD(0), start);
+      table.until(() => { table.robot.wait(1 / 60); table.run.move(GOOD((table.robot.ms - start) / 1000), table.robot.ms); return table.now.bowl.foam >= 0.55; });
+      table.run.release(table.robot.ms);
+      table.run.pressStation('ice', table.robot.ms);
+    };
+    // One on a tray, one in the bowl.
+    iced();
+    expect(table.run.tapTray(0, table.robot.ms)).toBe(true);
+    iced();
+    expect(table.run.tapTray(0, table.robot.ms)).toBe(true);
+    table.eats('ohagi');
+    expect(table.who('ohagi').stage).toBe('eating');
+    expect(spoiled(table.now)).toBe(false);
+  });
+
+  it('lets a giving guest be glad when nobody was waiting as the tea went out', () => {
+    const table = new Table({ guest: 'umi', drink: 'usucha' }, { guest: 'kasa', drink: 'usucha', after: 3.6 }).sit('umi');
+    expect(table.serve('umi').eats('umi').hearts).toEqual(['umi']);
+    const two = () => new Table({ guest: 'umi', drink: 'usucha' }, { guest: 'kasa', drink: 'usucha', after: 0 }).sit('umi').sit('kasa');
+    expect(two().serve('umi').eats('umi').hearts).toEqual([]);
+    expect(two().serve('kasa').serve('umi').eats('umi').hearts).toEqual(['kasa', 'umi']);
+  });
+
+  it('leaves the kettle to the player when somebody looks closely at the water', () => {
+    const table = new Table({ guest: 'goya', drink: 'usucha' }).sit('goya');
+    table.until(() => table.now.bowl.phase === 'pour');
+    expect(pourMatters(table.now)).toBe(true);
+    table.wait(1);
+    expect(table.now.bowl.water).toBe(0);
+    table.run.press({ x: 0, y: 0 }, table.robot.ms);
+    while (table.now.bowl.water < TUNING.pour.fillLine) table.wait(1 / 60);
+    table.run.release(table.robot.ms);
+    expect(table.serve('goya').eats('goya').hearts).toEqual(['goya']);
   });
 
   it('knows who wants dessert first', () => {

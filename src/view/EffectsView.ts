@@ -9,8 +9,10 @@ import { FONT, INK, PAINT } from './palette';
 import { DEPTH, type View } from './View';
 
 const fx = TUNING.effects;
-const WORDS = ['swish', 'fwip', 'plip'] as const;
+const WORDS = ['swish', 'fwip', 'plip', 'Just right!'] as const;
 type Word = (typeof WORDS)[number];
+/** Over the far rim. */
+const TOP: BowlPoint = { x: 0, y: -0.6 };
 
 /** One reusable flying picture. Distances in drawing units, times in seconds. */
 interface Bit {
@@ -44,15 +46,18 @@ export class EffectsView implements View {
     art.add('puff', box(26), drawPuff);
     art.add('drop', box(8, 10), drawDrop);
     art.add('sparkle', box(12), drawSparkle);
-    for (const word of WORDS) art.add(word, box(46, 20), (pen) => drawWord(pen, word));
-    this.fill('puff', fx.puffsPerSift * TUNING.sift.taps);
+    for (const word of WORDS) art.add(word, box(word === 'Just right!' ? 84 : 46, 20), (pen) => drawWord(pen, word));
+    this.fill('puff', fx.puffsPerSift * TUNING.sift.taps[0]);
     this.fill('drop', fx.splashDrops * Math.ceil(fx.drop.life[1] / TUNING.splash.cooldown));
     this.fill('sparkle', Math.max(fx.silkySparkles, fx.pourSparkles));
     for (const word of WORDS) this.fill(word, 2);
 
     this.offs = [
       bus.on('sift', () => this.puff()),
-      bus.on('pourEnd', ({ nearLine }) => nearLine && this.sparkle(fx.pourSparkles)),
+      bus.on('pourEnd', ({ pour, helped }) => {
+        if (pour > 0) this.sparkle(pour === 2 ? fx.silkySparkles : fx.pourSparkles);
+        if (pour === 2 && !helped) this.say('Just right!', TOP);
+      }),
       bus.on('stroke', ({ at, speed, quality }) => {
         if (quality !== 'good' || Math.random() > fx.wordChance) return;
         this.say(speed > fx.fwipAbove ? 'fwip' : 'swish', at);

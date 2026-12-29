@@ -7,7 +7,7 @@ import type { DaySnapshot, ItemId } from '../shared/types';
 import { ArtSheet, box, finish } from './ArtSheet';
 import { follow, pop, smooth } from './motion';
 import { COLOUR, INK, PAINT } from './palette';
-import { fit, picture, served, swap } from './pictures';
+import { fit, owned, picture, served, swap } from './pictures';
 import { label, sharpen } from './text';
 import { DEPTH, type DayView } from './View';
 
@@ -150,7 +150,7 @@ export class RecipeView implements DayView {
       const step = steps[i];
       if (!step) return;
       body.setX(STEPS.x + (i - (steps.length - 1) / 2) * gap);
-      swap(icon, step.icon as ArtName).setOrigin(0.5).setPosition(0, -22).setRotation(step.icon.startsWith('dango') ? 0.5 : 0);
+      swap(icon, owned(step.icon as ArtName, upgrades)).setOrigin(0.5).setPosition(0, -22).setRotation(step.icon.startsWith('dango') ? 0.5 : 0);
       icon.setScale(fit(icon, 62, 62));
       words.setText(step.text);
     });

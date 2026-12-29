@@ -61,9 +61,15 @@ export class SoundPresenter implements Presenter {
     this.offs = [
       bus.on('sift', () => this.puff()),
       bus.on('pourStart', () => (this.pouring = true)),
-      bus.on('pourEnd', ({ nearLine }) => {
+      bus.on('pourEnd', ({ pour }) => {
         this.pouring = false;
-        if (nearLine) this.chime([1, 2], 0.09, 0.5);
+        if (pour === 2) this.chime([1, 2, 3], 0.09, 0.8);
+        else if (pour === 1) this.chime([1], 0.09, 0.5);
+      }),
+      bus.on('pouredOut', () => {
+        this.air(day.send);
+        for (const [i, wait] of day.sips.entries()) this.plip(380 + i * 90, 0.05, 0.14, wait);
+        this.bells(sound.door);
       }),
       bus.on('stroke', ({ speed }) => this.accent(speed)),
       bus.on('splash', ({ strength }) => this.plip(320 + 120 * Math.random(), 0.05 + 0.04 * strength, 0.12)),
@@ -145,7 +151,8 @@ export class SoundPresenter implements Presenter {
       bus.on('pet', () => this.purr()),
       bus.on('planted', () => this.bells(sound.upgrade)),
       bus.on('heart', () => this.sequence(day.heart, day.heart.gap)),
-      bus.on('notYet', () => {
+      bus.on('notYet', ({ what }) => {
+        if (what === 'wrong') return this.sequence(day.wrong, day.wrong.gap);
         const voices = this.ready();
         const tap = sound.wood;
         if (voices) playNote(voices, tap.from, tap.to, tap.volume, tap.attack, tap.decay, 0);
@@ -426,9 +433,9 @@ export class SoundPresenter implements Presenter {
   }
 
   /** One small round drop or bubble. */
-  private plip(pitch: number, volume: number, seconds: number): void {
+  private plip(pitch: number, volume: number, seconds: number, wait = 0): void {
     const voices = this.ready();
-    if (voices) playNote(voices, pitch, pitch * 1.5, volume, 0.006, seconds, 0);
+    if (voices) playNote(voices, pitch, pitch * 1.5, volume, 0.006, seconds, wait);
   }
 
   private chime(notes: readonly number[], gap: number, seconds: number, wait = 0): void {

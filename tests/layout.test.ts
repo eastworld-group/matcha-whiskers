@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  type Box, computeLayout, type FoodId, foodPlace, goalPlace, inBox, kittenPlace, lanternPlace, PAGE, PAGE_CORNER, pagePlace, pawPlace, railPlace, slipPlace, staffPlace, stationPlace,
+  type Box, computeLayout, type FoodId, foodPlace, goalPlace, inBox, kittenPlace, lanternPlace, PAGE, PAGE_CORNER, pagePlace, pawPlace, plantPlace, railPlace, slipPlace, staffPlace, stationPlace,
   tableTouch, trayPlace,
 } from '../src/config/layout';
 
@@ -20,7 +20,7 @@ describe.each(SCREENS)('%s', (_, width, height, safe) => {
 
   it.each([1, 2, 3, 4, 5])('keeps every button on the screen, apart and big enough for a thumb, with %i tools', (count) => {
     const buttons: Box[] = [
-      layout.mute, layout.help, layout.purse, goalPlace(layout), pawPlace(layout),
+      layout.mute, layout.help, layout.purse, goalPlace(layout), pawPlace(layout), plantPlace(layout),
       ...Array.from({ length: count }, (_none, i) => stationPlace(layout, i, count)),
       ...[0, 1, 2].map((i) => trayPlace(layout, i, 3)),
       ...FOODS.map((food) => foodPlace(layout, food, FOODS)),

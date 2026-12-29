@@ -1,5 +1,5 @@
 import { DAYS, type DayPlan, RECIPES } from '../src/config/content';
-import { DayRun, type Progress } from '../src/logic/DayRun';
+import { DayRun, pourMatters, type Progress, spoiled } from '../src/logic/DayRun';
 import { EventBus } from '../src/shared/events';
 import type { DaySnapshot, GameEvents, ItemId } from '../src/shared/types';
 import { GOOD } from './helpers';
@@ -96,10 +96,14 @@ export class Robot {
         if (!now.upgrades.soba && run.pressStation('sifter', ms)) this.did(true);
         break;
       case 'pour':
-        if (now.upgrades.sumi) break;
-        if (bowl.water === 0) {
+        if (now.upgrades.sumi && bowl.water === 0) {
+          if (pourMatters(now)) {
+            run.press({ x: 0, y: 0 }, ms);
+            this.actions += 1;
+          }
+        } else if (bowl.water === 0) {
           if (run.pressStation('kettle', ms)) this.actions += 1;
-        } else if (bowl.water >= 0.7) {
+        } else if (bowl.water >= 0.7 && (!now.upgrades.sumi || pourMatters(now))) {
           run.release(ms);
           this.rest();
         }
@@ -123,11 +127,13 @@ export class Robot {
           break;
         }
         run.release(ms);
+        if (spoiled(now)) return this.did(run.pourOut(ms));
         if (drink === 'iced' && !bowl.ice) this.did(run.pressStation('ice', ms) || true);
         else if (drink === 'strawberry' && !bowl.berries) this.did(run.pressStation('berry', ms) || true);
         else if (drink === 'honey' && !bowl.honey) this.did(run.pressStation('honey', ms) || true);
         else if (drink === 'hojicha' && !bowl.roast) this.did(run.pressStation('roast', ms) || true);
         else if (drink === 'ube' && !bowl.ube) this.did(run.pressStation('ube', ms) || true);
+        else if (drink === 'sugar' && !bowl.sugar) this.did(run.pressStation('sugar', ms) || true);
         else if (drink === 'float' && !bowl.fizz) this.did(run.pressStation('soda', ms) || true);
         else this.did(run.send(ms));
       }

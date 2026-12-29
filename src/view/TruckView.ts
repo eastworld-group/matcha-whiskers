@@ -10,7 +10,7 @@ import { DEPTH, type DayView } from './View';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 
-const BACKDROP: Readonly<Record<StopId, ArtName>> = { hills: 'wide-hills', tokyo: 'wide-tokyo', hokkaido: 'wide-hokkaido', fuji: 'wide-fuji', kyoto: 'wide-kyoto', osaka: 'wide-osaka' };
+const BACKDROP: Readonly<Record<StopId, ArtName>> = { hills: 'wide-hills', tokyo: 'wide-tokyo', hokkaido: 'wide-hokkaido', fuji: 'wide-fuji', kyoto: 'wide-kyoto', osaka: 'wide-osaka', okinawa: 'wide-okinawa' };
 const FOGGY: Partial<Record<StopId, ArtName>> = { fuji: 'wide-fuji-fog' };
 /** Phaser's own clear picture. */
 const NOTHING = '__DEFAULT';

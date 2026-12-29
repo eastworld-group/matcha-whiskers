@@ -10,7 +10,7 @@ import { drawHabit, drawNote, drawTalk, drawZ, HABITS } from './habitSigns';
 import { follow, lerp, pop, smooth } from './motion';
 import { INK, PAINT } from './palette';
 import { ART, type ArtName, evenHead, STANDS } from '../config/art';
-import { blink, fit, picture, served, swap } from './pictures';
+import { blink, fit, picture, served, swap, toolArt } from './pictures';
 import { SoftCat } from './SoftCat';
 import { DEPTH, floorDepth, type DayView } from './View';
 
@@ -68,8 +68,9 @@ interface Actor {
   readonly moods: readonly [Image, Image];
   mood: string;
   moodAge: number;
-  /** Seconds since the last stroke. */
+  /** Seconds since the last stroke, and since somebody else's drink was held out. */
   petAge: number;
+  noAge: number;
   x: number;
   y: number;
   fromX: number;
@@ -89,6 +90,7 @@ export class TerraceView implements DayView {
   private readonly offs: (() => void)[];
   private place!: Layout;
   private count = 0;
+  private seats = -1;
   private clock = 0;
   private upgrades!: DaySnapshot['upgrades'];
   private readonly strings: readonly Image[];
@@ -105,7 +107,7 @@ export class TerraceView implements DayView {
     drawParts(art);
     this.tables = Array.from({ length: MOST_TABLES }, () => ({
       shadow: art.image('shadow'),
-      cushion: picture(scene, 'cushion-flat'),
+      cushion: picture(scene, 'seat-1'),
       table: picture(scene, 'table'),
       dishes: picture(scene, 'dishes'),
       coins: art.image('coins'),
@@ -128,7 +130,7 @@ export class TerraceView implements DayView {
       items: [picture(scene, 'usucha').setVisible(false), picture(scene, 'dango-golden').setVisible(false)] as const,
       slip: this.makeSlip(),
       moods: [art.image('mood-nap').setVisible(false).setDepth(DEPTH.slips), art.image('mood-nap').setVisible(false).setDepth(DEPTH.slips)] as const,
-      mood: '', moodAge: 0, petAge: Infinity,
+      mood: '', moodAge: 0, petAge: Infinity, noAge: Infinity,
       x: 0, y: 0, fromX: 0, fromY: 0, age: 0, table: -1, seat: -1, rewrite: false,
     }));
     this.offs = [
@@ -146,6 +148,8 @@ export class TerraceView implements DayView {
       bus.on('notYet', ({ what, index }) => {
         const table = what === 'table' && index !== undefined ? this.tables[index] : undefined;
         if (table) table.wiggle = 1;
+        const other = what === 'wrong' ? this.actors.find((one) => one.id && one.seat === index) : undefined;
+        if (other) other.noAge = 0;
       }),
       bus.on('screen', () => this.actors.forEach((actor) => this.dismiss(actor))),
     ];
@@ -168,7 +172,7 @@ export class TerraceView implements DayView {
     const dt = dtMs / 1000;
     this.clock += dt;
     this.upgrades = day.upgrades;
-    if (this.count !== day.tables.length) this.setTables(day.tables.length);
+    if (this.count !== day.tables.length || this.seats !== day.upgrades.cushions) this.setTables(day.tables.length);
     day.tables.forEach((table, i) => this.showTable(this.tables[i]!, table, dt));
     this.showDecor(day);
     this.showGrandma(day, dt);
@@ -198,6 +202,7 @@ export class TerraceView implements DayView {
 
   private setTables(count: number): void {
     this.count = count;
+    this.seats = this.upgrades.cushions;
     this.kitty = kittySpot(count);
     Object.assign(this.helper, spotPlace(this.place, this.kitty));
     this.tables.forEach((one, i) => {
@@ -209,7 +214,7 @@ export class TerraceView implements DayView {
       const { v } = tableSpot(i, count);
       const { unit } = this.art;
       shadow.setPosition(x, y - 2).setScale((w / 100) * 1.12 * unit, (w / 100) * unit).setDepth(floorDepth(v, -4));
-      cushion.setPosition(x, y - h * 1.02).setScale((w * 0.8) / cushion.width).setDepth(floorDepth(v, -3));
+      swap(cushion, toolArt('cushions', this.upgrades)).setPosition(x, y - h * 1.02).setScale((w * 0.8) / cushion.width).setDepth(floorDepth(v, -3));
       table.setPosition(x, y).setScale(w / table.width).setDepth(floorDepth(v, 0));
       dishes.setPosition(x - w * 0.14, y - h * 0.62).setScale((w * 0.32) / dishes.width).setDepth(floorDepth(v, 1));
       coins.setPosition(x + w * 0.2, y - h * 0.66).setScale((w / 100) * unit).setDepth(floorDepth(v, 1.1));
@@ -293,7 +298,7 @@ export class TerraceView implements DayView {
     for (const image of actor.items) image.setData('age', 0);
     actor.cat.calm();
     actor.slip.shown = 0;
-    actor.petAge = actor.joyAge = Infinity;
+    actor.petAge = actor.joyAge = actor.noAge = Infinity;
     actor.mood = '';
     this.writeSlip(actor.slip, guest);
     return actor;
@@ -308,6 +313,7 @@ export class TerraceView implements DayView {
   private showGuest(actor: Actor, guest: GuestSnapshot, day: DaySnapshot, dt: number): void {
     actor.age += dt;
     actor.petAge += dt;
+    actor.noAge += dt;
     actor.table = guest.stage === 'waiting' ? guest.table : -1;
     actor.seat = guest.stage === 'waiting' || guest.stage === 'eating' ? guest.table : -1;
     if (actor.rewrite) {
@@ -387,9 +393,11 @@ export class TerraceView implements DayView {
       cat.show(sipping && bowl ? known(`${guest.guest}-sip`, `${guest.guest}-happy`) : happy || petted ? `${guest.guest}-happy` : guest.asleep ? known(`${guest.guest}-nap`, `${guest.guest}-wait`) : blink(`${guest.guest}-wait`, clock, phase));
       const cheer = happy && !sipping ? Math.abs(Math.sin(guest.progress * Math.PI * motion.happyHops)) * motion.happyHop * (1 - guest.progress * 0.6) : 0;
       const cold = guest.stage === 'waiting' && !guest.asleep && !petted && guest.warmth < motion.coolBelow;
-      const swing = Math.sin((clock / (cold ? motion.tiltSeconds : motion.rockSeconds) + phase) * TAU);
+      const { rock, hops, gaze } = MANNERS[guest.habit ?? 'patient'] ?? CALM;
+      const swing = Math.sin((clock / (cold ? motion.tiltSeconds : motion.rockSeconds / rock) + phase) * TAU);
       // Now and then a little bounce, as if to look for the tea.
-      const beat = ((clock + phase * motion.bounceEvery) % motion.bounceEvery) / motion.bounceSeconds;
+      const every = motion.bounceEvery / hops;
+      const beat = ((clock + phase * every) % every) / motion.bounceSeconds;
       const coming = !happy && guest.order.some((part) => part.sent && !part.served);
       const hop = coming ? Math.abs(Math.sin(clock * motion.eagerSpeed)) * motion.eager : !happy && !guest.asleep && beat < 1 ? Math.abs(Math.sin(beat * TAU)) * motion.bounce : 0;
       pose.sway = swing * motion.rock;
@@ -399,7 +407,9 @@ export class TerraceView implements DayView {
       // A head that leans into the hand, from side to side.
       if (actor.petAge < motion.petSeconds) pose.tilt += Math.sin((actor.petAge / motion.petSeconds) * TAU * 1.5) * motion.petLean * (1 - actor.petAge / motion.petSeconds);
       // All eyes on the waiter.
-      if (!happy && !guest.asleep) look = Math.max(-1, Math.min(1, (spotPlace(place, day.waiter).x - seat.x) / (place.stage.w * 0.3))) * motion.look;
+      if (!happy && !guest.asleep) look = Math.max(-1, Math.min(1, (spotPlace(place, day.waiter).x - seat.x) / (place.stage.w * 0.3))) * motion.look * gaze;
+      // No, thank you: that is not mine.
+      if (actor.noAge < motion.noSeconds) look = Math.sin((actor.noAge / motion.noSeconds) * TAU * motion.noTurns) * motion.no * (1 - actor.noAge / motion.noSeconds);
       mesh.setPosition(seat.x, seat.y - hop * seat.height);
       this.size(cat, seat.height * (1 + joy * motion.joy), 1 + cheer + hop);
       this.shine(actor.burst, joy, seat.x, seat.y - seat.height * 0.5, seat.height, floorDepth(v, -3.5), guest.glad || guest.paws === 3);
@@ -408,7 +418,7 @@ export class TerraceView implements DayView {
     }
     const seated = guest.stage === 'waiting' || guest.stage === 'eating';
     if (!seated) actor.burst.setVisible(false);
-    actor.look = follow(actor.look, look, motion.lookLag, dt);
+    actor.look = follow(actor.look, look, actor.noAge < motion.noSeconds ? motion.lookLag * 0.2 : motion.lookLag, dt);
     pose.look = actor.look;
     cat.settle(dt);
     const depth = floorDepth(v, seated ? -1 : 0.5);
@@ -459,7 +469,7 @@ export class TerraceView implements DayView {
     if (sips) {
       const table = tablePlace(this.place, 0, 1);
       const up = lift(this.grandma.age);
-      swap(cup, 'usucha').setDepth(floorDepth(v, 1)).setPosition(table.x, table.y - table.h * 0.55 - up * height * 0.32).setRotation(-up * 0.1);
+      swap(cup, served('usucha', this.upgrades)).setDepth(floorDepth(v, 1)).setPosition(table.x, table.y - table.h * 0.55 - up * height * 0.32).setRotation(-up * 0.1);
       cup.setScale(fit(cup, table.w * motion.cupWide, table.h * motion.cupTall) * pop(this.grandma.age * 4));
     }
     if (!sips && slip.shown === 0) this.writeSlip(slip, FIRST_ORDER);
@@ -602,6 +612,9 @@ export class TerraceView implements DayView {
       const lower = guestPlace(this.place, guest.table, this.count).height * (1 - evenHead(guest.guest));
       slip.body.setPosition(spot.x, spot.y + lower).setScale((spot.h / 100) * pop(slip.shown) * beat);
     }
+    // The slip says no as well: on a small screen it can hide the face.
+    const no = actor.noAge / motion.noSeconds;
+    slip.body.setRotation(no < 1 ? Math.sin(no * TAU * motion.noTurns) * motion.noSlip * (1 - no) : 0);
     const aimed = !small && day.target === guest.table;
     slip.aims[0].setVisible(aimed && items === 1);
     slip.aims[1].setVisible(aimed && items > 1);
@@ -619,6 +632,19 @@ export class TerraceView implements DayView {
     slip.bar.setTint(guest.warmth > 0.5 ? 0x8cc06a : guest.warmth > 0.2 ? 0xf6c453 : 0xe3c9a4);
   }
 }
+
+/** How the body tells what a guest is like: how fast it rocks, how often it bounces, and how much it looks at the waiter. Below zero it looks away. */
+interface Manner {
+  readonly rock: number;
+  readonly hops: number;
+  readonly gaze: number;
+}
+const CALM: Manner = { rock: 1, hops: 1, gaze: 1 };
+const MANNERS: Readonly<Partial<Record<HabitId, Manner>>> = {
+  impatient: { rock: 2.6, hops: 3.4, gaze: 1.3 }, hurry: { rock: 1.7, hops: 2, gaze: 1.2 }, grumpy: { rock: 0.6, hops: 0.2, gaze: -0.9 },
+  nap: { rock: 0.6, hops: 0.3, gaze: 0.4 }, dreamy: { rock: 0.7, hops: 0.3, gaze: -0.4 }, hum: { rock: 1.6, hops: 1.4, gaze: 0.7 },
+  cheer: { rock: 1.5, hops: 1.8, gaze: 1 }, giving: { rock: 1, hops: 0.6, gaze: 0.5 }, encore: { rock: 1.1, hops: 1.7, gaze: 1.2 },
+};
 
 function softCat(scene: Phaser.Scene, phase: number): SoftCat {
   const cat = new SoftCat(scene, 'kasa-wait', phase);

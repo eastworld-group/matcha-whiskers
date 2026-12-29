@@ -4,7 +4,7 @@ CLAUDE.md and AGENTS.md hold the same text. Change both together.
 
 ## What we are building
 A cozy, landscape, touch-first matcha truck game: guests queue, the player whisks by hand, cats help.
-Scope: the opening at home, Chapter 1 in Tokyo and Chapter 2 around Japan, 21 days in all, as described in `docs/world-tour.md`. No ads, energy or paid currency.
+Scope: the opening at home, Chapter 1 in Tokyo, Chapter 2 around Japan and Chapter 3 in Okinawa, 28 days in all, as described in `docs/world-tour.md`. No ads, energy or paid currency.
 Around it: guests with habits, a guest book and a tea garden at home. Cozy comes first: slow walks, long patience, goals that reward care and not speed. Next are more stops of the tour. Keep places, drinks, guests and days as data, so a new stop needs no new game code.
 
 ## Game rules
@@ -13,6 +13,9 @@ Around it: guests with habits, a guest book and a tea garden at home. Cozy comes
 - Guests sit down by themselves. A tap on a table collects its coins and clears it, and the next guest takes the seat.
 - The game saves by itself, also in the middle of a day, and goes on where it was left. A new field in the save needs a step in `src/game/save.ts`.
 - The game is wide on every screen. An upright phone gets it turned a quarter by `index.html`.
+- A better tool is a small step, never a shortcut: the kettle does not stop by itself, helpers start slow and learn. Every step has its own name and picture (`steps` in `EXTRAS`), and it is seen in the paw, on the counter and in the shop.
+- Another drink than the one on the slip stays in the bowl, and the guest shakes its head. The little tea plant takes what went wrong (`pourOut`). It costs nothing, and a bowl that is still good for somebody needs a second tap.
+- Every guest has a character: a word for the guest book, a few short lines (`GUESTS`), and a way to move (`MANNERS`). Grumpy or impatient, but never mean. The words are never needed to play.
 - Never more than six tastes on the counter at once.
 - Every taste is worked in by a hand move of its own (`GameSnapshot.mix`, `TUNING.mix`), a few seconds long. Tapping its button again and again works too. Helpers wait while the player is busy, and ice or milk undoes a wrong tap.
 - Once a day a group of friends comes together (`friendsIn`, `TUNING.rush`): a full terrace, but tea cools slower and nobody else comes in. Busy, never stressful.

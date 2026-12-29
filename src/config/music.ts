@@ -148,6 +148,19 @@ export const TUNES: Readonly<Record<TuneId, Tune>> = {
       { phrase: 'theme', lead: 'flute', under: 'koto', bass: true, beat: true }, { phrase: 'own', bass: true, beat: true },
     ],
   },
+  /** Slow waves and island strings, in the bright scale of the south: C E F G B. */
+  okinawa: {
+    bpm: 76, steps: 8, picks: 'koto', pattern: '0.3.2.3.',
+    own: {
+      chords: ['C', 'F', 'C', 'G', 'F', 'C', 'G', 'C'],
+      line: `E5 - F5 G5 - - E5 . | F5 - E5 - C5 - . . | B4 - C5 - E5 F5 E5 - | G4 - B4 - - - . . |
+             C5 - E5 F5 - - G5 . | G5 - F5 E5 - - C5 . | B4 - C5 - B4 - G4 - | C5 - - - - - . .`,
+    },
+    parts: [
+      { phrase: 'own', lead: 'koto', bass: true }, { phrase: 'own', lead: 'kalimba', bass: true, beat: true }, { phrase: 'answer', bass: true },
+      { phrase: 'theme', lead: 'flute', under: 'koto', bass: true, beat: true }, { phrase: 'own', bass: true },
+    ],
+  },
 };
 
 /** Hand percussion, one mark for each step. `feast` comes on top when friends are here or all lanterns are lit. */

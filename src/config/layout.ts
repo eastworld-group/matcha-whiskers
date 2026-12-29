@@ -219,7 +219,15 @@ export function trayPlace(layout: Layout, index: number, count: number): Box {
 export function pawPlace(layout: Layout): Box {
   const { right } = layout;
   const size = pawWidth(layout);
-  return { x: right.x + right.w - size / 2, y: right.y + right.h - size / 2 - Math.max(0, right.h - size) * 0.3, w: size, h: size };
+  return { x: right.x + right.w - size / 2, y: right.y + right.h - size / 2, w: size, h: size };
+}
+
+/** The little tea plant stands above the paw button, at the edge of the counter and with air between them. */
+export function plantPlace(layout: Layout): Box {
+  const { right } = layout;
+  const paw = pawPlace(layout);
+  const size = Math.min(right.h - paw.h - GAP * 1.5, paw.w * 0.85);
+  return { x: paw.x, y: right.y + size / 2, w: size, h: size };
 }
 
 /** Finished things in line for Chasen, on the edge of the counter: bottom middle. 0 is the next one he takes. */

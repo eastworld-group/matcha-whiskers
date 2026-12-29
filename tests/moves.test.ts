@@ -20,9 +20,9 @@ class Bowl {
   readonly session = new Session(this.bus);
   ms = 0;
   constructor() {
-    for (let i = 0; i < TUNING.sift.taps; i++) { this.session.press({ x: 0, y: 0 }, this.ms); this.session.release(this.ms); }
+    for (let i = 0; i < TUNING.sift.taps[0]; i++) { this.session.press({ x: 0, y: 0 }, this.ms); this.session.release(this.ms); }
     this.session.press({ x: 0, y: 0 }, this.ms);
-    this.run(1.1);
+    while (this.now.water < TUNING.pour.fillLine) this.run(1 / 60);
     this.session.release(this.ms);
     this.session.press(GOOD(0), this.ms);
     const start = this.ms;
@@ -69,6 +69,19 @@ describe('hand moves', () => {
       bowl.run(3, () => ({ x: 0.3, y: 0.3 }));
       expect(bowl.now.mix, what).toMatchObject({ progress: 0 });
     }
+  });
+
+  it('draws brown sugar in three stripes, each with a touch of its own', () => {
+    const bowl = new Bowl();
+    bowl.session.startMix('sugar', bowl.ms);
+    // One long, wild touch is still only one stripe.
+    const down = (at: (t: number) => BowlPoint) => { bowl.session.press(at(0), bowl.ms); bowl.run(0.5, at); bowl.session.release(bowl.ms); };
+    down((t) => ({ x: 0, y: Math.sin(t * 40) * 0.9 }));
+    expect(bowl.now.mix!.progress).toBeCloseTo(1 / 3);
+    down((t) => ({ x: 0.3, y: -0.7 + t * 2.6 }));
+    expect(bowl.now.mix!.progress).toBeCloseTo(2 / 3);
+    down((t) => ({ x: -0.3, y: -0.7 + t * 2.6 }));
+    expect(bowl.now).toMatchObject({ mix: null, sugar: true });
   });
 
   it('squashes strawberries with a few taps on the bowl', () => {
@@ -210,9 +223,9 @@ describe('the first bowl', () => {
   };
   const make = (robot: Robot) => {
     const { run } = robot;
-    for (let i = 0; i < TUNING.sift.taps; i++) { run.pressStation('sifter', robot.ms); run.release(robot.ms); }
+    for (let i = 0; i < TUNING.sift.taps[0]; i++) { run.pressStation('sifter', robot.ms); run.release(robot.ms); }
     run.pressStation('kettle', robot.ms);
-    robot.wait(1);
+    while (robot.now.bowl.water < TUNING.pour.fillLine) robot.wait(1 / 60);
     run.release(robot.ms);
     run.press(GOOD(0), robot.ms);
     const from = robot.ms;

@@ -171,3 +171,14 @@ it('turns the sugar of a test version into strawberries and moves no day', async
   expect(progress).toMatchObject({ day: 20, best: { 19: 2 }, upgrades: { berry: 1 } });
   expect(progress.upgrades).not.toHaveProperty('sugar');
 });
+
+it('gives the longer ladders to an old save without taking anything that could be seen', async () => {
+  const upgrades = { cake: 1, stove: 1, berry: 1, iron: 1, ube: 1, whisk: 3, kettle: 2, grillUp: 3, ironUp: 1, cushions: 2, sobaSkill: 1, sumiSkill: 2 };
+  kept.set('matcha-whiskers-progress-2', JSON.stringify({ day: 21, evening: true, coins: 80, best: { 20: 2, 21: 3 }, told: 21, road: 21, upgrades }));
+  const tab = await openTab();
+  const progress = tab.loadProgress()!;
+  expect(progress).toMatchObject({ day: 21, coins: 80, upgrades: { whisk: 3, kettle: 2, sieve: 0, grillUp: 5, ironUp: 2, cushions: 1, sobaSkill: 2, sumiSkill: 3 } });
+  // Only once.
+  tab.saveProgress(progress);
+  expect((await openTab()).loadProgress()!.upgrades).toEqual(progress.upgrades);
+});

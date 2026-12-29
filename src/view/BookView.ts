@@ -73,7 +73,7 @@ export class BookView extends Page {
       const face = this.small.image(`${guest}-happy` as ArtName, FACE.small * wide).setPosition(0, 9);
       const large = this.small.image(`${guest}-happy` as ArtName, FACE.large * wide).setPosition(NOTE.x, NOTE.y + DOWN.feet);
       const name = this.write(12, 0, 18, '').setPadding(0, 0, 0, 2);
-      const sign = art.image(GUESTS[guest].habit).setPosition(-28, -33);
+      const sign = art.image(GUESTS[guest].habit).setPosition(11 - GRID.cardW / 2 + 1, -33);
       const hearts = this.row('heart', 15, 0, 35);
       const body = scene.add.container(x, y, [art.image('entry'), on, face, name, sign, ...hearts.off, ...hearts.on]);
       panel.add([body, large]);
@@ -133,7 +133,7 @@ export class BookView extends Page {
     for (const heart of this.tally) heart.setVisible(met);
     this.hearts.forEach((heart, i) => heart.setVisible((count ?? 0) > i));
     if (met) this.art.use(this.sign, `${GUESTS[chosen].habit}-large`);
-    this.name.setText(met ? GUESTS[chosen].name : '?');
+    this.name.setText(met ? `${GUESTS[chosen].name} · ${GUESTS[chosen].trait}` : '?');
     this.about.setText(met ? GUESTS[chosen].about : 'You have not met yet');
     this.wish.setText(met ? `♥ ${GUESTS[chosen].wish}` : 'Somewhere along the road').setY(this.about.y + this.about.height + DOWN.gap);
   }

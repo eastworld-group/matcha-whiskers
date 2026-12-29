@@ -1,7 +1,8 @@
 import type * as Phaser from 'phaser';
 import { ART, isTalking, type ArtName } from '../config/art';
+import { EXTRAS } from '../config/content';
 import { TUNING } from '../config/tuning';
-import type { DaySnapshot, ItemId } from '../shared/types';
+import type { DaySnapshot, ItemId, ToolId } from '../shared/types';
 
 const FILES = import.meta.glob<string>('../../assets/web/*.webp', { eager: true, query: '?url', import: 'default' });
 
@@ -103,10 +104,26 @@ const SWEETS: Readonly<Partial<Record<ItemId, readonly ArtName[]>>> = {
 
 /** How something to eat or drink looks once it is ready. A better recipe can be seen. */
 export function served(item: ItemId, upgrades?: DaySnapshot['upgrades']): ArtName {
+  if (item === 'usucha') return toolArt('bowls', upgrades);
   const looks = SWEETS[item];
-  if (!looks) return item as Exclude<ItemId, 'dango' | 'cake' | 'taiyaki'>;
+  if (!looks) return item as Exclude<ItemId, 'dango' | 'cake' | 'taiyaki' | 'usucha'>;
   const level = item === 'dango' ? upgrades?.dangoTaste : item === 'cake' ? upgrades?.cakeTaste : upgrades?.taiyakiTaste;
   return looks[Math.min(level ?? 0, looks.length - 1)]!;
+}
+
+/** Tools with a picture for every step, by the name they have in recipes. */
+const TOOLS: Readonly<Partial<Record<ArtName, ToolId>>> = { whisk: 'whisk', kettle: 'kettle', sifter: 'sieve', cushion: 'cushions', usucha: 'bowls' };
+
+/** How a tool looks at the step it has now. */
+export function toolArt(tool: ToolId, upgrades?: DaySnapshot['upgrades']): ArtName {
+  const { icon, steps } = EXTRAS.find(({ id }) => id === tool)!;
+  return steps ? steps[Math.min(upgrades?.[tool] ?? 0, steps.length - 1)]!.icon : icon;
+}
+
+/** The player's own tool in the place of the plain one. Every other picture stays. */
+export function owned(name: ArtName, upgrades?: DaySnapshot['upgrades']): ArtName {
+  const tool = TOOLS[name];
+  return tool ? toolArt(tool, upgrades) : name;
 }
 
 /** The scale that shows a picture at this height. */

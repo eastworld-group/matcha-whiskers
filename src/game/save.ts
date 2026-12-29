@@ -1,9 +1,10 @@
 import type { Progress } from '../logic/DayRun';
+import type { UpgradeId } from '../shared/types';
 
 const KEY = 'matcha-whiskers-progress-2';
 
 /** The number of days on the road when this was saved. Lets a longer road move old days. */
-const ROAD = 21;
+const ROAD = 28;
 
 /** How many times this progress was saved, as far as this page knows, and which page did it last. */
 let saves = 0;
@@ -19,7 +20,7 @@ export function loadProgress(): Progress | undefined {
   if (!kept) return undefined;
   try {
     if (!makesSense(kept)) throw new Error('not a save');
-    const progress = withUbe(withTaiyaki(withFuji(withOldWhisk(withCakeDay(kept as Progress)))));
+    const progress = withLadders(withUbe(withTaiyaki(withFuji(withOldWhisk(withCakeDay(kept as Progress))))));
     return 'road' in kept ? progress : withFireworks(progress);
   } catch {
     putAside();
@@ -101,6 +102,20 @@ function withUbe(kept: Progress): Progress {
   const { upgrades } = kept;
   if (!upgrades || 'ube' in upgrades) return kept;
   return { ...kept, upgrades: { ...upgrades, ube: Number(farthestOf(kept) >= 20) } };
+}
+
+/** Before there was a sieve, some things had fewer steps, and a few of them did all the work. Nobody loses a thing they could see. */
+function withLadders(kept: Progress): Progress {
+  const { upgrades } = kept;
+  if (!upgrades || 'sieve' in upgrades) return kept;
+  const step = (id: UpgradeId, ...now: readonly number[]) => ({ [id]: now[Math.min(upgrades[id] ?? 0, now.length - 1)] ?? 0 });
+  return {
+    ...kept,
+    upgrades: {
+      ...upgrades, sieve: 0,
+      ...step('grillUp', 0, 2, 3, 5), ...step('ironUp', 0, 2, 3, 5), ...step('cushions', 0, 1, 1, 2, 3, 3), ...step('sobaSkill', 0, 2, 3), ...step('sumiSkill', 0, 1, 3),
+    },
+  };
 }
 
 /** Before the fireworks, the last evening was day 20. Now it is day 21, and whoever was there gets the new day first. */

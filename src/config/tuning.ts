@@ -8,17 +8,21 @@ export const TUNING = {
     longestStep: 0.1,
   },
   sift: {
-    /** Taps needed to fill the bowl with powder. */
-    taps: 1,
+    /** Taps needed to fill the bowl with powder, by level of the sieve. */
+    taps: [3, 2, 1],
   },
   pour: {
     /** Seconds of holding to go from empty to full. */
-    secondsToFull: 1.4,
+    secondsToFull: 2.2,
     fillLine: 0.7,
     /** Distance from the line that still counts as near. */
-    nearRange: 0.1,
+    nearRange: 0.15,
+    /** By level of the kettle: distance from the line that is just right, and how much of its speed the water keeps near the line. It never stops by itself. */
+    band: [0.045, 0.062, 0.082, 0.105],
+    slow: [1, 0.78, 0.62, 0.5],
+    slowFrom: 0.2,
     /** Releasing below this just lets the player keep pouring. */
-    minimum: 0.35,
+    minimum: 0.5,
   },
   stroke: {
     /** Below this the whisk counts as still. */
@@ -46,7 +50,7 @@ export const TUNING = {
   },
   foam: {
     /** Foam rate: foam per second for steady, quick strokes. */
-    rateGood: 0.24,
+    rateGood: 0.21,
     rateSlow: 0.08,
     rateWild: 0.11,
     /** Speed above the splash limit over which the rate eases down to rateWild. */
@@ -77,6 +81,8 @@ export const TUNING = {
     berry: { taps: 3 },
     /** Seconds of holding until the purple layer is in. */
     ube: { seconds: 1.1 },
+    /** Stripes of syrup, each drawn in one go. This far, in half bowls, is a stripe. */
+    sugar: { stripes: 3, way: 0.8 },
     /** Tapping the button again and again does it, too. */
     buttonTaps: 4,
     /** Steps that can be heard. */
@@ -110,6 +116,32 @@ export const TUNING = {
     cooldown: 0.35,
     /** Smallest splash, 0 to 1. */
     minimumStrength: 0.35,
+  },
+  /** Water the little tea plant needs until it has leaves, is a bush, and blooms. */
+  plant: {
+    /** Waterings until it is one size bigger. */
+    grows: [2, 6, 12],
+    /** Seconds in which a second tap pours out a drink that is still good for somebody. */
+    sure: 3,
+    /** The way of the bowl to the plant, in seconds, how high it goes and how far it tips. */
+    pourSeconds: 0.75,
+    arc: 0.5,
+    tip: 1.5,
+    hop: 0.16,
+    hopSpeed: 1.8,
+  },
+  /** The small speech bubbles on the terrace. One at a time, so nobody has to read in a hurry. Seconds and shares. */
+  talk: {
+    shows: 2.8,
+    gap: 3.5,
+    /** Words are as painted up to a screen this high, in pixels, and grow with a bigger one, up to `most`. */
+    phone: 430,
+    most: 1.7,
+    grow: 6,
+    /** Somebody who has this much warmth left says something once. */
+    waitsAt: 0.5,
+    /** After a bowl without a heart: how long until a word comes. */
+    after: 0.5,
   },
   serve: {
     /** Seconds after serving before a tap replays, so a stray tap does not skip the thank-you. */
@@ -148,6 +180,8 @@ export const TUNING = {
     sweet: 4,
     /** Extra for 1, 2 and 3 paws. */
     foamTip: [0, 2, 4],
+    /** Extra for water far from the line, near it, and just right. */
+    pourTip: [0, 1, 3],
     /** Extra for a warm drink: more than half the steam, some steam, none. */
     warmTip: [2, 1, 0],
     /** For milk, ice, soda or strawberries added by hand. */
@@ -164,9 +198,9 @@ export const TUNING = {
     tip: 3,
     friend: 3,
     /** How fast tea cools for guests like these. 1 is normal. */
-    cooling: { hurry: 1.3, patient: 0.5, chilly: 1.4 },
+    cooling: { hurry: 1.3, patient: 0.5, chilly: 1.4, impatient: 1.4, giving: 0.7 },
     /** How long these stay with their tea. */
-    eating: { hurry: 0.75, nap: 1.25 },
+    eating: { hurry: 0.75, nap: 1.25, impatient: 0.7, giving: 1.15 },
     /** The steam at which a sleepy guest nods off, 1 to 0. */
     napBelow: 0.75,
     /** Seconds between the two cups that still count as together. */
@@ -182,7 +216,7 @@ export const TUNING = {
   },
   seals: {
     /** Share of the drinks that must be good for the second seal. The road starts easy. */
-    foam: { hills: 0.4, tokyo: 0.5, hokkaido: 0.55, fuji: 0.55, kyoto: 0.6, osaka: 0.6 },
+    foam: { hills: 0.4, tokyo: 0.5, hokkaido: 0.55, fuji: 0.55, kyoto: 0.6, osaka: 0.6, okinawa: 0.65 },
     /** Share of the hearts of a day that turn three seals gold. */
     hearts: 0.85,
   },
@@ -211,6 +245,24 @@ export const TUNING = {
   },
   /** Milk that must be on the tea to count as a picture. */
   art: { least: 0.3 },
+  /** The cat that milk makes on the tea, in shares of the milk a latte needs. */
+  milkCat: {
+    /** Seconds it takes at least, and its size at the first drop. */
+    seconds: 0.6,
+    from: 0.42,
+    /** From when on it is as big as it gets, when each part comes, and how long that takes. */
+    whole: 0.8,
+    ears: 0.08,
+    eyes: 0.3,
+    mouth: 0.5,
+    cheeks: 0.7,
+    each: 0.2,
+    /** Once it is whole: seconds between two happy moments, and what happens in them. */
+    every: 3.6,
+    wiggle: 0.7,
+    blinkAt: 0.8,
+    blink: 0.13,
+  },
   flow: {
     /** Seconds after finishing an order in which the next one keeps the flow going. */
     seconds: 25,
@@ -219,10 +271,10 @@ export const TUNING = {
     seconds: 4,
     /** Seconds after turning golden in which sending it earns a spark. */
     freshSeconds: 9,
-    /** By level of the grill or the iron: how many places, how fast, and from which level it starts by itself. */
-    slots: [1, 2, 2, 3],
-    speed: [1, 1, 1.8, 1.8],
-    selfFrom: 3,
+    /** By level of the grill or the iron: how many places, how fast, and how much longer it stays fresh. */
+    slots: [1, 1, 2, 2, 3, 3],
+    speed: [1, 1.25, 1.25, 1.5, 1.5, 1.5],
+    keeps: [1, 1, 1, 1, 1, 1.6],
   },
   cake: {
     /** By level of the stand: slices of one cake, and seconds until the next cake is ready. */
@@ -263,21 +315,26 @@ export const TUNING = {
     iron: { costs: [230], power: [0, 1] },
     honey: { costs: [480], power: [0, 1] },
     ube: { costs: [560], power: [0, 1] },
-    whisk: { costs: [30, 110, 280, 560, 950], power: [1, 1.25, 1.5, 1.8, 2, 2.4] },
-    /** How much faster it pours. From the first level on it also stops at the line by itself. */
-    kettle: { costs: [45, 160], power: [1, 1.2, 1.9] },
+    sugar: { costs: [540], power: [0, 1] },
+    /** Extra coins from every guest who sits in its shade. */
+    sail: { costs: [760], power: [0, 3] },
+    /** The ladder of whisks. Each one is a little better, never a different game. */
+    whisk: { costs: [30, 110, 280, 560, 950], power: [1, 1.1, 1.2, 1.32, 1.45, 1.6] },
+    /** What the levels do is in `pour` and `sift`. */
+    kettle: { costs: [45, 210, 640], power: [0, 1, 2, 3] },
+    sieve: { costs: [60, 260], power: [0, 1, 2] },
     trays: { costs: [260], power: [0, 1] },
     /** See `grill` and `cake` for what these levels do. */
-    grillUp: { costs: [90, 240, 620], power: [0, 1, 2, 3] },
-    ironUp: { costs: [220, 420, 780], power: [0, 1, 2, 3] },
+    grillUp: { costs: [60, 130, 240, 420, 640], power: [0, 1, 2, 3, 4, 5] },
+    ironUp: { costs: [140, 230, 340, 520, 760], power: [0, 1, 2, 3, 4, 5] },
     cakeUp: { costs: [110, 280, 600], power: [0, 1, 2, 3] },
     /** Extra coins for every drink. */
-    bowls: { costs: [30, 110, 280, 560, 950], power: [0, 1, 2, 4, 6, 9] },
+    bowls: { costs: [30, 110, 280, 560, 950], power: [0, 1, 2, 3, 5, 7] },
     /** Extra coins for each of these sweets. */
     dangoTaste: { costs: [120, 420], power: [0, 3, 7] },
     cakeTaste: { costs: [150, 480], power: [0, 3, 8] },
     taiyakiTaste: { costs: [260, 620], power: [0, 4, 9] },
-    cushions: { costs: [30, 110, 280, 560, 950], power: [1, 1.3, 1.6, 2, 2.5, 3.2] },
+    cushions: { costs: [40, 220, 620], power: [1, 1.2, 1.4, 1.7] },
     /** Tables on top of those the day has. */
     tables: { costs: [340, 880], power: [0, 1, 2] },
     /** Extra coins from every guest. */
@@ -286,21 +343,30 @@ export const TUNING = {
     flowers: { costs: [80, 230, 520], power: [0, 3, 6, 10] },
     /** How much longer the next order may take to be in a row. */
     chime: { costs: [120, 320, 680], power: [1, 1.4, 1.8, 2.4] },
-    shoes: { costs: [30, 110, 280, 560, 950], power: [1, 1.25, 1.5, 1.8, 2.1, 2.6] },
-    /** Foam a second that Soba makes while nobody whisks. */
-    sobaSkill: { costs: [210, 620], power: [0, 0.07, 0.14] },
-    /** How much faster Sumi pours. On the last level she also adds what the drink needs. */
-    sumiSkill: { costs: [190, 760], power: [1, 2, 2] },
+    shoes: { costs: [30, 110, 280, 560, 950], power: [1, 1.1, 1.2, 1.32, 1.45, 1.6] },
+    /** Foam a second that Soba makes while nobody whisks. How he sifts, and what Sumi does, is in `staff`. */
+    sobaSkill: { costs: [140, 420, 820], power: [0, 0, 0.05, 0.1] },
+    sumiSkill: { costs: [150, 420, 980], power: [0, 1, 2, 3] },
     /** Seconds the kitten needs for one table. */
     kitty: { costs: [150, 360, 700], power: [0, 3.4, 2.1, 1.1] },
   },
   /** How cats who help keep pace. Quick enough to be useful, slow enough to watch. */
   staff: {
-    /** Seconds before Soba sifts a clean bowl. */
-    siftDelay: 0.35,
-    pourDelay: 0.3,
+    /** They start out slow, and learn. By level: seconds between two shakes of Soba. */
+    siftEvery: [1, 0.65, 0.55, 0.45],
+    /** Seconds before Soba whisks on when the player rests. */
+    whiskDelay: 1,
+    /** Seconds before Sumi takes the kettle, time enough to take it first. */
+    pourDelay: 0.8,
+    /** The same when somebody looks closely at the water and she has not learned it yet. */
+    pourWaits: 3.5,
+    /** By level: how fast Sumi pours, and how far from the line she stops. */
+    pourSpeed: [0.45, 0.8, 0.8, 0.9],
+    pourShort: [0.1, 0.1, 0, 0],
+    /** The level from which she adds milk, ice or fruit. */
+    addsFrom: 3,
     /** Seconds before Sumi adds milk, ice or fruit to a drink that is done, and how fast she pours the milk. */
-    addDelay: 0.7,
+    addDelay: 1.2,
     /** The same for milk while the foam could still get better. */
     latteDelay: 2.6,
     milkSeconds: 0.8,
@@ -512,6 +578,12 @@ export const TUNING = {
     /** Heads turn after Chasen, and droop when the tea takes long. */
     look: 0.9,
     lookLag: 0.25,
+    /** "Not mine": seconds of shaking the head, how often and how far. */
+    noSeconds: 0.9,
+    noTurns: 2.5,
+    no: 1.7,
+    /** How far the slip swings along. */
+    noSlip: 0.13,
     droop: 0.5,
     headRock: 0.055,
     stepLean: 0.05,
@@ -640,8 +712,10 @@ export const TUNING = {
     blendLag: 0.12,
     mashLag: 0.07,
     /** Dabs of milk that can lie on the tea, and their size. */
-    dabs: 220,
+    dabs: 60,
     dabSize: 1,
+    /** Seconds in which milk runs into the cat. */
+    dabMelts: 0.3,
     rippleCount: 12,
     rippleTipReach: 0.92,
     rippleReach: [0.45, 1.25],
@@ -728,6 +802,8 @@ export const TUNING = {
   hint: {
     /** Seconds of doing nothing before the hand appears, first time and later. */
     firstDelay: 1.1,
+    /** Before a helper does it herself. */
+    holdDelay: 0.5,
     laterDelay: 4.5,
     fadeSeconds: 0.15,
     /** Seconds for one tap, one hold and one zigzag of the hand. */
@@ -742,7 +818,7 @@ export const TUNING = {
       cat: [2, 520, 460],
     },
     /** How high each guest hums, in Hz. */
-    guests: { kasa: 340, mochi: 560, kuri: 500, goma: 540, postie: 400, yuzu: 620, anko: 460, kabocha: 380, ohagi: 330, yuki: 350, kumo: 300, sakura: 590, tako: 430 },
+    guests: { kasa: 340, mochi: 560, kuri: 500, goma: 540, postie: 400, yuzu: 620, anko: 460, kabocha: 380, ohagi: 330, yuki: 350, kumo: 300, sakura: 590, tako: 430, umi: 480, goya: 260, nami: 680 },
     voice: { volume: 0.06, attack: 0.02, decay: 0.09, gap: 0.12, drop: 0.94 },
     /** Overall loudness, 0 to 1. */
     volume: 0.55,

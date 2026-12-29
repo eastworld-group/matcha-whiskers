@@ -55,6 +55,10 @@ const ROOM = 6;
 const WITH_ARROWS = 4;
 /** Inside a card, from its middle. */
 export const CARD_ICON: Box = { x: -80, y: -5, w: 40, h: 35 };
+/** A tool with a picture for every step: the one in use, small, and the next one beside it. */
+export const CARD_NOW: Box = { x: -93, y: -5, w: 20, h: 26 };
+export const CARD_STEP = { x: -81.5, y: -5 };
+export const CARD_NEXT: Box = { x: -67, y: -5, w: 22, h: 34 };
 export const CARD_DOTS = { x: -80, y: 20, gap: 8.8 };
 export const CARD_NAME: Line = { x: -54, y: -17, w: 101, size: 14, lines: 1 };
 /** By the middle of its lines. */
@@ -131,6 +135,11 @@ export function isNew({ id, from }: Extra, day: number, upgrades: Upgrades): boo
 /** Will this shelf get something that is not on it yet? */
 export function moreToCome(shelf: ShelfTab, day: number, upgrades: Upgrades): boolean {
   return onShelf(shelf, day, upgrades).length < EXTRAS.filter((extra) => extra.shelf === shelf).length;
+}
+
+/** The name on the card: of the step that is for sale, and after the last one of what the player has. */
+export function nameOf({ name, steps }: Extra, level: number): string {
+  return steps ? steps[Math.min(level + 1, steps.length - 1)]!.name : name;
 }
 
 /** What the next level brings, and after the last one what the player has. */

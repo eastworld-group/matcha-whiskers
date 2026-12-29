@@ -11,10 +11,10 @@ function foamAfter(path: Path, seconds: number, hz = 60): number {
 describe('sifting and pouring', () => {
   it('moves on to pouring after the last tap', () => {
     const player = new Player();
-    for (let i = 1; i <= TUNING.sift.taps; i++) {
+    for (let i = 1; i <= TUNING.sift.taps[0]; i++) {
       expect(player.now.phase).toBe('sift');
       player.tap();
-      expect(player.now.powder).toBeCloseTo(i / TUNING.sift.taps);
+      expect(player.now.powder).toBeCloseTo(i / TUNING.sift.taps[0]);
     }
     expect(player.now.phase).toBe('pour');
     expect(player.now.water).toBe(0);
@@ -22,7 +22,7 @@ describe('sifting and pouring', () => {
 
   it('gives the happy cue only near the line', () => {
     expect(new Player().sift().pour(pour.fillLine).events('pourEnd')[0]!.payload).toMatchObject({ nearLine: true });
-    expect(new Player().sift().pour(pour.minimum + 0.05).events('pourEnd')[0]!.payload).toMatchObject({ nearLine: false });
+    expect(new Player().sift().pour(pour.minimum).events('pourEnd')[0]!.payload).toMatchObject({ nearLine: false });
   });
 
   it('lets the player hold again below the minimum', () => {

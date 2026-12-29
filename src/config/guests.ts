@@ -1,7 +1,18 @@
 import type { GardenId, GuestId, HabitId } from '../shared/types';
 
+/** What a cat says, in a small bubble: when it orders, when it waits for long, when its wish was met, and otherwise. */
+export interface Lines {
+  readonly hello: readonly string[];
+  readonly waits: readonly string[];
+  readonly glad: readonly string[];
+  readonly fine: readonly string[];
+}
+
 export interface Regular {
   readonly name: string;
+  /** Its character, in a word or two. */
+  readonly trait: string;
+  readonly says: Lines;
   readonly habit: HabitId;
   /** The habit shows from this day on, so the player meets one new habit at a time. */
   readonly from: number;
@@ -14,19 +25,70 @@ export interface Regular {
 
 /** Who the guests are. A new guest is new data here. What a habit does is decided in `src/logic/DayRun.ts`. */
 export const GUESTS: Readonly<Record<GuestId, Regular>> = {
-  kasa: { name: 'Kasa', habit: 'patient', from: 1, likes: 'tea', about: 'Has all the time in the world', wish: 'Happy with every bowl' },
-  postie: { name: 'Postie', habit: 'hurry', from: 2, likes: 'stones', about: 'Has one more letter to bring', wish: 'Serve while it steams' },
-  mochi: { name: 'Mochi', habit: 'nap', from: 3, likes: 'cushion', about: 'Nods off when it takes long', wish: 'Before the nap, or silky foam to wake up to' },
-  kuri: { name: 'Kuri', habit: 'twins', from: 4, likes: 'swing', about: 'Never without Goma', wish: 'Serve the twins together' },
-  goma: { name: 'Goma', habit: 'twins', from: 4, likes: 'swing', about: 'Never without Kuri', wish: 'Serve the twins together' },
-  ohagi: { name: 'Ohagi', habit: 'encore', from: 5, likes: 'chime', about: 'One bowl is never enough', wish: 'Bring the second one warm' },
-  anko: { name: 'Anko', habit: 'sweet', from: 6, likes: 'bench', about: 'Dessert first, please', wish: 'Send the sweet before the tea' },
-  yuzu: { name: 'Yuzu', habit: 'hum', from: 7, likes: 'fountain', about: 'Hums, and foam grows faster', wish: 'Silky foam for a song' },
-  kabocha: { name: 'Kabocha', habit: 'chat', from: 8, likes: 'lantern', about: 'Tells stories, so others wait gladly', wish: 'Never serve while alone' },
-  yuki: { name: 'Yuki', habit: 'chilly', from: 13, likes: 'bath', about: 'Feels the cold. A sweet warms her up', wish: 'Serve while it steams' },
-  kumo: { name: 'Kumo', habit: 'dreamy', from: 15, likes: 'pond', about: 'Needs a while to choose', wish: 'Serve while it steams' },
-  sakura: { name: 'Sakura', habit: 'gourmet', from: 17, likes: 'maple', about: 'Knows tea very well', wish: 'Only silky foam' },
-  tako: { name: 'Tako', habit: 'cheer', from: 19, likes: 'lights', about: 'Cheers, and a lantern lights up', wish: 'Cheers for silky foam' },
+  kasa: {
+    name: 'Kasa', habit: 'patient', from: 1, likes: 'tea', about: 'Has all the time in the world', wish: 'Happy with every bowl',
+    trait: 'Patient', says: { hello: ['No hurry at all.', 'I like it here.'], waits: ['The clouds are nice.'], glad: ['Worth every minute.'], fine: ['Thank you kindly.'] },
+  },
+  postie: {
+    name: 'Postie', habit: 'hurry', from: 2, likes: 'stones', about: 'Has one more letter to bring', wish: 'Serve while it steams',
+    trait: 'Restless', says: { hello: ['One quick tea, please!', 'Three letters to go!'], waits: ['Tick, tock…'], glad: ['Just in time! Thank you!'], fine: ['Off I go!'] },
+  },
+  mochi: {
+    name: 'Mochi', habit: 'nap', from: 3, likes: 'cushion', about: 'Nods off when it takes long', wish: 'Before the nap, or silky foam to wake up to',
+    trait: 'Sleepy', says: { hello: ['Mmh… tea, please.', 'Is it morning yet?'], waits: ['Zz… hm? I am awake.'], glad: ['Now I am wide awake!'], fine: ['So cozy… yawn.'] },
+  },
+  kuri: {
+    name: 'Kuri', habit: 'twins', from: 4, likes: 'swing', about: 'Never without Goma', wish: 'Serve the twins together',
+    trait: 'Bossy', says: { hello: ['We were first!', 'I order for both.'], waits: ['Goma is hungry!'], glad: ['Ha! Told you, Goma!'], fine: ['Mine was bigger.'] },
+  },
+  goma: {
+    name: 'Goma', habit: 'twins', from: 4, likes: 'swing', about: 'Never without Kuri', wish: 'Serve the twins together',
+    trait: 'Shy', says: { hello: ['The same… if I may.', 'Um… hello.'], waits: ['It is all right…'], glad: ['Oh! Together!'], fine: ['Th-thank you.'] },
+  },
+  ohagi: {
+    name: 'Ohagi', habit: 'encore', from: 5, likes: 'chime', about: 'One bowl is never enough', wish: 'Bring the second one warm',
+    trait: 'Always hungry', says: { hello: ['Two bowls, please!', 'I smell cake!'], waits: ['My tummy is singing.'], glad: ['Again! Again!'], fine: ['Is there more?'] },
+  },
+  anko: {
+    name: 'Anko', habit: 'sweet', from: 6, likes: 'bench', about: 'Dessert first, please', wish: 'Send the sweet before the tea',
+    trait: 'Playful', says: { hello: ['Dessert first!', 'Life is short!'], waits: ['Psst. The sweet?'], glad: ['Sweet, then tea. Yes!'], fine: ['Hihi, yummy!'] },
+  },
+  yuzu: {
+    name: 'Yuzu', habit: 'hum', from: 7, likes: 'fountain', about: 'Hums, and foam grows faster', wish: 'Silky foam for a song',
+    trait: 'Cheerful', says: { hello: ['La la, good day!', 'I have a new song.'], waits: ['Hm-hm-hmm…'], glad: ['That one is a song!'], fine: ['La la la!'] },
+  },
+  kabocha: {
+    name: 'Kabocha', habit: 'chat', from: 8, likes: 'lantern', about: 'Tells stories, so others wait gladly', wish: 'Never serve while alone',
+    trait: 'Chatty', says: { hello: ['Have you heard?', 'So, last Tuesday…'], waits: ['Where was I? Ah!'], glad: ['What a crowd! Lovely.'], fine: ['That reminds me…'] },
+  },
+  yuki: {
+    name: 'Yuki', habit: 'chilly', from: 13, likes: 'bath', about: 'Feels the cold. A sweet warms her up', wish: 'Serve while it steams',
+    trait: 'Gentle', says: { hello: ['Are your paws warm?', 'Brr. Hello, dear.'], waits: ['A bit chilly…'], glad: ['Warm to the tail.'], fine: ['You are kind.'] },
+  },
+  kumo: {
+    name: 'Kumo', habit: 'dreamy', from: 15, likes: 'pond', about: 'Needs a while to choose', wish: 'Serve while it steams',
+    trait: 'Dreamy', says: { hello: ['Hm… let me see…', 'Is that a cloud?'], waits: ['…oh. I was away.'], glad: ['Like a warm cloud.'], fine: ['How soft.'] },
+  },
+  sakura: {
+    name: 'Sakura', habit: 'gourmet', from: 17, likes: 'maple', about: 'Knows tea very well', wish: 'Only silky foam',
+    trait: 'Picky', says: { hello: ['Only the finest foam.', 'I taste everything.'], waits: ['I can wait for good.'], glad: ['Perfect. Truly.'], fine: ['Hm. Almost.'] },
+  },
+  tako: {
+    name: 'Tako', habit: 'cheer', from: 19, likes: 'lights', about: 'Cheers, and a lantern lights up', wish: 'Cheers for silky foam',
+    trait: 'Loud', says: { hello: ['HELLO, everybody!', 'Best tea in town!'], waits: ['I am STILL here!'], glad: ['HOORAY!'], fine: ['Good stuff!'] },
+  },
+  umi: {
+    name: 'Umi', habit: 'giving', from: 22, likes: 'stones', about: 'Gives everything away, also her turn', wish: 'Serve somebody else first',
+    trait: 'Generous', says: { hello: ['Serve the others first.', 'I brought you a shell.'], waits: ['No, no, them first.'], glad: ['Now it tastes best.'], fine: ['Have a mango, dear.'] },
+  },
+  goya: {
+    name: 'Goya', habit: 'grumpy', from: 23, likes: 'tea', about: 'Grumbles at everything', wish: 'Water poured just right, to the line',
+    trait: 'Grumpy', says: { hello: ['Hmph. Tea. If I must.', 'Too sunny today.'], waits: ['Slow. Hmph.'], glad: ['…Hmph. Not bad.'], fine: ['Too wet. Hmph.'] },
+  },
+  nami: {
+    name: 'Nami', habit: 'impatient', from: 24, likes: 'pond', about: 'Everything has to be now', wish: 'Serve while it steams, or stroke her',
+    trait: 'Impatient', says: { hello: ['Now? Is it ready now?', 'Me! Me! Me!'], waits: ['How about now?'], glad: ['Yes! Yes! Yes!'], fine: ['Finally! Bye!'] },
+  },
 };
 
 /** The order of the pages: as you meet them on the road. */

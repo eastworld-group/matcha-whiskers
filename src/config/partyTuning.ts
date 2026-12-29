@@ -40,6 +40,8 @@ const CALLS = {
   glass: [[0, [2637, 2637, 0.012, 0.003, 0.7]], [0.28, [3136, 3136, 0.009, 0.003, 0.7]], [0.4, [2637, 2637, 0.007, 0.003, 0.8]]],
   bicycle: [[0, [2093, 2093, 0.008, 0.003, 0.28]], [0.13, [2093, 2093, 0.008, 0.003, 0.4]]],
   cricket: [[0, [4100, 4100, 0.005, 0.012, 0.03]], [0.07, [4100, 4100, 0.006, 0.012, 0.03]], [0.14, [4100, 4100, 0.006, 0.012, 0.03]], [0.21, [4100, 4100, 0.004, 0.012, 0.05]]],
+  /** Far out over the water. */
+  gull: [[0, [1250, 900, 0.007, 0.04, 0.22]], [0.38, [1300, 880, 0.006, 0.04, 0.24]], [0.8, [1180, 860, 0.004, 0.04, 0.26]]],
   drum: [[0, [130, 72, 0.035, 0.01, 0.2]], [0.33, [130, 72, 0.02, 0.01, 0.18]], [0.5, [130, 72, 0.03, 0.01, 0.2]]],
 } as const satisfies Readonly<Record<string, Call>>;
 
@@ -59,6 +61,8 @@ export const SURROUNDINGS: Readonly<Record<StopId | 'evening', Surroundings>> = 
   fuji: { air: [0.018, 480, 0.6, 9], calls: [CALLS.warbler, CALLS.glass], every: [8, 10] },
   kyoto: { air: [0.012, 700, 0.4, 8], calls: [CALLS.bamboo, CALLS.bamboo, CALLS.warbler], every: [7, 8] },
   osaka: { air: [0.024, 330, 0.35, 5], calls: [CALLS.drum, CALLS.cricket], every: [6, 7] },
+  /** Waves that come and go. */
+  okinawa: { air: [0.034, 360, 0.85, 7], calls: [CALLS.gull, CALLS.glass], every: [9, 11] },
   evening: { air: [0.006, 420, 0.5, 9], calls: [CALLS.cricket, CALLS.cricket, CALLS.cricket, CALLS.glass], every: [2, 4] },
 };
 
@@ -98,6 +102,8 @@ export const DAY_SOUND = {
   coins: { notes: [784, 880, 1046, 1175, 1318, 1568, 1760, 2093], gain: 0.044, decay: 0.18 },
   spark: { gain: 0.074, decay: 0.48 },
   heart: { notes: [659, 880, 1046], gap: 0.13, gain: 0.05, decay: 0.7 },
+  /** "Hm? Not mine." A soft question, not a buzzer. */
+  wrong: { notes: [392, 330], gap: 0.15, gain: 0.05, decay: 0.3 },
   flow: { gain: 0.058, decay: 0.28, ratio: 1.5 },
   golden: { notes: [880, 1175], gap: 0.22, gain: 0.09, decay: 0.61 },
   ice: { notes: [1318, 1046], gap: 0.045, gain: 0.042, decay: 0.24 },

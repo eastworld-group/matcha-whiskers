@@ -47,7 +47,7 @@ export class Player {
   }
 
   sift(): this {
-    for (let i = 0; i < TUNING.sift.taps; i++) this.tap();
+    for (let i = 0; i < TUNING.sift.taps[0]; i++) this.tap();
     return this;
   }
 
@@ -57,10 +57,11 @@ export class Player {
     this.session.release(this.ms);
   }
 
-  /** Holds to add this much water. */
+  /** Holds to add this much water. The stream gets slower near the line, so it is the water that counts and not the time. */
   pour(amount: number): this {
+    const enough = this.now.water + amount - 1e-6;
     this.session.press({ x: 0, y: 0 }, this.ms);
-    this.wait(amount * TUNING.pour.secondsToFull);
+    while (this.now.water < enough && this.now.phase === 'pour') this.wait(1 / 1000, 1000);
     this.session.release(this.ms);
     return this;
   }
