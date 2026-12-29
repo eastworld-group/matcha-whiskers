@@ -758,6 +758,19 @@ export const TUNING = {
       cupSide: 0.29, cupLower: 0.16, cupSize: 0.7,
     },
   },
+  street9: {
+    yama: { strides: 4, leaving: 3, lift: 0.3, queuePace: 0.55, rock: 0.48, hops: 0.18, gaze: 0.8 },
+    slip: { edge: 2, clearance: 0.58, compact: 30, preview: 0.5, previewMax: 36, badge: 56, minBadge: 18, sign: 1.24, compactSign: 1.45, flower: 0.5, petalY: 0.72 },
+    garland: { ease: 0.42, gap: 6, smallest: 0.4 },
+    parade: { margin: 4, foot: 0.48, lamp: 0.19, cart: 0.14, travel: 0.13, seconds: 13,
+      pale: 0.66, lit: 0.88, halo: 0.72, warmth: 0.52, ease: 0.7 },
+    call: { seconds: 2.1, fade: 0.28, width: 108, height: 25, terrace: 300 },
+    bamboo: { pot: 0.115, foot: 0.71, height: 0.45, width: 0.355, seconds: 1.1, lift: 0.15, near: 1.75,
+      sway: 0.072, period: 4.8, phase: 0.74 },
+    summer: { seeds: 4, seconds: 12, drift: 0.46, wave: 0.038, opacity: 0.82, from: 0.22, fall: 0.42, fade: 0.18, tilt: 0.4 },
+    paper: { positions: [0.18, 0.39, 0.65, 0.81], length: 0.2, period: 6.5, sway: 0.12,
+      stars: [0.08, 0.52, 0.56], above: 0.24, offset: 0.045, twinkle: 0.16, opacity: 0.8, scale: 0.68 },
+  },
   terrace: {
     /** Seconds before a greeting, between neighbours and until a guest repeats it. */
     greeting: { settle: 0.58, gap: 0.24, rest: 8.5, lean: 0.075, tilt: 0.19, dip: 1.25,

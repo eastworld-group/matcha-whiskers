@@ -1,26 +1,29 @@
 import type * as Phaser from 'phaser';
+import { FEATS } from '../config/content';
 import { MOST_TABLES } from '../config/floor';
 import {
   foodPlace, foodsOf, guestPlace, kittenPlace, lanternPlace, slipPlace, spotPlace, tablePlace,
   type Box, type FoodId, type Layout, type Standing,
 } from '../config/layout';
+import { TUNING } from '../config/tuning';
 import { PARTY_LOOK, coinCount, lanternTarget, stagger } from '../config/partyTuning';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, Feat, GameEvents, GuestId } from '../shared/types';
 import { ArtSheet, box, drawPaw, ellipse, finish, line, type Pen } from './ArtSheet';
 import { drawChestnut } from './bowls';
 import { drawHeart } from './hearts';
-import { clamp01, lerp, pop, smooth } from './motion';
+import { CALM, clamp01, follow, lerp, pop, smooth } from './motion';
 import { newFriend, PortraitPath } from './moments';
 import { COLOUR, INK, PAINT } from './palette';
 import { fit, picture, scaleFor, swap } from './pictures';
 import { label, sharpen } from './text';
+import { FESTIVAL, festivalSlip, yamaSlip } from './streetLayout';
 import { DEPTH, type DayView } from './View';
 
 const { lamps, drift, spark, coin, happy, badge, art, portrait } = PARTY_LOOK;
 const depart = portrait.heart + 2 * portrait.fold + portrait.hold;
 type Image = Phaser.GameObjects.Image;
-const signs = ['heart', 'silky', 'flow', 'golden', 'art', 'ice', 'fizz', 'berry', 'honey', 'roast', 'ube', 'sugar', 'sesame', 'lemon', 'chestnut', 'drawing', 'special', 'peel', 'pour', 'pair', 'kitten', 'cake', 'paws'] as const satisfies readonly Feat[];
+const signs = Object.keys(FEATS) as Feat[];
 
 /** One component of a quadratic arc. Positive offset bends right or down. */
 export function arc(from: number, to: number, offset: number, t: number): number {
@@ -72,6 +75,9 @@ export class PartyView implements DayView {
   private room!: Layout;
   private tables = 0;
   private readonly slips: Box[] = [];
+  private festival = false;
+  private readonly highNotes: Box[] = [];
+  private readonly builders: boolean[] = [];
   private readonly occupied: boolean[] = [];
   private waiter?: DaySnapshot['waiter'];
   private foods: readonly FoodId[] = [];
@@ -188,8 +194,11 @@ export class PartyView implements DayView {
 
   private cacheSlips(count: number): void {
     this.tables = count;
-    this.slips.length = 0;
-    for (let i = 0; i < count; i++) this.slips.push(slipPlace(this.room, i, count, 2));
+    this.slips.length = this.highNotes.length = 0;
+    for (let i = 0; i < count; i++) {
+      this.slips.push(this.festival ? festivalSlip(this.room, i, count, 2) : slipPlace(this.room, i, count, 2));
+      this.highNotes.push(yamaSlip(this.room, i, count, 2));
+    }
   }
 
   private reset(): void {
@@ -212,15 +221,27 @@ export class PartyView implements DayView {
     this.waiter = snapshot.waiter;
     this.foods = foodsOf(snapshot);
     this.pairDay = snapshot.goal.feat === 'pair';
-    if (snapshot.tables.length !== this.tables) this.cacheSlips(snapshot.tables.length);
+    const festival = snapshot.day >= FESTIVAL;
+    if (snapshot.tables.length !== this.tables || festival !== this.festival) {
+      this.festival = festival;
+      this.cacheSlips(snapshot.tables.length);
+    }
     this.occupied.fill(false);
+    this.builders.fill(false);
     for (const guest of snapshot.guests) {
-      if (guest.stage === 'waiting') this.occupied[guest.table] = true;
+      if (guest.stage !== 'waiting') continue;
+      this.occupied[guest.table] = true;
+      this.builders[guest.table] = guest.guest === 'yama';
     }
     if (this.partying !== (snapshot.party > 0)) this.party(snapshot.party > 0);
     this.rushing = snapshot.rush !== null;
     this.cursor = snapshot.lanterns ?? 0;
     this.header.setVisible(snapshot.lanterns !== null);
+    // An order high up in the curtain must always read in front of the string.
+    const depth = festival ? DEPTH.slips - 0.1 : DEPTH.ui;
+    if (this.header.depth !== depth) this.header.setDepth(depth);
+    if (festival) this.makeRoom(dt);
+    else if (this.header.scaleX !== 1) this.header.setPosition(0, 0).setScale(1);
     this.warmth = clamp01(this.warmth + (this.partying || this.rushing ? dt : -dt) / lamps.settle);
     this.flights();
     this.animateLanterns();
@@ -257,12 +278,38 @@ export class PartyView implements DayView {
     const target = lanternTarget(this.cursor, this.partying);
     const lamp = this.lanterns[target]!;
     const start = Math.max(this.now, this.nextSpark);
-    launch(star, start, source.x, source.y, lamp.place!.x > source.x ? spark.bend : -spark.bend);
+    const targetX = this.header.x + lamp.place!.x * this.header.scaleX;
+    launch(star, start, source.x, source.y, targetX > source.x ? spark.bend : -spark.bend);
     this.sheet.use(star.image, why);
     star.target = target;
     if (target === this.cursor) lamp.pending = start + spark.seconds;
     this.cursor = target + 1;
     this.nextSpark = start + spark.gap;
+  }
+
+  /** Draw the string toward its longer free end when a tall order reaches
+   * the curtain. Keep each spark aimed at the moving lantern. */
+  private makeRoom(dt: number): void {
+    const { ease, gap, smallest } = TUNING.street9.garland;
+    const first = this.lanterns[0]!.place!;
+    const last = this.lanterns[lamps.count - 1]!.place!;
+    const start = first.x - first.height / 2;
+    const end = last.x + last.height / 2;
+    let left = start, right = end;
+    for (let i = 0; i < this.tables; i++) {
+      if (!this.builders[i]) continue;
+      const slip = this.highNotes[i]!;
+      if (slip.y - slip.h / 2 >= first.y + first.height + gap) continue;
+      const half = slip.w / 2 + gap;
+      if (slip.x < (left + right) / 2) left = Math.max(left, slip.x + half);
+      else right = Math.min(right, slip.x - half);
+    }
+    const scale = Math.max(smallest, (right - left) / (end - start));
+    const shift = left - start * scale;
+    const { header } = this;
+    const size = CALM ? scale : follow(header.scaleX, scale, ease, dt);
+    const x = CALM ? shift : follow(header.x, shift, ease, dt);
+    header.setScale(size).setPosition(x, first.y * (1 - size));
   }
 
   private animateLanterns(): void {
@@ -304,7 +351,7 @@ export class PartyView implements DayView {
   /** Fade across occupied slips. A clear table can still show a strong stamp. */
   private opacity(x: number, y: number): number {
     for (let i = 0; i < this.slips.length; i++) {
-      const slip = this.slips[i]!;
+      const slip = (this.builders[i] ? this.highNotes : this.slips)[i]!;
       if (this.occupied[i] && Math.abs(x - slip.x) < slip.w / 2 + badge.margin &&
           Math.abs(y - slip.y) < slip.h / 2 + badge.margin) return badge.slipAlpha;
     }
@@ -331,8 +378,8 @@ export class PartyView implements DayView {
       for (let i = 0; i <= star.tail.length; i++) {
         const image = i ? star.tail[i - 1]! : star.image;
         const progress = clamp01(t - i * spark.lag / spark.seconds);
-        const x = arc(star.x, end.x, star.bend, progress);
-        const y = arc(star.y, end.y + end.height / 2, -spark.lift, progress);
+        const x = arc(star.x, this.header.x + end.x * this.header.scaleX, star.bend, progress);
+        const y = arc(star.y, end.y + end.height * this.header.scaleY / 2, -spark.lift, progress);
         const size = 1 - i * spark.shrink;
         image.setPosition(x, y).setScale(this.sheet.unit * size).setAlpha(this.opacity(x, y) * size);
       }
@@ -554,6 +601,16 @@ function drawStar(p: Pen, name: Feat): void {
   const r = spark.size * spark.sign;
   const half = r / 2;
   switch (name) {
+    case 'drawing':
+      disc(p, 0, 0, r, PAINT.matcha, INK);
+      disc(p, 0, 0, half, null, PAINT.cream);
+      break;
+    case 'peel':
+      p.beginPath();
+      p.arc(0, 0, r, 0, Math.PI * 1.5);
+      p.arc(0, -half, half, -Math.PI / 2, Math.PI);
+      finish(p, null, PAINT.seal, art.edge * 2);
+      break;
     case 'paws':
     case 'kitten':
       drawPaw(p, art.print, INK);
