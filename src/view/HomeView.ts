@@ -2,12 +2,13 @@ import type * as Phaser from 'phaser';
 import type { ArtName } from '../config/art';
 import type { Box, Layout } from '../config/layout';
 import { TUNING } from '../config/tuning';
+import { VERSION_LINE } from '../config/version';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents } from '../shared/types';
 import { ArtSheet, box, ellipse, finish, line, type Pen } from './ArtSheet';
 import { within } from './eveningLayout';
 import {
-  BOWL, CHASEN, COINS, continueAt, GO, HANA, type HomeButton, homeButtons, homePlace, MENU, ready, rigOf, SIGN, STARS, starsOf, SUBTITLE, TILE, TRUCK,
+  BOWL, CHASEN, COINS, continueAt, copyDue, GO, HANA, type HomeButton, homeButtons, homePlace, MENU, ready, rigOf, SIGN, STARS, starsOf, SUBTITLE, TILE, TRUCK, VERSION_AT,
 } from './homeLayout';
 import { CALM, follow, smooth } from './motion';
 import { COLOUR, INK, PAINT } from './palette';
@@ -50,6 +51,8 @@ export class HomeView implements DayView {
   private readonly buttons: { id: HomeButton; body: Container }[] = [];
   private readonly dot: Image;
   private readonly gardenDot: Image;
+  private readonly saveDot: Image;
+  private readonly saveWord: Text;
   private places = homeButtons(true, false);
   private place?: Layout;
   private wanted?: ArtName;
@@ -63,7 +66,7 @@ export class HomeView implements DayView {
   private owned = -1;
   private tasks?: DaySnapshot['tasks'];
 
-  constructor(private readonly scene: Phaser.Scene, _bus: EventBus<GameEvents>) {
+  constructor(private readonly scene: Phaser.Scene, _bus: EventBus<GameEvents>, private readonly copiedThrough: () => number | undefined) {
     const art = (this.art = new ArtSheet(scene));
     const small = (this.small = new Crisp(scene));
     drawParts(art);
@@ -89,8 +92,12 @@ export class HomeView implements DayView {
     limit(title, SIGN.w - 68);
     front.add([art.image('board').setPosition(SIGN.x, SIGN.y), title]);
 
+    const version = this.write(13, VERSION_AT.x, VERSION_AT.y, VERSION_LINE).setAlpha(feel.version);
+    limit(version, VERSION_AT.w);
+    front.add(version);
+
     this.coins = this.write(16, COINS.x + 11, COINS.y);
-    this.stars = this.write(15, STARS.x + 12, STARS.y);
+    this.stars = this.write(16, STARS.x + 12, STARS.y);
     this.pills = scene.add.container(0, 0, [
       art.image('coins').setPosition(COINS.x, COINS.y), small.image('coin', 24).setPosition(COINS.x - 32, COINS.y), this.coins,
       art.image('stars').setPosition(STARS.x, STARS.y), small.image('star', 25).setPosition(STARS.x - 38, STARS.y), this.stars,
@@ -102,16 +109,19 @@ export class HomeView implements DayView {
     this.buttons.push({ id: 'home-go', body: scene.add.container(0, 0, [art.image('go'), this.go, this.play, this.where]) });
     this.dot = art.image('dot').setPosition(30, -29);
     this.gardenDot = art.image('dot').setPosition(30, -29);
+    this.saveDot = art.image('dot').setPosition(30, -29);
+    this.saveWord = this.write(16, 0, 18, 'Save');
     // Just Postie's face peeks over the words.
     const postie = scene.textures.get('postie-happy').getSourceImage() as HTMLImageElement;
     art.add('face', box(25, 18), (pen) => pen.drawImage(postie, -24, -17, 48, 48 * postie.height / postie.width));
     for (const { id, icon, name } of MENU) {
-      const image = icon === 'postie-happy' ? art.image('face') : small.image(icon, icon === 'lantern' ? 20 : 39).setOrigin(0.5);
-      const word = this.write(13, 0, 18, name);
+      const image = icon === 'tin' ? art.image('tin') : icon === 'postie-happy' ? art.image('face') : small.image(icon, icon === 'lantern' ? 20 : 39).setOrigin(0.5);
+      const word = id === 'home-save' ? this.saveWord : this.write(16, 0, 18, name);
       limit(word, TILE.w - 10);
       const body = scene.add.container(0, 0, [art.image('tile'), image.setY(-11), word]);
       if (id === 'home-tasks') body.add(this.dot);
       if (id === 'home-garden') body.add(this.gardenDot);
+      if (id === 'home-save') body.add(this.saveDot);
       this.buttons.push({ id, body });
     }
     for (const { body } of this.buttons) front.add(body);
@@ -158,6 +168,10 @@ export class HomeView implements DayView {
 
   setHeld(button: string | null): void {
     this.held = button;
+  }
+
+  copied(): void {
+    this.saveDot.setVisible(false);
   }
 
   update(day: DaySnapshot, dtMs: number): void {
@@ -214,6 +228,8 @@ export class HomeView implements DayView {
 
   private arrive({ fresh, gardenOpen, stop, day, screen, record, upgrades }: DaySnapshot): void {
     this.places = homeButtons(fresh, gardenOpen);
+    this.saveWord.setText(fresh ? 'Load' : 'Save');
+    this.saveDot.setVisible(!fresh && copyDue(record, this.copiedThrough()));
     for (const { id, body } of this.buttons) {
       const at = this.places.get(id);
       body.setVisible(!!at);
@@ -293,6 +309,16 @@ function drawParts(art: ArtSheet): void {
       round(pen, w, h - depth, radius, -depth / 2, fill, 2.5);
     });
   button('tile', TILE, 17, PAINT.cream, PAINT.clayDark, 4);
+  art.add('tin', box(21), (pen) => {
+    round(pen, 31, 29, 6, 3, PAINT.foam, 2);
+    round(pen, 35, 9, 4, -12, PAINT.matcha, 2);
+    ellipse(pen, 0, 9, 6, 4.5);
+    finish(pen, PAINT.blush, INK, 1.7);
+    for (const x of [-8, 0, 8]) {
+      ellipse(pen, x, x ? 2 : 0, 2.4, 2.8, x / 18);
+      finish(pen, PAINT.blush, INK, 1.6);
+    }
+  });
   button('go', GO, 36, PAINT.matcha, PAINT.matchaDark, 6);
   button('coins', COINS, 17, PAINT.cream, PAINT.clayDark, 2);
   button('stars', STARS, 17, PAINT.cream, PAINT.clayDark, 2);

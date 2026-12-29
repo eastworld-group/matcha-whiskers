@@ -2,6 +2,11 @@ import type { StopId } from '../shared/types';
 import { TUNING } from './tuning';
 
 export const PARTY_LOOK = {
+  // A book page unfolds from the heart, rests above the guest, then drifts away.
+  portrait: { ...TUNING.ui.portrait, half: 21, inset: 4, spine: 5, radius: 6, gate: 0.09, above: 1.18, beside: 0.73,
+    width: 0.66, margin: 1.16, crown: 0.4 },
+  // The evening's three paper stars, above the tables and below the lanterns.
+  evening: { y: 0.34, gap: 1.3, width: 0.19 },
   // Hanging paper shades and the travelling wave, in seconds.
   lamps: { count: TUNING.party.lanterns, pale: 0.36, sway: 0.065, speed: 2.1, phase: 0.82,
     glow: 0.58, dim: 0.38, bounce: 0.25, bounceTime: 0.32, gap: 0.065, settle: 0.35, wash: 0.095, warmth: 0xffc367 },

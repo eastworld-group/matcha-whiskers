@@ -160,7 +160,7 @@ export interface GameEvents {
   kitten: { readonly stage: KittenStage };
   party: { readonly on: boolean };
   /** The player tried something that has to wait. Show a friendly wiggle, never a scolding. `wrong`: the guest at table `index` ordered another drink. */
-  notYet: { readonly what: 'station' | 'paw' | 'tray' | CookerId | 'cake' | 'table' | 'upgrade' | 'out' | 'wrong'; readonly index?: number };
+  notYet: { readonly what: 'station' | 'paw' | 'tray' | CookerId | 'cake' | 'table' | 'upgrade' | 'out' | 'wrong' | 'mix'; readonly index?: number };
   /** The page that shows how something is made opened or closed. */
   recipe: { readonly item: ItemId | null };
   upgraded: { readonly upgrade: UpgradeId; readonly level: number };
@@ -218,6 +218,8 @@ export interface OrderPart {
   /** On its way or served. */
   readonly sent: boolean;
   readonly served: boolean;
+  /** Where the chestnut cream lies on this foam: x, y, x, y ... in bowl space. Missing in older saves, then the usual picture is shown. */
+  readonly cream?: readonly number[];
 }
 
 export interface GuestSnapshot {
@@ -264,6 +266,8 @@ export interface Parcel {
   readonly item: ItemId;
   readonly paws: Paws;
   readonly table: number;
+  /** Where the chestnut cream lies on this foam: x, y, x, y ... in bowl space. Missing in older saves, then the usual picture is shown. */
+  readonly cream?: readonly number[];
 }
 
 export interface TrayItem {
@@ -273,6 +277,8 @@ export interface TrayItem {
   readonly pour: Pour;
   /** Another cat put the taste in. */
   readonly helped?: boolean;
+  /** Where the chestnut cream lies on this foam: x, y, x, y ... in bowl space. Missing in older saves, then the usual picture is shown. */
+  readonly cream?: readonly number[];
 }
 
 export interface WaiterSnapshot extends Spot {
@@ -366,6 +372,11 @@ export interface DaySnapshot {
   readonly rail: readonly Parcel[];
   /** Drinks kept for later. Null is a free tray. */
   readonly trays: readonly (TrayItem | null)[];
+  /**
+   * On a day that asks for two cups in one go: the bowl and this tray fit two different guests, and Chasen has room for both.
+   * One tap on the outline sends them together (`DayRun.sendPair`). `tables` is first for the bowl, then for the tray.
+   */
+  readonly pair: { readonly tray: number; readonly tables: readonly [number, number] } | null;
   /** Null until the truck has a grill, or an iron for taiyaki. */
   readonly grill: readonly CookSlot[] | null;
   readonly iron: readonly CookSlot[] | null;
@@ -425,8 +436,10 @@ export interface DaySnapshot {
   readonly tasting: 'make' | 'sip' | null;
   /** Is there a next day to open? */
   readonly nextDay: boolean;
-  /** The part to buy next, or null when all are fitted. */
+  /** The part to buy next, or null when all are fitted or the next one still waits for its story. */
   readonly nextPart: PartId | null;
+  /** The part that comes to the shop later, and the evening on which it does. Null while there is one to buy, and after the last. */
+  readonly laterPart: { readonly id: PartId; readonly day: number } | null;
   readonly upgrades: Readonly<Record<UpgradeId, number>>;
 }
 

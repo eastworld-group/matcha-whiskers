@@ -1,18 +1,20 @@
 import type * as Phaser from 'phaser';
 import type { ArtName } from '../config/art';
-import { CHAPTERS, type DayPlan, type Extra, EXTRAS, FEATS, PARTS, PLACES, RIGS } from '../config/content';
+import { CHAPTERS, type DayPlan, type Extra, EXTRAS, PARTS, PLACES, RIGS } from '../config/content';
 import { type Box, type Layout, PAGE, pagePlace } from '../config/layout';
+import { PARTY_LOOK } from '../config/partyTuning';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents, PartId, UpgradeId } from '../shared/types';
 import { ArtSheet, box, ellipse, finish, line } from './ArtSheet';
 import {
   AGAIN, arrowPlace, beadPlace, CARD, CARD_DOTS, CARD_EFFECT, CARD_ICON, CARD_NAME, CARD_NEW, CARD_NEXT, CARD_NOW, CARD_PRICE, CARD_STEP, cardPlace, CHAPTER, daysOf, DRIVE, effectOf, type EveningButton,
-  FLIP_FACE, flipPlace, GOODNIGHT, HOUSE, isNew, type Line, moreToCome, nameOf, onShelf, PAGE_DOTS, PAGE_FACE, PAGES, pagesFor, PART, PART_EFFECT, PART_ICON, PART_NAME, PART_PRICE, PURSE,
-  CREW, reachedDay, ROAD, STAR_WORDS, STAR_Y, type ShelfTab, SMALLEST, TAB_FACE, tabPlace, TABS, TITLE, touchAreas, TRUCK, within,
+  FLIP_FACE, flipPlace, GOODNIGHT, HOUSE, isNew, type Line, moreToCome, nameOf, onShelf, PAGE_DOTS, PAGE_FACE, PAGES, pagesFor, goalWords, SILKY, PART, PART_EFFECT, PART_ICON, PART_NAME, PART_PRICE, PURSE,
+  CREW, reachedDay, ROAD, STAR_WORDS, STAR_Y, type ShelfTab, SMALLEST, TAB_FACE, tabPlace, TABS, TITLE, touchAreas, TRUCK, waitsUntil, within,
 } from './eveningLayout';
 import { drawHeart } from './hearts';
-import { follow, pop, smooth } from './motion';
+import { follow, lerp, pop, smooth } from './motion';
+import { earnedSeal, farewellAge, lastGuest, sealAt } from './moments';
 import { COLOUR, INK, PAINT } from './palette';
 import { Crisp, fit, picture, scaleFor, swap } from './pictures';
 import { label, sharpen } from './text';
@@ -55,6 +57,8 @@ interface ExtraCard extends Card {
   readonly done: Text;
   readonly fresh: Container;
   level: number;
+  waits: number | null;
+  wiggle: number;
 }
 
 interface Tab {
@@ -80,7 +84,11 @@ export class DayEndView implements DayView {
   private readonly panel: Container;
   private readonly texts: Text[] = [];
   private readonly title: Text;
-  private readonly stars: { readonly on: Image; readonly gold: Image; readonly text: Text; age: number }[] = [];
+  private readonly stars: { readonly body: Container; readonly on: Image; readonly gold: Image; readonly text: Text }[] = [];
+  private stampY = 0;
+  private stampSize = 1;
+  private onTerrace = false;
+  private carry = false;
   private readonly heartCount: Text;
   private readonly pages: { readonly id: 'book' | 'garden'; readonly body: Container; readonly news: Image }[] = [];
   private readonly earned: Text;
@@ -122,7 +130,6 @@ export class DayEndView implements DayView {
   private chapter = 0;
   private roadDays: readonly number[] = [];
   private garden = false;
-  private won: readonly boolean[] = [];
   private held: string | null = null;
   /** The button that was touched last. */
   private touched: string | null = null;
@@ -131,8 +138,9 @@ export class DayEndView implements DayView {
   private rig: ArtName | null = null;
   private wroteOwned = -1;
   private clock = 0;
-  /** Undefined before the first evening, null when every part is fitted. */
+  /** Only a part for sale can be touched. */
   private partId: PartId | null | undefined;
+  private preview: PartId | null = null;
   private leaving = 0;
 
   constructor(
@@ -152,11 +160,12 @@ export class DayEndView implements DayView {
     this.goodnight = this.line(GOODNIGHT).setOrigin(0.5, 0);
     parts.push(this.title, this.goodnight);
     for (const words of STAR_WORDS) {
-      const on = this.crisp.image('star', STAR).setPosition(words.x, STAR_Y);
-      const gold = this.crisp.image('star-gold', STAR).setPosition(words.x, STAR_Y);
+      const on = this.crisp.image('star', STAR);
+      const gold = this.crisp.image('star-gold', STAR);
+      const body = scene.add.container(0, 0, [this.crisp.image('star-empty', STAR), on, gold]).setVisible(false);
       const text = this.line(words).setOrigin(0.5, 0);
-      this.stars.push({ on, gold, text, age: 0 });
-      parts.push(this.crisp.image('star-empty', STAR).setPosition(words.x, STAR_Y), on, gold, text);
+      this.stars.push({ body, on, gold, text });
+      parts.push(text);
     }
     this.stars[0]!.text.setText('Everyone happy');
 
@@ -221,6 +230,11 @@ export class DayEndView implements DayView {
       }),
       bus.on('notYet', ({ what }) => {
         if (what !== 'upgrade') return;
+        const card = this.extras.find(({ button }) => button === this.touched);
+        if (card?.waits) {
+          card.wiggle = 1;
+          return;
+        }
         this.refused = 1;
         if (!this.partId || this.held !== null) return;
         // The road waits for this part.
@@ -242,6 +256,8 @@ export class DayEndView implements DayView {
     this.scale = scale;
     this.centreX = x;
     this.centreY = y;
+    this.stampY = layout.view.y + layout.view.h * PARTY_LOOK.evening.y;
+    this.stampSize = Math.min(scale, layout.view.h * PARTY_LOOK.evening.width / STAR);
     this.art.paint(scale * layout.density);
     this.crisp.paint(scale * layout.density);
     sharpen(this.texts, scale * layout.density);
@@ -301,30 +317,19 @@ export class DayEndView implements DayView {
     if (this.active && day.screen !== 'dayEnd') this.leaving = 0;
     this.active = day.screen === 'dayEnd';
     if (opened) {
-      this.won = wonStars(day);
+      this.carry = this.onTerrace;
       this.welcome(day);
     }
     this.shown = this.active ? Math.min(1, this.shown + dt * ui.panelIn) : Math.max(0, this.shown - dt * ui.panelOut);
     this.shade.setVisible(this.shown > 0).setAlpha(this.shown);
     this.panel.setVisible(this.shown > 0);
+    this.showSeals(day);
     if (this.shown === 0) return;
     this.panel.setPosition(this.centreX, this.centreY + (1 - smooth(this.shown)) * ui.panelRise).setScale(this.scale).setAlpha(this.shown);
     this.showTruck(day, dt);
     // While leaving, keep showing the evening that was.
     if (!this.active) return;
 
-    const { won } = this;
-    for (let i = 0; i < this.stars.length; i++) {
-      const star = this.stars[i]!;
-      star.age = this.shown < 1 ? -i * ui.starGap : Math.min(1, star.age + dt * ui.starSpeed);
-    }
-    const all = day.gold && this.stars[this.stars.length - 1]!.age >= 1;
-    for (let i = 0; i < this.stars.length; i++) {
-      const star = this.stars[i]!;
-      const t = won[i] ? star.age : 0;
-      star.on.setVisible(t > 0 && !all).setScale(this.crisp.unit * (t > 0 ? pop(t) : 1));
-      star.gold.setVisible(all).setScale(this.crisp.unit * (1 + 0.04 * Math.sin(this.clock * ui.goldPulse + i)));
-    }
     this.clock += dt;
     const glow = this.art.unit * (1 + 0.12 * Math.sin(this.clock * ui.glowPulse));
     this.garden = day.gardenOpen;
@@ -360,10 +365,39 @@ export class DayEndView implements DayView {
 
   destroy(): void {
     for (const off of this.offs) off();
+    for (const star of this.stars) star.body.destroy();
     this.shade.destroy();
     this.panel.destroy();
     this.crisp.destroy();
     this.art.destroy();
+  }
+
+  /** The very same impressions glide onto the page. After a story or a
+   * restored evening they are already in place as the paper fades in. */
+  private showSeals(day: DaySnapshot): void {
+    const page = this.shown > 0;
+    const age = page ? Infinity : farewellAge(lastGuest(day));
+    this.onTerrace = !page && age > 0;
+    const moving = this.active && this.carry && this.shown < 1;
+    const to = moving ? smooth(this.shown) : page ? 1 : 0;
+    const y = lerp(this.stampY, this.centreY + STAR_Y * this.scale + (1 - smooth(this.shown)) * ui.panelRise, to);
+    const size = lerp(this.stampSize, this.scale, to);
+    const all = page ? day.gold : sealAt(age, this.stars.length - 1) === 1 &&
+      earnedSeal(day, 1) && earnedSeal(day, 2) && day.hearts.have >= day.hearts.count;
+    for (let i = 0; i < this.stars.length; i++) {
+      const { body, on, gold } = this.stars[i]!;
+      const t = sealAt(age, i);
+      body.setVisible(t > 0);
+      if (!t) continue;
+      const from = (i - 1) * STAR * this.stampSize * PARTY_LOOK.evening.gap;
+      body.setPosition(this.centreX + lerp(from, STAR_WORDS[i]!.x * this.scale, to), y)
+        .setScale(size * pop(t)).setAlpha(page && !moving ? this.shown : 1)
+        .setDepth(page ? DEPTH.dayEnd + 1.1 : DEPTH.slips - 0.1);
+      // While the page leaves, the next day's counts are already in the snapshot.
+      if (page && !this.active) continue;
+      on.setVisible(!all && earnedSeal(day, i));
+      gold.setVisible(all).setScale(this.crisp.unit * (1 + 0.04 * Math.sin(this.clock * ui.goldPulse + i)));
+    }
   }
 
   /** Nothing from the evening before may still be moving. */
@@ -371,14 +405,13 @@ export class DayEndView implements DayView {
     this.refused = this.truckHop = 0;
     this.touched = null;
     for (const one of [this.part, ...this.extras, ...this.tabs]) one.hop = 0;
-    for (const star of this.stars) star.age = 0;
     const plan = this.days.find((one) => one.day === day);
     this.put(this.title, TITLE, `Day ${day} · ${plan?.title ?? ''}`);
     this.goodnight.setText(plan?.goodnight ?? '');
     this.earned.setText(earned > 0 ? `+${earned} today` : '');
     const tally = (one: { readonly have: number; readonly count: number }) => `${Math.min(one.have, one.count)}/${one.count}`;
-    this.stars[1]!.text.setText(`Fine foam ${tally(foam)}`);
-    this.stars[2]!.text.setText(`${FEATS[goal.feat].text} ${tally(goal)}`);
+    this.stars[1]!.text.setText(`${SILKY} ${tally(foam)}`);
+    this.stars[2]!.text.setText(`${goalWords(goal)} ${tally(goal)}`);
     this.heartCount.setText(tally(hearts));
     const next = this.days.find((one) => one.day === day + 1);
     this.drive.setVisible(!!next);
@@ -422,7 +455,15 @@ export class DayEndView implements DayView {
       tab.cards = this.extras.filter(({ extra }) => now.includes(extra));
       tab.more = moreToCome(tab.id, this.reached, upgrades);
     }
-    for (const { extra, fresh } of this.extras) fresh.setVisible(isNew(extra, this.reached, upgrades));
+    for (const card of this.extras) {
+      const { extra, fresh, done, price } = card;
+      const level = upgrades[extra.id];
+      const best = level === extra.effects.length;
+      card.waits = waitsUntil(extra, level, this.reached);
+      fresh.setVisible(isNew(extra, this.reached, upgrades));
+      price.setVisible(!best && !card.waits);
+      done.setVisible(best || !!card.waits).setAlpha(best ? 1 : ui.notYetAlpha).setText(card.waits ? `Day ${card.waits}` : 'Best!');
+    }
     this.arrange();
   }
 
@@ -455,8 +496,8 @@ export class DayEndView implements DayView {
     this.part.price.setAlpha(truck ? 1 : ui.notYetAlpha);
     for (const { id, news, cards } of this.tabs) {
       let ready = id === 'truck' && truck;
-      for (const { extra, price } of cards) {
-        const can = this.canBuy(extra.id);
+      for (const { extra, price, waits } of cards) {
+        const can = !waits && this.canBuy(extra.id);
         price.setAlpha(can ? 1 : ui.notYetAlpha);
         if (can) ready = true;
       }
@@ -472,11 +513,16 @@ export class DayEndView implements DayView {
 
   private showPart(day: DaySnapshot, dt: number): void {
     const { part } = this;
-    if (day.nextPart !== this.partId && part.hop < 0.4) {
+    const later = day.nextPart ? null : day.laterPart;
+    const preview = later?.id ?? null;
+    if ((day.nextPart !== this.partId || preview !== this.preview) && part.hop < 0.4) {
+      this.preview = preview;
       this.partId = day.nextPart;
       part.button = `buy-${this.partId}`;
-      const next = PARTS.find(({ id }) => id === day.nextPart);
-      part.price.setVisible(!!next);
+      const next = PARTS.find(({ id }) => id === (day.nextPart ?? preview));
+      part.price.setVisible(!!day.nextPart);
+      part.icon.setAlpha(later ? LATER : 1);
+      part.partner.setAlpha(later ? LATER : 1);
       // A finished truck shows itself.
       const pair = next?.id === 'couple';
       const width = pair ? PART_ICON.w / 2 : PART_ICON.w;
@@ -487,7 +533,7 @@ export class DayEndView implements DayView {
         part.cost.setText(String(TUNING.upgrades[next.id].costs[0]));
       }
       this.put(part.name, PART_NAME, next?.name ?? 'The truck is ready!');
-      part.effect.setText(next?.effect ?? 'The road goes on soon');
+      part.effect.setText(later ? `Comes on day ${later.day}` : next?.effect ?? 'The road goes on soon');
     }
     this.bounce(part, dt);
   }
@@ -498,13 +544,13 @@ export class DayEndView implements DayView {
       card.level = level;
       const next = TUNING.upgrades[id].costs[level];
       card.cost.setText(next === undefined ? '' : String(next));
-      card.price.setVisible(next !== undefined);
-      card.done.setVisible(next === undefined);
       card.effect.setText(effectOf(card.extra, level));
       this.showSteps(card, level);
       card.dots.forEach((image, i) => image.setVisible(i < level));
     }
     if (!card.body.visible) return;
+    card.wiggle = Math.max(0, card.wiggle - dt * ui.wiggleSpeed);
+    card.body.setRotation(Math.sin(card.wiggle * Math.PI * ui.wiggleTurns) * card.wiggle * ui.wiggleSway);
     this.bounce(card, dt);
   }
 
@@ -605,7 +651,7 @@ export class DayEndView implements DayView {
       dots.push(on);
       parts.push(art.image('dot').setPosition(x, CARD_DOTS.y), on);
     }
-    return { extra, button: `buy-${extra.id}`, name, icon, now, step, body: scene.add.container(0, 0, [...parts, fresh]).setVisible(false), price, cost, effect, dots, done, fresh, level: -1, hop: 0 };
+    return { extra, button: `buy-${extra.id}`, name, icon, now, step, body: scene.add.container(0, 0, [...parts, fresh]).setVisible(false), price, cost, effect, dots, done, fresh, level: -1, waits: null, wiggle: 0, hop: 0 };
   }
 
   private makePrice({ x, y }: Box, back: string, size: number): { price: Container; cost: Text } {
@@ -632,11 +678,6 @@ export class DayEndView implements DayView {
     this.texts.push(made);
     return made;
   }
-}
-
-/** Which of the three stars the day brought. */
-function wonStars({ goal, foam, stars }: DaySnapshot): readonly [boolean, boolean, boolean] {
-  return [stars > 0, foam.have >= foam.count && stars > 0, goal.have >= goal.count && stars > 0];
 }
 
 function drawParts(art: ArtSheet): void {

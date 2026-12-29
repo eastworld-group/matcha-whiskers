@@ -1,12 +1,13 @@
 import type * as Phaser from 'phaser';
 import {
-  type Box, type FoodId, foodPlace, foodsOf, guestPlace, kittenPlace, type Layout, menderPlace, onButton, pawPlace, railPlace, staffPlace, trayPlace,
+  type Box, type FoodId, foodPlace, foodsOf, guestPlace, kittenPlace, type Layout, menderPlace, onButton, pawPlace, plantPlace, railPlace, staffPlace, trayPlace,
 } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import { nextDrink, wantedNow } from '../logic/DayRun';
 import type { EventBus } from '../shared/events';
 import type { CookerId, CookSlot, DaySnapshot, GameEvents, ItemId, Parcel, Source } from '../shared/types';
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
+import { Drawings } from './drawing';
 import { clamp01, follow, lerp, pop, smooth } from './motion';
 import { PAINT } from './palette';
 import { blink, fit, picture, scaleFor, served, swap } from './pictures';
@@ -21,7 +22,18 @@ const PARCELS = 10;
 const PAINTED_SLICES = 3;
 type Image = Phaser.GameObjects.Image;
 
-export type KitchenButton = 'paw' | CookerId | 'cake' | 'kitten' | `tray-${number}`;
+export type KitchenButton = 'paw' | 'pair' | CookerId | 'cake' | 'kitten' | `tray-${number}`;
+
+/** The join sits in the open corner above the paw. The narrow seam down
+ * the side of the paw is also tappable, even on a three-tray counter. */
+export function pairPlace(place: Layout): Box {
+  const paw = pawPlace(place);
+  const plant = plantPlace(place);
+  const top = plant.y + plant.h / 2;
+  const gap = paw.y - paw.h / 2 - top;
+  const w = Math.min(paw.w, 46);
+  return { x: paw.x - paw.w / 2 + Math.min(w / 2, gap * 0.75), y: top + gap / 2, w, h: gap };
+}
 
 /** What is made on each cooker, and the picture of it while it is still pale. */
 const COOKS = {
@@ -76,6 +88,8 @@ export class KitchenView implements DayView {
   private readonly timer: Phaser.GameObjects.Graphics;
   private readonly paw: Image;
   private readonly pawGlow: Image;
+  private readonly link: Phaser.GameObjects.Graphics;
+  private linked = -1;
   private readonly flyers: Flyer[];
   private readonly kitten: Image;
   private readonly helpers: Helper[];
@@ -91,7 +105,7 @@ export class KitchenView implements DayView {
   private held: string | null = null;
   private press = 0;
 
-  constructor(scene: Phaser.Scene, bus: EventBus<GameEvents>) {
+  constructor(scene: Phaser.Scene, bus: EventBus<GameEvents>, private readonly drawings = new Drawings(scene)) {
     const art = (this.art = new ArtSheet(scene));
     art.add('glow', box(54), (pen) => {
       ellipse(pen, 0, 0, 50, 50);
@@ -123,11 +137,12 @@ export class KitchenView implements DayView {
     this.photo = picture(scene, 'family-photo').setOrigin(0.5).setDepth(DEPTH.trays - 0.1).setVisible(false);
     this.timer = scene.add.graphics().setDepth(DEPTH.kitchen + 0.2);
     this.pawGlow = art.image('glow').setDepth(DEPTH.kitchen);
+    this.link = scene.add.graphics().setDepth(DEPTH.trays - 0.2).setVisible(false);
     this.paw = picture(scene, 'paw-button').setDepth(DEPTH.kitchen + 0.1);
     this.flyers = Array.from({ length: PARCELS }, () => ({ image: picture(scene, 'usucha').setVisible(false), id: 0, item: 'usucha' as ItemId, table: -1, age: 0, x: 0, y: 0 }));
     this.kitten = picture(scene, 'kitten-sneak').setDepth(DEPTH.kitchen - 0.5).setVisible(false);
     this.helpers = (['soba', 'sumi', 'kiku'] as const).map((name, i) => ({
-      name, side: i as 0 | 1 | 2, happy: 0, shown: 0, cat: new SoftCat(scene, `${name}-wait`, i * 0.5),
+      name, side: i as 0 | 1 | 2, happy: 0, shown: 0, cat: new SoftCat(scene, 'kasa-wait', i * 0.5),
     }));
     for (const { cat, side } of this.helpers) cat.mesh.setDepth(DEPTH.sill + (side === 2 ? 0.4 : 0.6 + side * 0.1)).setVisible(false);
     const [soba, sumi, kiku] = this.helpers as [Helper, Helper, Helper];
@@ -156,6 +171,7 @@ export class KitchenView implements DayView {
     this.place = layout;
     this.art.paint(layout.density);
     this.count = 0;
+    this.linked = -1;
   }
 
   buttonAt(x: number, y: number, day: DaySnapshot): KitchenButton | null {
@@ -174,6 +190,13 @@ export class KitchenView implements DayView {
     if (onButton(pawPlace(place), x, y)) return 'paw';
     for (const food of foods) if (inside(foodPlace(place, food, foods), x, y)) return food;
     for (let i = 0; i < trays.length; i++) if (inside(trayPlace(place, i, trays.length), x, y)) return `tray-${i}`;
+    const pair = day.pair;
+    if (pair && !onButton(plantPlace(place), x, y)) {
+      const tray = trayPlace(place, pair.tray, trays.length);
+      const paw = pawPlace(place);
+      if (onButton(pairPlace(place), x, y) ||
+        (x >= tray.x && x <= paw.x && y >= tray.y - tray.h / 2 - 7 && y <= tray.y + tray.h / 2)) return 'pair';
+    }
     return null;
   }
 
@@ -192,6 +215,7 @@ export class KitchenView implements DayView {
     this.showCake(day, dt);
     this.showPhoto(day);
     this.showPaw(day, dt);
+    this.showPair(day);
     this.showParcels(day, dt);
     this.showKitten(day, dt);
     this.helpers.forEach((helper) => this.showHelper(helper, day, dt));
@@ -205,6 +229,7 @@ export class KitchenView implements DayView {
     for (const { image } of this.flyers) image.destroy();
     for (const { cat } of this.helpers) cat.destroy();
     this.timer.destroy();
+    this.link.destroy();
     this.extra.destroy();
     this.art.destroy();
   }
@@ -237,7 +262,7 @@ export class KitchenView implements DayView {
       one.tray.setRotation(sway).setY(y + h * 0.16 + down);
       one.cup.setVisible(!!kept);
       if (!kept) return;
-      swap(one.cup, served(kept.item, this.upgrades));
+      this.drawings.show(one.cup, kept, this.upgrades);
       // A drink that suits the guest it would go to nods: tap me.
       const wanted = nextDrink(guests.find((guest) => guest.table === target)) === kept.item;
       const nod = wanted ? Math.abs(Math.sin(this.clock * motion.readyPulse)) * motion.readySize : 0;
@@ -351,6 +376,35 @@ export class KitchenView implements DayView {
     this.pawGlow.setAlpha(follow(this.pawGlow.alpha, ready ? (bowl.foamStage === 3 ? 0.95 : 0.5) : 0, ui.glowLag, dt));
   }
 
+  /** A single ribbon around the two ends, running above any intervening
+   * trays. Rebuild only when the layout or the selected tray changes. */
+  private showPair(day: DaySnapshot): void {
+    const { link, place } = this;
+    const pair = day.pair;
+    link.setVisible(!!pair);
+    if (!pair) return;
+    link.setAlpha(this.held === 'pair' ? 1 : 0.8);
+    const key = pair.tray + day.trays.length * TRAYS;
+    if (this.linked === key) return;
+    this.linked = key;
+    const tray = trayPlace(place, pair.tray, day.trays.length);
+    const paw = pawPlace(place);
+    const join = pairPlace(place);
+    const y = tray.y - tray.h / 2;
+    const shoulder = paw.x - paw.w / 2;
+    link.clear();
+    for (const [width, colour] of [[6, 0xfff6e6], [3, 0x639756]] as const) {
+      link.lineStyle(width, colour)
+        .strokeRoundedRect(tray.x - tray.w / 2, y, tray.w, tray.h, tray.w * 0.3)
+        .strokeCircle(paw.x, paw.y, paw.w / 2)
+        .beginPath().moveTo(tray.x, y).lineTo(shoulder - 4, y)
+        .lineTo(join.x, join.y).lineTo(paw.x, paw.y - paw.h / 2).strokePath();
+    }
+    link.fillStyle(0xfff6e6).fillRoundedRect(join.x - 15, join.y - 7, 30, 14, 7)
+      .lineStyle(2, 0x639756).strokeRoundedRect(join.x - 15, join.y - 7, 30, 14, 7);
+    for (const dx of [-5, 5]) link.fillStyle(0x639756).fillCircle(join.x + dx, join.y, 3);
+  }
+
   /** Something new flies from the kitchen to the counter's edge, or straight to the guest through the second window. */
   private launch(parcel: Parcel, from: Source): void {
     const { place, foods } = this;
@@ -361,11 +415,13 @@ export class KitchenView implements DayView {
     this.take(parcel, at.x, at.y);
   }
 
-  private take({ id, item, table }: Parcel, x: number, y: number): void {
+  private take(parcel: Parcel, x: number, y: number): void {
+    const { id, item, table } = parcel;
     const flyer = this.flyers.find((one) => one.id === 0);
     if (!flyer) return;
     Object.assign(flyer, { id, item, table, x, y, age: 0 });
-    swap(flyer.image, served(item, this.upgrades)).setRotation(item === 'dango' ? 1.3 : 0).setVisible(true);
+    this.drawings.show(flyer.image, parcel, this.upgrades);
+    flyer.image.setRotation(item === 'dango' ? 1.3 : 0).setVisible(true);
   }
 
   private land(flyer: Flyer): void {
@@ -384,6 +440,7 @@ export class KitchenView implements DayView {
       if (!flyer.id) continue;
       const { image, item, table } = flyer;
       const index = rail.findIndex(({ id }) => id === flyer.id);
+      if (index >= 0 && rail[index]!.cream) this.drawings.show(image, rail[index]!, this.upgrades);
       const carried = waiter.carrying.some(({ id }) => id === flyer.id);
       flyer.age += dt;
       const open = index < 0 && !carried && isHot(item) && guests.some((guest) => guest.table === table && guest.order.some((part) => part.item === item && part.sent && !part.served));

@@ -38,8 +38,54 @@ describe('taking a game along', () => {
   };
   const code = toCode({ ...rich, saves: 30, by: 'old tab' });
 
+  it('still reads a code written by the original MW1 encoder', () => {
+    const old = 'MW1.eyJkYXkiOjMsImNvaW5zIjo0MCwiYmVzdCI6eyIxIjoyfSwidXBncmFkZXMiOnt9LCJyb2FkIjo1NiwidGFsZSI6Mn0947f4d91';
+    expect(fromCode(old)).toEqual({ day: 3, coins: 40, best: { 1: 2 }, upgrades: {}, road: 56, tale: 2 });
+  });
+
+  it('keeps MW2 dictionary positions stable when the menu or the road grows', () => {
+    expect(fromCode('MW2.ewEyNywGOTD5D3vKM30sFVvqLOldLBB7hjJ9fQ65257330')).toEqual({
+      day: 27, coins: 900, best: { 26: 3 }, learned: ['latte', 'usucha'], upgrades: { sumi: 2 },
+    });
+  });
+
+  it('keeps a fresh start, the last evening and varied saves on the road', () => {
+    const fresh = new Robot().run.progress;
+    expect(fromCode(toCode(fresh))).toEqual(fresh);
+    let seed = 52;
+    const roll = (n: number) => (seed = (seed * 16807) % 2147483647) % n;
+    for (let i = 0; i < 120; i++) {
+      const day = i === 0 ? 56 : 1 + roll(56);
+      const game = {
+        ...rich, day, road: 56, told: day, coins: roll(1_000_000), evening: i === 0 || !!roll(2),
+        best: Object.fromEntries(Array.from({ length: day }, (_, j) => [j + 1, 1 + roll(3)])),
+        learned: MENU.filter(() => roll(2)), garden: ['お茶', 'a,"b"', '\u0000', '🍵'],
+        upgrades: Object.fromEntries(PARTS.map(({ id }) => [id, roll(2)])),
+        extra: { newer: [roll(10), false, null, 0.25] },
+      };
+      expect(fromCode(toCode(game))).toEqual(game);
+    }
+  });
+
+  it('checks every character including the version and checksum', () => {
+    for (let i = 0; i < code.length; i++) {
+      const other = i === 2 ? '1' : code[i] === 'A' ? 'B' : 'A';
+      expect(fromCode(code.slice(0, i) + other + code.slice(i + 1)), String(i)).toBeNull();
+    }
+  });
+
+  it('bounds expansion even for a short, correctly checksummed code', () => {
+    const bomb = toCode({ day: 1, learned: Array(15_000).fill('strawberry') });
+    expect(bomb.length).toBeLessThan(50_000);
+    expect(fromCode(bomb)).toBeNull();
+    for (const junk of ['MW2.' + 'A'.repeat(199_996), '🍵'.repeat(60_000), 'MW2.!!!', code + ' '.repeat(200_000)]) {
+      expect(fromCode(junk)).toBeNull();
+    }
+  }, 1000);
+
   it('brings the evening of day 47 through the save loader on another phone', async () => {
-    expect(code).toMatch(/^MW1\.[A-Za-z0-9_-]+$/);
+    expect(code).toMatch(/^MW2\.[A-Za-z0-9_-]+$/);
+    expect(code.length).toBeLessThanOrEqual(600);
     const game = fromCode(code);
     expect(game).toEqual(rich);
     storage();
@@ -78,7 +124,7 @@ describe('taking a game along', () => {
   });
 
   it('refuses empty, foreign, oversized and ill-shaped saves', () => {
-    for (const text of ['', 'another game', code.replace('MW1', 'Tea'), 'MW1.' + 'a'.repeat(250_000),
+    for (const text of ['', 'another game', code.replace('MW2', 'Tea'), 'MW1.' + 'a'.repeat(250_000),
       toCode({ day: 2, extra: 'a'.repeat(155_000) }), toCode({}), toCode({ day: '47' }), toCode({ day: Infinity }), toCode([])]) {
       expect(fromCode(text)).toBeNull();
     }
@@ -189,7 +235,7 @@ describe('the pages', () => {
   const corner = { x: (PAGE.w - PAGE_CORNER.w) / 2, y: (PAGE_CORNER.h - PAGE.h) / 2, ...PAGE_CORNER };
   const board = [BACK, ...ARROWS, ...Array.from({ length: LEAF }, (_, i) => collectPlace(i))];
   const settings = [BACK, ...ROWS, ...ACTIONS];
-  it.each([[568, 320], [852, 393]])('keeps every finger clear on %d by %d', (width, height) => {
+  it.each([[568, 320], [852, 393], [1180, 820]])('keeps every finger clear on %d by %d', (width, height) => {
     const layout = computeLayout(width, height, { left: 0, right: 0, top: 0, bottom: 0 }, 2);
     const { x, y, scale } = pagePlace(layout);
     for (const buttons of [board, settings, [BACK, ...ANSWERS]]) {

@@ -390,10 +390,11 @@ describe('the longer road and the tea house', () => {
     }
   });
 
-  it('opens in the evening of day 50 and counts the two lists separately', () => {
+  it('opens the last piece on the evening of day 50 and counts the two lists separately', () => {
     const robot = new Robot({ day: 50, evening: false, coins: 40000, upgrades: parts(50), best: { 49: 3 } });
     robot.run.goHome();
-    expect(robot.run.canPlant('porch')).toBe(false);
+    expect(robot.run.canPlant('porch')).toBe(true);
+    expect(robot.run.canPlant('sign')).toBe(false);
     robot.run.goOn();
     robot.playDay();
     const purse = robot.run.purse;
@@ -414,23 +415,27 @@ describe('the longer road and the tea house', () => {
 
 describe('saving for two parts in a row', () => {
   const evening = (day: number, coins: number, have: number) => new Robot({ day, evening: true, coins, best: { [day]: 3 }, upgrades: parts(have) });
-  const careful = (day: number) => DAYS[day - 1]!.guests.reduce((sum, { second }) => sum + (second ? 2 : 1), 0) * TUNING.saving.drink;
+  // Both days sell 15 green cups, three small sweets and a fish. Only day 55 has the lamps.
+  const { order, foamTip, handmade, sweet, taiyaki } = TUNING.coins;
+  const base = 15 * (order + foamTip[1] + TUNING.upgrades.teaJar.power[1]) + 3 * sweet + taiyaki + 4 * TUNING.rush.coins;
+  const day54 = base + 11 * handmade + 14 * TUNING.upgrades.sail.power[1];
+  const day55 = base + 12 * handmade + 15 * (TUNING.upgrades.sail.power[1] + TUNING.upgrades.lamps.power[1]);
   const [lamps, couple, extra] = [TUNING.upgrades.lamps.costs[0]!, TUNING.upgrades.couple.costs[0]!, TUNING.upgrades.footbath.costs[0]!];
 
   it('keeps enough for the lamps on the evening two days before', () => {
-    const least = lamps - careful(54) + extra;
+    const least = lamps + couple - day54 - day55 + extra;
     expect(evening(53, least - 1, 54).run.canBuy('footbath')).toBe(false);
     expect(evening(53, least, 54).run.canBuy('footbath')).toBe(true);
   });
 
   it('keeps enough for the couple too, before and after the lamps are bought', () => {
-    const least = lamps + couple - careful(55) + extra;
+    const least = lamps + couple - day55 + extra;
     expect(evening(54, least - 1, 54).run.canBuy('footbath')).toBe(false);
     const { run } = evening(54, least, 54);
     expect(run.buy('lamps')).toBe(true);
     expect(run.buy('footbath')).toBe(true);
     expect(run.canBuy('cushions')).toBe(false);
-    expect(run.progress.coins + careful(55)).toBeGreaterThanOrEqual(couple);
+    expect(run.progress.coins + day55).toBeGreaterThanOrEqual(couple);
   });
 });
 

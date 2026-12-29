@@ -1093,7 +1093,7 @@ export const DAYS: readonly DayPlan[] = [
       { guest: 'kasa', drink: 'chestnut', after: 3 },
     ],
     goal: { feat: 'chestnut', count: 6 },
-    goodnight: 'So many cups to wash! Haru and Natsu ask if they may come along.',
+    goodnight: 'So many cups to wash! Haru and Natsu ask if they may help tomorrow.',
   },
   {
     day: 56, stop: 'nagano', title: 'Wet slippers', tables: 3, needs: 'couple', stations: CHESTNUT, lanterns: true, kitten: 2,
@@ -1125,11 +1125,9 @@ export interface Part {
   readonly icon: ArtName;
   readonly name: string;
   readonly effect: string;
-  /** Not before this day is finished, because the story comes first. */
-  readonly from?: number;
 }
 
-/** The truck's path, in order. */
+/** The truck's path, in order. Each one comes to the shop on the evening before the first day that needs it: the story comes first. */
 export const PARTS: readonly Part[] = [
   { id: 'tyres', icon: 'tyres', name: 'Tyres and awning', effect: 'A second tray unfolds' },
   { id: 'grill', icon: 'chimney', name: 'Chimney grill', effect: 'Toast sweet dango' },
@@ -1152,10 +1150,10 @@ export const PARTS: readonly Part[] = [
   { id: 'sail', icon: 'sail', name: 'The old blue sail', effect: 'Shade: every guest pays 3 more' },
   { id: 'mill', icon: 'mill', name: 'Little stone mill', effect: 'Black sesame matcha' },
   { id: 'lemons', icon: 'lemon-crate', name: 'A crate of lemons', effect: 'Lemon matcha' },
-  { id: 'pon', icon: 'pon-wait', name: 'Take Pon along', effect: 'He brings water to whoever waits', from: 47 },
+  { id: 'pon', icon: 'pon-wait', name: 'Take Pon along', effect: 'He brings water to whoever waits' },
   { id: 'chestnuts', icon: 'chestnut-basket', name: 'Basket of chestnuts', effect: 'Chestnut matcha' },
-  { id: 'lamps', icon: 'snow-lamps', name: 'Lights for the path', effect: 'Every guest pays 4 more', from: 54 },
-  { id: 'couple', icon: 'haru-happy', name: 'Take Haru and Natsu along', effect: 'Two who wait play their game', from: 55 },
+  { id: 'lamps', icon: 'snow-lamps', name: 'Lights for the path', effect: 'Every guest pays 4 more' },
+  { id: 'couple', icon: 'haru-happy', name: 'Let Haru and Natsu help', effect: 'Two who wait play their game' },
 ];
 
 /** The shop has one page for the truck, and one for each kind of improvement. */
@@ -1172,9 +1170,14 @@ export interface Extra {
   readonly effects: readonly string[];
   /** On the shelf from the evening of this day on. */
   readonly from: number;
+  /** The evenings on which its later steps come, when they do not all come at once. */
+  readonly later?: readonly number[];
   /** Useless before this part is on the truck. */
   readonly with?: PartId;
 }
+
+/** The evening from which on the next step can be bought, for somebody who has `level` of them. */
+export const opensOn = ({ from, later }: Extra, level: number): number => (level > 0 ? later?.[level - 1] : undefined) ?? from;
 
 /** The ladder of one tool. Its pictures are numbered from 1. */
 const steps = (art: 'whisk' | 'kettle' | 'sifter' | 'bowl' | 'seat', names: readonly string[]): Extra['steps'] =>
@@ -1218,14 +1221,14 @@ export const EXTRAS: readonly Extra[] = [
   { id: 'chime', shelf: 'room', icon: 'up-chime', name: 'Wind chime', from: 6, effects: ['More time for the next in a row', 'Even more time', 'All the time in the world'] },
   { id: 'tables', shelf: 'room', icon: 'up-tables', name: 'One more table', from: 8, effects: ['One table more every day', 'Two tables more every day'] },
   {
-    id: 'footbath', shelf: 'room', icon: 'foot-bath-1', name: 'Foot bath', from: 50,
+    id: 'footbath', shelf: 'room', icon: 'foot-bath-1', name: 'Foot bath', from: 50, later: [52, 54],
     steps: [{ icon: 'up-tables', name: 'Cold paws' }, { icon: 'foot-bath-1', name: 'Wooden tub' }, { icon: 'foot-bath-2', name: 'Warm stones' }, { icon: 'foot-bath-3', name: 'Little spa' }],
     effects: ['Warm paws first: tea stays hot', 'Paws stay in a little longer', 'Nobody thinks of the time'],
   },
   { id: 'shoes', shelf: 'crew', icon: 'chasen-stand', name: 'Quick paws', from: 1, effects: ['Chasen walks 10% faster', 'Chasen walks 20% faster', 'Chasen walks 30% faster', 'Chasen walks 45% faster', 'Faster than his own tail'] },
-  { id: 'ponSkill', shelf: 'crew', icon: 'pon-happy', name: 'Teach Pon', from: 48, with: 'pon', effects: ['He sets off sooner', 'He never spills a drop', 'He sees who is thirsty'] },
+  { id: 'ponSkill', shelf: 'crew', icon: 'pon-happy', name: 'Teach Pon', from: 48, later: [49, 50], with: 'pon', effects: ['He sets off sooner', 'He never spills a drop', 'He sees who is thirsty'] },
   {
-    id: 'gameSkill', shelf: 'crew', icon: 'wood-game-1', name: 'Haru’s game', from: 55, with: 'couple',
+    id: 'gameSkill', shelf: 'crew', icon: 'wood-game-1', name: 'Haru’s game', from: 55, later: [56, 56], with: 'couple',
     steps: [{ icon: 'wood-game-1', name: 'A boring game' }, { icon: 'wood-game-2', name: 'A bit less boring' }, { icon: 'wood-game-3', name: 'Almost exciting' }, { icon: 'wood-game-4', name: 'Not boring at all' }],
     effects: ['One round takes longer', 'The next round comes sooner', 'Whoever plays pays 5 more'],
   },
@@ -1257,6 +1260,7 @@ export interface Recipe {
 
 const TEA = { icon: 'usucha', text: 'Whisk a matcha' } as const;
 const SEND = { icon: 'paw-button', text: 'Tap the paw' } as const;
+export const PAIR_STEP = { icon: 'tray', text: 'Park one cup. Make another.\nTap the link for both.' } as const;
 
 /** How everything is made, one picture for each step. */
 export const RECIPES: Readonly<Record<ItemId, Recipe>> = {

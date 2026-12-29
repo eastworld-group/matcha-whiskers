@@ -6,7 +6,7 @@ import type { DaySnapshot } from '../src/shared/types';
 import { ROAD, within } from '../src/view/eveningLayout';
 import {
   actionFor, BADGE, CARD, CHAPTER_DAYS, CHAPTER_NO, CHASEN, COINS, continueAt, crossing, DAY_TITLE, dayPlace, GO, HANA, homeButtons, homePlace, MAP, MENU,
-  NAME, OPEN, PLACES_ON_MAP, ready, rigOf, SCORE, SIGN, SIGNS, STARS, starsOf, SUBTITLE, TILE, WARNING, warningFor,
+  NAME, OPEN, PLACES_ON_MAP, ready, rigOf, SCORE, SIGN, SIGNS, STARS, starsOf, SUBTITLE, TILE, VERSION_AT, WARNING, warningFor,
 } from '../src/view/homeLayout';
 import { BACK } from '../src/view/pageLayout';
 
@@ -43,7 +43,7 @@ describe.each(SCREENS)('at %i × %i', (width, height, safe) => {
     for (const fresh of [false, true]) for (const garden of [false, true]) {
       const buttons = [...homeButtons(fresh, garden).values(), CHASEN, HANA].map(real);
       check(buttons, 6, buttons.length);
-      const still = (fresh ? [SIGN] : [SIGN, COINS, STARS]).map(real);
+      const still = (fresh ? [SIGN, VERSION_AT] : [SIGN, VERSION_AT, COINS, STARS]).map(real);
       for (const [i, one] of still.entries()) {
         expect(inside(one, whole)).toBe(true);
         for (const other of [...buttons, mute, ...still.slice(i + 1)]) expect(apart(one, other)).toBe(true);
@@ -68,8 +68,13 @@ describe.each(SCREENS)('at %i × %i', (width, height, safe) => {
 });
 
 describe('the way to the day', () => {
-  it('shows only Start and Settings until the first story, and waits for the garden', () => {
-    expect([...homeButtons(true, true).keys()]).toEqual(['home-go', 'home-settings']);
+  it('offers Load beside Settings before the story and centres the last pair until the garden opens', () => {
+    expect([...homeButtons(true, true).keys()]).toEqual(['home-go', 'home-save', 'home-settings']);
+    for (const fresh of [true, false]) {
+      const buttons = homeButtons(fresh, false);
+      expect(buttons.size).toBe(fresh ? 3 : 6);
+      expect(buttons.get('home-save')!.x + buttons.get('home-settings')!.x).toBe(2 * GO.x);
+    }
     expect(homeButtons(false, false).has('home-garden')).toBe(false);
     expect([...homeButtons(false, true).keys()]).toEqual(['home-go', ...MENU.map(({ id }) => id)]);
   });

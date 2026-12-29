@@ -1,4 +1,4 @@
-import { CHAPTERS, type DayPlan, menuOf, PARTS, RAIN, SNOW, stationsFor, type Visitor } from '../config/content';
+import { CHAPTERS, type DayPlan, EXTRAS, menuOf, opensOn, PARTS, RAIN, SNOW, stationsFor, type Visitor } from '../config/content';
 import { GARDEN, HOUSE } from '../config/garden';
 import { GUESTS, REGULARS } from '../config/guests';
 import { ENDINGS, linesOf } from '../config/story';
@@ -10,7 +10,7 @@ import type {
   OrderPart, Parcel, PartId, Paws, Pour, Source, StationId, StoryLine, SweetId, TableSnapshot, TaskSnapshot, ToolId, TrayItem, UpgradeId,
 } from '../shared/types';
 import { pawsFor } from './foam';
-import { type Boost, type KeptBowl, Session } from './Session';
+import { type Boost, type KeptBowl, Session, validCream } from './Session';
 import { haveOf } from './tasks';
 import { type KeptWaiter, Waiter } from './Waiter';
 
@@ -49,6 +49,12 @@ type Guest = Writable<Omit<GuestSnapshot, 'order'>> & {
   paid: number;
 };
 type Slot = Writable<CookSlot>;
+
+/** Only the drawing is optional. Keep the drink and its place in line. */
+function checkDrawing(drink: Writable<Pick<OrderPart, 'item' | 'cream'>>): void {
+  if (drink.cream === undefined) return;
+  if (drink.item !== 'chestnut' || !validCream(drink.cream, TUNING.mix.chestnut.kept) || !drink.cream.length) delete drink.cream;
+}
 type Twin = Pick<Guest, 'id' | 'guest' | 'table' | 'teaAt'>;
 type State = Writable<Omit<DaySnapshot, 'guests' | 'tables' | 'rail' | 'trays' | 'grill' | 'iron' | 'cake' | 'kitten' | 'helper' | 'game' | 'practice' | 'goal' | 'upgrades' | 'foam' | 'hearts' | 'friends' | 'garden' | 'news' | 'rush'>> & {
   rush: { count: number; have: number } | null;
@@ -97,6 +103,8 @@ export interface Progress {
   /** What that evening showed. */
   readonly tonight?: { readonly earned: number; readonly seals: number; readonly have: number; readonly foam?: number; readonly hearts?: number; /** What was asked for on that day. A table bought in the evening must not ask for more. */ readonly foamOf?: number; readonly heartsOf?: number };
   readonly coins: number;
+  /** The save loader marks an old purse that was free to spend the road money. */
+  readonly reserved?: boolean;
   /** Most stars on each day, by day number. They were called seals once, and still are in `tonight`. */
   readonly best: Readonly<Record<number, number>>;
   readonly upgrades: Readonly<Partial<Record<UpgradeId, number>>>;
@@ -139,6 +147,7 @@ export class DayRun {
   private readonly boost: Boost = { foam: 1, kettle: 0, sieve: 0 };
   private readonly session: Session;
   private readonly waiter: Waiter;
+  private readonly match = { tray: 0, tables: [0, 0] as [number, number] };
   private readonly state: State;
   private told = 0;
   /** A day opened from the road tells its story once more. */
@@ -146,6 +155,7 @@ export class DayRun {
   private readonly untold = new Set<number>();
   private readonly best: Record<number, number> = {};
   private plan: DayPlan;
+  private aside = 0;
   private clock: number | null = null;
   /** Seconds until the next guest, or until the day is counted. */
   private wait = 0;
@@ -194,6 +204,7 @@ export class DayRun {
     this.session = new Session(bus, this.boost);
     this.plan = days[0]!;
     this.waiter = new Waiter((parcel) => this.deliver(parcel), (count) => this.pickedUp(count));
+    const run = this;
     this.state = {
       screen: 'story',
       day: this.plan.day,
@@ -207,6 +218,7 @@ export class DayRun {
       waiter: this.waiter.snapshot,
       rail: this.waiter.rail,
       trays: [],
+      get pair() { return run.findPair(); },
       grill: null,
       iron: null,
       cake: null,
@@ -246,6 +258,7 @@ export class DayRun {
       party: 0,
       nextDay: false,
       nextPart: null,
+      laterPart: null,
       upgrades: {
         tyres: 0, grill: 0, soba: 0, cake: 0, icebox: 0, soda: 0, sumi: 0, yoke: 0, iron: 0, longTruck: 0, stove: 0, berry: 0, teaJar: 0, honey: 0, drum: 0, ube: 0, sugar: 0, sail: 0, mill: 0, lemons: 0, pon: 0, kiku: 0, chestnuts: 0, lamps: 0, couple: 0,
         whisk: 0, kettle: 0, sieve: 0, trays: 0, grillUp: 0, ironUp: 0, cakeUp: 0, bowls: 0, dangoTaste: 0, cakeTaste: 0, taiyakiTaste: 0,
@@ -284,7 +297,7 @@ export class DayRun {
     }
     if (this.state.screen === 'story') this.state.storyLine = Math.min(whole(kept?.line), this.lines.length - 1);
     this.resumed = resumed;
-    this.lookAhead();
+    this.lookAhead(kept?.reserved === false);
   }
 
   get snapshot(): DaySnapshot {
@@ -333,18 +346,29 @@ export class DayRun {
       Object.assign(this, numbers);
       // Guests from before Nagano were already waiting without a foot bath.
       for (const guest of rest.guests) {
+        guest.order.forEach(checkDrawing);
         guest.holds ??= false;
         guest.orderedAt ??= 0;
         guest.partner ??= 0;
         guest.played ??= false;
       }
       this.twins = twins;
+      for (const tray of rest.trays) if (tray) checkDrawing(tray);
+      waiter.rail.forEach(checkDrawing);
+      waiter.carrying.forEach(checkDrawing);
+      for (const { parcel } of window) checkDrawing(parcel);
       this.window.push(...window);
       this.waiter.bringBack(waiter);
       if (bowl) this.session.bringBack(bowl);
       Object.assign(state, rest);
       state.coins = before + whole(rest.earned);
       [state.goal.have, state.foam.have, state.hearts.have] = have;
+      // Twins who arrived before they had a wish left no book entry. Their hearts cannot be earned today.
+      if (state.day === GUESTS.kuri.from && this.visitors.slice(0, this.arrived).some(({ guest }) =>
+        GUESTS[guest].habit === 'twins' && state.friends[guest] === undefined)) {
+        const wishes = this.visitors.filter((one) => GUESTS[one.guest].habit !== 'twins' && (this.habitOf(one) || state.friends[one.guest] !== undefined));
+        state.hearts.count = Math.max(1, Math.round(wishes.length * TUNING.stars.hearts));
+      }
       state.flowLeft = this.flowTime / this.flowSeconds;
       state.party = this.partyTime / (TUNING.party.seconds * this.power('drum'));
       this.countStars(false);
@@ -682,10 +706,7 @@ export class DayRun {
     }
     if (place.state === 'free') {
       const front = this.state.guests.find((guest) => guest.place === 0);
-      if (front) {
-        this.seat(front, table);
-        return true;
-      }
+      if (front && this.seat(front, table)) return true;
     } else {
       const guest = this.state.guests.find((one) => one.table === table && (one.stage === 'waiting' || one.stage === 'eating'));
       if (guest) {
@@ -722,13 +743,21 @@ export class DayRun {
     return (phase === 'whisk' || phase === 'milk') && foamStage >= TUNING.serve.done;
   }
 
+  /** Until the last stroke, the bowl can still look like somebody else's plain tea. */
+  private mixingByHand(): boolean {
+    const { mix } = this.state.bowl;
+    if (!mix) return false;
+    this.bus.emit('notYet', { what: 'mix' });
+    return true;
+  }
+
   /**
    * The paw button. Once the tea is done the bowl goes to the guest it is aimed at, and Chasen adds what is missing.
    * With nobody to serve it waits on a tray.
    */
   send(timeMs: number): boolean {
     this.step(timeMs);
-    if (!this.open) return false;
+    if (!this.open || this.mixingByHand()) return false;
     const { bowl } = this.state;
     if (!this.done) {
       this.bus.emit('notYet', { what: 'paw' });
@@ -760,11 +789,55 @@ export class DayRun {
       this.bus.emit('notYet', { what: 'wrong', index: guest.table });
       return false;
     }
-    const { pour, helped } = bowl;
-    const paws = pawsFor(bowl.foamStage);
+    return this.sendBowl(guest, timeMs);
+  }
+
+  private sendBowl(guest: Guest, timeMs: number): boolean {
+    const { bowl } = this.state;
+    const made = kindOf(bowl);
+    const cream = made === 'chestnut' ? this.session.drawing : undefined;
     if (!this.session.serve(timeMs)) return false;
     this.bowlAway = TUNING.serve.clearSeconds;
-    this.sendDrink(guest, made, paws, pour, helped, 'bowl');
+    this.sendDrink(guest, made, pawsFor(bowl.foamStage), bowl.pour, bowl.helped, 'bowl', cream);
+    return true;
+  }
+
+  /** The aimed-at guest gets first choice, unless that would leave the
+   * parked drink without a recipient (one guest can order two bowls). */
+  private findPair(): DaySnapshot['pair'] {
+    const { goal, upgrades, bowl, guests, trays, target } = this.state;
+    if (goal.feat !== 'pair' || (!upgrades.yoke && this.partyTime <= 0) || !this.done || bowl.mix) return null;
+    const made = kindOf(bowl);
+    for (let tray = 0; tray < trays.length; tray++) {
+      const parked = trays[tray];
+      if (!parked) continue;
+      let found = false;
+      for (const first of guests) {
+        if ((found && first.table !== target) || !asksFor(first, made)) continue;
+        for (const second of guests) {
+          if (first.table === second.table || !asksFor(second, parked.item)) continue;
+          this.match.tray = tray;
+          this.match.tables[0] = first.table;
+          this.match.tables[1] = second.table;
+          if (first.table === target) return this.match;
+          found = true;
+          break;
+        }
+      }
+      if (found) return this.match;
+    }
+    return null;
+  }
+
+  sendPair(timeMs: number): boolean {
+    this.step(timeMs);
+    const pair = this.state.pair;
+    if (!this.open || !pair) return false;
+    const { tray, tables: [first, second] } = pair;
+    const other = this.at(second)!;
+    if (!this.sendBowl(this.at(first)!, timeMs)) return false;
+    this.sendTray(tray, other);
+    this.waiter.joinLastTwo();
     return true;
   }
 
@@ -819,8 +892,7 @@ export class DayRun {
     if (kept) {
       const guest = this.whoTakes(kept.item);
       if (guest) {
-        trays[tray] = null;
-        this.sendDrink(guest, kept.item, kept.paws, kept.pour ?? 0, kept.helped ?? false, 'tray');
+        this.sendTray(tray, guest);
         return true;
       }
     } else if (this.done) {
@@ -898,35 +970,48 @@ export class DayRun {
     const cost = this.costOf(upgrade);
     if (!this.atRest || cost === null) return false;
     if (isPart(upgrade)) return upgrade === this.state.nextPart && this.purse >= cost;
-    return this.purse - this.aside >= cost;
+    const extra = EXTRAS.find(({ id }) => id === upgrade);
+    if (!extra || (extra.with && !this.state.upgrades[extra.with])) return false;
+    return this.farthest >= opensOn(extra, this.state.upgrades[upgrade]) && this.purse - this.aside >= cost;
   }
 
-  /**
-   * Coins for the part that the first new day needs, also while the player is back on an old one.
-   * From Nagano on also for a part that is due one day later: only what a careful day until then would not bring.
-   */
-  private get aside(): number {
-    const { drink, from } = TUNING.saving;
-    const reached = Math.max(this.plan.day, this.farthest) + 1;
-    const last = reached < from ? reached : reached + 1;
-    let cost = 0;
-    let pay = 0;
+  /** Keep just enough to pay for each part, even when several are due in a row. */
+  private roadMoney(): number {
+    const reached = Math.max(this.plan.day, this.farthest);
+    const more = this.power('tables');
+    const { order, foamTip, handmade } = TUNING.coins;
+    let cup = order + foamTip[pawsFor(TUNING.serve.done) - 1]! + this.power('bowls') + this.power('teaJar');
+    let seat = this.power('lights') + this.power('sail') + this.power('lamps');
+    let shortfall = 0;
     let most = 0;
-    for (const { day, needs, guests } of this.days) {
-      if (day > last) break;
-      if (needs && this.state.upgrades[needs] === 0) {
-        cost += this.costOf(needs)!;
-        most = Math.max(most, cost - pay);
+    for (const { day, needs, guests, tables } of this.days) {
+      if (needs && !this.state.upgrades[needs]) {
+        shortfall += this.costOf(needs)!;
+        most = Math.max(most, shortfall);
+        if (needs === 'teaJar') cup += TUNING.upgrades.teaJar.power[1];
+        if (needs === 'sail' || needs === 'lamps') seat += TUNING.upgrades[needs].power[1];
       }
-      if (day >= reached) pay += guests.reduce((sum, { second }) => sum + (second ? 2 : 1), 0) * drink;
+      if (day <= reached) continue;
+      // Green tea, cold, without a party or any wishes. The friends always pay together.
+      const visitors = withMore(guests, more * MORE_GUESTS);
+      shortfall -= (friendsIn(visitors, tables + more)?.count ?? 0) * TUNING.rush.coins;
+      for (const { guest, drink, second, sweet } of visitors) {
+        const first = seat + cup + (drink === 'usucha' ? 0 : handmade);
+        shortfall -= first;
+        if (GUESTS[guest].habit === 'encore' && day >= GUESTS[guest].from) shortfall -= first;
+        if (second) shortfall -= cup + (second === 'usucha' ? 0 : handmade);
+        if (sweet) shortfall -= this.sweetPrice(sweet);
+      }
     }
     return most;
   }
 
-  canPlant(piece: GardenId): boolean {
+  canPlant(piece: GardenId, tonight = false): boolean {
     const { garden, gardenOpen } = this.state;
-    if (HOUSE.some(({ id }) => id === piece) && this.farthest < TUNING.garden.house) return false;
-    return this.atRest && gardenOpen && !garden[piece] && this.purse - this.aside >= TUNING.garden.costs[piece];
+    const house = HOUSE.find(({ id }) => id === piece);
+    if (house && this.farthest < house.from) return false;
+    const purse = tonight ? this.state.coins : this.purse;
+    return this.atRest && gardenOpen && !garden[piece] && purse - this.aside >= TUNING.garden.costs[piece];
   }
 
   /** Time to buy something: in the evening, and at home. */
@@ -1071,8 +1156,11 @@ export class DayRun {
   }
 
   private park(tray: number, timeMs: number): boolean {
+    if (this.mixingByHand()) return false;
     const { bowl, trays } = this.state;
-    const kept: TrayItem = { id: ++this.things, item: kindOf(bowl), paws: pawsFor(bowl.foamStage), pour: bowl.pour, ...(bowl.helped && { helped: true }) };
+    const item = kindOf(bowl);
+    const cream = item === 'chestnut' ? this.session.drawing : undefined;
+    const kept: TrayItem = { id: ++this.things, item, paws: pawsFor(bowl.foamStage), pour: bowl.pour, ...(bowl.helped && { helped: true }), ...(cream && { cream }) };
     if (!this.session.serve(timeMs)) return false;
     this.bowlAway = TUNING.serve.clearSeconds;
     trays[tray] = kept;
@@ -1081,7 +1169,13 @@ export class DayRun {
     return true;
   }
 
-  private sendDrink(guest: Guest, made: DrinkId, paws: Paws, pour: Pour, helped: boolean, from: 'bowl' | 'tray'): void {
+  private sendTray(tray: number, guest: Guest): void {
+    const kept = this.state.trays[tray]!;
+    this.state.trays[tray] = null;
+    this.sendDrink(guest, kept.item, kept.paws, kept.pour ?? 0, kept.helped ?? false, 'tray', kept.cream);
+  }
+
+  private sendDrink(guest: Guest, made: DrinkId, paws: Paws, pour: Pour, helped: boolean, from: 'bowl' | 'tray', cream?: readonly number[]): void {
     this.sure = 0;
     const { foamTip, pourTip, warmTip, handmade } = TUNING.coins;
     const feat = made === 'usucha' ? null : BY_HAND[made];
@@ -1096,6 +1190,7 @@ export class DayRun {
     guest.sweetFirst = guest.order.some((part) => !isDrink(part.item) && part.sent);
     if (paws === 3) this.state.foam.have += 1;
     if (this.state.goal.feat === 'paws') this.state.goal.have += paws;
+    this.countStars(false);
     if (this.chosen === guest.table) this.chosen = -1;
     const others = this.state.guests.filter((other) => other !== guest && other.stage === 'waiting' && other.paws === 0);
     for (const other of others) {
@@ -1104,7 +1199,7 @@ export class DayRun {
     }
     // Alone in the end: nobody was kept waiting.
     if (others.length === 0) guest.letOthers = true;
-    this.dispatch(guest, (item) => item === made, made, paws, from);
+    this.dispatch(guest, (item) => item === made, made, paws, from, cream);
     if (feat) this.spark(feat, guest.table);
     if (pour === 2) this.spark('pour', guest.table);
     if (paws === 3) this.spark('silky', guest.table);
@@ -1112,11 +1207,11 @@ export class DayRun {
   }
 
   /** Puts something on the sill for Chasen, or through the second window. */
-  private dispatch(guest: Guest, what: Kind, item: ItemId, paws: Paws, from: Source): void {
+  private dispatch(guest: Guest, what: Kind, item: ItemId, paws: Paws, from: Source, cream?: readonly number[]): void {
     const { state } = this;
     guest.order.find((part) => !part.sent && what(part.item))!.sent = true;
     const last = guest.order.every((part) => part.sent);
-    const parcel: Parcel = { id: ++this.things, item, paws, table: guest.table };
+    const parcel: Parcel = { id: ++this.things, item, paws, table: guest.table, ...(cream && { cream }) };
     if (state.practice.includes(item)) state.practice = state.practice.filter((one) => one !== item);
     if (last) guest.times = this.partyTime > 0 ? TUNING.coins.party : 1;
     this.bus.emit('sent', { parcel, from, last });
@@ -1145,7 +1240,7 @@ export class DayRun {
     while (this.window[0] && this.window[0].time <= 0) this.deliver(this.window.shift()!.parcel);
   }
 
-  private deliver({ table, item, paws }: Parcel): void {
+  private deliver({ table, item, paws, cream }: Parcel): void {
     if (this.state.tasting) {
       this.state.tasting = 'sip';
       this.sipping = TUNING.tasting.sipSeconds;
@@ -1156,6 +1251,7 @@ export class DayRun {
     const part = guest?.order.find((one) => one.sent && !one.served && one.item === item);
     if (!guest || !part) return;
     part.served = true;
+    if (cream) part.cream = cream;
     this.made[item] = (this.made[item] ?? 0) + 1;
     if (isDrink(item)) {
       if (this.state.game?.tables.includes(table)) this.endGame();
@@ -1398,7 +1494,7 @@ export class DayRun {
     // Whoever works with their own hands is never interrupted.
     const working = !!mix && (mix.held || mix.progress > 0 || mix.what !== this.mixing);
     this.mixing = mix?.what ?? null;
-    const missing = sumiSkill >= addsFrom && this.done && !state.bowl.whisking && !state.bowl.pouringMilk && !working ? this.missing() : null;
+    const missing = sumiSkill >= addsFrom && this.done && !state.bowl.whisking && !state.bowl.pouringMilk && !working && !state.pair ? this.missing() : null;
     ready.add = missing ? ready.add + dt : 0;
     // Milk ends the whisking, so she waits until the foam is silky or the player has clearly stopped.
     const patience = mix || (missing === 'latte' && state.bowl.phase === 'whisk' && state.bowl.foamStage < 3) ? latteDelay : addDelay;
@@ -1561,10 +1657,14 @@ export class DayRun {
     this.bus.emit('ordered', { id: guest.id, table: guest.table });
   }
 
+  private sweetPrice(item: SweetId): number {
+    return (item === 'taiyaki' ? TUNING.coins.taiyaki : TUNING.coins.sweet) + this.power(TASTES[item]);
+  }
+
   private finish(guest: Guest): void {
     const { order } = TUNING.coins;
     let sweets = 0;
-    for (const { item } of guest.order) if (!isDrink(item)) sweets += (item === 'taiyaki' ? TUNING.coins.taiyaki : TUNING.coins.sweet) + this.power(TASTES[item as SweetId]);
+    for (const { item } of guest.order) if (!isDrink(item)) sweets += this.sweetPrice(item);
     const coins = guest.paid + (order + sweets + guest.tip + this.power('lights') + this.power('sail') + this.power('lamps')) * guest.times;
     const { id, table } = guest;
     if (guest.more) {
@@ -1609,14 +1709,24 @@ export class DayRun {
     this.bus.emit('collected', { table, coins });
   }
 
-  private seat(guest: Guest, table: number): void {
+  private seat(guest: Guest, table: number): boolean {
+    const { guests, tables } = this.state;
+    // On their first visit the twins wait for two seats, then follow one another a second apart.
+    if (guest.habit === 'twins' && this.plan.day === GUESTS[guest.guest].from) {
+      const other = guests.find((one) => one !== guest && one.habit === 'twins');
+      const next = this.visitors[this.arrived];
+      if (!other && next && GUESTS[next.guest].habit === 'twins') return false;
+      if (other?.stage === 'line' && !tables.some((one, i) => i !== table && one.state === 'free')) return false;
+      if (other?.stage === 'walking' && other.progress * TUNING.day.walkSeconds < TUNING.habits.twinGap) return false;
+    }
     guest.stage = 'walking';
     guest.progress = 0;
     guest.table = table;
     guest.place = -1;
-    this.state.tables[table] = { state: 'taken', coins: 0 };
-    for (const other of this.state.guests) if (other.place > 0) other.place -= 1;
+    tables[table] = { state: 'taken', coins: 0 };
+    for (const other of guests) if (other.place > 0) other.place -= 1;
     this.bus.emit('seated', { id: guest.id, table });
+    return true;
   }
 
   private seeOff(): void {
@@ -1633,8 +1743,7 @@ export class DayRun {
     const front = table < 0 ? undefined : guests.find((guest) => guest.place === 0 && guest.stage === 'line');
     this.ready.seat = front ? this.ready.seat + dt : 0;
     if (!front || this.ready.seat < TUNING.day.seatDelay) return;
-    this.ready.seat = 0;
-    this.seat(front, table);
+    if (this.seat(front, table)) this.ready.seat = 0;
   }
 
   /** Lets the next guest join the line, and closes the day after the last one. */
@@ -1822,13 +1931,19 @@ export class DayRun {
   }
 
   /** What to buy next, and whether the road is free. */
-  private lookAhead(): void {
+  private lookAhead(fillPurse = false): void {
     const { state } = this;
     if (state.home) this.countTasks();
     state.gardenOpen = this.farthest >= TUNING.garden.from;
     const part = PARTS.find(({ id }) => state.upgrades[id] === 0);
-    // Some come along only when the story has come to them.
-    state.nextPart = part && (part.from ?? 0) <= this.farthest ? part.id : null;
+    // All the cards share one calculation until a purchase or a new evening changes it.
+    this.aside = part ? this.roadMoney() : 0;
+    // Today's earnings belong to the open day and may be left behind on the map. Before the first evening nothing was for sale.
+    if (fillPurse && this.farthest > 0) state.coins += Math.max(0, this.aside - this.purse);
+    // The story comes first: a part is sold on the evening before the first day that needs it.
+    const opens = (this.days.find(({ needs }) => needs === part?.id)?.day ?? 1) - 1;
+    state.nextPart = part && opens <= this.farthest ? part.id : null;
+    state.laterPart = part && opens > this.farthest ? { id: part.id, day: opens } : null;
     const next = this.following;
     state.nextDay = !!next && (!next.needs || state.upgrades[next.needs] > 0 || (state.nextPart === next.needs && state.coins >= this.costOf(next.needs)!));
   }
@@ -1862,9 +1977,10 @@ export class DayRun {
     const known = learned ?? this.days.filter((plan) => plan.day <= this.farthest).flatMap(menuOf).filter((item) => !NEWER.has(item));
     if (Array.isArray(known)) for (const item of known) this.learned.add(item);
     const kept = this.days.find((plan) => plan.day === day);
-    // Without all the parts up to a day, its guests could wait forever. Then the road starts over, with everything else kept.
-    const open = !!kept && kept.day < this.blockedFrom();
-    this.plan = open ? kept : this.days[0]!;
+    // Without all the parts up to a day, its guests could wait forever. Then the last day that can be played opens, with everything else kept.
+    const blocked = this.blockedFrom();
+    const open = !!kept && kept.day < blocked;
+    this.plan = open ? kept : [...this.days].reverse().find(({ day: one }) => one < blocked && this.bestOf(one) > 0) ?? this.days[0]!;
     return open && evening === true && this.bestOf(kept.day) > 0;
   }
 
@@ -1948,10 +2064,16 @@ export function nextDrink(guest: Pick<GuestSnapshot, 'order'> | null | undefined
   return part && isDrink(part.item) ? part.item : null;
 }
 
+function asksFor(guest: GuestSnapshot, made: DrinkId): boolean {
+  if (guest.stage !== 'waiting' || guest.thinking) return false;
+  for (const part of guest.order) if (!part.sent && part.item === made) return true;
+  return false;
+}
+
 /** What is in the bowl right now is on somebody's slip, so the paw button can send it. */
 export function wantedNow({ bowl, guests }: Pick<DaySnapshot, 'bowl' | 'guests'>): boolean {
   const made = kindOf(bowl);
-  return guests.some(({ stage, thinking, order }) => stage === 'waiting' && !thinking && order.some(({ item, sent }) => !sent && item === made));
+  return guests.some((guest) => asksFor(guest, made));
 }
 
 /** What is in the bowl can no longer become a drink that anybody here waits for. */

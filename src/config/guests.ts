@@ -32,7 +32,7 @@ export const GUESTS: Readonly<Record<GuestId, Regular>> = {
     trait: 'Patient', says: { hello: ['No hurry at all.', 'I like it here.'], waits: ['The clouds are nice.'], glad: ['Worth every minute.'], fine: ['Thank you kindly.'] },
   },
   postie: {
-    name: 'Postie', habit: 'hurry', from: 2, likes: 'stones', about: 'Has one more letter to bring', wish: 'Serve while it steams',
+    name: 'Postie', habit: 'hurry', from: 4, likes: 'stones', about: 'Has one more letter to bring', wish: 'Serve while it steams',
     trait: 'Restless', says: { hello: ['One quick tea, please!', 'Three letters to go!'], waits: ['Tick, tock…'], glad: ['Just in time! Thank you!'], fine: ['Off I go!'] },
   },
   mochi: {
@@ -40,11 +40,11 @@ export const GUESTS: Readonly<Record<GuestId, Regular>> = {
     trait: 'Sleepy', says: { hello: ['Mmh… tea, please.', 'Is it morning yet?'], waits: ['Zz… hm? I am awake.'], glad: ['Now I am wide awake!'], fine: ['So cozy… yawn.'] },
   },
   kuri: {
-    name: 'Kuri', habit: 'twins', from: 4, likes: 'swing', about: 'Never without Goma', wish: 'Serve the twins together',
+    name: 'Kuri', habit: 'twins', from: 2, likes: 'swing', about: 'Never without Goma', wish: 'Serve the twins together',
     trait: 'Bossy', says: { hello: ['We were first!', 'I order for both.'], waits: ['Goma is hungry!'], glad: ['Ha! Told you, Goma!'], fine: ['Mine was bigger.'] },
   },
   goma: {
-    name: 'Goma', habit: 'twins', from: 4, likes: 'swing', about: 'Never without Kuri', wish: 'Serve the twins together',
+    name: 'Goma', habit: 'twins', from: 2, likes: 'swing', about: 'Never without Kuri', wish: 'Serve the twins together',
     trait: 'Shy', says: { hello: ['The same… if I may.', 'Um… hello.'], waits: ['It is all right…'], glad: ['Oh! Together!'], fine: ['Th-thank you.'] },
   },
   ohagi: {
@@ -112,7 +112,7 @@ export const GUESTS: Readonly<Record<GuestId, Regular>> = {
     trait: 'Stubborn', says: { hello: ['Ahoy! Tea at four, tea always!', 'Lemon goes in FIRST!'], waits: ['I was here before them.'], glad: ['Right on time!'], fine: ['Ha! Good.'] },
   },
   kaede: {
-    name: 'Kaede', habit: 'byHand', from: 45, likes: 'tea', about: 'Carves rice paddles, and opinions', wish: 'Your own paws, no helpers',
+    name: 'Kaede', habit: 'byHand', from: 45, likes: 'tea', about: 'Carves rice paddles, and opinions', wish: 'Add the flavour with your own paws',
     trait: 'Also stubborn', says: { hello: ['Lemon goes in last.', 'No hurry. I am carving.'], waits: ['Good things take time.'], glad: ['One can feel the paw in it.'], fine: ['Hm. Not bad.'] },
   },
   yone: {
@@ -131,3 +131,41 @@ export const GUESTS: Readonly<Record<GuestId, Regular>> = {
 
 /** The order of the pages: as you meet them on the road. */
 export const REGULARS = Object.keys(GUESTS) as readonly GuestId[];
+
+/** A friend's little greeting once settled. Direction is in the sign of the strength.
+ * Sip delay is in seconds of the meal, so even a quick drink ends on time. */
+export interface Manner {
+  readonly move: 'blink' | 'peek' | 'doze' | 'nod' | 'sway' | 'spring' | 'tilt';
+  readonly strength: number;
+  readonly beats: number;
+  readonly seconds: number;
+  readonly sip: number;
+}
+
+export const MANNERS: Readonly<Record<GuestId, Manner>> = {
+  kasa:    { move: 'blink',  strength: 0.5,  beats: 2, seconds: 1.55, sip: 0.36 },
+  postie:  { move: 'peek',   strength: -1,   beats: 1, seconds: 0.86, sip: 0.04 },
+  mochi:   { move: 'doze',   strength: 0.65, beats: 1, seconds: 1.65, sip: 0.55 },
+  kuri:    { move: 'nod',    strength: 1,    beats: 2, seconds: 0.96, sip: 0.18 },
+  goma:    { move: 'peek',   strength: 0.55, beats: 1, seconds: 1.35, sip: 0.18 },
+  ohagi:   { move: 'spring', strength: 0.76, beats: 2, seconds: 0.95, sip: 0.08 },
+  anko:    { move: 'tilt',   strength: -1,   beats: 2, seconds: 1.12, sip: 0.42 },
+  yuzu:    { move: 'sway',   strength: 0.9,  beats: 2, seconds: 1.64, sip: 0.21 },
+  kabocha: { move: 'tilt',   strength: 0.86, beats: 3, seconds: 1.5,  sip: 0.31 },
+  yuki:    { move: 'sway',   strength: 0.35, beats: 3, seconds: 0.86, sip: 0.13 },
+  kumo:    { move: 'tilt',   strength: -0.8, beats: 1, seconds: 1.92, sip: 0.52 },
+  sakura:  { move: 'peek',   strength: 0.9,  beats: 1, seconds: 1.6,  sip: 0.43 },
+  tako:    { move: 'spring', strength: 1,    beats: 1, seconds: 0.72, sip: 0.1 },
+  umi:     { move: 'sway',   strength: -0.8, beats: 1, seconds: 1.55, sip: 0.45 },
+  goya:    { move: 'nod',    strength: -0.8, beats: 1, seconds: 0.72, sip: 0.29 },
+  nami:    { move: 'spring', strength: 0.58, beats: 3, seconds: 1.02, sip: 0 },
+  tsuyu:   { move: 'sway',   strength: 0.52, beats: 1, seconds: 2,    sip: 0.5 },
+  shika:   { move: 'nod',    strength: 1.2,  beats: 1, seconds: 1.42, sip: 0.33 },
+  fuku:    { move: 'sway',   strength: -1,   beats: 2, seconds: 1.28, sip: 0.16 },
+  gen:     { move: 'nod',    strength: 0.45, beats: 1, seconds: 1.08, sip: 0.4 },
+  minato:  { move: 'nod',    strength: -1,   beats: 2, seconds: 1.21, sip: 0.1 },
+  kaede:   { move: 'peek',   strength: -0.7, beats: 2, seconds: 1.8,  sip: 0.44 },
+  yone:    { move: 'nod',    strength: 0.78, beats: 1, seconds: 1.86, sip: 0.56 },
+  haru:    { move: 'tilt',   strength: 1,    beats: 2, seconds: 1.38, sip: 0.28 },
+  natsu:   { move: 'tilt',   strength: 0.92, beats: 1, seconds: 1.06, sip: 0.28 },
+};

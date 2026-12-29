@@ -15,6 +15,10 @@ export class Robot {
   /** Everything the player had to do. */
   actions = 0;
   parties = 0;
+  /** Opt in so the ordinary single-cup timing runs stay comparable. */
+  usePairs = false;
+  pairs = 0;
+  private parkedFor = -1;
   private whiskFrom: number | null = null;
   private think = 0;
   /** The robot holds the kettle. */
@@ -22,7 +26,7 @@ export class Robot {
 
   private readonly foam: number;
 
-  constructor(kept?: Progress, foam = 0.55, private readonly pause = 0.35, days: readonly DayPlan[] = DAYS) {
+  constructor(kept?: Progress, foam = 0.55, private readonly pause = 0.35, days: readonly DayPlan[] = DAYS, private readonly stroke = GOOD) {
     // Nothing goes out before the tea is done.
     this.foam = Math.max(foam, 0.5);
     this.run = new DayRun(this.bus, days, kept);
@@ -71,7 +75,7 @@ export class Robot {
     if (this.whiskFrom !== null) {
       const order = this.wanted();
       if (bowl.phase === 'whisk' && bowl.foam < this.foam && now.target >= 0) {
-        run.move(GOOD((ms - this.whiskFrom) / 1000), ms);
+        run.move(this.stroke((ms - this.whiskFrom) / 1000), ms);
         return;
       }
       run.release(ms);
@@ -88,6 +92,20 @@ export class Robot {
       return this.did(true);
     }
     const { tables, guests, kitten } = now;
+    if (this.usePairs && now.goal.feat === 'pair' && this.parkedFor >= 0) {
+      if (now.pair && bowl.foam >= this.foam) {
+        const sent = run.sendPair(ms);
+        if (sent) {
+          this.pairs++;
+          this.parkedFor = -1;
+        }
+        return this.did(sent);
+      }
+      if (now.target === this.parkedFor && bowl.phase !== 'served') {
+        const other = guests.find(g => g.table !== this.parkedFor && g.stage === 'waiting' && !g.thinking && nextDrink(g));
+        if (other) return this.did(run.tapTable(other.table, ms));
+      }
+    }
     if (kitten?.stage === 'sneak') return this.did(run.tapKitten(ms));
     const dirty = tables.findIndex((table) => table.state === 'dirty');
     if (dirty >= 0) return this.did(run.tapTable(dirty, ms));
@@ -128,7 +146,7 @@ export class Robot {
         if (bowl.phase === 'whisk' && bowl.foam < this.foam) {
           this.whiskFrom = ms;
           this.actions += 1;
-          run.press(GOOD(0), ms);
+          run.press(this.stroke(0), ms);
           break;
         }
         if (bowl.mix) {
@@ -159,7 +177,13 @@ export class Robot {
         else if (drink === 'lemon' && !bowl.lemon) this.did(run.pressStation('lemon', ms) || true);
         else if (drink === 'honeylemon' && !(bowl.honey && bowl.lemon)) this.did(run.pressStation(bowl.honey ? 'lemon' : 'honey', ms) || true);
         else if (drink === 'float' && !bowl.fizz) this.did(run.pressStation('soda', ms) || true);
-        else this.did(run.send(ms));
+        else if (this.usePairs && now.goal.feat === 'pair' && now.upgrades.yoke && this.parkedFor < 0 &&
+          now.trays[0] === null && guests.some(g => g.table !== now.target && g.stage === 'waiting' && !g.thinking && nextDrink(g))) {
+          const table = now.target;
+          const parked = run.tapTray(0, ms);
+          if (parked) this.parkedFor = table;
+          this.did(parked);
+        } else this.did(run.send(ms));
       }
     }
   }

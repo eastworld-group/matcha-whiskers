@@ -1,4 +1,5 @@
 import { defineConfig, type Plugin } from 'vitest/config';
+import { version } from './package.json' with { type: 'json' };
 
 /** Only the game's own files may run or load. Left out while developing, because Vite talks to the page there. */
 const POLICY = [
@@ -16,6 +17,11 @@ export default defineConfig({
   // Relative paths so the build also works inside a Capacitor web view later.
   base: './',
   plugins: [policy()],
+  // Shown at home and in the settings, so everybody can see which game they are playing.
+  define: {
+    'import.meta.env.VITE_VERSION': JSON.stringify(version),
+    'import.meta.env.VITE_BUILT': JSON.stringify(new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })),
+  },
   // Only worktrees below this folder. This checkout may itself be a worktree.
   server: { watch: { ignored: [`${import.meta.dirname}/.worktrees/**`] } },
   // Every picture stays a file of its own, so it can be kept for playing offline.
