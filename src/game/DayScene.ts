@@ -27,6 +27,7 @@ import { TalkView } from '../view/TalkView';
 import { type RecipeButton, RecipeView } from '../view/RecipeView';
 import { fileOf, loadPictures, missingPictures, PICTURE_FILES } from '../view/pictures';
 import { SettingsView } from '../view/SettingsView';
+import { SaveView } from '../view/SaveView';
 import { StationsView } from '../view/StationsView';
 import { scenesFor, StoryView } from '../view/StoryView';
 import { SkyView } from '../view/SkyView';
@@ -41,18 +42,18 @@ import { RainView } from '../view/RainView';
 import { TruckView } from '../view/TruckView';
 import type { DayView, View } from '../view/View';
 import { WaiterView } from '../view/WaiterView';
-import { askCode, showCode } from './codePage';
+import { askCode, askRestore, openFile, saveFile, showCode } from './codePage';
 import { PointerInput, type PointerHandler } from './PointerInput';
 import { readSafeArea } from './safeArea';
-import { hideLoading, isCovered, keepOffline, keepSave, showFailure, showNote, showProgress, showSaved } from './page';
-import { isBehind, keptGame, loadProgress, replaceGame, saveProgress } from './save';
-import { fromCode, toCode } from './saveCode';
+import { hideLoading, isCovered, keepOffline, showFailure, showNote, showProgress, showSaved } from './page';
+import { isBehind, lastCopy, loadProgress, portableGame, previousGame, rememberCopy, replaceGame, saveProgress } from './save';
+import { toCode } from './saveCode';
 
 /** Longest frame the pictures play through, so nothing jumps after a pause. */
 const LONGEST_FRAME_MS = 100;
 
 type MapButton = `place-${number}` | `day-${number}` | `open-${number}`;
-type SettingsButton = `set-${'sound' | 'music' | 'shake' | 'code' | 'load' | 'over' | 'sure' | 'no'}`;
+type SettingsButton = `set-${'sound' | 'music' | 'shake' | 'save' | 'code' | 'file' | 'load' | 'open' | 'restore' | 'over' | 'sure' | 'no'}`;
 type PageButton = MapButton | SettingsButton | `task-${string}` | 'leaf--1' | 'leaf-1' | 'page-close' | 'page-turn' | 'plant' | `piece-${string}` | `cat-${string}` | `friend-${string}`;
 type StopButton = `stop-${'go' | 'home' | 'again' | 'recipe' | 'skip' | 'sure' | 'no'}`;
 type ButtonName = 'mute' | 'help' | 'pause' | StopButton | 'out' | RecipeButton | 'next' | 'skip' | `table-${number}` | KitchenButton | EveningButton | HomeButton | PageButton;
@@ -80,6 +81,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   private map!: MapView;
   private tasks!: TasksView;
   private settings!: SettingsView;
+  private savePage!: SaveView;
   /** Lies over a stopped day or story. */
   private stop!: PauseView;
   /** Everything that can lie over the evening or the home page, one at a time. */
@@ -137,11 +139,12 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     this.evening = new DayEndView(this, bus, DAYS, (upgrade) => day.canBuy(upgrade), (one) => day.canVisit(one), (one) => day.wasGold(one));
     this.garden = new GardenView(this, bus, (piece) => day.canPlant(piece));
     this.book = new BookView(this);
-    this.home = new HomeView(this, bus);
+    this.home = new HomeView(this, bus, () => lastCopy()?.through);
     this.map = new MapView(this, { canOpen: (one) => day.canOpen(one), wasGold: (one) => day.wasGold(one), openDay: () => day.openDayNumber, fare: (one) => day.fareOf(one) });
     this.tasks = new TasksView(this);
     this.settings = new SettingsView(this, mute);
-    this.pages = [this.garden, this.book, this.map, this.tasks, this.settings];
+    this.savePage = new SaveView(this);
+    this.pages = [this.garden, this.book, this.map, this.tasks, this.settings, this.savePage];
     this.stop = new PauseView(this, mute);
     this.recipe = new RecipeView(this);
     this.dayViews = [
@@ -271,7 +274,12 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     // A stopped day keeps its last picture. After a turn of the phone everything has to find its new place once.
     const frozen = snapshot.paused && !this.moved;
     this.moved = false;
-    for (const view of resting ? [this.hud, this.home, this.stop, ...this.pages] : frozen ? [this.hud, this.stop] : this.dayViews) view.update(snapshot, dt);
+    if (resting || frozen) {
+      this.hud.update(snapshot, dt);
+      this.stop.update(snapshot, dt);
+      if (resting) this.home.update(snapshot, dt);
+      for (const page of this.pages) if (resting || page.visible) page.update(snapshot, dt);
+    } else for (const view of this.dayViews) view.update(snapshot, dt);
     for (const presenter of this.bowlPresenters) if ((!resting && !frozen) || !this.bowlViews.includes(presenter as View)) presenter.update(snapshot.bowl, dt);
     this.speaker.follow(snapshot, dt);
   }
@@ -321,6 +329,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     if (this.hud.onMute(x, y)) return 'mute';
     const { snapshot, place } = this;
     const { screen, tables } = snapshot;
+    if (this.savePage?.visible) return this.savePage.buttonAt(x, y) as PageButton | null;
     if (this.stop.visible) return this.stop.buttonAt(x, y) as StopButton | SettingsButton | null;
     if (this.home.visible) {
       const page = this.pages.find((one) => one.visible);
@@ -411,6 +420,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
 
   /** Opens the garden or the guest book over the evening, or goes back to it. */
   private turnTo(page: string): void {
+    if (page === 'save') return this.change('save');
+    if (page === 'close' && this.savePage.visible) return this.savePage.close();
     if (page === 'turn') return this.book.turnPage();
     if (page === 'close') return this.pages.forEach((one) => one.close());
     if (page !== 'garden' && page !== 'book' && page !== 'map' && page !== 'tasks' && page !== 'settings') return;
@@ -456,10 +467,26 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
         return this.speaker.obeyMute();
       case 'music':
       case 'shake': return mute.turn(what);
+      case 'save': return this.savePage.showGame(this.snapshot, lastCopy()?.day, !!previousGame(), this.warned);
       case 'code':
-        // What this browser could not keep goes into the code all the same.
-        return showCode(toCode((this.save() && keptGame()) || this.day.progress));
-      case 'load': return void askCode(fromCode).then((kept) => kept && this.changeGame(kept));
+      case 'file': {
+        const progress = portableGame(this.day.progress);
+        const code = toCode(progress);
+        const copied = () => {
+          rememberCopy(progress.day, progress.best);
+          this.savePage.tellCopy(progress.day);
+          this.home.copied();
+        };
+        if (what === 'code') return showCode(code, copied);
+        return void saveFile(code, progress.day).then((saved) => saved && copied());
+      }
+      case 'load': return void askCode(this.snapshot).then((kept) => kept && this.changeGame(kept));
+      case 'open': return void openFile(this.snapshot).then((kept) => kept && this.changeGame(kept));
+      case 'restore': {
+        const before = previousGame();
+        if (before) void askRestore(this.snapshot, before).then((kept) => kept && this.changeGame(kept));
+        return;
+      }
       case 'over':
       case 'no': return settings.ask(what === 'over');
       case 'sure': return this.changeGame();
@@ -512,7 +539,6 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   private greet(): void {
     if (this.touched) return;
     this.touched = true;
-    keepSave();
     this.bus.emit('firstTouch', undefined);
   }
 

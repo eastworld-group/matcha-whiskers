@@ -78,7 +78,7 @@ export const TUNING = {
     dabEvery: 0.05,
   },
   /** Seconds between two saves while a day runs. */
-  save: { every: 1.5 },
+  save: { every: 1.5, remindAfter: 7 },
   /** The hand move for each thing that goes into the tea. Generous on purpose: nearly any movement helps. */
   mix: {
     /** Circles until the honey has melted. Closer to the middle than `inner` no circle can be told. */

@@ -3,7 +3,7 @@ import type { MuteSwitch } from '../audio/MuteSwitch';
 import { onButton, PAGE } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { DaySnapshot } from '../shared/types';
-import { type ArtSheet, box, finish, line } from './ArtSheet';
+import { type ArtSheet, box, finish } from './ArtSheet';
 import { CALM, follow } from './motion';
 import { Page } from './Page';
 import { INK, PAINT } from './palette';
@@ -42,6 +42,7 @@ export class SettingsView extends Page {
 
   constructor(scene: Phaser.Scene, private readonly mute: MuteSwitch) {
     super(scene, 'Settings', TITLE);
+    this.back.getAt<Phaser.GameObjects.Text>(1).setFontSize(17);
     const { panel, art } = this;
     this.small = new Crisp(scene);
     this.card('row', ROWS[0].w, ROWS[0].h, 18, '#fffdf6', 2.2);
@@ -49,16 +50,11 @@ export class SettingsView extends Page {
     this.card('on', TRACK.w, TRACK.h, TRACK.h / 2, PAINT.matcha, 2.5);
     this.card('knob', 31, 31, 16, PAINT.cream, 2);
     drawSpeaker(art);
-    art.add('bring', box(18), (pen) => {
-      line(pen, [-13, 5, -13, 12, 13, 12, 13, 5], INK, 2.8);
-      line(pen, [0, -12, 0, 5], INK, 3);
-      line(pen, [-7, -2, 0, 5, 7, -2], INK, 3);
-    });
     this.switches = ROWS.map((row) => this.makeSwitch(row));
     this.card('game', GAME.w, GAME.h, 18, PAINT.foamLight, 2.2);
     panel.add([
       ...this.switches.map(({ body }) => body), art.image('game').setPosition(GAME.x, GAME.y),
-      this.write(20, GAME.x, -79, 'Your game'), this.write(14, GAME.x, -55, 'Saved on this phone, by itself'),
+      this.write(21, GAME.x, -69, 'Your game'), this.write(17, GAME.x, -36, 'Keep a copy or load one here.'),
     ]);
     this.actions = ACTIONS.map((place) => this.makeButton(place));
     panel.add(this.actions.map(({ body }) => body));
@@ -68,7 +64,7 @@ export class SettingsView extends Page {
     this.answers = ANSWERS.map((place) => this.makeButton(place));
     this.question = scene.add.container(0, 0, [
       art.image('veil').setAlpha(board.veil), art.image('question'),
-      this.write(22, 0, -62, 'Start from the first day?'), this.write(17, 0, -23, 'Your stars, coins and friends begin again.'),
+      this.write(22, 0, -96, 'Start from the first day?'), this.write(17, 0, -58, 'Your stars, coins and friends begin again.'),
       ...this.answers.map(({ body }) => body),
     ]).setVisible(false);
     panel.add(this.question);
@@ -131,11 +127,11 @@ export class SettingsView extends Page {
     const icon = row.icon === 'speaker' ? art.image(row.icon) : this.small.image(row.icon, 47);
     const face = art.image('off').setX(TRACK.x).setVisible(available);
     const knob = art.image('knob').setVisible(available);
-    const word = this.write(16, TRACK.x, 0, '');
+    const word = this.write(17, TRACK.x, 0, '');
     const body = this.scene.add.container(row.x, row.y, [
       art.image('row'), icon.setX(-118), this.write(19, -80, available ? 0 : -11, row.word, 'left'), face, word, knob,
     ]);
-    if (!available) body.add(this.write(15, -80, 14, 'Not on this phone', 'left'));
+    if (!available) body.add(this.write(17, -80, 14, 'Not on this phone', 'left'));
     return { body, row, available, face, word, knob, on: null as boolean | null };
   }
 
@@ -143,16 +139,15 @@ export class SettingsView extends Page {
     const { name, x, y, w, word } = place;
     const body = this.scene.add.container(x, y);
     if (name === 'set-over') {
-      body.add([this.small.image('icon-again', 26).setX(-43), this.write(15, 15, 0, word)]);
+      body.add([this.small.image('icon-again', 26).setX(-48), this.write(17, 15, 0, word)]);
     } else {
       const keep = name === 'set-no';
       const quiet = name === 'set-sure';
-      const height = keep ? 58 : quiet ? 40 : 50;
-      this.card(name, w, height, height / 2, keep || name === 'set-code' ? PAINT.matcha : PAINT.cream, quiet ? 2 : 2.7);
+      const height = place.h;
+      this.card(name, w, height, height / 2, keep || name === 'set-save' ? PAINT.matcha : PAINT.cream, quiet ? 2 : 2.7);
       body.add(this.art.image(name));
-      if (name === 'set-code') body.add(this.small.image('icon-code', 34).setX(-108));
-      if (name === 'set-load') body.add(this.art.image('bring').setX(-108));
-      body.add(this.write(keep ? 19 : quiet ? 15 : 17, keep || quiet ? 0 : 14, 0, word));
+      if (name === 'set-save') body.add(this.small.image('icon-code', 38).setX(-83));
+      body.add(this.write(keep || name === 'set-save' ? 20 : 17, name === 'set-save' ? 16 : 0, 0, word));
     }
     return { place, body };
   }

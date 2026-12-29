@@ -1,6 +1,7 @@
 /** Places at home and on the road. All boxes are given by their middle. */
 import { CHAPTERS, COMING, DAYS, PARTS, PLACES, RIGS } from '../config/content';
 import type { Box, Layout } from '../config/layout';
+import { TUNING } from '../config/tuning';
 import type { DaySnapshot, Screen, StopId, UpgradeId } from '../shared/types';
 import { daysOf } from './eveningLayout';
 
@@ -9,6 +10,7 @@ export const MENU = [
   { id: 'home-tasks', name: 'Tasks', icon: 'icon-tasks' },
   { id: 'home-book', name: 'Guest book', icon: 'postie-happy' },
   { id: 'home-garden', name: 'Garden', icon: 'lantern' },
+  { id: 'home-save', name: 'Save', icon: 'tin' },
   { id: 'home-settings', name: 'Settings', icon: 'icon-settings' },
 ] as const;
 export type HomeButton = 'home-go' | typeof MENU[number]['id'];
@@ -22,23 +24,22 @@ export const COINS: Box = { x: 104, y: -138, w: 98, h: 34 };
 export const STARS: Box = { x: 216, y: -138, w: 110, h: 34 };
 export const GO: Box = { x: 201, y: -54, w: 248, h: 80 };
 export const TILE = { w: 78, h: 70 };
-export const SUBTITLE = { w: GO.w - 24, size: 14 };
+export const SUBTITLE = { w: GO.w - 24, size: 16 };
 
 export function homePlace({ stage }: Layout) {
   return { x: stage.x + stage.w / 2, y: stage.y + stage.h / 2, scale: Math.min(stage.w / 680, stage.h / 366) };
 }
 
-/** Three, then two. Before the garden opens there are two pairs instead. */
+/** Centre the pair under Start or under the first three tiles until the garden opens. */
 export function homeButtons(fresh: boolean, garden: boolean): ReadonlyMap<HomeButton, Box> {
   const places = new Map<HomeButton, Box>();
   places.set('home-go', fresh ? { ...GO, y: -6 } : GO);
-  const first = garden ? 3 : 2;
   let n = 0;
   for (const { id } of MENU) {
-    if (fresh ? id !== 'home-settings' : id === 'home-garden' && !garden) continue;
-    const top = n < first;
-    const column = top ? n - (first - 1) / 2 : n - first - 0.5;
-    places.set(id, { ...TILE, x: GO.x + (fresh ? 0 : column * 88), y: fresh ? 94 : top ? 38 : 120 });
+    if (fresh ? id !== 'home-settings' && id !== 'home-save' : id === 'home-garden' && !garden) continue;
+    const pair = fresh || (n >= 3 && !garden);
+    const column = n % 3 - (pair ? 0.5 : 1);
+    places.set(id, { ...TILE, x: GO.x + column * 88, y: fresh ? 94 : n < 3 ? 38 : 120 });
     n++;
   }
   return places;
@@ -71,6 +72,15 @@ export const JAPAN = { left: -348, top: -161, w: 483, h: 322 };
 export const ROAD_TITLE = { x: -316, y: -133 };
 export const PLACES_ON_MAP = [...CHAPTERS, ...COMING];
 export const CHAPTER_DAYS = PLACES_ON_MAP.map((_, i) => daysOf(i, DAYS));
+
+/** The opening at home is a prologue. Only completed chapters count after a copy. */
+export function copyDue(record: DaySnapshot['record'], through?: number): boolean {
+  if (through === undefined) return DAYS.some(({ day }) => day >= TUNING.save.remindAfter && !!record[day]);
+  return CHAPTER_DAYS.some((days, i) => {
+    const end = days.at(-1);
+    return i > 0 && end !== undefined && end > through && !!record[end];
+  });
+}
 
 /** Spread the close neighbours along the coast just enough for a finger. */
 const MOVE: Partial<Record<typeof PLACES_ON_MAP[number]['sign'], readonly [number, number]>> = {

@@ -68,8 +68,13 @@ describe.each(SCREENS)('at %i × %i', (width, height, safe) => {
 });
 
 describe('the way to the day', () => {
-  it('shows only Start and Settings until the first story, and waits for the garden', () => {
-    expect([...homeButtons(true, true).keys()]).toEqual(['home-go', 'home-settings']);
+  it('offers Load beside Settings before the story and centres the last pair until the garden opens', () => {
+    expect([...homeButtons(true, true).keys()]).toEqual(['home-go', 'home-save', 'home-settings']);
+    for (const fresh of [true, false]) {
+      const buttons = homeButtons(fresh, false);
+      expect(buttons.size).toBe(fresh ? 3 : 6);
+      expect(buttons.get('home-save')!.x + buttons.get('home-settings')!.x).toBe(2 * GO.x);
+    }
     expect(homeButtons(false, false).has('home-garden')).toBe(false);
     expect([...homeButtons(false, true).keys()]).toEqual(['home-go', ...MENU.map(({ id }) => id)]);
   });
