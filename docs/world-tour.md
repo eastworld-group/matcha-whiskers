@@ -1,6 +1,6 @@
 # The tour and the growth plan
 
-Status: the opening and the road up to Okinawa (Chapter 5) are built, 35 days. Everything under "Next" is a plan.
+Status: the opening and the road up to the tea hills of Yame (Chapter 6) are built, 42 days. Everything under "Next" is a plan.
 
 ## The story so far
 Grandma Hana and Grandpa painted a little truck to bring their matcha to every corner of Japan. They never got past the hill, and Grandpa is gone now. Hana rides along from the first day of the tour (day 7). Chasen was a wet kitten she once warmed with a bowl of tea. Her paws shake too much to whisk, so he picks up the whisk, and she asks the player for help.
@@ -13,6 +13,7 @@ Grandma Hana and Grandpa painted a little truck to bring their matcha to every c
 | Chapter 3 | 17 to 22 | Kyoto | How they met, "Make it slowly", and a broken cup in seven pieces |
 | Chapter 4 | 23 to 28 | Nara, Osaka | A cup mended with gold, the storm, the friends, the fireworks, and "Make it for two" |
 | Chapter 5 | 29 to 35 | Okinawa | The map has no cross here. For the first time somebody asks Hana what she wants herself |
+| Chapter 6 | 36 to 42 | Yame, Kyushu | A matcha contest, a silent rival, and a bowl for somebody you know |
 
 It follows the old Japanese four-part story shape (ki, sho, ten, ketsu): home is the beginning, Tokyo and the north let it grow, the storm before Osaka is the turn, and the festival brings everything together.
 - **The first hill (day 7):** Hana says she is too old for adventures. A red bag has been packed for three days. On top of the hill she sees the other side for the first time.
@@ -28,6 +29,14 @@ It follows the old Japanese four-part story shape (ki, sho, ten, ketsu): home is
 - **Ten (day 32):** soft rain all day, and the quiet cat Tsuyu with a radio that plays nothing but rain. A blue button stays behind on a dry cushion, and nobody explains it. At night a wheel comes off on the coast road. Chasen pushes with all four paws and cannot move the truck: "You are not too small. It is only too heavy for one." One gate stands open. Grumpy Goya has cooked for twelve, and behind his kitchen sleeps a boat he never dared to sail: "Next year."
 - **Ketsu (days 33 to 35):** everybody helps with the wheel, which the island calls yuimaru. Under the cover is a note from Grandpa: he lost the same wheel, twice, and fixed it with Hana's good spoon. Goya gives a plank of his boat for the wheel, so Chasen gives him Grandpa's crooked green shelf for the boat. Hana sews the button on, puts one paw into the sea, draws a red heart on the map that is all her own, and five cats sail out before sunrise.
 - **What comes back:** "next year", the lost button, the green shelf, the red pencil, the cloth over something old. **What stays open:** a stranger drank tea, left one coin and forgot a towel (Sumi once poured tea for that stranger on a night train) with the sign of a hot spring, and a ticket for a tea contest. The ticket leads to Kyushu, the towel to Nagano.
+
+### Chapter 6: Under the shade
+- **Ki (days 36 and 37):** tea here rests in the dark for twenty days, and turns sweet there. Fuku, an old farmer who hears what she likes to hear, always orders a second bowl for whoever comes next. The stranger takes his towel and goes. He is Gen, he came second six times, and he never says a word. In a very old entry sheet Hana finds out where Grandpa was in the year he was away: here, and he came last. He did not want to win. He only wanted to bring somebody in Kyoto a bowl that is not awful.
+- **Sho (days 38 and 39):** black sesame opens slowly, seed by seed. At night Gen makes a hundred perfect bowls and pours them all away. In the first round he nods at Chasen, once.
+- **Ten (day 40):** rain all day, and Chasen's paws shake. Then the whisk of Gen's father breaks. Chasen lends him the smallest one, "for whoever comes after me".
+- **Ketsu (days 41 and 42):** "Make a bowl for somebody you know." Gen puts his down in front of Chasen, and Chasen has made his for Gen. Gen comes first and Chasen last, exactly like Grandpa. The straw comes off, Sumi finds the stranger from her night train, and Gen goes home to light a stove.
+- **What comes back:** the towel, the coin, the ticket, the smallest whisk, the red pencil, "Take your time". **What stays open:** an inn in the snow where nobody comes any more, a towel that was not forgotten, and a ferry to a gate in the sea.
+- **Contest days (39 and 41, `CONTEST`):** Gen whisks at the back and the paw prints of both are counted at the top. He is never far ahead, and nothing depends on it.
 
 Each later chapter should have the same four parts, one thing from an earlier chapter that comes back, and one question that stays open.
 
@@ -49,7 +58,7 @@ Each guest has one habit, shown by a small round sign on the order and never exp
 
 ## Everybody has a character (built)
 Every guest has one word in the guest book, says a few short things in a small bubble, and moves in its own way (`trait` and `says` in `src/config/guests.ts`, `MANNERS` in `src/view/TerraceView.ts`).
-Kasa patient, Postie restless, Mochi sleepy, Kuri bossy, Goma shy, Ohagi always hungry, Anko playful, Yuzu cheerful, Kabocha chatty, Yuki gentle, Kumo dreamy, Sakura picky, Tako loud, Umi generous, Goya grumpy, Nami impatient, Tsuyu quiet, Shika polite. Nobody is ever mean.
+Kasa patient, Postie restless, Mochi sleepy, Kuri bossy, Goma shy, Ohagi always hungry, Anko playful, Yuzu cheerful, Kabocha chatty, Yuki gentle, Kumo dreamy, Sakura picky, Tako loud, Umi generous, Goya grumpy, Nami impatient, Tsuyu quiet, Shika polite, Fuku merry, Gen silent. Nobody is ever mean.
 
 ## Grandma on the trip (built)
 From day 7 Hana has a cushion beside the truck. She sips, knits or naps, is glad about hearts and silky foam, and says something short now and then, never in a rush. She takes no table, orders nothing and never needs a tap. On days 9 to 12 only the cushion is there, with a note: she is out in the city. All of it is data in `src/config/hana.ts`.
@@ -97,7 +106,7 @@ The tour stays in Japan. The last chapter ends where the tour began, so there is
 | 3 (built) | Kyoto | Autumn | Hojicha, honey | How Hana and Grandpa met. Master Take. The cup he dropped |
 | 4 (built) | Nara and Osaka | Summer night | Ube | The storm, the friends, the fireworks, the song |
 | 5 (built) | Okinawa | Summer | Brown sugar: draw three stripes of syrup | Hana's own dream |
-| 6 | Kyushu, the tea hills of Yame | Rainy season | Black sesame: grind in circles | A friendly matcha contest, and a proud, silent rival. Grandpa's tea was never made to win |
+| 6 (built) | Kyushu, the tea hills of Yame | Rainy season | Black sesame: crack every seed | A friendly matcha contest, and a proud, silent rival. Grandpa's tea was never made to win |
 | 7 | Hiroshima and the island shrine | Late summer | Citrus: squeeze | Two friends who stopped talking |
 | 8 | Nagano, a hot spring town | Deep winter | Chestnut: pipe a spiral | The rival's family inn is about to close. Everybody clears the path and lights it again. The towel comes home |
 | 9 | Aomori and Sendai | Winter to lantern nights | Apple: turn the peeler | Chasen paints his own lantern, for the first time |
@@ -116,7 +125,7 @@ Nobody can buy everything early, and there is always something to look forward t
 | 3 | Tea drawers, honey | Smoked whisk, silk sieve, leaf bowl | Kiku says yes on the last evening |
 | 4 | Kiku, drum, lanterns | Gold seam bowl | Kiku: keeps sweets fresh, then bakes a little faster, then puts one on by herself |
 | 5 | Syrup jar, sail awning | Master's whisk, master's kettle | Somebody from the island |
-| 6 | Grinding stone | Golden whisk, moon bowl | |
+| 6 | Grinding stone | Golden whisk, moon bowl, then the evergreen whisk and bowl | |
 | 7 | Citrus crate, a flag for the ferry | A second ladder for the trays | A sailor |
 | 8 | A small foot bath beside the truck | Winter cushions | The rival's little sister |
 | 9 | A lantern float | Lantern bowls | |
@@ -150,6 +159,7 @@ One new drink at a time, always with its own small move for the thumb and a pict
 | Honey matcha | Day 18 | Kyoto | A thread of honey |
 | Ube matcha | Day 27 | Osaka, brought by the ferry from Okinawa | Stir in purple yam |
 | Brown sugar matcha | Day 30 | Okinawa | Draw three stripes of syrup |
+| Black sesame matcha | Day 38 | Yame | Go over every seed until it cracks |
 
 Show every place with warmth and real everyday details, never as a joke.
 

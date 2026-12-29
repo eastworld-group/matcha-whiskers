@@ -74,7 +74,7 @@ const AIR: Partial<Record<Shot, Air>> = {
   rain: 'drop', storm: 'drop', warm: 'drop', friends: 'drop', newphoto: 'petal', teahouse: 'petal', dance: 'light', fog: 'wisp', tokyo: 'light', stall: 'light', letter: 'light', bowls: 'wisp',
   snow: 'snow', carver: 'maple', whisk: 'maple', festival: 'light', together: 'light', ferry: 'petal', sparkler: 'light', gate: 'drop', boat: 'light', aboard: 'petal', over: 'petal', along: 'light', shopping: 'light', shelter: 'drop', wheel: 'drop', mend: 'light', plank: 'light', button: 'light',
   winter: 'snow', coin: 'light', tin: 'maple', gold: 'light', maples: 'maple', nara: 'maple', pillar: 'light', goldcup: 'light',
-  shade: 'wisp', towelback: 'drop', alone: 'wisp', lend: 'drop', contest: 'petal', swap: 'light', ribbon: 'petal', farewell: 'light',
+  towelback: 'drop', alone: 'wisp', lend: 'drop', contest: 'petal', swap: 'light', ribbon: 'petal', farewell: 'light',
 };
 /** Petals, rain or lights, and how many of each fly when there is no gust. */
 const MOTES = 34;

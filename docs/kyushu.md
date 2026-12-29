@@ -1,4 +1,4 @@
-# Chapter 6: Under the shade (plan)
+# Chapter 6: Under the shade (built)
 
 Kyushu, the tea hills of Yame, days 36 to 42, in the rainy season. The road grows from 35 to 42 days. Nothing that is already told changes.
 

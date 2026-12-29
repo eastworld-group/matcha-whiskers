@@ -75,6 +75,7 @@ export const FOCUS: Readonly<Partial<Record<Shot, number>>> = {
   aboard: 0.35, over: 0.5, along: 0.2, shopping: 0.5, shelter: 0.4, wheel: 0.55, mend: 0.5, plank: 0.55, button: 0.7,
   sea: 0.5, beach: 0.3, gate: 0.7, boat: 0.75, paw: 0.55, cross: 0.4, sail: 0.4, towel: 0.4,
   winter: 0.3, nighttrain: 0.5, coin: 0.7, tin: 0.6, gold: 0.4, maples: 0.6, nara: 0.5, pillar: 0.6, goldcup: 0.65,
+  shade: 0.75, towelback: 0.45, sheet: 0.6, alone: 0.5, contest: 0.5, lend: 0.45, swap: 0.5, ribbon: 0.55, farewell: 0.5,
 };
 /** For all others: everything that matters is in the upper three quarters. */
 const UPPER = 0.1;
