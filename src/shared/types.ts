@@ -118,6 +118,7 @@ export interface GameEvents {
   sugar: undefined;
   sesame: undefined;
   lemon: undefined;
+  apple: undefined;
   /** The piping bag is empty: the drawing is done. */
   chestnut: undefined;
   /** Pon has brought somebody a glass of lemon water. */
