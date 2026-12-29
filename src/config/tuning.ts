@@ -638,6 +638,8 @@ export const TUNING = {
     /** A bow before leaving: share of the way out, and how deep. Then a skip, higher than a hop, for a guest who got the wish. */
     bow: 0.24,
     bowDeep: 0.07,
+    /** Whoever is polite bows on sitting down and once more for every stroke. Seconds. */
+    bowSeconds: 1.1,
     skip: 2,
     /** After sitting down: how much the cushion rocks, and seconds of looking around. */
     settle: 0.45,

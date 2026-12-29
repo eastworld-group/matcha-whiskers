@@ -411,8 +411,9 @@ export class DayRun {
   }
 
   /** A day that was finished before, with every part it needs still on the truck. */
+  /** Also a day that a longer road has put behind the player. */
   canVisit(day: number): boolean {
-    return this.bestOf(day) > 0 && day < this.blockedFrom();
+    return (this.bestOf(day) > 0 || day < this.farthest) && day < this.blockedFrom();
   }
 
   /** Opens a day that has been played before, from its first picture to its last. */
@@ -1142,7 +1143,7 @@ export class DayRun {
     const { state, ready } = this;
     const { bakesFrom, bakeDelay } = TUNING.staff;
     let next: CookerId | null = null;
-    if (this.kiku >= bakesFrom) for (const on of ['grill', 'iron'] as const) if (!next && this.first((item) => item === COOKERS[on].item) && state[on]?.every(({ stage }) => stage === 'empty')) next = on;
+    if (this.kiku >= bakesFrom) for (const on of BOTH) if (!next && state[on]?.every(isEmpty) && this.first(COOKERS[on].wanted)) next = on;
     ready.bake = next ? ready.bake + dt : 0;
     if (!next || ready.bake < bakeDelay) return;
     ready.bake = 0;
@@ -1523,7 +1524,7 @@ export class DayRun {
     if (Array.isArray(garden)) for (const { id } of GARDEN) if (garden.includes(id)) state.garden[id] = true;
     for (const guest of REGULARS) {
       // Whoever came by before there was a guest book has a page in it, too.
-      const known = friends?.[guest] !== undefined || GUESTS[guest].from <= this.farthest;
+      const known = friends ? friends[guest] !== undefined : GUESTS[guest].from <= this.farthest;
       if (known) state.friends[guest] = whole(friends?.[guest]);
     }
     for (const id of Object.keys(state.upgrades) as UpgradeId[]) {
@@ -1556,9 +1557,11 @@ const NEWER: ReadonlySet<ItemId> = new Set(['taiyaki', 'honey', 'hojicha', 'ube'
 const MIDDLE: BowlPoint = { x: 0, y: 0 };
 const BY_HAND: Readonly<Record<Exclude<DrinkId, 'usucha'>, Feat>> = { latte: 'art', iced: 'ice', float: 'fizz', strawberry: 'berry', honey: 'honey', hojicha: 'roast', ube: 'ube', sugar: 'sugar', sesame: 'sesame', lemon: 'lemon', honeylemon: 'lemon' };
 /** What each hot plate makes, and what improves it. */
-const COOKERS: Readonly<Record<CookerId, { readonly item: SweetId; readonly level: 'grillUp' | 'ironUp' }>> = {
-  grill: { item: 'dango', level: 'grillUp' }, iron: { item: 'taiyaki', level: 'ironUp' },
+const COOKERS: Readonly<Record<CookerId, { readonly item: SweetId; readonly level: 'grillUp' | 'ironUp'; readonly wanted: Kind }>> = {
+  grill: { item: 'dango', level: 'grillUp', wanted: (item) => item === 'dango' }, iron: { item: 'taiyaki', level: 'ironUp', wanted: (item) => item === 'taiyaki' },
 };
+const BOTH: readonly CookerId[] = ['grill', 'iron'];
+const isEmpty = ({ stage }: CookSlot): boolean => stage === 'empty';
 const TASTES: Readonly<Record<SweetId, ToolId>> = { dango: 'dangoTaste', cake: 'cakeTaste', taiyaki: 'taiyakiTaste' };
 /** How a helping cat finishes each drink. */
 const ADD: Readonly<Record<Taste, (session: Session, timeMs: number) => boolean>> = {

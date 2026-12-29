@@ -64,7 +64,7 @@ Kasa patient, Postie restless, Mochi sleepy, Kuri bossy, Goma shy, Ohagi always 
 From day 7 Hana has a cushion beside the truck. She sips, knits or naps, is glad about hearts and silky foam, and says something short now and then, never in a rush. She takes no table, orders nothing and never needs a tap. On days 9 to 12 only the cushion is there, with a note: she is out in the city. All of it is data in `src/config/hana.ts`.
 
 ## The crew has a past (built)
-Every helper tells a little about before, one evening after joining: Soba on day 4, Sumi on day 8, the kitten on day 13, Kiku on day 23. Each lesson for a helper is a small step (`TUNING.staff`), and none of them ever whisks.
+Every helper tells a little about before, one evening after joining: Soba on day 4, Sumi on day 8, the kitten on day 13, Kiku on day 23. Whoever was past Kyoto when the road grew finds the new days open on the road. Each lesson for a helper is a small step (`TUNING.staff`), and the whisk stays with the player: only Soba, from his second lesson on, whisks slowly when the player rests.
 
 ## Rainy days (built)
 Weather is data of a day, like the fog and the fireworks: `RAIN` in `src/config/content.ts` (days 17 and 32). Thin rain behind the orders, rings on wet ground, a paper umbrella for every seat, a tune and a sound of their own. Tea stays warm longer because nobody hurries, and a hot drink earns 2 coins more (`TUNING.rain`). Nothing gets harder. Tsuyu comes only when it rains and wishes for silky foam.
