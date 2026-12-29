@@ -33,6 +33,8 @@ const PAINTED: Partial<Record<Shot, ArtName>> = {
   storm: 'story-storm', warm: 'story-warm', friends: 'story-friends', song: 'story-song', newphoto: 'story-newphoto',
   river: 'story-river', under: 'story-under', sparkler: 'story-sparkler',
   fog: 'story-fog', sunrise: 'story-sunrise', teahouse: 'story-teahouse', dance: 'story-dance',
+  winter: 'story-winter', nighttrain: 'story-nighttrain', coin: 'story-coin', tin: 'story-tin', gold: 'story-gold', maples: 'story-maples',
+  nara: 'story-nara', pillar: 'story-pillar', goldcup: 'story-goldcup',
   aboard: 'story-aboard', over: 'story-over', along: 'story-tokyo-two', shopping: 'story-shopping',
   shelter: 'story-shelter', wheel: 'story-wheel', mend: 'story-mend', plank: 'story-plank', button: 'story-button',
   sea: 'story-sea', beach: 'story-beach', gate: 'story-gate', boat: 'story-boat', paw: 'story-paw', cross: 'story-cross', sail: 'story-sail', towel: 'story-towel',

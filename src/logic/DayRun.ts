@@ -211,9 +211,9 @@ export class DayRun {
       nextDay: false,
       nextPart: null,
       upgrades: {
-        tyres: 0, grill: 0, soba: 0, cake: 0, icebox: 0, soda: 0, sumi: 0, yoke: 0, iron: 0, longTruck: 0, stove: 0, berry: 0, teaJar: 0, honey: 0, drum: 0, ube: 0, sugar: 0, sail: 0,
+        tyres: 0, grill: 0, soba: 0, cake: 0, icebox: 0, soda: 0, sumi: 0, yoke: 0, iron: 0, longTruck: 0, stove: 0, berry: 0, teaJar: 0, honey: 0, drum: 0, ube: 0, sugar: 0, sail: 0, kiku: 0,
         whisk: 0, kettle: 0, sieve: 0, trays: 0, grillUp: 0, ironUp: 0, cakeUp: 0, bowls: 0, dangoTaste: 0, cakeTaste: 0, taiyakiTaste: 0,
-        cushions: 0, tables: 0, lights: 0, flowers: 0, chime: 0, shoes: 0, sobaSkill: 0, sumiSkill: 0, kitty: 0,
+        cushions: 0, tables: 0, lights: 0, flowers: 0, chime: 0, shoes: 0, sobaSkill: 0, sumiSkill: 0, kikuSkill: 0, kitty: 0,
       },
     };
     const evening = kept ? this.bringBack(kept) : false;
@@ -977,6 +977,7 @@ export class DayRun {
       grumpy: guest.pour === 2,
       impatient: steams || guest.petted,
       rain: guest.paws === 3,
+      bow: guest.petted,
       chat: this.state.guests.some((other) => other !== guest && (other.stage === 'waiting' || other.stage === 'eating')),
     };
     if (met[guest.habit]) this.please(guest.id, guest.guest, guest.table);
@@ -1090,15 +1091,23 @@ export class DayRun {
     if (!slots) return;
     const { seconds, freshSeconds, speed, keeps } = TUNING.grill;
     const level = this.state.upgrades[COOKERS[on].level];
+    const { keeps: hers, turns } = TUNING.staff;
+    const kiku = this.kiku;
     slots.forEach((one, slot) => {
-      if (one.stage === 'golden') one.fresh = Math.max(0, one.fresh - dt / (freshSeconds * keeps[level]!));
+      if (one.stage === 'golden') one.fresh = Math.max(0, one.fresh - dt / (freshSeconds * keeps[level]! * hers[kiku]!));
       if (one.stage !== 'raw') return;
-      one.progress = Math.min(1, one.progress + (dt * speed[level]!) / seconds);
+      one.progress = Math.min(1, one.progress + (dt * speed[level]! * turns[kiku]!) / seconds);
       if (one.progress < 1) return;
       one.stage = 'golden';
       one.fresh = 1;
       this.bus.emit('grill', { stage: 'golden', slot, on });
     });
+  }
+
+  /** Not on the truck, or how much she has learned, counted from 1. */
+  private get kiku(): number {
+    const { kiku, kikuSkill } = this.state.upgrades;
+    return kiku ? 1 + kikuSkill : 0;
   }
 
   private startCooking(on: CookerId, slot: number): void {

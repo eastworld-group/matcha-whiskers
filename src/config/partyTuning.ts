@@ -60,6 +60,7 @@ export const SURROUNDINGS: Readonly<Record<StopId | 'evening' | 'rain', Surround
   tokyo: { air: [0.018, 230, 0.3, 9], calls: [CALLS.bicycle, CALLS.sparrow], every: [9, 12] },
   hokkaido: { air: [0.03, 430, 0.75, 6], calls: [CALLS.glass], every: [12, 14] },
   fuji: { air: [0.018, 480, 0.6, 9], calls: [CALLS.warbler, CALLS.glass], every: [8, 10] },
+  nara: { air: [0.012, 800, 0.4, 7], calls: [CALLS.bamboo, CALLS.warbler], every: [6, 8] },
   kyoto: { air: [0.012, 700, 0.4, 8], calls: [CALLS.bamboo, CALLS.bamboo, CALLS.warbler], every: [7, 8] },
   osaka: { air: [0.024, 330, 0.35, 5], calls: [CALLS.drum, CALLS.cricket], every: [6, 7] },
   /** Waves that come and go. */

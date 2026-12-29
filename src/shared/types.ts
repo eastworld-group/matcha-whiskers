@@ -145,7 +145,7 @@ export interface GameEvents {
 }
 
 export type Screen = 'story' | 'service' | 'dayEnd';
-export type GuestId = 'kasa' | 'mochi' | 'kuri' | 'goma' | 'postie' | 'yuzu' | 'anko' | 'kabocha' | 'ohagi' | 'yuki' | 'kumo' | 'sakura' | 'tako' | 'umi' | 'goya' | 'nami' | 'tsuyu';
+export type GuestId = 'kasa' | 'mochi' | 'kuri' | 'goma' | 'postie' | 'yuzu' | 'anko' | 'kabocha' | 'ohagi' | 'yuki' | 'kumo' | 'sakura' | 'tako' | 'umi' | 'goya' | 'nami' | 'tsuyu' | 'shika';
 export type DrinkId = 'usucha' | 'latte' | 'iced' | 'float' | 'strawberry' | 'honey' | 'hojicha' | 'ube' | 'sugar';
 export type SweetId = 'dango' | 'cake' | 'taiyaki';
 export type ItemId = DrinkId | SweetId;
@@ -157,19 +157,19 @@ export type Source = 'bowl' | 'tray' | CookerId | 'cake';
 /** Things done well. The day's third seal asks for some of one kind. */
 export type Feat = 'heart' | 'silky' | 'flow' | 'golden' | 'art' | 'ice' | 'fizz' | 'berry' | 'honey' | 'roast' | 'ube' | 'sugar' | 'pour' | 'pair' | 'kitten' | 'cake';
 /** What a guest is like. Each one asks for a slightly different way of serving. */
-export type HabitId = 'patient' | 'hurry' | 'nap' | 'twins' | 'encore' | 'sweet' | 'hum' | 'chat' | 'chilly' | 'dreamy' | 'gourmet' | 'cheer' | 'giving' | 'grumpy' | 'impatient' | 'rain';
+export type HabitId = 'patient' | 'hurry' | 'nap' | 'twins' | 'encore' | 'sweet' | 'hum' | 'chat' | 'chilly' | 'dreamy' | 'gourmet' | 'cheer' | 'giving' | 'grumpy' | 'impatient' | 'rain' | 'bow';
 /** Pieces of the tea garden at home, bought in any order. */
 export type GardenId = 'stones' | 'cushion' | 'tea' | 'chime' | 'lantern' | 'fountain' | 'bench' | 'swing' | 'pond' | 'maple' | 'bath' | 'lights';
 /** Bought in this order. Each one changes the truck or its crew, and the next day. */
-export type PartId = 'tyres' | 'grill' | 'soba' | 'cake' | 'icebox' | 'soda' | 'sumi' | 'yoke' | 'iron' | 'longTruck' | 'stove' | 'berry' | 'teaJar' | 'honey' | 'drum' | 'ube' | 'sugar' | 'sail';
+export type PartId = 'tyres' | 'grill' | 'soba' | 'cake' | 'icebox' | 'soda' | 'sumi' | 'yoke' | 'iron' | 'longTruck' | 'stove' | 'berry' | 'teaJar' | 'honey' | 'kiku' | 'drum' | 'ube' | 'sugar' | 'sail';
 /** Improvements in any order, with several levels. */
 export type ToolId =
   | 'whisk' | 'kettle' | 'sieve' | 'trays' | 'grillUp' | 'ironUp' | 'cakeUp'
   | 'bowls' | 'dangoTaste' | 'cakeTaste' | 'taiyakiTaste'
   | 'cushions' | 'tables' | 'lights' | 'flowers' | 'chime'
-  | 'shoes' | 'sobaSkill' | 'sumiSkill' | 'kitty';
+  | 'shoes' | 'sobaSkill' | 'sumiSkill' | 'kikuSkill' | 'kitty';
 export type UpgradeId = PartId | ToolId;
-export type StopId = 'hills' | 'tokyo' | 'hokkaido' | 'fuji' | 'kyoto' | 'osaka' | 'okinawa';
+export type StopId = 'hills' | 'tokyo' | 'hokkaido' | 'fuji' | 'kyoto' | 'nara' | 'osaka' | 'okinawa';
 
 /**
  * line: at the gate. walking: on the way to the table. waiting: sits and shows the order.
@@ -260,7 +260,7 @@ export interface CookSlot {
 /** sneak: reaching for the grill. caught: the player tapped in time. run: off with a crumb, nobody loses anything. */
 export type KittenStage = 'sneak' | 'caught' | 'run';
 
-export type Speaker = 'grandma' | 'chasen' | 'tetsu' | 'take' | 'soba' | 'sumi' | GuestId;
+export type Speaker = 'grandma' | 'chasen' | 'tetsu' | 'take' | 'soba' | 'sumi' | 'kiku' | GuestId;
 export type Mood = 'idle' | 'happy' | 'sad';
 /** What the story shows. The first ones play around the truck, the others are painted scenes. */
 export type Shot =
@@ -271,6 +271,7 @@ export type Shot =
   | 'fog' | 'sunrise' | 'teahouse' | 'dance'
   | 'river' | 'under' | 'sparkler'
   | 'aboard' | 'over' | 'along' | 'shopping' | 'shelter' | 'wheel' | 'mend' | 'plank' | 'button'
+  | 'winter' | 'nighttrain' | 'coin' | 'tin' | 'gold' | 'maples' | 'nara' | 'pillar' | 'goldcup'
   | 'sea' | 'beach' | 'gate' | 'boat' | 'paw' | 'cross' | 'sail' | 'towel';
 
 export interface StoryLine {

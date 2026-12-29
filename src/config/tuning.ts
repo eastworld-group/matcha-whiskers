@@ -216,7 +216,7 @@ export const TUNING = {
   },
   seals: {
     /** Share of the drinks that must be good for the second seal. The road starts easy. */
-    foam: { hills: 0.4, tokyo: 0.5, hokkaido: 0.55, fuji: 0.55, kyoto: 0.6, osaka: 0.6, okinawa: 0.65 },
+    foam: { hills: 0.4, tokyo: 0.5, hokkaido: 0.55, fuji: 0.55, kyoto: 0.6, nara: 0.6, osaka: 0.6, okinawa: 0.65 },
     /** Share of the hearts of a day that turn three seals gold. */
     hearts: 0.85,
   },
@@ -347,6 +347,8 @@ export const TUNING = {
     /** Foam a second that Soba makes while nobody whisks. How he sifts, and what Sumi does, is in `staff`. */
     sobaSkill: { costs: [140, 420, 820], power: [0, 0, 0.05, 0.1] },
     sumiSkill: { costs: [150, 420, 980], power: [0, 1, 2, 3] },
+    kiku: { costs: [260], power: [0, 1] },
+    kikuSkill: { costs: [260, 560, 980], power: [0, 1, 2, 3] },
     /** Seconds the kitten needs for one table. */
     kitty: { costs: [150, 360, 700], power: [0, 3.4, 2.1, 1.1] },
   },
@@ -354,6 +356,12 @@ export const TUNING = {
   staff: {
     /** They start out slow, and learn. By level: seconds between two shakes of Soba. */
     siftEvery: [1, 0.65, 0.55, 0.45],
+    /** By level of Kiku, none first: how much longer sweets stay fresh, and how much sooner they are ready. */
+    keeps: [1, 1.5, 1.5, 1.5, 2],
+    turns: [1, 1, 1.2, 1.2, 1.3],
+    /** From this level on she puts on what somebody waits for, after this many seconds. */
+    bakesFrom: 3,
+    bakeDelay: 2.4,
     /** Seconds before Soba whisks on when the player rests. */
     whiskDelay: 1,
     /** Seconds before Sumi takes the kettle, time enough to take it first. */
@@ -870,7 +878,7 @@ export const TUNING = {
       cat: [2, 520, 460],
     },
     /** How high each guest hums, in Hz. */
-    guests: { kasa: 340, mochi: 560, kuri: 500, goma: 540, postie: 400, yuzu: 620, anko: 460, kabocha: 380, ohagi: 330, yuki: 350, kumo: 300, sakura: 590, tako: 430, umi: 480, goya: 260, nami: 680, tsuyu: 320 },
+    guests: { kasa: 340, mochi: 560, kuri: 500, goma: 540, postie: 400, yuzu: 620, anko: 460, kabocha: 380, ohagi: 330, yuki: 350, kumo: 300, sakura: 590, tako: 430, umi: 480, goya: 260, nami: 680, tsuyu: 320, shika: 600 },
     voice: { volume: 0.06, attack: 0.02, decay: 0.09, gap: 0.12, drop: 0.94 },
     /** Overall loudness, 0 to 1. */
     volume: 0.55,

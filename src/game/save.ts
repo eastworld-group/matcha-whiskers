@@ -4,7 +4,7 @@ import type { UpgradeId } from '../shared/types';
 const KEY = 'matcha-whiskers-progress-2';
 
 /** The number of days on the road when this was saved. Lets a longer road move old days. */
-const ROAD = 28;
+const ROAD = 35;
 
 /** How many times this progress was saved, as far as this page knows, and which page did it last. */
 let saves = 0;
@@ -21,7 +21,8 @@ export function loadProgress(): Progress | undefined {
   try {
     if (!makesSense(kept)) throw new Error('not a save');
     const progress = withLadders(withUbe(withTaiyaki(withFuji(withOldWhisk(withCakeDay(kept as Progress))))));
-    return 'road' in kept ? progress : withFireworks(progress);
+    const lit = 'road' in kept ? progress : withFireworks(progress);
+    return withNara(lit, Number((kept as { road?: number }).road ?? 0));
   } catch {
     putAside();
     return undefined;
@@ -102,6 +103,22 @@ function withUbe(kept: Progress): Progress {
   const { upgrades } = kept;
   if (!upgrades || 'ube' in upgrades) return kept;
   return { ...kept, upgrades: { ...upgrades, ube: Number(farthestOf(kept) >= 20) } };
+}
+
+/** Kyoto got four more days and Nara three, so everything from the storm on comes seven days later. Whoever was past it finds the new days open on the road, and Kiku on the truck. */
+function withNara(kept: Progress, road: number): Progress {
+  if (road >= 35) return kept;
+  const { day, best, gold, told, untold, upgrades } = kept;
+  const moved = (old: number): number => (old >= 19 ? old + 7 : old);
+  return {
+    ...kept,
+    day: moved(day),
+    best: Object.fromEntries(Object.entries(best ?? {}).map(([old, seals]) => [moved(Number(old)), seals])),
+    ...(Array.isArray(gold) && { gold: gold.map(moved) }),
+    ...(told !== undefined && { told: moved(told) }),
+    ...(untold !== undefined && { untold: moved(untold) }),
+    ...(upgrades && farthestOf(kept) >= 19 && { upgrades: { ...upgrades, kiku: 1 } }),
+  };
 }
 
 /** Before there was a sieve, some things had fewer steps, and a few of them did all the work. Nobody loses a thing they could see. */

@@ -79,6 +79,16 @@ export const TUNES: Readonly<Record<TuneId, Tune>> = {
     bpm: 72, steps: 6, picks: 'keys', pattern: '0.2.3.',
     parts: [{ phrase: 'theme', lead: 'box', bass: true }, { phrase: 'answer', lead: 'kalimba', bass: true }, { phrase: 'theme' }, { phrase: 'answer', lead: 'box', under: 'keys' }],
   },
+  /** An old town, deer on the path, and nobody in a hurry. */
+  nara: {
+    bpm: 72, steps: 8, picks: 'koto', pattern: '0.2.1.3.',
+    own: {
+      chords: ['G', 'Em', 'C', 'G', 'G', 'Em', 'Am', 'G'],
+      line: `D5 - B4 - G4 - A4 - | B4 - - - . . B4 A4 | G4 - E4 - G4 - A4 - | A4 - - - - - . . |
+             D5 - B4 - D5 - E5 - | G5 - - E5 D5 - B4 - | C5 - B4 - A4 - E5 - | D5 - - - - - . .`,
+    },
+    parts: [{ phrase: 'own', lead: 'flute' }, { phrase: 'own', lead: 'koto', bass: true }, { phrase: 'theme', lead: 'flute' }, { phrase: 'own' }, { phrase: 'answer', lead: 'box' }],
+  },
   /** Rain on a roof: few notes, a lot of air, and time to listen. */
   rain: {
     bpm: 56, steps: 8, picks: 'keys', pattern: '0...2.3.',

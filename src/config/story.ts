@@ -2,9 +2,9 @@ import type { Mood, Speaker, StoryLine } from '../shared/types';
 
 /** Names on the chat boxes. */
 export const CAST: Readonly<Record<Speaker, string>> = {
-  grandma: 'Grandma Hana', chasen: 'Chasen', tetsu: 'Old Tetsu', take: 'Master Take', soba: 'Soba', sumi: 'Sumi',
+  grandma: 'Grandma Hana', chasen: 'Chasen', tetsu: 'Old Tetsu', take: 'Master Take', soba: 'Soba', sumi: 'Sumi', kiku: 'Kiku',
   kasa: 'Kasa', mochi: 'Mochi', kuri: 'Kuri', goma: 'Goma', postie: 'Postie', yuzu: 'Yuzu', anko: 'Anko', kabocha: 'Kabocha', ohagi: 'Ohagi',
-  yuki: 'Yuki', kumo: 'Kumo', sakura: 'Sakura', tako: 'Tako', umi: 'Umi', goya: 'Goya', nami: 'Nami', tsuyu: 'Tsuyu',
+  yuki: 'Yuki', kumo: 'Kumo', sakura: 'Sakura', tako: 'Tako', umi: 'Umi', goya: 'Goya', nami: 'Nami', tsuyu: 'Tsuyu', shika: 'Shika',
 };
 
 /** Told by nobody. */
@@ -141,9 +141,50 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     tell('whisk', 'Chasen holds out his paws. It fits exactly.'),
     say('whisk', 'grandma', 'He never met you, my boy. But he was already thinking of you.', 'sad'),
   ],
-  // The turn: the promise nearly breaks, and everything they gave away comes back.
   19: [
+    tell('tin', 'Early in the morning, Hana takes a small round tin out of the red bag. It rattles.'),
+    say('tin', 'grandma', 'This is the cup he dropped. I always told him I threw it away.'),
+    say('tin', 'chasen', 'Mrrp?'),
+    say('tin', 'grandma', 'Why I kept it? My dear, that was the day when everything began.', 'happy'),
+    say('carver', 'take', 'I only carve. But my apprentice can mend. Kiku! Come and look at this!', 'happy'),
+  ],
+  20: [
+    say('gold', 'kiku', 'First lacquer, then gold. People have mended cups like this for hundreds of years.'),
+    say('gold', 'grandma', 'Can you do it so that nobody sees the cracks?'),
+    say('gold', 'kiku', 'I can. But then nobody sees what this cup has lived through. I would rather draw it in gold.', 'happy'),
+  ],
+  21: [
+    say('gold', 'kiku', 'Today we do nothing. Lacquer dries when it wants to.'),
+    say('gold', 'chasen', 'Mrrp?'),
+    say('gold', 'kiku', 'Yes, nothing. It is the hardest part. I practised it for two years.', 'happy'),
+  ],
+  22: [
+    tell('maples', 'Tonight there are lanterns in the maples. All of Kyoto wants to sit under them.'),
+    say('maples', 'grandma', 'One more evening here. And then the road calls again.', 'happy'),
+  ],
+  23: [
     chapter('Chapter 4', 'The road to Osaka'),
+    tell('nara', 'The old road goes through Nara. Here the deer walk wherever they like.'),
+    say('nara', 'shika', 'Good morning! I bow. Then you bow. Then somebody gets a cracker. That is how it goes here.', 'happy'),
+    say('nara', 'grandma', 'And the antlers, my dear?'),
+    say('nara', 'shika', 'Paper! Everybody gives crackers to the deer. Nobody ever gave one to a cat.'),
+    say('nara', 'shika', 'But since I wear these? Eleven crackers!', 'happy'),
+  ],
+  24: [
+    tell('pillar', 'In the great wooden hall stands a pillar with a hole. Whoever fits through will be lucky.'),
+    say('pillar', 'shika', 'Children fit through. Big cats fit through. Everybody fits through!', 'happy'),
+    tell('pillar', 'Chasen does not fit through.'),
+    say('pillar', 'chasen', 'Mrrp.', 'sad'),
+    say('pillar', 'grandma', 'Breathe out, my dear. No, out!', 'happy'),
+  ],
+  25: [
+    say('goldcup', 'kiku', 'It is dry.'),
+    tell('goldcup', 'Seven thin gold lines. They look like a map of somewhere warm.'),
+    say('goldcup', 'kiku', 'Where it was broken, it is strongest now. I only know this about cups. But I know it very well.'),
+    say('goldcup', 'grandma', 'Tonight we drink from it, Chasen. Both of us.', 'happy'),
+  ],
+  // The turn: the promise nearly breaks, and everything they gave away comes back.
+  26: [
     tell('storm', 'On the road to Osaka, the storm comes. One wheel sinks into the mud.'),
     say('storm', 'grandma', 'The photo got wet. Chasen, his face is gone.', 'sad'),
     say('storm', 'grandma', 'I already forget his voice. Now I have lost his smile, too.', 'sad'),
@@ -161,7 +202,7 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('friends', 'grandma', 'Then we drive on. All the way!', 'happy'),
     say('festival', 'tako', 'Welcome to Osaka! They call us the kitchen of Japan. So nobody goes home hungry!', 'happy'),
   ],
-  20: [
+  27: [
     say('festival', 'tako', 'Tonight the river blooms! The biggest fireworks of the whole summer!', 'happy'),
     say('festival', 'grandma', 'The big ones? Oh. I have never seen them.'),
     say('under', 'grandma', 'Every summer Grandpa said, “Next year, Hana.” And then, far away, came the first boom.'),
@@ -170,14 +211,14 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('festival', 'chasen', 'Mrrp!', 'happy'),
     tell('festival', 'Chasen has already packed the blanket.'),
   ],
-  21: [
+  28: [
     say('festival', 'tako', 'A cat with a blue headband once sang on my stage. Terribly! He dedicated it to a Hana.', 'happy'),
     say('festival', 'grandma', 'Oh no. Not the song about the radish.'),
     say('festival', 'tako', 'That one! Tonight the stage is yours, Hana. Make us a bowl of your matcha!', 'happy'),
     say('festival', 'grandma', 'In front of everyone? With these paws?', 'sad'),
     say('festival', 'chasen', 'Mrrp.'),
   ],
-  22: [
+  29: [
     chapter('Chapter 5', 'The wide blue sea'),
     tell('ferry', 'The ferry hums all night. In the morning, the whole world is blue.'),
     say('sea', 'grandma', 'So this is the sea. Grandpa said it is like the sky, only it says hello.', 'happy'),
@@ -185,18 +226,18 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('beach', 'umi', 'Nowhere! You sit down and eat something. I am Umi. I sent you those purple yams.', 'happy'),
     say('beach', 'umi', 'Stay as long as you like. The sea is free, and so is the shade.', 'happy'),
   ],
-  23: [
+  30: [
     say('beach', 'goya', 'Hmph. A truck. On my beach.'),
     say('beach', 'umi', 'It is everybody’s beach, Goya.', 'happy'),
     say('beach', 'goya', 'Too loud. Too green. And much too bitter. Hmph.'),
     say('beach', 'umi', 'Says the cat who grows bitter melons! Here, my brown sugar. Nobody stays grumpy with that.', 'happy'),
   ],
-  24: [
+  31: [
     say('beach', 'nami', 'Is it ready? Is it ready now? And now?', 'happy'),
     say('beach', 'nami', 'I am Nami! I can swim to the big rock. Almost! Do you want to see? Now?', 'happy'),
     say('beach', 'grandma', 'Slowly, little wave. Tea needs a moment. And so do I.', 'happy'),
   ],
-  25: [
+  32: [
     tell('shelter', 'Soft rain, since early morning. And under the shade sits a cat whom nobody saw coming.'),
     say('shelter', 'tsuyu', 'I am Tsuyu. I only come when it rains. On other days I would not know what to say.'),
     say('shelter', 'grandma', 'We have met, dear. In Kyoto, under the maples.'),
@@ -205,7 +246,7 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('shelter', 'grandma', 'Then sit with me, dear. We can listen together.', 'happy'),
     say('shelter', 'umi', 'The wind turns tonight. Tie everything down, my dears.'),
   ],
-  26: [
+  33: [
     say('mend', 'goya', 'The hub is cracked. Right through. That needs good, dry wood. Hmph.'),
     tell('mend', 'He looks at one plank for a long time. It was meant for the boat. Then he takes the saw.'),
     say('mend', 'umi', 'We call it yuimaru. Today everybody helps you. Tomorrow, everybody helps me.', 'happy'),
@@ -217,7 +258,7 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('boat', 'umi', 'He washed it. Twice. And look, he sewed on patches!', 'happy'),
     say('boat', 'goya', 'That was the wind.'),
   ],
-  27: [
+  34: [
     say('boat', 'nami', 'Is she ready? Is she ready now?'),
     say('boat', 'goya', 'There is a plank missing. So, no. Hmph.'),
     say('boat', 'umi', 'He gave it to your wheel. He will never tell you. So I do.'),
@@ -226,7 +267,7 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('plank', 'grandma', 'He built it himself. It was always crooked.', 'happy'),
     say('plank', 'goya', '…It fits.'),
   ],
-  28: [
+  35: [
     say('beach', 'goya', 'I looked at the sky. I looked at the boat. Maybe next year.'),
     say('beach', 'grandma', 'Goya. We wash the last cup, and then we go. Not next year.', 'happy'),
     say('beach', 'goya', '…Hmph. Then make the tea strong.'),
@@ -235,9 +276,21 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
 
 /** After a day, before its evening. Told once. */
 export const ENDINGS: Readonly<Record<number, readonly StoryLine[]>> = {
+  4: [
+    tell('winter', 'When the shutters are down, Soba sweeps the yard. Nobody asked him to.'),
+    say('winter', 'soba', 'Last winter I slept behind this house. And every morning, there was a warm bowl on the step.'),
+    say('winter', 'soba', 'I thought somebody forgot it there. Every single day! Then I saw a red scarf behind the window.', 'happy'),
+    say('winter', 'grandma', 'I am an old cat. I forget things.', 'happy'),
+  ],
   6: [
     say('photo', 'grandma', 'Look! Behind the last lantern. Grandpa’s key, and his map.', 'happy'),
     say('photo', 'grandma', 'The first cross is on Tokyo. He never told me why.'),
+  ],
+  8: [
+    say('nighttrain', 'sumi', 'I poured tea on the night train. Eleven cars, four hundred cups. Nobody ever looked up.'),
+    say('nighttrain', 'sumi', 'One night my paws shook, and I spilled. And a quiet stranger said: “Take your time.”'),
+    say('nighttrain', 'sumi', 'He had a towel with three wavy lines. I never saw him again. But since then, I pour slowly.', 'happy'),
+    say('nighttrain', 'grandma', 'Then he is on this truck, too. A little.', 'happy'),
   ],
   9: [
     tell('shopping', 'In the evening she is back. With a hat, and with socks for everybody.'),
@@ -259,6 +312,12 @@ export const ENDINGS: Readonly<Record<number, readonly StoryLine[]>> = {
     say('bowls', 'grandma', 'Come, Chasen. His bowl is yours now.', 'happy'),
     { ...tell('bowls', 'The tea is warm. And on the map, three more crosses are waiting.'), answer: 'Let us find them!' },
   ],
+  13: [
+    tell('coin', 'Late at night, something small sits under the counter and counts. One coin. One coin. One coin.'),
+    say('coin', 'grandma', 'That is not for sweets, is it?'),
+    tell('coin', 'The kitten pushes the coin over to her. It wants to buy a ticket. For the truck.'),
+    say('coin', 'grandma', 'Oh, little one. You have been on board since the hills. Keep it. For luck.', 'happy'),
+  ],
   14: [
     tell('note', '“Hana. Make it warm, so nobody has to walk home cold.”'),
     say('lodge', 'grandma', 'So that is why he always held my paws.', 'sad'),
@@ -279,12 +338,37 @@ export const ENDINGS: Readonly<Record<number, readonly StoryLine[]>> = {
     say('whisk', 'grandma', 'Yes. Exactly like that.', 'happy'),
   ],
   19: [
+    say('gold', 'kiku', 'Seven pieces, and not one is missing. Somebody was very careful with this broken cup.'),
+    say('gold', 'grandma', '…Perhaps.', 'happy'),
+  ],
+  22: [
+    say('maples', 'kiku', 'The gold needs three more days. And this cup should not travel alone. It was dropped before.'),
+    say('maples', 'take', 'She means that she would like to come along. Her bundle has been packed since Tuesday.', 'happy'),
+    say('maples', 'grandma', 'Oh, I know that kind of bundle.', 'happy'),
+    { ...say('maples', 'kiku', 'I can watch your grill. I am good at watching.'), answer: 'There is room!' },
+  ],
+  23: [
+    say('gold', 'kiku', 'The first cup I ever made broke in my own paws. I hid it for a week. Then Master Take found it.'),
+    say('gold', 'kiku', 'He was not angry. He put it on the shelf, right in the middle. “Good,” he said. “Now you can start.”', 'happy'),
+  ],
+  24: [
+    tell('note', 'In the visitors’ book, in wobbly red pencil: “Stuck for one hour. Lovely people. Next time, bring butter.”'),
+    say('pillar', 'grandma', 'That summer he came home without one button on his coat. “The wind,” he said!', 'happy'),
+  ],
+  25: [
+    tell('goldcup', 'The tea is warm. She turns the cup until the longest line is on her side.'),
+    say('goldcup', 'grandma', 'He was so ashamed of this cup. I should have told him that I kept it.'),
+    say('goldcup', 'kiku', 'Perhaps he knew. Somebody always counts the pieces.'),
+    say('goldcup', 'grandma', '…Drink, my dear. It gets cold.', 'happy'),
+    tell('goldcup', 'In the dark behind the truck, a deer bows.'),
+  ],
+  26: [
     tell('dance', 'That night, all of Osaka dances around the drum.'),
     say('dance', 'grandma', 'I have not danced since our kitchen. My paws forgot how.', 'sad'),
     say('dance', 'tako', 'Then your paws have waited long enough!', 'happy'),
     tell('dance', 'One small step. Then another. And then she forgets to count.'),
   ],
-  20: [
+  27: [
     tell('river', 'The last cup is washed. Everybody finds a place by the river.'),
     say('river', 'tako', 'Now! Look up!', 'happy'),
     tell('river', 'Boom! And the whole sky opens, like a flower.'),
@@ -298,7 +382,7 @@ export const ENDINGS: Readonly<Record<number, readonly StoryLine[]>> = {
     say('river', 'grandma', '“Next year, Hana.” He said it every single summer.', 'sad'),
     say('river', 'grandma', 'Well, my dear. It is next year. And you were right to wait. Look who came along.', 'happy'),
   ],
-  21: [
+  28: [
     tell('together', 'Her paws shake. Then two small paws close around them.'),
     tell('together', 'Together they whisk. Slowly, and warm. Not one drop is spilled.'),
     say('together', 'grandma', 'You were once so small and wet. And now you hold my paws.', 'happy'),
@@ -314,21 +398,21 @@ export const ENDINGS: Readonly<Record<number, readonly StoryLine[]>> = {
     say('ferry', 'chasen', 'Mrrp!', 'happy'),
     { ...say('ferry', 'grandma', 'Every corner of Japan, we said. Are you coming?', 'happy'), answer: 'Of course!' },
   ],
-  22: [
+  29: [
     say('sea', 'umi', 'You sit so far up here, Hana. Do you not want to go in?'),
     say('sea', 'grandma', 'Oh, no. I only look.'),
     say('sea', 'umi', 'And what do you want?', 'happy'),
     say('sea', 'grandma', 'What do I want? Nobody has asked me that for a very long time.', 'sad'),
     tell('sea', 'She thinks about it until the stars come out.'),
   ],
-  24: [
+  31: [
     say('sea', 'nami', 'Why do you always sit up here? Are you scared?'),
     say('sea', 'grandma', 'When I was as small as you, I told everybody that one day I would sail on it.', 'happy'),
     say('sea', 'grandma', 'Then came the tea house. And Grandpa. And Chasen. All of it good. And one day I was old.'),
     say('sea', 'nami', 'So you forgot it?'),
     say('sea', 'grandma', 'No, little wave. I only put it away. Very carefully.', 'sad'),
   ],
-  25: [
+  32: [
     tell('shelter', 'In the evening the quiet cat is gone. The cushion is dry. On it lies one blue button.'),
     say('shelter', 'grandma', '“I lost a button,” he always said. Every summer, the same one.'),
     tell('wheel', 'Then the storm comes, and the truck rolls for shelter. Clonk! The front wheel drives on alone.'),
@@ -347,13 +431,13 @@ export const ENDINGS: Readonly<Record<number, readonly StoryLine[]>> = {
     say('boat', 'goya', 'And? Did it ever come, his next year?'),
     say('boat', 'grandma', 'It did. But it needed a little help.', 'happy'),
   ],
-  26: [
+  33: [
     say('paw', 'nami', 'Only one paw! Only one! Now!', 'happy'),
     say('paw', 'grandma', 'One paw, then. Oh! It is warm!', 'happy'),
     tell('paw', 'Chasen stays where he is. Somebody has to guard the dry rock.'),
     say('paw', 'grandma', 'All these years I was sure it would be cold.'),
   ],
-  27: [
+  34: [
     tell('cross', 'In the evening, Hana takes out the map. And Grandpa’s red pencil, short as a bean.'),
     say('cross', 'grandma', 'All these crosses are his. I followed every one, and I would do it again.'),
     say('cross', 'grandma', 'But this one is mine.', 'happy'),
@@ -362,7 +446,7 @@ export const ENDINGS: Readonly<Record<number, readonly StoryLine[]>> = {
     say('button', 'grandma', 'There. Now nobody has to look for it any more.', 'happy'),
     say('button', 'chasen', 'Mrrp.', 'happy'),
   ],
-  28: [
+  35: [
     tell('beach', 'The last cup is washed. Chasen takes down the awning. Now it is a sail again.'),
     tell('sail', 'And before the sun is up, five cats sail out on the quiet sea.'),
     say('sail', 'goya', 'She floats. Forty years I was afraid she would not. And she simply floats.', 'happy'),
