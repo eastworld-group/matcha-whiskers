@@ -37,6 +37,7 @@ const HELD: Readonly<Record<MixId, { readonly art: ArtName; readonly height: num
   sugar: { art: 'sugar-spoon', height: 98, x: 0.5, y: 1, lean: 0.1, up: 2, goes: { x: 0.85, y: 0.85 } },
   sesame: { art: 'pestle', height: 104, x: 0.5, y: 0.98, lean: 0.14, up: 2, goes: { x: 1, y: 1 } },
   apple: { art: 'peeler-1', height: 0, x: 0.5, y: 0.5, lean: 0, up: 0, goes: { x: 0, y: 0 } },
+  spring: { art: 'spring-twig', height: 94, x: 0.5, y: 333 / 340, lean: 0, up: 0, goes: { x: 1, y: 1 } }, // Chapter 10: provisional
   chestnut: { art: 'piping-bag', height: 94, x: 0.5, y: 333 / 340, lean: 0, up: 0, goes: { x: 1, y: 1 } },
   // Turned on the press, see `moveLemon`.
   lemon: { art: 'lemon-half', height: 0, x: 0.5, y: 0.5, lean: 0, up: 0, goes: { x: 0, y: 0 } },

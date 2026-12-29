@@ -17,6 +17,7 @@ export class Robot {
   parties = 0;
   /** Opt in so the ordinary single-cup timing runs stay comparable. */
   usePairs = false;
+  aimForSilkyGoal = false;
   pairs = 0;
   private parkedFor = -1;
   private lastDrink?: DrinkId;
@@ -64,7 +65,21 @@ export class Robot {
 
   /** Plays until the evening, or until `enough`. Returns the seconds it took. */
   playDay(enough: () => boolean = () => false): number {
+    const seconds = this.playService(enough);
+    if (this.now.screen !== 'service') {
+      this.run.skipStory();
+      this.run.skipFilm();
+    }
+    return seconds;
+  }
+
+  /** Leave the evening story and the last bowl to the player. */
+  playService(enough: () => boolean = () => false): number {
     this.run.skipStory();
+    if (this.now.board) {
+      this.run.chasensChoice();
+      this.run.openBoard();
+    }
     const start = this.ms;
     while (this.now.screen === 'service') {
       if (enough()) return (this.ms - start) / 1000;
@@ -73,16 +88,15 @@ export class Robot {
       this.run.step(this.ms);
       this.act();
     }
-    const seconds = (this.ms - start) / 1000;
-    // Some days end with a piece of the story.
-    this.run.skipStory();
-    return seconds;
+    return (this.ms - start) / 1000;
   }
 
   /** One small thing at a time, like a thumb. */
   private act(): void {
     const { run, now, ms } = this;
     const { bowl } = now;
+    // Even a green-foam player can take a little longer for the last three silky bowls.
+    const foam = this.aimForSilkyGoal && now.goal.feat === 'silky' && now.goal.have < now.goal.count ? Math.max(this.foam, 0.9) : this.foam;
     if (this.peeling) {
       if (bowl.mix?.what === 'apple' && bowl.mix.held) {
         run.move(this.peelPath(this.peeling++ / 60), ms);
@@ -94,7 +108,7 @@ export class Robot {
     }
     if (this.whiskFrom !== null) {
       const order = this.wanted();
-      if (bowl.phase === 'whisk' && bowl.foam < this.foam && now.target >= 0) {
+      if (bowl.phase === 'whisk' && bowl.foam < foam && now.target >= 0) {
         run.move(this.stroke((ms - this.whiskFrom) / 1000), ms);
         return;
       }
@@ -116,7 +130,7 @@ export class Robot {
     }
     const { tables, guests, kitten } = now;
     if (this.usePairs && now.goal.feat === 'pair' && this.parkedFor >= 0) {
-      if (now.pair && bowl.foam >= this.foam) {
+      if (now.pair && bowl.foam >= foam) {
         const sent = run.sendPair(ms);
         if (sent) {
           this.pairs++;
@@ -125,7 +139,8 @@ export class Robot {
         return this.did(sent);
       }
       if (now.target === this.parkedFor && bowl.phase !== 'served') {
-        const other = guests.find(g => g.table !== this.parkedFor && g.stage === 'waiting' && !g.thinking && nextDrink(g));
+        const other = guests.find(g => g.table !== this.parkedFor && g.stage === 'waiting' && !g.thinking && nextDrink(g) &&
+          (!run.today.board || canBecome(nextDrink(g)!, bowl)));
         if (other) return this.did(run.tapTable(other.table, ms));
       }
     }
@@ -189,7 +204,7 @@ export class Robot {
       case 'whisk':
       case 'milk': {
         if (now.target < 0) break;
-        if (bowl.phase === 'whisk' && bowl.foam < this.foam) {
+        if (bowl.phase === 'whisk' && bowl.foam < foam) {
           this.whiskFrom = ms;
           this.actions += 1;
           run.press(this.stroke(0), ms);
@@ -222,6 +237,7 @@ export class Robot {
         else if (drink === 'sugar' && !bowl.sugar) this.did(run.pressStation('sugar', ms) || true);
         else if (drink === 'sesame' && !bowl.sesame) this.did(run.pressStation('sesame', ms) || true);
         else if (drink === 'chestnut' && !bowl.chestnut) this.did(run.pressStation('chestnut', ms) || true);
+        else if (drink === 'spring' && !bowl.spring) this.did(run.pressStation('spring', ms) || true);
         else if (drink === 'lemon' && !bowl.lemon) this.did(run.pressStation('lemon', ms) || true);
         else if (drink === 'honeylemon' && !(bowl.honey && bowl.lemon)) this.did(run.pressStation(bowl.honey ? 'lemon' : 'honey', ms) || true);
         else if (drink === 'float' && !bowl.fizz) this.did(run.pressStation('soda', ms) || true);

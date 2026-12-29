@@ -58,6 +58,9 @@ const BOARD: readonly Task[] = [
   { id: 'chestnut-15', text: 'Serve 15 chestnut matcha', icon: 'chestnut', count: 15, coins: 60, from: 52, of: { made: 'chestnut' } },
   { id: 'house-3', text: 'Give the tea house 3 new things', icon: 'house-curtain', count: 3, coins: 150, from: 51, of: { all: 'house' } },
   { id: 'house-7', text: 'Finish the old tea house', icon: 'house-sign', count: 7, coins: 400, from: 53, of: { all: 'house' } },
+  { id: 'spring-15', text: 'Pick 15 bowls of spring matcha', icon: 'spring', count: 15, coins: 80, from: 64, of: { made: 'spring' } },
+  { id: 'dumplings-10', text: 'Serve 10 tea dumplings', icon: 'teadumpling', count: 10, coins: 60, from: 64, of: { made: 'teadumpling' } },
+  { id: 'friends-30', text: 'Make 30 friends', icon: 'friends', count: 30, coins: 150, from: 68, of: { all: 'friends' } },
   { id: 'guests-500', text: 'Look after 500 guests', icon: 'tray', count: 500, coins: 120, from: 30, of: { all: 'guests' } },
 ];
 

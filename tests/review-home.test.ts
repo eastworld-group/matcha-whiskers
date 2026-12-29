@@ -139,7 +139,7 @@ it('the map opens every next day for exactly its price',()=>{
     if(plan.needs) expect(r.now.upgrades[plan.needs]).toBe(1);
     if(cost){
       const poor=new Robot(at(d-1,{evening:true,best:at(d).best,coins:cost-1}));
-      poor.run.goHome();expect(poor.run.canOpen(d)).toBe(false);
+      poor.run.goHome();expect(poor.run.canOpen(d)).toBe(plan.needs === 'board');
     }
   }
   const end=DAYS.at(-1)!.day;

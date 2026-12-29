@@ -18,6 +18,7 @@ const props: Record<StationId, ArtName[]> = {
   roast: ['roast', 'roast-pan', 'hojicha'], sugar: ['sugar-jar', 'sugar-spoon', 'sugar'],
   ube: ['ube-yam', 'ube-jug', 'ube'], sesame: ['sesame-jar', 'pestle', 'sesame'],
   lemon: ['lemon-crate', 'lemon-half', 'squeezer', 'lemon'], chestnut: ['chestnut-basket', 'piping-bag', 'chestnut'],
+  spring: ['spring', 'spring-twig', 'spring-shoot', 'spring-branch', 'spring-leaf'],
   apple: ['apple-crate', 'apple', 'apple-whole', 'apple-bare', 'apple-flower', 'apple-peel'],
   sifter: ['sifter'], kettle: ['kettle'],
 };

@@ -1,4 +1,5 @@
 import type { DrawWish, DrinkId, Feat, GuestId, ItemId, PartId, SpecialId, StationId, StopId, SweetId, ToolId } from '../shared/types';
+import { DRINKS, isTaste } from '../logic/board';
 import type { ArtName } from './art';
 
 interface Special { readonly item: SpecialId; readonly made: 'ready' | 'peel'; /** The day when the story brings it. Left out: the first day of the stop. */ readonly from?: number }
@@ -9,6 +10,7 @@ export const SPECIALS: Readonly<Partial<Record<StopId, Special>>> = {
   miyajima: { item: 'maplecake', made: 'ready' },
   nagano: { item: 'pie', made: 'ready', from: 51 },
   aomori: { item: 'pie', made: 'peel' },
+  uji: { item: 'teadumpling', made: 'ready' },
   sendai: { item: 'zunda', made: 'ready' },
 };
 export const specialOn = ({ stop, day }: Pick<DayPlan, 'stop' | 'day'>): Special | undefined => {
@@ -23,6 +25,7 @@ export const STAND_ART = {
   ricecake: { piece: 'ricecake', stand: ['ricecake-0', 'ricecake-1', 'ricecake-2', 'ricecake-3'] },
   takoyaki: { piece: 'takoyaki', stand: ['takoyaki-0', 'takoyaki-1', 'takoyaki-2', 'takoyaki-3'] },
   maplecake: { piece: 'maplecake', stand: ['maplecake-0', 'maplecake-1', 'maplecake-2', 'maplecake-3'] },
+  teadumpling: { piece: 'teadumpling', stand: ['teadumpling-0', 'teadumpling-1', 'teadumpling-2', 'teadumpling-3'] },
   zunda: { piece: 'zunda', stand: ['zunda-0', 'zunda-1', 'zunda-2', 'zunda-3'] },
 } as const;
 export const isOnStand = (item: ItemId): item is keyof typeof STAND_ART => item in STAND_ART;
@@ -56,7 +59,9 @@ export interface DayPlan {
   readonly goal: { readonly feat: Feat; readonly count: number };
   /** Lanterns and their party. */
   readonly lanterns: boolean;
-  readonly rushes?: 1 | 2;
+  readonly board?: boolean;
+  readonly finale?: boolean;
+  readonly rushes?: 1 | 2 | 3;
   readonly secondRound?: boolean;
   /** How many times the kitten comes by. */
   readonly kitten: number;
@@ -84,6 +89,10 @@ const CHESTNUT: readonly StationId[] = ['sifter', 'kettle', 'milk', 'roast', 'ho
 const APPLES: readonly StationId[] = [...SODA, 'honey', 'lemon', 'apple'];
 const PAPER: readonly StationId[] = [...ICE, 'honey', 'lemon', 'apple', 'chestnut'];
 const SENDAI: readonly StationId[] = [...ICE, 'berry', 'ube', 'chestnut'];
+
+const UJI: readonly StationId[] = [...ICE, 'honey', 'chestnut', 'spring'];
+const PORCH: readonly StationId[] = [...MILK, 'honey', 'lemon', 'chestnut', 'spring', 'roast'];
+const GATE: readonly StationId[] = [...ICE, 'berry', 'honey', 'chestnut', 'spring'];
 
 export const DAYS: readonly DayPlan[] = [
   {
@@ -1309,6 +1318,165 @@ export const DAYS: readonly DayPlan[] = [
     goal: { feat: 'pair', count: 4 },
     goodnight: 'Three faces shine on the road to Uji.',
   },
+  {
+    day: 64, stop: 'uji', title: 'Two leaves and a bud', tables: 3, stations: UJI, lanterns: true, kitten: 1,
+    guests: [
+      { guest: 'chiyo', drink: 'spring', sweet: 'teadumpling' },
+      { guest: 'kasa', drink: 'spring', after: 3 },
+      { guest: 'mochi', drink: 'latte', after: 3 },
+      { guest: 'anko', drink: 'honey', sweet: 'teadumpling', after: 3 },
+      { guest: 'yuzu', drink: 'chestnut', draw: 'dots', after: 3 },
+      { guest: 'postie', drink: 'spring', sweet: 'dango', after: 3 },
+      { guest: 'yuki', drink: 'iced', sweet: 'teadumpling', after: 3 },
+      { guest: 'gen', drink: 'spring', after: 3 },
+      { guest: 'sakura', drink: 'chestnut', draw: 'ring', after: 3 },
+      { guest: 'kabocha', drink: 'latte', sweet: 'dango', after: 3 },
+      { guest: 'chiyo', drink: 'spring', sweet: 'teadumpling', after: 3 },
+      { guest: 'kaede', drink: 'chestnut', draw: 'stripes', after: 3 },
+      { guest: 'yone', drink: 'honey', sweet: 'teadumpling', after: 3 },
+      { guest: 'ohagi', drink: 'spring', after: 3 },
+    ],
+    goal: { feat: 'spring', count: 4 },
+    goodnight: 'One more night to count.',
+  },
+  {
+    day: 65, stop: 'uji', title: 'The third basket', tables: 3, stations: UJI, lanterns: true, kitten: 1,
+    guests: [
+      { guest: 'kasa', drink: 'usucha' },
+      { guest: 'mugi', drink: 'usucha', after: 3 },
+      { guest: 'chiyo', drink: 'usucha', sweet: 'teadumpling', after: 3 },
+      { guest: 'mochi', drink: 'latte', after: 3 },
+      { guest: 'postie', drink: 'iced', sweet: 'dango', after: 3 },
+      { guest: 'gen', drink: 'spring', sweet: 'teadumpling', after: 3 },
+      { guest: 'yuzu', drink: 'chestnut', draw: 'dots', after: 3 },
+      { guest: 'nami', drink: 'honey', after: 3 },
+      { guest: 'anko', drink: 'spring', sweet: 'teadumpling', after: 3 },
+      { guest: 'sakura', drink: 'chestnut', draw: 'ring', after: 3 },
+      { guest: 'tako', drink: 'latte', sweet: 'taiyaki', after: 3 },
+      { guest: 'yuki', drink: 'spring', sweet: 'teadumpling', after: 3 },
+      { guest: 'kaede', drink: 'chestnut', draw: 'stripes', after: 3 },
+      { guest: 'kabocha', drink: 'iced', sweet: 'dango', after: 3 },
+      { guest: 'chiyo', drink: 'spring', sweet: 'teadumpling', after: 3 },
+    ],
+    goal: { feat: 'pair', count: 4 },
+    goodnight: 'A little red sign among the leaves.',
+  },
+  {
+    day: 66, stop: 'uji', title: 'The eighty-eighth night', tables: 3, stations: UJI, lanterns: true, kitten: 1,
+    guests: [
+      { guest: 'kasa', drink: 'spring' },
+      { guest: 'mugi', drink: 'spring', after: 3 },
+      { guest: 'chiyo', drink: 'spring', sweet: 'teadumpling', after: 3 },
+      { guest: 'yuzu', drink: 'spring', after: 3 },
+      { guest: 'gen', drink: 'spring', sweet: 'teadumpling', after: 3 },
+      { guest: 'kaede', drink: 'chestnut', draw: 'stripes', after: 3 },
+      { guest: 'postie', drink: 'spring', sweet: 'dango', after: 3 },
+      { guest: 'mochi', drink: 'spring', sweet: 'teadumpling', after: 3 },
+      { guest: 'sakura', drink: 'chestnut', draw: 'ring', after: 3 },
+      { guest: 'kabocha', drink: 'spring', after: 3 },
+      { guest: 'anko', drink: 'spring', sweet: 'teadumpling', after: 3 },
+      { guest: 'yone', drink: 'honey', after: 3 },
+      { guest: 'ohagi', drink: 'chestnut', draw: 'dots', after: 3 },
+      { guest: 'yuki', drink: 'spring', sweet: 'teadumpling', after: 3 },
+      { guest: 'chiyo', drink: 'spring', after: 3 },
+    ],
+    goal: { feat: 'spring', count: 8 },
+    goodnight: 'Two leaves, one bud, enough for two.',
+  },
+  {
+    day: 67, stop: 'hilltop', title: 'Over the hill', tables: 3, stations: UJI, lanterns: true, kitten: 1,
+    guests: [
+      { guest: 'postie', drink: 'latte' },
+      { guest: 'kasa', drink: 'latte', sweet: 'cake', after: 3 },
+      { guest: 'kuri', drink: 'spring', sweet: 'dango', after: 3 },
+      { guest: 'goma', drink: 'spring', sweet: 'dango', after: 3 },
+      { guest: 'mochi', drink: 'honey', after: 3 },
+      { guest: 'yuzu', drink: 'chestnut', draw: 'dots', after: 3 },
+      { guest: 'anko', drink: 'iced', sweet: 'cake', after: 3 },
+      { guest: 'ohagi', drink: 'iced', after: 3 },
+      { guest: 'kabocha', drink: 'spring', after: 3 },
+      { guest: 'kasa', drink: 'spring', sweet: 'cake', after: 3 },
+      { guest: 'kuri', drink: 'chestnut', draw: 'ring', after: 3 },
+      { guest: 'goma', drink: 'chestnut', draw: 'stripes', after: 3 },
+      { guest: 'postie', drink: 'latte', sweet: 'taiyaki', after: 3 },
+      { guest: 'mochi', drink: 'honey', sweet: 'cake', after: 3 },
+      { guest: 'anko', drink: 'spring', sweet: 'dango', after: 3 },
+      { guest: 'ohagi', drink: 'spring', after: 3 },
+    ],
+    goal: { feat: 'heart', count: 10 },
+    goodnight: 'The road home smells of rain.',
+  },
+  {
+    day: 68, stop: 'teahouse', board: true, title: 'The porch', tables: 3, needs: 'board', stations: PORCH, lanterns: true, kitten: 1,
+    guests: [
+      { guest: 'tsuyu', drink: 'spring' },
+      { guest: 'kasa', drink: 'honey', sweet: 'cake', after: 3 },
+      { guest: 'mochi', drink: 'latte', after: 3 },
+      { guest: 'kabocha', drink: 'spring', after: 3 },
+      { guest: 'umi', drink: 'honeylemon', sweet: 'dango', after: 3 },
+      { guest: 'goya', drink: 'honey', after: 3 },
+      { guest: 'gen', drink: 'chestnut', draw: 'dots', after: 3 },
+      { guest: 'kaede', drink: 'chestnut', draw: 'stripes', after: 3 },
+      { guest: 'anko', drink: 'latte', sweet: 'cake', after: 3 },
+      { guest: 'minato', drink: 'lemon', after: 3 },
+      { guest: 'yone', drink: 'spring', sweet: 'cake', after: 3 },
+      { guest: 'ohagi', drink: 'chestnut', draw: 'ring', after: 3 },
+      { guest: 'postie', drink: 'spring', sweet: 'taiyaki', after: 3 },
+      { guest: 'yuki', drink: 'honey', sweet: 'cake', after: 3 },
+      { guest: 'nami', drink: 'lemon', after: 3 },
+      { guest: 'kasa', drink: 'hojicha', after: 3 },
+    ],
+    goal: { feat: 'heart', count: 10 },
+    goodnight: 'Two wet paws under one shawl.',
+  },
+  {
+    day: 69, stop: 'teahouse', board: true, title: 'Everybody', tables: 3, rushes: 3, stations: GATE, lanterns: true, kitten: 1,
+    guests: [
+      { guest: 'kumo', drink: 'latte' },
+      { guest: 'yuki', drink: 'spring', sweet: 'cake', after: 3 },
+      { guest: 'kasa', drink: 'usucha', after: 3 },
+      { guest: 'sakura', drink: 'chestnut', draw: 'ring', after: 3 },
+      { guest: 'postie', drink: 'iced', sweet: 'dango', after: 3 },
+      { guest: 'tako', drink: 'strawberry', after: 3 },
+      { guest: 'umi', drink: 'latte', after: 3 },
+      { guest: 'goya', drink: 'spring', sweet: 'cake', after: 3 },
+      { guest: 'nami', drink: 'iced', after: 3 },
+      { guest: 'fuku', drink: 'spring', second: 'latte', after: 3 },
+      { guest: 'gen', drink: 'honey', after: 3 },
+      { guest: 'kaede', drink: 'chestnut', draw: 'dots', after: 3 },
+      { guest: 'minato', drink: 'honey', sweet: 'taiyaki', after: 3 },
+      { guest: 'yone', drink: 'spring', sweet: 'cake', after: 3 },
+      { guest: 'yama', drink: 'latte', after: 3 },
+      { guest: 'ringo', drink: 'iced', sweet: 'dango', after: 3 },
+      { guest: 'sasa', drink: 'chestnut', draw: 'stripes', after: 3 },
+      { guest: 'chiyo', drink: 'spring', sweet: 'cake', after: 3 },
+    ],
+    goal: { feat: 'pair', count: 5 },
+    goodnight: 'There is sawdust on every tail.',
+  },
+  {
+    day: 70, stop: 'teahouse', board: true, finale: true, title: 'Every day at four', tables: 3, stations: PORCH, lanterns: true, kitten: 1,
+    guests: [
+      { guest: 'kasa', drink: 'spring' },
+      { guest: 'mugi', drink: 'spring', after: 3 },
+      { guest: 'chiyo', drink: 'spring', sweet: 'cake', after: 3 },
+      { guest: 'mochi', drink: 'latte', after: 3 },
+      { guest: 'kuri', drink: 'honey', sweet: 'dango', after: 3 },
+      { guest: 'goma', drink: 'honey', sweet: 'dango', after: 3 },
+      { guest: 'sakura', drink: 'chestnut', draw: 'ring', after: 3 },
+      { guest: 'shika', drink: 'latte', sweet: 'cake', after: 3 },
+      { guest: 'tako', drink: 'spring', after: 3 },
+      { guest: 'umi', drink: 'lemon', after: 3 },
+      { guest: 'goya', drink: 'honeylemon', sweet: 'taiyaki', after: 3 },
+      { guest: 'fuku', drink: 'spring', second: 'usucha', after: 3 },
+      { guest: 'kaede', drink: 'chestnut', draw: 'stripes', after: 3 },
+      { guest: 'yone', drink: 'hojicha', sweet: 'cake', after: 3 },
+      { guest: 'sasa', drink: 'chestnut', draw: 'dots', after: 3 },
+      { guest: 'postie', drink: 'spring', sweet: 'cake', after: 3 },
+    ],
+    goal: { feat: 'silky', count: 3 },
+    goodnight: 'Come again tomorrow, dear. At four.',
+  },
 ];
 
 export interface Part {
@@ -1347,6 +1515,7 @@ export const PARTS: readonly Part[] = [
   { id: 'couple', icon: 'haru-happy', name: 'Let Haru and Natsu help', effect: 'Two who wait play their game' },
   { id: 'bigLight', icon: 'big-light', name: 'Room for the big light', effect: 'A party starts one guest sooner' },
   { id: 'branch', icon: 'branch', name: 'A branch of bamboo', effect: 'Every wish hangs a strip. Each brings 1 more coin' },
+  { id: 'board', icon: 'menu-board', name: 'Menu board', effect: 'Choose six tastes on the porch' },
 ];
 
 /** The shop has one page for the truck, and one for each kind of improvement. */
@@ -1373,7 +1542,7 @@ export interface Extra {
 export const opensOn = ({ from, later }: Extra, level: number): number => (level > 0 ? later?.[level - 1] : undefined) ?? from;
 
 /** The ladder of one tool. Its pictures are numbered from 1. */
-const steps = (art: 'whisk' | 'kettle' | 'sifter' | 'bowl' | 'seat' | 'street' | 'brush', names: readonly string[]): Extra['steps'] =>
+const steps = (art: 'whisk' | 'kettle' | 'sifter' | 'bowl' | 'seat' | 'street' | 'brush' | 'basket' | 'doorbell' | 'ladder', names: readonly string[]): Extra['steps'] =>
   names.map((name, i) => ({ icon: `${art}-${i + 1}` as ArtName, name }));
 
 export const EXTRAS: readonly Extra[] = [
@@ -1447,6 +1616,21 @@ export const EXTRAS: readonly Extra[] = [
     steps: steps('brush', ['Cream bag', 'Small brush', 'Soft brush', 'Yama’s old brush']),
     effects: ['Drawings pay 3 more', 'Sumi draws what is asked for', 'Drawings pay 8 more'],
   },
+  {
+    id: 'basket', shelf: 'food', icon: 'basket-1', name: 'Picking basket', from: 64, later: [65, 66],
+    steps: steps('basket', ['Old basket', 'Willow basket', 'Green basket', 'Chiyo’s basket']),
+    effects: ['Spring matcha pays 2 more', 'Spring matcha pays 4 more', 'Spring matcha pays 6 more'],
+  },
+  {
+    id: 'doorbell', shelf: 'room', icon: 'doorbell-1', name: 'Door bell', from: 67, later: [68, 69],
+    steps: steps('doorbell', ['Rusty bell', 'Brass bell', 'Ribbon bell', 'Kumo’s big bell']),
+    effects: ['Porch tea stays warm 5% longer', 'Porch tea stays warm 10% longer', 'Porch tea stays warm 15% longer'],
+  },
+  {
+    id: 'ladder', shelf: 'room', icon: 'ladder-1', name: 'Board ladder', from: 68, later: [69, 70],
+    steps: steps('ladder', ['Old ladder', 'Pine ladder', 'Folding ladder', 'Painted ladder']),
+    effects: ['Board drinks pay 1 more', 'Board drinks pay 2 more', 'Board drinks pay 3 more'],
+  },
 ];
 
 export const SHELVES: readonly { readonly id: ShelfId; readonly name: string }[] = [
@@ -1459,8 +1643,14 @@ export function stationsFor({ stations }: DayPlan, upgrades: Readonly<Record<str
 }
 
 /** Everything a guest of this day may order. */
-export function menuOf({ guests }: DayPlan): readonly ItemId[] {
-  return [...new Set(guests.flatMap(({ drink, sweet, second }): ItemId[] => [drink, ...(sweet ? [sweet] : []), ...(second ? [second] : [])]))];
+export function menuOf({ guests, stations, board }: DayPlan): readonly ItemId[] {
+  const items = new Set(guests.flatMap(({ drink, sweet, second }): ItemId[] => [drink, ...(sweet ? [sweet] : []), ...(second ? [second] : [])]));
+  if (board) {
+    items.add('usucha');
+    for (const station of stations) if (isTaste(station)) items.add(DRINKS[station]);
+    if (stations.includes('honey') && stations.includes('lemon')) items.add('honeylemon');
+  }
+  return [...items];
 }
 
 export interface Recipe {
@@ -1490,6 +1680,11 @@ export const RECIPES: Readonly<Record<ItemId, Recipe>> = {
   sesame: { name: 'Black sesame matcha', picture: 'sesame', steps: [TEA, { icon: 'sesame-jar', text: 'Tap the sesame' }, { icon: 'pestle', text: 'Crack every seed' }, SEND] },
   lemon: { name: 'Lemon matcha', picture: 'lemon', steps: [TEA, { icon: 'lemon-crate', text: 'Tap the lemons' }, { icon: 'squeezer', text: 'Turn it back and forth' }, SEND] },
   chestnut: { name: 'Chestnut matcha', picture: 'chestnut', steps: [TEA, { icon: 'chestnut-basket', text: 'Tap the chestnuts' }, { icon: 'piping-bag', text: 'Draw what you like' }, SEND] },
+  spring: { name: 'Spring matcha', picture: 'spring', steps: [TEA, { icon: 'spring-twig', text: 'Tap the branch' }, { icon: 'spring-shoot', text: 'Slide up each shoot' }, SEND] },
+  teadumpling: {
+    name: 'Tea dumplings', picture: STAND_ART.teadumpling.piece,
+    steps: [{ icon: STAND_ART.teadumpling.stand[3], text: 'Tap the stand' }, { icon: STAND_ART.teadumpling.piece, text: 'One stick goes out' }],
+  },
   pie: {
     name: 'Little apple pies', picture: STAND_ART.pie.piece,
     steps: [{ icon: 'apple-crate', text: 'Tap the apples' }, { icon: 'apple-peel', text: 'Peel round in one go' },
@@ -1550,11 +1745,11 @@ export const RIGS: readonly { readonly part: PartId | null; readonly picture: Ar
 /** Days when the place hides in fog: all day, or until the story after that day has opened the sky. */
 export const FOG: Readonly<Partial<Record<number, 'stays' | 'lifts'>>> = { 15: 'stays', 16: 'lifts' };
 /** Soft rain all day. Guests stay longer, and something hot is worth a little more. */
-export const RAIN: ReadonlySet<number> = new Set([17, 32, 36, 38, 40, 48]);
+export const RAIN: ReadonlySet<number> = new Set([17, 32, 36, 38, 40, 48, 68]);
 /** How it snows in the mountains. Other days there have a clear sky. In heavy snow something hot is worth more, as in the rain. */
 export const SNOW: Readonly<Partial<Record<number, 'light' | 'heavy'>>> = { 50: 'light', 51: 'light', 53: 'light', 54: 'heavy' };
 /** Evenings when the guests come after dark. */
-export const NIGHT: ReadonlySet<number> = new Set([55, 61, 63]);
+export const NIGHT: ReadonlySet<number> = new Set([55, 61, 63, 66]);
 /** Days of the tea contest in Yame: Gen collects paw prints, too. */
 export const CONTEST: ReadonlySet<number> = new Set([39, 41]);
 /** What the sea does around the gate: it goes away while the guests are served, or it is gone all day. Otherwise it is high. */
@@ -1564,7 +1759,7 @@ export const QUARREL = { cats: ['minato', 'kaede'] as readonly GuestId[], until:
 /** Nights with the big fireworks over the river. */
 export const FIREWORKS: ReadonlySet<number> = new Set([27]);
 /** How the places are called on the drive button. */
-export const PLACES: Readonly<Record<StopId, string>> = { hills: 'Home', tokyo: 'Tokyo', hokkaido: 'Hokkaido', fuji: 'Mt Fuji', kyoto: 'Kyoto', nara: 'Nara', osaka: 'Osaka', okinawa: 'Okinawa', yame: 'Yame', hiroshima: 'the harbour', miyajima: 'the island', nagano: 'Nagano', aomori: 'Aomori', sendai: 'Sendai' };
+export const PLACES: Readonly<Record<StopId, string>> = { hills: 'Home', tokyo: 'Tokyo', hokkaido: 'Hokkaido', fuji: 'Mt Fuji', kyoto: 'Kyoto', nara: 'Nara', osaka: 'Osaka', okinawa: 'Okinawa', yame: 'Yame', hiroshima: 'the harbour', miyajima: 'the island', nagano: 'Nagano', aomori: 'Aomori', sendai: 'Sendai', uji: 'Uji', hilltop: 'The hill', teahouse: 'Tea house' };
 /** The road is shown one chapter at a time, in the evening and on the map at home. A chapter without stops is still to come. */
 export interface Chapter {
   readonly stops: readonly StopId[];
@@ -1587,14 +1782,14 @@ export const CHAPTERS: readonly Chapter[] = [
   { stops: ['hiroshima', 'miyajima'], name: 'Chapter 7 · When the sea goes away', short: 'Miyajima', next: 'Nagano', sign: 'place-miyajima', x: 0.285, y: 0.687 },
   { stops: ['nagano'], name: 'Chapter 8 · The light that stays on', short: 'Nagano', next: 'Aomori', sign: 'place-nagano', x: 0.558, y: 0.549 },
   { stops: ['aomori', 'sendai'], name: 'Chapter 9 · A light of your own', short: 'Sendai', next: 'Uji', sign: 'place-sendai', x: 0.713, y: 0.489 },
+  { stops: ['uji', 'hilltop', 'teahouse'], name: 'Chapter 10 · Every day at four', short: 'Uji', next: 'Home', sign: 'place-uji', x: 0.474, y: 0.695 },
 ];
 /** Drawn on the map, but not on the road yet. */
-export const COMING: readonly Omit<Chapter, 'stops' | 'next'>[] = [
-  { name: 'Chapter 10 · Uji, and home', short: 'Uji', sign: 'place-uji', x: 0.474, y: 0.695 },
-];
+export const COMING: readonly Omit<Chapter, 'stops' | 'next'>[] = [];
 
 /** What the day's challenge asks for, and its picture. */
 export const FEATS: Readonly<Record<Feat, { readonly icon: ArtName; readonly text: string }>> = {
+  spring: { icon: 'spring', text: 'Serve spring matcha' },
   heart: { icon: 'lantern', text: 'Meet the wishes of guests' },
   silky: { icon: 'whisk', text: 'Whisk silky foam' },
   flow: { icon: 'usucha', text: 'Serve one after another' },
