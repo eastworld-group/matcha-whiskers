@@ -165,9 +165,10 @@ export function slipPlace(layout: Layout, table: number, tables: number, items: 
   const { stage } = layout;
   const half = w / 2 + 3;
   const at = Math.min(stage.x + stage.w - half, x);
-  // The last tables are under the round buttons, so their orders hang a little lower.
+  // The first and last tables are under the coins and the round buttons, so their orders hang a little lower.
   const { help } = layout;
-  const under = at + half > help.x - help.w / 2 ? help.y + help.h / 2 + h / 2 : -Infinity;
+  const goal = goalPlace(layout);
+  const under = at + half > help.x - help.w / 2 ? help.y + help.h / 2 + h / 2 : at - half < goal.x + goal.w / 2 ? goal.y + goal.h / 2 + h / 2 : -Infinity;
   return { x: at, y: Math.max(under, y - height * 0.95 - h / 2), w, h };
 }
 
