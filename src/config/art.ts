@@ -395,6 +395,34 @@ export const ART = {
   'story-cross': { x: 0.5, y: 0.5 },
   'story-sail': { x: 0.5, y: 0.5 },
   'story-towel': { x: 0.5, y: 0.5 },
+  // Grandma on the trip, and the rain.
+  'hana-sit': { x: 0.5, y: 1 },
+  'hana-sit-blink': { x: 0.5, y: 1 },
+  'hana-knit': { x: 0.5, y: 1 },
+  'hana-nap': { x: 0.5, y: 1 },
+  'hana-happy': { x: 0.5, y: 1 },
+  'hana-away': { x: 0.5, y: 1 },
+  'tsuyu-wait': { x: 0.5, y: 1 },
+  'tsuyu-wait-blink': { x: 0.5, y: 1 },
+  'tsuyu-happy': { x: 0.5, y: 1 },
+  'tsuyu-sip': { x: 0.5, y: 1 },
+  'tsuyu-walk': { x: 0.5, y: 0.985 },
+  'tsuyu-step': { x: 0.5, y: 0.985 },
+  'tsuyu-chat-idle': { x: 0.5, y: 1 },
+  'tsuyu-chat-idle-blink': { x: 0.5, y: 1 },
+  'tsuyu-chat-happy': { x: 0.5, y: 1 },
+  umbrella: { x: 0.5, y: 0.97 },
+  puddle: { x: 0.5, y: 0.5 },
+  'wide-okinawa-rain': { x: 0.5, y: 0 },
+  'story-aboard': { x: 0.5, y: 0.5 },
+  'story-over': { x: 0.5, y: 0.5 },
+  'story-tokyo-two': { x: 0.5, y: 0.5 },
+  'story-shopping': { x: 0.5, y: 0.5 },
+  'story-shelter': { x: 0.5, y: 0.5 },
+  'story-wheel': { x: 0.5, y: 0.5 },
+  'story-mend': { x: 0.5, y: 0.5 },
+  'story-plank': { x: 0.5, y: 0.5 },
+  'story-button': { x: 0.5, y: 0.5 },
 } as const;
 
 export type ArtName = keyof typeof ART;
@@ -406,7 +434,7 @@ export type ArtName = keyof typeof ART;
 export const HEADS: Readonly<Partial<Record<string, readonly [number, number]>>> = {
   kasa: [447, 336], mochi: [552, 322], kuri: [468, 325], goma: [467, 322], postie: [504, 341], yuzu: [526, 353], anko: [439, 322],
   kabocha: [473, 351], ohagi: [542, 320], yuki: [441, 336], kumo: [445, 321], sakura: [449, 340], tako: [447, 339],
-  umi: [453, 320], goya: [453, 320], nami: [453, 320],
+  umi: [453, 320], goya: [453, 320], nami: [453, 320], tsuyu: [441, 336],
 };
 /** The head everybody is brought to, for the same two poses. */
 const EVEN = [447, 335] as const;

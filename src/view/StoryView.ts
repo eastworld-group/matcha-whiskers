@@ -3,7 +3,7 @@ import { ART, type ArtName } from '../config/art';
 import { RIGS } from '../config/content';
 import { type Layout, onButton } from '../config/layout';
 import { SCENES, speaksThere } from '../config/scenes';
-import { CAST, ENDINGS, STORY } from '../config/story';
+import { CAST, ENDINGS, linesOf, STORY } from '../config/story';
 import { TUNING } from '../config/tuning';
 import type { DaySnapshot, Mood, Shot, Speaker, StoryLine } from '../shared/types';
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
@@ -33,6 +33,8 @@ const PAINTED: Partial<Record<Shot, ArtName>> = {
   storm: 'story-storm', warm: 'story-warm', friends: 'story-friends', song: 'story-song', newphoto: 'story-newphoto',
   river: 'story-river', under: 'story-under', sparkler: 'story-sparkler',
   fog: 'story-fog', sunrise: 'story-sunrise', teahouse: 'story-teahouse', dance: 'story-dance',
+  aboard: 'story-aboard', over: 'story-over', along: 'story-tokyo-two', shopping: 'story-shopping',
+  shelter: 'story-shelter', wheel: 'story-wheel', mend: 'story-mend', plank: 'story-plank', button: 'story-button',
   sea: 'story-sea', beach: 'story-beach', gate: 'story-gate', boat: 'story-boat', paw: 'story-paw', cross: 'story-cross', sail: 'story-sail', towel: 'story-towel',
 };
 /** The layers of the shots that are not one painting. */
@@ -67,7 +69,7 @@ type Air = 'petal' | 'drop' | 'light' | 'wisp' | 'snow' | 'maple';
 const AIR: Partial<Record<Shot, Air>> = {
   title: 'petal', cloth: 'petal', gust: 'petal', asleep: 'petal', awake: 'petal', home: 'petal', goodbye: 'petal', reunion: 'petal',
   rain: 'drop', storm: 'drop', warm: 'drop', friends: 'drop', newphoto: 'petal', teahouse: 'petal', dance: 'light', fog: 'wisp', tokyo: 'light', stall: 'light', letter: 'light', bowls: 'wisp',
-  snow: 'snow', carver: 'maple', whisk: 'maple', festival: 'light', together: 'light', ferry: 'petal', sparkler: 'light', gate: 'drop', boat: 'light',
+  snow: 'snow', carver: 'maple', whisk: 'maple', festival: 'light', together: 'light', ferry: 'petal', sparkler: 'light', gate: 'drop', boat: 'light', aboard: 'petal', over: 'petal', along: 'light', shopping: 'light', shelter: 'drop', wheel: 'drop', mend: 'light', plank: 'light', button: 'light',
 };
 /** Petals, rain or lights, and how many of each fly when there is no gust. */
 const MOTES = 34;
@@ -273,7 +275,7 @@ export class StoryView implements DayView {
     return true;
   }
 
-  update({ screen, storyLine, ending, day, upgrades, tasting }: DaySnapshot, dtMs: number): void {
+  update({ screen, storyLine, ending, joins, day, upgrades, tasting }: DaySnapshot, dtMs: number): void {
     const dt = dtMs / 1000;
     const opens = screen === 'story' && !this.open;
     this.open = screen === 'story';
@@ -294,7 +296,7 @@ export class StoryView implements DayView {
     if (this.space.alpha < 1) this.space.setAlpha(Math.min(1, this.space.alpha + dt * story.fade));
     if (storyLine !== this.at) {
       this.at = storyLine;
-      const line = (ending ? ENDINGS : STORY)[day]?.[storyLine];
+      const line = linesOf({ day, ending, joins })[storyLine];
       if (line) this.tell(line);
     }
     if (this.holds) this.held += dt;

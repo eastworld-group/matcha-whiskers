@@ -43,6 +43,7 @@ const CALLS = {
   /** Far out over the water. */
   gull: [[0, [1250, 900, 0.007, 0.04, 0.22]], [0.38, [1300, 880, 0.006, 0.04, 0.24]], [0.8, [1180, 860, 0.004, 0.04, 0.26]]],
   drum: [[0, [130, 72, 0.035, 0.01, 0.2]], [0.33, [130, 72, 0.02, 0.01, 0.18]], [0.5, [130, 72, 0.03, 0.01, 0.2]]],
+  drip: [[0, [980, 620, 0.02, 0.002, 0.07]], [0.19, [1180, 760, 0.012, 0.002, 0.06]]],
 } as const satisfies Readonly<Record<string, Call>>;
 
 interface Surroundings {
@@ -54,7 +55,7 @@ interface Surroundings {
 }
 
 /** What can be heard around the truck, always softer than the tea. */
-export const SURROUNDINGS: Readonly<Record<StopId | 'evening', Surroundings>> = {
+export const SURROUNDINGS: Readonly<Record<StopId | 'evening' | 'rain', Surroundings>> = {
   hills: { air: [0.012, 520, 0.6, 7], calls: [CALLS.sparrow, CALLS.sparrow, CALLS.warbler], every: [5, 8] },
   tokyo: { air: [0.018, 230, 0.3, 9], calls: [CALLS.bicycle, CALLS.sparrow], every: [9, 12] },
   hokkaido: { air: [0.03, 430, 0.75, 6], calls: [CALLS.glass], every: [12, 14] },
@@ -63,6 +64,8 @@ export const SURROUNDINGS: Readonly<Record<StopId | 'evening', Surroundings>> = 
   osaka: { air: [0.024, 330, 0.35, 5], calls: [CALLS.drum, CALLS.cricket], every: [6, 7] },
   /** Waves that come and go. */
   okinawa: { air: [0.034, 360, 0.85, 7], calls: [CALLS.gull, CALLS.glass], every: [9, 11] },
+  /** Steady and soft, with a drop from the awning now and then. */
+  rain: { air: [0.05, 1500, 0.18, 6], calls: [CALLS.drip, CALLS.drip, CALLS.glass], every: [2, 4] },
   evening: { air: [0.006, 420, 0.5, 9], calls: [CALLS.cricket, CALLS.cricket, CALLS.cricket, CALLS.glass], every: [2, 4] },
 };
 

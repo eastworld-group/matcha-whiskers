@@ -7,7 +7,7 @@ import type { StopId } from '../shared/types';
  */
 export type Sound = 'koto' | 'kalimba' | 'box' | 'keys' | 'flute' | 'pad' | 'bass' | 'taiko' | 'rim' | 'shaker';
 export type ChordId = 'C' | 'Dm' | 'Em' | 'F' | 'G' | 'Am';
-export type TuneId = 'story' | 'evening' | StopId;
+export type TuneId = 'story' | 'evening' | 'rain' | StopId;
 
 /** Eight bars that belong together. */
 export interface Phrase {
@@ -78,6 +78,16 @@ export const TUNES: Readonly<Record<TuneId, Tune>> = {
   evening: {
     bpm: 72, steps: 6, picks: 'keys', pattern: '0.2.3.',
     parts: [{ phrase: 'theme', lead: 'box', bass: true }, { phrase: 'answer', lead: 'kalimba', bass: true }, { phrase: 'theme' }, { phrase: 'answer', lead: 'box', under: 'keys' }],
+  },
+  /** Rain on a roof: few notes, a lot of air, and time to listen. */
+  rain: {
+    bpm: 56, steps: 8, picks: 'keys', pattern: '0...2.3.',
+    own: {
+      chords: ['F', 'C', 'Dm', 'Am', 'F', 'C', 'Dm', 'G'],
+      line: `A4 - - - C5 - . . | G4 - - - - - . . | F5 - - E5 D5 - - - | C5 - - - - - . . |
+             A4 - - - C5 - D5 - | E5 - - - G4 - . . | A4 - C5 - D5 - - - | D5 - - - - - . .`,
+    },
+    parts: [{ phrase: 'own', lead: 'kalimba' }, { phrase: 'own', lead: 'keys', bass: true }, { phrase: 'theme', lead: 'kalimba' }, { phrase: 'own' }, { phrase: 'answer', lead: 'box' }],
   },
   /** Green hills in the morning. A small walk. */
   hills: {

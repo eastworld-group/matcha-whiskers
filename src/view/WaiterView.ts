@@ -40,6 +40,9 @@ export class WaiterView implements DayView {
   private nod = 0;
   private give = 0;
   private quiet = 0;
+  /** Seconds since he stopped walking, and seconds of joy left. */
+  private still = Infinity;
+  private joy = 0;
 
   constructor(scene: Phaser.Scene, bus: EventBus<GameEvents>) {
     this.art = new ArtSheet(scene).add('shadow', box(52, 12), (pen) => {
@@ -57,7 +60,7 @@ export class WaiterView implements DayView {
     this.tail = picture(scene, 'chasen-tail-up');
     this.cat = new SoftCat(scene, 'chasen-stand', 0.3);
     this.cups = [picture(scene, 'usucha'), picture(scene, 'usucha')];
-    this.offs = [bus.on('pickedUp', () => (this.nod = 1)), bus.on('guestServed', () => (this.give = motion.giveSeconds))];
+    this.offs = [bus.on('pickedUp', () => (this.nod = 1)), bus.on('guestServed', () => (this.give = motion.giveSeconds)), bus.on('heart', () => (this.joy = motion.joySeconds))];
   }
 
   layout(layout: Layout): void {
@@ -85,12 +88,18 @@ export class WaiterView implements DayView {
     cat.show(this.frame(walking, dancing, act, Math.floor(step)));
 
     this.give = Math.max(0, this.give - dt);
+    this.joy = Math.max(0, this.joy - dt);
+    // He comes to a stop like something soft: down a little, up again, still.
+    this.still = walking ? 0 : this.still + dt;
+    const stop = Math.min(1, this.still / motion.stopSeconds);
+    const sink = walking ? 0 : Math.sin(stop * Math.PI * 2) * (1 - stop) * motion.stop;
+    const glad = this.joy > 0 && !walking ? Math.abs(Math.sin((this.joy / motion.joySeconds) * Math.PI * 2)) * motion.joy : 0;
     this.nod = Math.max(0, this.nod - dt / motion.nodSeconds);
     const breath = Math.sin((this.clock / motion.breathSeconds) * Math.PI * 2) * motion.breath;
     const nod = Math.sin(this.nod * Math.PI) * motion.nod;
     const dance = dancing ? Math.abs(Math.sin(this.clock * motion.danceSpeed)) * motion.dance : 0;
     // Two bobs for four steps: he is highest when a leg passes by.
-    const bob = walking ? Math.abs(Math.sin((step * Math.PI) / 2)) * motion.bob : dance;
+    const bob = walking ? Math.abs(Math.sin((step * Math.PI) / 2)) * motion.bob * (carrying.length ? motion.careful : 1) : dance + glad;
     const rock = Math.sin((this.clock / motion.rockSeconds) * Math.PI * 2);
     this.lean = follow(this.lean, walking ? motion.lean : rock * motion.rock, motion.leanLag, dt);
     const side = this.turn < 0 ? -1 : 1;
@@ -99,10 +108,12 @@ export class WaiterView implements DayView {
     pose.look = act || walking ? 0 : rock * motion.look;
     pose.nod = act === 'chasen-wash' ? Math.sin(this.clock * motion.actBeat) : 0;
     pose.breath = breath;
+    // Ears follow his steps, half a beat late.
+    pose.ear = walking ? Math.sin(step * Math.PI - 0.9) * motion.ear : -glad * 2;
 
     const depth = floorDepth(waiter.v, 2);
     const scale = tall / cat.height;
-    mesh.setPosition(x, y - bob * tall).setDepth(depth).setScale(scale * side * (1 + nod), scale * (1 - nod));
+    mesh.setPosition(x, y - bob * tall).setDepth(depth).setScale(scale * side * (1 + nod + sink), scale * (1 - nod - sink));
     cat.settle(dt);
     this.showTail(busy || party > 0, dt);
     this.showDust(walking, Math.floor(step / 2), tall, dt);

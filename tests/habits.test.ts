@@ -72,7 +72,7 @@ describe('habits', () => {
 
   it('makes a patient guest happy with every bowl, and others only with silky foam', () => {
     expect(new Table({ guest: 'kasa', drink: 'usucha' }).sit('kasa').serve('kasa').eats('kasa').hearts).toEqual(['kasa']);
-    for (const guest of ['yuzu', 'tako', 'sakura'] as const) {
+    for (const guest of ['yuzu', 'tako', 'sakura', 'tsuyu'] as const) {
       expect(new Table({ guest, drink: 'usucha' }).sit(guest).serve(guest, 0.6).eats(guest).hearts, guest).toEqual([]);
       expect(new Table({ guest, drink: 'usucha' }).sit(guest).serve(guest, 0.9).eats(guest).hearts, guest).toEqual([guest]);
     }

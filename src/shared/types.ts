@@ -145,7 +145,7 @@ export interface GameEvents {
 }
 
 export type Screen = 'story' | 'service' | 'dayEnd';
-export type GuestId = 'kasa' | 'mochi' | 'kuri' | 'goma' | 'postie' | 'yuzu' | 'anko' | 'kabocha' | 'ohagi' | 'yuki' | 'kumo' | 'sakura' | 'tako' | 'umi' | 'goya' | 'nami';
+export type GuestId = 'kasa' | 'mochi' | 'kuri' | 'goma' | 'postie' | 'yuzu' | 'anko' | 'kabocha' | 'ohagi' | 'yuki' | 'kumo' | 'sakura' | 'tako' | 'umi' | 'goya' | 'nami' | 'tsuyu';
 export type DrinkId = 'usucha' | 'latte' | 'iced' | 'float' | 'strawberry' | 'honey' | 'hojicha' | 'ube' | 'sugar';
 export type SweetId = 'dango' | 'cake' | 'taiyaki';
 export type ItemId = DrinkId | SweetId;
@@ -157,7 +157,7 @@ export type Source = 'bowl' | 'tray' | CookerId | 'cake';
 /** Things done well. The day's third seal asks for some of one kind. */
 export type Feat = 'heart' | 'silky' | 'flow' | 'golden' | 'art' | 'ice' | 'fizz' | 'berry' | 'honey' | 'roast' | 'ube' | 'sugar' | 'pour' | 'pair' | 'kitten' | 'cake';
 /** What a guest is like. Each one asks for a slightly different way of serving. */
-export type HabitId = 'patient' | 'hurry' | 'nap' | 'twins' | 'encore' | 'sweet' | 'hum' | 'chat' | 'chilly' | 'dreamy' | 'gourmet' | 'cheer' | 'giving' | 'grumpy' | 'impatient';
+export type HabitId = 'patient' | 'hurry' | 'nap' | 'twins' | 'encore' | 'sweet' | 'hum' | 'chat' | 'chilly' | 'dreamy' | 'gourmet' | 'cheer' | 'giving' | 'grumpy' | 'impatient' | 'rain';
 /** Pieces of the tea garden at home, bought in any order. */
 export type GardenId = 'stones' | 'cushion' | 'tea' | 'chime' | 'lantern' | 'fountain' | 'bench' | 'swing' | 'pond' | 'maple' | 'bath' | 'lights';
 /** Bought in this order. Each one changes the truck or its crew, and the next day. */
@@ -270,6 +270,7 @@ export type Shot =
   | 'storm' | 'warm' | 'friends' | 'song' | 'newphoto'
   | 'fog' | 'sunrise' | 'teahouse' | 'dance'
   | 'river' | 'under' | 'sparkler'
+  | 'aboard' | 'over' | 'along' | 'shopping' | 'shelter' | 'wheel' | 'mend' | 'plank' | 'button'
   | 'sea' | 'beach' | 'gate' | 'boat' | 'paw' | 'cross' | 'sail' | 'towel';
 
 export interface StoryLine {
@@ -294,6 +295,8 @@ export interface DaySnapshot {
   readonly stop: StopId;
   /** Line of the story on show, from 0. */
   readonly storyLine: number;
+  /** Hana still has to catch up with a player who left home without her. */
+  readonly joins: boolean;
   /** The story after the day, not the one before it. */
   readonly ending: boolean;
   readonly bowl: GameSnapshot;

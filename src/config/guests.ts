@@ -89,6 +89,10 @@ export const GUESTS: Readonly<Record<GuestId, Regular>> = {
     name: 'Nami', habit: 'impatient', from: 24, likes: 'pond', about: 'Everything has to be now', wish: 'Serve while it steams, or stroke her',
     trait: 'Impatient', says: { hello: ['Now? Is it ready now?', 'Me! Me! Me!'], waits: ['How about now?'], glad: ['Yes! Yes! Yes!'], fine: ['Finally! Bye!'] },
   },
+  tsuyu: {
+    name: 'Tsuyu', habit: 'rain', from: 17, likes: 'chime', about: 'Comes only when it rains', wish: 'Silky foam, in no hurry at all',
+    trait: 'Quiet', says: { hello: ['It is always the same rain.', 'I was passing. Slowly.'], waits: ['I like waiting.'], glad: ['It tastes like a Sunday.'], fine: ['The rain says thank you.'] },
+  },
 };
 
 /** The order of the pages: as you meet them on the road. */

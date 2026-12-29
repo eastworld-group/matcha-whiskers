@@ -13,6 +13,8 @@ export const COLOUR = {
   sky: 0xcfe9fb,
   /** Laid over a backdrop for a later hour. */
   night: 0xd9d0f4,
+  /** A cooler light on a wet day. */
+  rain: 0xd2dbe8,
   hillFar: 0xcfe8bd,
   hillNear: 0xb9dea3,
   paper: 0xfff6e6,
