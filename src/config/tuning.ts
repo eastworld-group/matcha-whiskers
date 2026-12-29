@@ -3,6 +3,20 @@
  * Speeds are in bowl widths per second, so they match on any screen size.
  */
 export const TUNING = {
+  story9: {
+    call: { type: 21, rest: 0.5 },
+    // Positions on the full 2324 × 1300 sheets. In the reverse shot the light falls on the crowd.
+    lamps: {
+      bones: { x: 883, y: 177, radius: 249 },
+      walk: { x: 1730, y: 405, radius: 575 },
+      calling: { x: 551, y: 581, radius: 840 },
+      lit: { x: 172, y: 703, radius: 336 },
+    },
+    candle: { seconds: 5.8, light: 0.14, breath: 0.055 },
+    drop: { x: 434, y: 1106, ground: 1196, wait: 0.65, seconds: 0.88, radius: 10 },
+    cloth: { x: 0.63, y: 0.43, width: 0.095, height: 0.085, lift: 10, seconds: 5.4 },
+    stars: { left: 1606, right: 1683, y: 280, height: 130, travel: 15, seconds: 9 },
+  },
   board: {
     /** A little lift for Collect, then a check and the coins in the purse. */
     hopSeconds: 2.6,

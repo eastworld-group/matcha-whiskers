@@ -71,6 +71,11 @@ export function storyPlace({ width, height, stage, mute, pause }: Layout, side: 
   return { unit, picture, box, cat: { x: catLeft, y: edge, w: catRight - catLeft, h: catTall }, skip };
 }
 
+const FESTIVAL: Partial<Record<Shot, number>> = {
+  shed: 0.55, bones: 0.4, peel: 0.34, shoulders: 0.71, paste: 0.55, eleven: 0.76, colours: 0.05,
+  torn: 0.78, covered: 0.6, walk: 0.35, calling: 0.73, streamers: 0.75, wishes: 0.43, draw: 0.65, lit: 0.42,
+};
+
 /** Which part of a painting is seen: 0 shows its top, 1 its bottom. Chosen by looking at the crop of every one of them. */
 export const FOCUS: Readonly<Partial<Record<Shot, number>>> = {
   photo: 0, rain: 0.18, spill: 0.5, goodbye: 0.4, tokyo: 0.2, stall: 0.3, letter: 0.3, reunion: 0.35, map: 0.3, snow: 0.25, lodge: 0.35, carver: 0.2,
@@ -82,9 +87,7 @@ export const FOCUS: Readonly<Partial<Record<Shot, number>>> = {
   shade: 0.75, drizzle: 0.75, towelback: 0.45, sheet: 0.6, alone: 0.5, contest: 0.5, lend: 0.45, swap: 0.5, ribbon: 0.55, farewell: 0.5,
   harbour: 0.62, bag: 0.5, lemonface: 0.5, ferrygate: 0.45, workshop: 0.65, paddles: 0.5, mrrp: 0.55, pier: 0.45, late: 0.5, lantern: 0.5, stand: 0.7, kept: 0.5,
   inn: 0.6, footbath: 0.3, slippers: 0.8, stove: 0.75, basket: 0.85, guestbook: 0.5, coldpaws: 0.3, woodgame: 0.5, deepsnow: 0.95, carried: 0.5, forty: 0.5, nightstop: 0.6, wetslippers: 0.8, blank: 0.6,
-  // In the widest crops keep Grandpa's headband and the kitten on the paper ear in view.
-  shed: 0.7, bones: 0.66, peel: 0.7, shoulders: 0.71, paste: 0.55, eleven: 0.76, colours: 0.4,
-  torn: 0.78, covered: 0.6, walk: 0.74, calling: 0.73, streamers: 0.75, wishes: 0.43, draw: 0.78, lit: 0.68,
+  ...FESTIVAL,
 };
 /** For all others: everything that matters is in the upper three quarters. */
 const UPPER = 0.1;
@@ -93,17 +96,40 @@ export function focusOf(shot: Shot): number {
   return FOCUS[shot] ?? UPPER;
 }
 
+/** The crowd stands close to the edge. Leave its outermost ears inside the frame. */
+const margins: Partial<Record<Shot, number>> = {};
+for (const shot of Object.keys(FESTIVAL) as Shot[]) {
+  const left = sideOf(shot) === 'right';
+  margins[shot] = SHEET.part * Math.min(...SCENES[shot]!.cats.map(cat => (left ? cat.x : 1 - cat.x) - cat.w / 2));
+}
+
+export function paintingSway(shot: Shot, scale: number, sway: number): number {
+  const margin = margins[shot];
+  return margin === undefined ? sway : Math.min(sway, Math.max(0, margin * scale - TUNING.story.outline));
+}
+
+/** On a square tablet the far star would otherwise be outside the frame. */
+export function paintingScaleX(shot: Shot, frame: Box, scale: number): number {
+  const { stars } = TUNING.story9;
+  return shot === 'lit' ? Math.min(scale, frame.w / (stars.right + stars.height)) : scale;
+}
+
 function catBounds(shot: Shot) {
   const cats = SCENES[shot]!.cats;
   return { top: Math.min(...cats.map(cat => cat.top)), foot: Math.max(...cats.map(cat => cat.foot)) };
 }
-const bounds = { shoulders: catBounds('shoulders'), paste: catBounds('paste') };
+const bounds: Partial<Record<Shot, { top: number; foot: number }>> = {
+  shoulders: catBounds('shoulders'), paste: catBounds('paste'), shed: catBounds('shed'),
+  // Leave room above the lamp, the cloth and the ears of the big lantern too.
+  bones: { top: 0.04, foot: 0.91 }, covered: { top: 0.048, foot: 0.9 },
+  walk: { top: 0.035, foot: 0.94 }, draw: { top: 0.19, foot: 0.935 }, lit: { top: 0.16, foot: 0.925 },
+};
 
 // On a wide phone, even the smallest full-width crop can be taller than
 // the space from the kitten's ears to Ringo's feet. Limit vertical zoom on
-// these two paintings, keeping the picture edge to edge and the outline inside.
+// these paintings, keeping the picture edge to edge and the outline inside.
 export function paintingHeight(shot: Shot, frame: Box, tall: number): number {
-  if (shot !== 'shoulders' && shot !== 'paste') return tall;
+  if (!bounds[shot]) return tall;
   const focus = focusOf(shot);
   const { top, foot } = bounds[shot];
   const ink = TUNING.story.outline / 2;

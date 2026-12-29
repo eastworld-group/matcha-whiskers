@@ -14,7 +14,7 @@ import {
 } from './eveningLayout';
 import { drawHeart } from './hearts';
 import { follow, lerp, pop, smooth } from './motion';
-import { earnedSeal, farewellAge, lastGuest, sealAt } from './moments';
+import { earnedSeal, farewellAge, lastGuest, sealAt, TruckParts } from './moments';
 import { COLOUR, INK, PAINT } from './palette';
 import { Crisp, fit, picture, scaleFor, swap } from './pictures';
 import { label, sharpen } from './text';
@@ -95,12 +95,13 @@ export class DayEndView implements DayView {
   private readonly owned: Text;
   private readonly goodnight: Text;
   private readonly truck: Image;
+  private readonly fittings: TruckParts;
   private readonly crew: readonly Image[];
   private readonly tabs: readonly Tab[];
   /** Everything below the tabs, and the part of it that belongs to the truck. */
   private readonly shelf: Container;
   private readonly truckPage: Container;
-  private readonly part: Card & { readonly icon: Image; readonly partner: Image; readonly name: Text };
+  private readonly part: Card & { readonly icon: Image; readonly partner: Image; readonly name: Text; readonly fittings: TruckParts };
   private readonly extras: readonly ExtraCard[];
   private readonly more: Text;
   private readonly arrows: readonly { readonly by: -1 | 1; readonly body: Container }[];
@@ -177,8 +178,9 @@ export class DayEndView implements DayView {
 
     this.crew = CREW.map(({ picture, w, y }) => this.crisp.image(picture, w).setY(y));
     this.truck = picture(scene, 'rig-1').setPosition(TRUCK.x, TRUCK.y);
+    this.fittings = new TruckParts(scene);
     parts.push(art.image('ground').setPosition(TRUCK.x, TRUCK.y - 2),
-      ...this.crew.filter((_, i) => !CREW[i]!.front), this.truck, ...this.crew.filter((_, i) => CREW[i]!.front));
+      ...this.crew.filter((_, i) => !CREW[i]!.front), this.truck, ...this.fittings.images, ...this.crew.filter((_, i) => CREW[i]!.front));
 
     this.part = this.makePart();
     this.flips = ([-1, 1] as const).map((by) => {
@@ -440,6 +442,7 @@ export class DayEndView implements DayView {
     const size = fit(this.truck, TRUCK.w, TRUCK.h);
     const hop = Math.sin(this.truckHop * Math.PI);
     this.truck.setPosition(TRUCK.x - this.leaving * this.leaving * ui.driveOff, TRUCK.y).setScale(size * (1 + hop * 0.08), size * (1 + hop * 0.14));
+    this.fittings.follow(this.truck, upgrades);
   }
 
   /** The cards of the open tab. */
@@ -530,10 +533,11 @@ export class DayEndView implements DayView {
       swap(part.icon, next?.icon ?? RIGS[RIGS.length - 1]!.picture).setOrigin(0.5)
         .setX(PART_ICON.x - (pair ? width / 2 : 0)).setScale(fit(part.icon, width, PART_ICON.h));
       if (next) {
+        for (const image of part.fittings.images) image.setVisible(false);
         part.cost.setText(String(TUNING.upgrades[next.id].costs[0]));
-      }
+      } else part.fittings.follow(part.icon, day.upgrades);
       this.put(part.name, PART_NAME, next?.name ?? 'The truck is ready!');
-      part.effect.setText(later ? `Comes on day ${later.day}` : next?.effect ?? 'The road goes on soon');
+      this.effect(part.effect, PART_EFFECT, later ? `Comes on day ${later.day}` : next?.effect ?? 'The road goes on soon');
     }
     this.bounce(part, dt);
   }
@@ -544,7 +548,7 @@ export class DayEndView implements DayView {
       card.level = level;
       const next = TUNING.upgrades[id].costs[level];
       card.cost.setText(next === undefined ? '' : String(next));
-      card.effect.setText(effectOf(card.extra, level));
+      this.effect(card.effect, CARD_EFFECT, effectOf(card.extra, level));
       this.showSteps(card, level);
       card.dots.forEach((image, i) => image.setVisible(i < level));
     }
@@ -604,7 +608,7 @@ export class DayEndView implements DayView {
     this.beads.forEach((bead, i) => {
       const day = days[i] ?? 0;
       bead.day = day;
-      const { x } = beadPlace(i, days.length);
+      const { x } = beadPlace(i, days.length, days[0]);
       for (const part of [bead.here, bead.off, bead.on, bead.number]) part.setX(x);
       bead.off.setVisible(day > 0);
       bead.on.setVisible(day > 0 && this.canVisit(day));
@@ -624,11 +628,12 @@ export class DayEndView implements DayView {
 
   private makePart(): DayEndView['part'] {
     const icon = picture(this.scene, 'coin').setPosition(PART_ICON.x, PART_ICON.y);
+    const fittings = new TruckParts(this.scene);
     const partner = this.crisp.image('natsu-happy', PART_ICON.w / 2).setOrigin(0.5).setPosition(PART_ICON.x + PART_ICON.w / 4, PART_ICON.y).setVisible(false);
     const name = this.line(PART_NAME, 'left');
     const effect = this.line(PART_EFFECT, 'left');
     const { price, cost } = this.makePrice(PART_PRICE, 'price', 20);
-    return { button: '', body: this.scene.add.container(PART.x, PART.y, [this.art.image('part'), icon, partner, name, effect, price]), price, cost, effect, hop: 0, icon, partner, name };
+    return { button: '', body: this.scene.add.container(PART.x, PART.y, [this.art.image('part'), icon, ...fittings.images, partner, name, effect, price]), price, cost, effect, hop: 0, icon, partner, name, fittings };
   }
 
   private makeExtra(extra: Extra): ExtraCard {
@@ -671,6 +676,14 @@ export class DayEndView implements DayView {
     text.setFontSize(size).setText(words);
     if (text.width > w) text.setFontSize(Math.max(SMALLEST, (size * w) / text.width));
     return text.setScale(Math.min(1, w / text.width), 1);
+  }
+
+  /** A wider system font can turn a two-line effect into three. Wrap again before shrinking. */
+  private effect(text: Text, { size, w, lines }: Line, words: string): void {
+    const room = lines * size * 1.3;
+    text.setFontSize(size).setText(words);
+    if (text.height > room) text.setFontSize(SMALLEST);
+    text.setScale(Math.min(1, w / text.width, room / text.height));
   }
 
   private write(size: number, x: number, y: number, text: string, align: 'left' | 'center' = 'center'): Text {

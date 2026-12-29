@@ -220,7 +220,6 @@ export const SCENES: Readonly<Partial<Record<Shot, LivingScene>>> = {
   },
   draw: {
     cats: [cat('grandma', 0.272, 0.756, 0.195, 0.455), cat('chasen', 0.688, 0.795, 0.306, 0.397)],
-    swings: [{ x: 0.86, top: 0.025, end: 0.31, w: 0.195 }],
   },
   lit: {
     cats: [cat('grandma', 0.486, 0.899, 0.435, 0.376), cat('chasen', 0.796, 0.912, 0.544, 0.293)],

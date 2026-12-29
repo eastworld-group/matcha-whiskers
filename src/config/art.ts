@@ -521,6 +521,7 @@ export const ART = {
   'story-eleven': { x: 0.5, y: 0.5 },
   'story-colours': { x: 0.5, y: 0.5 },
   'story-torn': { x: 0.5, y: 0.5 },
+  'story-covered': { x: 0.5, y: 0.5 },
   'story-walk': { x: 0.5, y: 0.5 },
   'story-calling': { x: 0.5, y: 0.5 },
   'story-streamers': { x: 0.5, y: 0.5 },

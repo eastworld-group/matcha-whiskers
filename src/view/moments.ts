@@ -1,3 +1,5 @@
+import type * as Phaser from 'phaser';
+import { PARTS } from '../config/content';
 import { GATE, MOST_TABLES, tableSpot } from '../config/floor';
 import type { Manner } from '../config/guests';
 import { guestPlace, type Layout, pagePlace } from '../config/layout';
@@ -6,6 +8,33 @@ import { TUNING } from '../config/tuning';
 import type { DaySnapshot, GuestSnapshot } from '../shared/types';
 import { PAGE_FACE, PAGES } from './eveningLayout';
 import { clamp01, lerp, smooth } from './motion';
+import { picture } from './pictures';
+
+/** Feet on the 900 × 620 truck, above the cab and on the back window sill. */
+export const MOUNTS = [
+  { id: 'bigLight', x: 144, y: 225, w: 174 },
+  { id: 'branch', x: 766, y: 424, w: 165 },
+] as const;
+
+/** The same fittings follow the truck as it breathes at home, hops and drives away. */
+export class TruckParts {
+  readonly images: Phaser.GameObjects.Image[];
+
+  constructor(scene: Phaser.Scene) {
+    this.images = MOUNTS.map(mount =>
+      picture(scene, PARTS.find(part => part.id === mount.id)!.icon).setOrigin(0.5, 1).setVisible(false));
+  }
+
+  follow(truck: Phaser.GameObjects.Image, upgrades: DaySnapshot['upgrades']): void {
+    for (let i = 0; i < MOUNTS.length; i++) {
+      const { id, x, y, w } = MOUNTS[i]!;
+      const image = this.images[i]!.setVisible(upgrades[id] > 0);
+      if (!image.visible) continue;
+      image.setPosition(truck.x + (x / 900 - truck.originX) * truck.displayWidth, truck.y + (y / 620 - truck.originY) * truck.displayHeight)
+        .setScale(w * truck.scaleX / image.width, w * truck.scaleY / image.width);
+    }
+  }
+}
 
 const { day, habits, terrace, chasen, ui } = TUNING;
 const { greeting } = terrace;
