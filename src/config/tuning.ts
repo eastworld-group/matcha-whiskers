@@ -19,10 +19,11 @@ export const TUNING = {
   },
   /** Aomori counter. Distances over the bowl in drawing units, times in seconds. */
   applePeel: {
-    size: 140, y: -7, roll: 0.17, dim: 0.74, contact: 36, knife: 54, bladeAngle: 0.72,
+    size: 140, y: -7, roll: 0.17, contact: 36, knife: 54, bladeAngle: 0.72,
     ring: { radius: 74, count: 32, dot: 2.1, alpha: 0.62, until: 0.25 },
-    ribbon: { width: 9, reach: 60, bottom: 55, curl: 11, sway: 0.26, lag: 0.13, samples: 36,
-      straight: 0.6, loop: 0.85, bend: 0.8, pool: 4, fall: 0.55, stay: 0.26, fade: 0.44, boardX: 93, boardY: 86, squash: 0.23, shrink: 0.64 },
+    board: { x: 86, y: 57, edge: 6 },
+    ribbon: { width: 11, reach: 104, bottom: 92, curl: 17, sway: 0.26, lag: 0.13, samples: 36,
+      straight: 0.6, loop: 0.85, bend: 0.8, pool: 4, fall: 0.55, stay: 0.26, fade: 0.44, boardX: 58, boardY: 34, squash: 0.23, shrink: 0.64 },
     flower: { flight: 0.95, lift: 0.92, width: 0.68, land: 0.36, fade: 0.18, garnish: 0.55 },
     oven: { size: 0.76, overlap: 0.17, offset: -0.1, stand: 0.56, glow: 0.46,
       seconds: 2.7, light: 0.61, pulse: 0.21 },
@@ -800,7 +801,7 @@ export const TUNING = {
     parade: { margin: 4, foot: 0.48, lamp: 0.19, cart: 0.14, travel: 0.13, seconds: 13,
       pale: 0.66, lit: 0.88, halo: 0.72, warmth: 0.52, ease: 0.7 },
     call: { seconds: 2.1, fade: 0.28, width: 108, height: 25, terrace: 300 },
-    bamboo: { pot: 0.115, foot: 0.71, height: 0.45, width: 0.355, seconds: 1.1, lift: 0.15, near: 1.75,
+    bamboo: { pot: 0.115, foot: 0.71, height: 0.45, width: 0.355, seconds: 1.1, lift: 0.15, near: 1.75, strip: 1.3,
       sway: 0.072, period: 4.8, phase: 0.74 },
     summer: { seeds: 4, seconds: 12, drift: 0.46, wave: 0.038, opacity: 0.82, from: 0.22, fall: 0.42, fade: 0.18, tilt: 0.4 },
     paper: { positions: [0.18, 0.39, 0.65, 0.81], length: 0.2, period: 6.5, sway: 0.12,

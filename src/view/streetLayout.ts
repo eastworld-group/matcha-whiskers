@@ -81,7 +81,15 @@ export function yamaSlip(layout: Layout, table: number, tables: number, items: n
   const short = bottom - under < 2 * slip.clearance * slip.compact;
   // On a tablet keep the note directly over the outer seat, below the buttons.
   const high = !short && seat.x + usual.w / 2 + slip.edge >= help.x - help.w / 2 ? under : top;
-  const h = Math.min(short ? slip.compact : usual.h, (bottom - high) / (2 * slip.clearance));
+  // At a middle seat the note keeps its usual size in the curtain. Only beside the buttons it has to shrink.
+  const whole = Math.min(usual.h, (bottom - top) / (2 * slip.clearance));
+  const reach = usual.w * whole / usual.h / 2 + whole * (slip.clearance - 0.5) + slip.edge;
+  // The neighbours' notes hang at the same height, so a narrow terrace has no room either.
+  let step = Infinity;
+  for (let i = 0; i < tables; i++) if (i !== table) step = Math.min(step, Math.abs(guestPlace(layout, i, tables).x - seat.x));
+  const beside = slipPlace(layout, table, tables, 2).w / 2 + usual.h * (slip.clearance - 0.5) + slip.edge;
+  const free = step >= reach + beside && seat.x - reach >= goal.x + goal.w / 2 && seat.x + reach <= help.x - help.w / 2;
+  const h = short ? (free ? whole : slip.compact) : Math.min(usual.h, (bottom - high) / (2 * slip.clearance));
   const w = usual.w * h / usual.h;
   const half = w / 2 + h * (slip.clearance - 0.5) + slip.edge;
   const y = short ? top + h * slip.clearance : bottom - h * slip.clearance;
@@ -95,7 +103,8 @@ export function yamaSlip(layout: Layout, table: number, tables: number, items: n
  * Leave room for a neighbouring two-part order even on a five-table day. */
 export function festivalSlip(layout: Layout, table: number, tables: number, items: number): Box {
   const usual = slipPlace(layout, table, tables, items);
-  const high = yamaSlip(layout, table, tables, items);
+  // The seat beside the buttons decides for all: there his note shrinks, and slides over its neighbour.
+  const high = yamaSlip(layout, tables - 1, tables, items);
   if (tables === 1 || high.h > slip.compact) return usual;
   const end = slipPlace(layout, tables - 1, tables, 2);
   const start = slipPlace(layout, 0, tables, 2);
@@ -116,6 +125,6 @@ export function stripPlace(branch: Box, i: number) {
   const [u, v] = TWIGS[i]!;
   return {
     x: branch.x + (u - 0.5) * branch.w, y: branch.y + (v - 0.5) * branch.h,
-    w: branch.w * 36 / 300, h: branch.h * 90 / 520,
+    w: branch.w * bamboo.strip * 36 / 300, h: branch.h * bamboo.strip * 90 / 520,
   };
 }

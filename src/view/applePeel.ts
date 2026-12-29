@@ -81,15 +81,19 @@ export class ApplePeel {
       }
     });
     this.guide = art.image('peel-ring').setY(apple.y).setVisible(false);
-    art.add('board', box(24, 14), pen => {
-      pen.beginPath();
-      pen.roundRect(-22, -10, 44, 22, 6);
-      finish(pen, '#d19464', INK, 2);
-      pen.beginPath();
-      pen.roundRect(-22, -12, 44, 19, 6);
-      finish(pen, '#ffd6a3', INK, 2);
+    // A round board across the bowl keeps the apple out of the tea and catches the peel.
+    const { x: rx, y: ry, edge } = apple.board;
+    art.add('board', box(rx + 4, ry + edge + 4), pen => {
+      ellipse(pen, 0, edge, rx, ry);
+      finish(pen, '#d19464', INK, 2.5);
+      ellipse(pen, 0, 0, rx, ry);
+      finish(pen, '#ffdcae', INK, 2.5);
+      for (const size of [0.86, 0.6]) {
+        ellipse(pen, 0, 0, rx * size, ry * size);
+        finish(pen, null, '#f0bf86', 1.5);
+      }
     });
-    this.board = art.image('board').setPosition(ribbon.boardX, ribbon.boardY).setVisible(false);
+    this.board = art.image('board').setVisible(false);
     this.knife = picture(scene, 'peeler-1').setOrigin(0.76, 0.1).setVisible(false);
     this.bands = Array.from({ length: ribbon.pool }, () => ({
       image: scene.add.graphics().setVisible(false), age: Infinity, x: 0, y: 0, swing: 0,

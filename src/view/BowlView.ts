@@ -352,7 +352,6 @@ export class BowlView implements View {
     this.moveBowl(dtMs / 1000);
     if (!this.bowl.visible) return;
 
-    if (snapshot.peel) this.bowl.setAlpha(this.bowl.alpha * TUNING.applePeel.dim);
     const unit = this.art.unit;
     this.powder.setVisible(powder > 0 && water < motion.powderGone);
     this.powder.setScale(unit * lerp(motion.powderScale, 1, powder)).setAlpha(1 - water / motion.powderGone);

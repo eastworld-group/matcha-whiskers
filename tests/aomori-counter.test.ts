@@ -111,7 +111,7 @@ it('rests the tea, clips in both directions, drops onto the board and leaves Sum
     expect(refresh).not.toHaveBeenCalled();
     bowl.layout(layout(568, 320));
     bowl.update(active, 16);
-    expect(bowl['bowl'].alpha).toBe(apple.dim);
+    expect(bowl['bowl'].alpha).toBe(1);
     expect(bowl['tea'].visible).toBe(true);
     const band = fruit['bands'][fruit['next']]!.image;
     bus.emit('peeled', { whole: false });

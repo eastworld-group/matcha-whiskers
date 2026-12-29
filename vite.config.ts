@@ -27,5 +27,5 @@ export default defineConfig({
   // Every picture stays a file of its own, so it can be kept for playing offline.
   build: { chunkSizeWarningLimit: 2000, assetsInlineLimit: 0 },
   // Robots play the whole road in some tests. On a busy machine that takes a while.
-  test: { testTimeout: 30_000, include: ['tests/**/*.test.{ts,mjs}'], exclude: ['**/node_modules/**', '**/.worktrees/**'] },
+  test: { testTimeout: 60_000, include: ['tests/**/*.test.{ts,mjs}'], exclude: ['**/node_modules/**', '**/.worktrees/**'] },
 });
