@@ -6,10 +6,11 @@ import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents } from '../shared/types';
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
+import { Drawings } from './drawing';
 import { follow, lerp, smooth } from './motion';
 import { bowAt, farewellAge, lastGuest } from './moments';
 import { INK } from './palette';
-import { blink, fit, picture, served, swap } from './pictures';
+import { blink, fit, picture } from './pictures';
 import { SoftCat } from './SoftCat';
 import { floorDepth, type DayView } from './View';
 
@@ -72,7 +73,7 @@ export class WaiterView implements DayView {
   private still = Infinity;
   private joy = 0;
 
-  constructor(private readonly scene: Phaser.Scene, bus: EventBus<GameEvents>) {
+  constructor(private readonly scene: Phaser.Scene, bus: EventBus<GameEvents>, private readonly drawings = new Drawings(scene)) {
     this.art = new ArtSheet(scene).add('shadow', box(52, 12), (pen) => {
       pen.globalAlpha = 0.16;
       ellipse(pen, 0, 0, 44, 9);
@@ -197,7 +198,7 @@ export class WaiterView implements DayView {
       cup.setVisible(!!parcel);
       if (!parcel) continue;
       const dango = parcel.item === 'dango';
-      swap(cup, served(parcel.item, upgrades));
+      this.drawings.show(cup, parcel, upgrades);
       const width = tall * (cat.width / cat.height);
       const beside = carrying.length > 1 ? (i === 0 ? -0.09 : 0.1) : 0;
       const sway = pose.sway * TRAY.y * TRAY.y * tall * side;

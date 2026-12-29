@@ -15,6 +15,10 @@ export class Robot {
   /** Everything the player had to do. */
   actions = 0;
   parties = 0;
+  /** Opt in so the ordinary single-cup timing runs stay comparable. */
+  usePairs = false;
+  pairs = 0;
+  private parkedFor = -1;
   private whiskFrom: number | null = null;
   private think = 0;
   /** The robot holds the kettle. */
@@ -88,6 +92,20 @@ export class Robot {
       return this.did(true);
     }
     const { tables, guests, kitten } = now;
+    if (this.usePairs && now.goal.feat === 'pair' && this.parkedFor >= 0) {
+      if (now.pair && bowl.foam >= this.foam) {
+        const sent = run.sendPair(ms);
+        if (sent) {
+          this.pairs++;
+          this.parkedFor = -1;
+        }
+        return this.did(sent);
+      }
+      if (now.target === this.parkedFor && bowl.phase !== 'served') {
+        const other = guests.find(g => g.table !== this.parkedFor && g.stage === 'waiting' && !g.thinking && nextDrink(g));
+        if (other) return this.did(run.tapTable(other.table, ms));
+      }
+    }
     if (kitten?.stage === 'sneak') return this.did(run.tapKitten(ms));
     const dirty = tables.findIndex((table) => table.state === 'dirty');
     if (dirty >= 0) return this.did(run.tapTable(dirty, ms));
@@ -159,7 +177,13 @@ export class Robot {
         else if (drink === 'lemon' && !bowl.lemon) this.did(run.pressStation('lemon', ms) || true);
         else if (drink === 'honeylemon' && !(bowl.honey && bowl.lemon)) this.did(run.pressStation(bowl.honey ? 'lemon' : 'honey', ms) || true);
         else if (drink === 'float' && !bowl.fizz) this.did(run.pressStation('soda', ms) || true);
-        else this.did(run.send(ms));
+        else if (this.usePairs && now.goal.feat === 'pair' && now.upgrades.yoke && this.parkedFor < 0 &&
+          now.trays[0] === null && guests.some(g => g.table !== now.target && g.stage === 'waiting' && !g.thinking && nextDrink(g))) {
+          const table = now.target;
+          const parked = run.tapTray(0, ms);
+          if (parked) this.parkedFor = table;
+          this.did(parked);
+        } else this.did(run.send(ms));
       }
     }
   }

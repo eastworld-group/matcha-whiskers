@@ -41,8 +41,13 @@ function upToDate(kept: object): Progress {
   const now = withHouse(withCounts(withNara(along, Number((kept as { road?: number }).road ?? 0))));
   // Something odd inside may only show after the days have moved.
   if (!makesSense(now)) throw new Error('not a save');
+  // Earlier trips have no reserved pairs. Missing cream stays absent (stock art).
+  const moment = now.now;
+  const oldRail = moment?.waiter && !Array.isArray(moment.waiter.pairs);
   // Only a game opened from an older save needs coins set aside on its first visit.
-  return { ...now, reserved: now.reserved === true };
+  return { ...now, reserved: now.reserved === true,
+    ...(oldRail && { now: { ...moment, waiter: { ...moment.waiter, pairs: [] } } }),
+  };
 }
 
 /** A save that nobody can read is not thrown away. It may still help to find out what happened. */

@@ -10,6 +10,7 @@ import { joyTime, moodOf, type WaitingMood } from '../logic/moods';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents, GuestId, GuestSnapshot, HabitId, ItemId, OrderPart, TableSnapshot } from '../shared/types';
 import { ArtSheet, box, drawPaw, ellipse, finish, line } from './ArtSheet';
+import { Drawings } from './drawing';
 import { gameHop } from './GameView';
 import { drawHabit, drawNote, drawTalk, drawZ, HABITS } from './habitSigns';
 import { SHOW_EGGS } from './MilkCat';
@@ -135,7 +136,7 @@ export class TerraceView implements DayView {
   /** The kitten that was hired: where it is, and how far it still turns. */
   private readonly helper: { readonly image: Image; readonly shadow: Image; x: number; y: number; v: number; side: number; steps: number };
 
-  constructor(private readonly scene: Phaser.Scene, bus: EventBus<GameEvents>) {
+  constructor(private readonly scene: Phaser.Scene, bus: EventBus<GameEvents>, private readonly drawings = new Drawings(scene)) {
     const art = (this.art = new ArtSheet(scene));
     drawParts(art);
     this.puff = art.image('puff').setVisible(false);
@@ -496,7 +497,13 @@ export class TerraceView implements DayView {
       const turning = shared < motion.couple.turn;
       const manner = MANNERS[guest.guest];
       const friend = (day.friends[guest.guest] ?? 0) >= TUNING.habits.friend;
-      actor.sip = guest.holds || stars || glancing ? 0 : together ? sharedSip(shared) : happy ? lift(sipTime(t, guest.habit ? manner.sip : 0)) : 0;
+      const picture = guest.order[0]?.cream ? 0 : guest.order[1]?.cream ? 1 : -1;
+      const pause = picture < 0 ? 0 : motion.drawing.look;
+      // The couple already pause together. Let the nod overlap that glance.
+      const lookTime = together ? shared : glancing ? actor.delightAge - delight.seconds - delight.glance + pause : t;
+      const admiring = happy && !stars && lookTime >= 0 && lookTime < pause;
+      const delay = Math.max(pause, guest.habit ? manner.sip : 0);
+      actor.sip = guest.holds || stars || glancing ? 0 : together ? sharedSip(shared) : happy ? lift(sipTime(t, delay)) : 0;
       const sipping = actor.sip > motion.sipFrom;
       const player = day.game?.tables.indexOf(guest.table) ?? -1;
       const playing = player >= 0 && day.game!.progress >= TUNING.gameView.trip;
@@ -519,7 +526,7 @@ export class TerraceView implements DayView {
       const bowl = inBowl(guest.order[0]!.item);
       if (sipping && bowl) cat.show(known(`${guest.guest}-sip`, `${guest.guest}-happy`));
       else if (sad) cat.show(known(`${guest.guest}-sad`, `${guest.guest}-wait`));
-      else if (glancing || turning) cat.show(`${guest.guest}-wait`);
+      else if (glancing || turning || admiring) cat.show(`${guest.guest}-wait`);
       else if (happy || petted || actor.brightAge < waiting.brighten.seconds) cat.show(`${guest.guest}-happy`);
       else if (guest.asleep) cat.show(known(`${guest.guest}-nap`, `${guest.guest}-wait`));
       else if (greetingNow) cat.show(greeting.blink ? known(`${guest.guest}-wait-blink`, `${guest.guest}-wait`) : `${guest.guest}-wait`);
@@ -614,7 +621,13 @@ export class TerraceView implements DayView {
         look = pose.sway = pose.tilt = pose.nod = 0;
       } else {
         mesh.setPosition(seat.x, seat.y - hop * seat.height);
-        const lower = sad ? waiting.droop.lower * Math.max(0, pose.nod) : greetingNow ? motion.greeting.lower * pose.nod : 0;
+        let lower = sad ? waiting.droop.lower * Math.max(0, pose.nod) : greetingNow ? motion.greeting.lower * pose.nod : 0;
+        if (admiring) {
+          const dip = Math.sin(Math.PI * lookTime / pause);
+          pose.nod = dip * motion.drawing.nod;
+          look = lerp(look, cupOffset(picture, guest.order.length), dip);
+          lower = dip * motion.drawing.lower;
+        }
         this.size(cat, seat.height * (1 + joy * motion.joy), (1 + cheer + hop - lower) * (1 - bent * motion.bowDeep));
       }
       this.shine(actor.burst, joy, seat.x, seat.y - seat.height * 0.5, seat.height, floorDepth(v, -3.5), guest.glad || guest.paws === 3);
@@ -832,8 +845,10 @@ export class TerraceView implements DayView {
       const { x, y, w, h } = tablePlace(this.place, table, this.count);
       const { v } = tableSpot(table, this.count);
       image.setData('age', (image.getData('age') as number) + dt);
-      const land = pop((image.getData('age') as number) * 4);
-      swap(image, served(part.item, this.upgrades));
+      const elapsed = image.getData('age') as number;
+      const drop = part.cream ? (1 - smooth(elapsed / motion.drawing.land)) * motion.drawing.drop : 0;
+      const land = part.cream ? (order.length === 1 ? motion.drawing.size : 1) : pop(elapsed * 4);
+      this.drawings.show(image, part, this.upgrades);
       const dango = part.item === 'dango';
       const drink = isDrink(part.item);
       const spread = cupOffset(i, order.length);
@@ -845,7 +860,8 @@ export class TerraceView implements DayView {
       // Make room for a guest who melts right down to the rim.
       const room = 1 - smooth((delightAge - delight.seconds) / delight.glance);
       const across = lerp(spread, i ? delight.cupSide : -delight.cupSide, room);
-      image.setPosition(x + across * w, y - h * ((dango ? 0.78 : 0.55) - room * delight.cupLower) - sip * h * 0.22);
+      const forward = part.cream ? motion.drawing.forward * (1 - sip) : 0;
+      image.setPosition(x + across * w, y - h * ((dango ? 0.78 : 0.55) - Math.max(forward, room * delight.cupLower) + drop) - sip * h * 0.22);
       // A sweet gets smaller, bite by bite. The last one stays for the plate.
       const bites = drink ? 0 : Math.max(0, t - motion.sipSeconds * 6) / Math.max(0.1, TUNING.day.eatSeconds - motion.sipSeconds * 6);
       const grow = drink ? 1 + joyOf(joyAge) * motion.joyCup : 1 - Math.floor(bites * 3) * motion.bite;

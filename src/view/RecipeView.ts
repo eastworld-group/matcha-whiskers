@@ -1,6 +1,6 @@
 import type * as Phaser from 'phaser';
 import type { ArtName } from '../config/art';
-import { RECIPES } from '../config/content';
+import { PAIR_STEP, RECIPES } from '../config/content';
 import { type Box, type Layout, onButton, pagePlace } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { DaySnapshot, ItemId } from '../shared/types';
@@ -34,6 +34,7 @@ export class RecipeView implements DayView {
   private readonly name: Text;
   private readonly tag: Phaser.GameObjects.Container;
   private readonly dish: Image;
+  private readonly pair: Phaser.GameObjects.Container;
   private readonly steps: { readonly body: Phaser.GameObjects.Container; readonly icon: Image; readonly rings: Image; readonly words: Text }[];
   private readonly arrows: readonly Image[];
   private readonly go: Phaser.GameObjects.Container;
@@ -54,6 +55,15 @@ export class RecipeView implements DayView {
     this.shade = scene.add.graphics().setDepth(DEPTH.dayEnd - 2).setVisible(false);
     this.name = this.write(scene, 24, 92, -112, '');
     this.dish = picture(scene, 'usucha').setPosition(DISH.x, DISH.y);
+    const tray = picture(scene, PAIR_STEP.icon).setOrigin(0.5).setPosition(-26, -18);
+    const cup = picture(scene, 'usucha').setOrigin(0.5).setPosition(-26, -24);
+    const paw = picture(scene, 'paw-button').setOrigin(0.5).setPosition(26, -21);
+    tray.setScale(fit(tray, 32, 14));
+    cup.setScale(fit(cup, 20, 17));
+    paw.setScale(fit(paw, 25, 25));
+    this.pair = scene.add.container(DISH.x, GO.y, [
+      art.image('link').setY(-21), tray, cup, paw, this.write(scene, 13, 0, 15, PAIR_STEP.text),
+    ]).setVisible(false);
     this.tag = scene.add.container(DISH.x, -112, [art.image('tag'), this.write(scene, 15, 0, 0, 'New!')]);
     this.steps = Array.from({ length: STEPS.most }, (_, i) => {
       const icon = picture(scene, 'sifter');
@@ -71,7 +81,7 @@ export class RecipeView implements DayView {
       place: { x: side * TURN.x, y: TURN.y, w: TURN.w, h: TURN.h },
     }));
     this.panel = scene.add
-      .container(0, 0, [art.image('card'), art.image('dish').setPosition(DISH.x, DISH.y), this.dish, this.tag, this.name, ...this.steps.map(({ body }) => body), ...this.arrows, this.go, ...this.turns.map(({ body }) => body)])
+      .container(0, 0, [art.image('card'), art.image('dish').setPosition(DISH.x, DISH.y), this.dish, this.pair, this.tag, this.name, ...this.steps.map(({ body }) => body), ...this.arrows, this.go, ...this.turns.map(({ body }) => body)])
       .setDepth(DEPTH.dayEnd - 1)
       .setVisible(false);
   }
@@ -105,13 +115,14 @@ export class RecipeView implements DayView {
     this.held = button;
   }
 
-  update({ recipe, screen, upgrades }: DaySnapshot, dtMs: number): void {
+  update({ recipe, screen, upgrades, goal }: DaySnapshot, dtMs: number): void {
     const dt = dtMs / 1000;
     const wanted = screen === 'service' ? recipe : null;
     if (wanted && (!this.open || wanted.item !== this.item)) {
       // The first look at something new cannot be tapped away by accident. Turning pages goes at once.
       this.age = this.open && !wanted.fresh ? LOOK : 0;
       this.show(wanted.item, upgrades);
+      this.pair.setVisible(goal.feat === 'pair');
       this.tag.setVisible(wanted.fresh);
       this.goText.setText(wanted.fresh ? "Let's make it!" : 'Back to work');
     }
@@ -181,6 +192,15 @@ function drawParts(art: ArtSheet): void {
   card('go', GO.w, GO.h, 24, PAINT.matcha, 3);
   card('tag', 62, 28, 14, PAINT.gold, 2.6);
   card('number', 20, 20, 10, PAINT.foam, 2);
+  art.add('link', box(49, 19), pen => {
+    pen.beginPath();
+    pen.roundRect(-45, -16, 88, 32, 16);
+    finish(pen, PAINT.foamLight, PAINT.matchaDark, 2);
+    for (const x of [-4, 4]) {
+      ellipse(pen, x, 0, 2.6, 2.6);
+      finish(pen, PAINT.matchaDark, null);
+    }
+  });
   art.add('rings', box(37, 14), (pen) => {
     for (const x of [-19, 19]) {
       ellipse(pen, x, 0, 13, 9);

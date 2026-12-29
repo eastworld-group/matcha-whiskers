@@ -7,12 +7,13 @@ import { TUNING } from '../config/tuning';
 import { kindOf, nextDrink, pourMatters, spoiled } from '../logic/DayRun';
 import type { CookerId, DaySnapshot, GameSnapshot, ItemId, MixId, StationId } from '../shared/types';
 import { ArtSheet, box, ellipse, finish, line, type Pen } from './ArtSheet';
+import { pairPlace } from './KitchenView';
 import { clamp01, lerp, smooth } from './motion';
 import { INK, PAINT } from './palette';
 import { neededStation } from './StationsView';
 import { DEPTH, type DayView } from './View';
 
-type Lesson = StationId | 'clear' | 'whisk' | 'pour' | 'paw' | 'cake' | 'kitten' | 'tray' | 'park' | 'release' | 'out' | 'hold' | `mix-${MixId}` | `start-${CookerId}` | `take-${CookerId}`;
+type Lesson = StationId | 'clear' | 'whisk' | 'pour' | 'paw' | 'pair' | 'cake' | 'kitten' | 'tray' | 'park' | 'release' | 'out' | 'hold' | `mix-${MixId}` | `start-${CookerId}` | `take-${CookerId}`;
 const MIX_HINT: Readonly<Record<MixId, Lesson>> = {
   honey: 'mix-honey', roast: 'mix-roast', ube: 'mix-ube', soda: 'mix-soda', berry: 'mix-berry',
   sugar: 'mix-sugar', sesame: 'mix-sesame', lemon: 'mix-lemon', chestnut: 'mix-chestnut',
@@ -104,7 +105,7 @@ export class HandHint implements DayView {
     }
     this.quiet += dt;
 
-    const tray = lesson === 'park' || lesson === 'release';
+    const tray = lesson === 'park' || lesson === 'release' || lesson === 'pair';
     const delay = tray ? trayDelay : lesson === 'hold' ? holdDelay : lesson && this.learned.has(lesson) ? laterDelay : firstDelay;
     const wanted = lesson !== null && this.quiet > delay;
     if (wanted && this.shown === 0) this.clock = 0;
@@ -135,6 +136,7 @@ export class HandHint implements DayView {
     if (screen !== 'service' || day.recipe) return null;
     if (kitten?.stage === 'sneak' && !this.learned.has('kitten')) return 'kitten';
     if (bowl.mix) return MIX_HINT[bowl.mix.what];
+    if (day.pair && !bowl.whisking && !bowl.pouringMilk && !this.learned.has('pair')) return 'pair';
     if (spoiled(day)) return 'out';
     const twin = twinTray(day);
     if (twin >= 0) {
@@ -198,6 +200,10 @@ export class HandHint implements DayView {
         return void space.setPosition(screen.bowl.x, screen.bowl.y);
       case 'paw':
         return void space.setPosition(pawPlace(screen).x, pawPlace(screen).y);
+      case 'pair': {
+        const { x, y } = pairPlace(screen);
+        return void space.setPosition(x, y);
+      }
       case 'out':
         return void space.setPosition(plantPlace(screen).x, plantPlace(screen).y);
       case 'start-grill':
