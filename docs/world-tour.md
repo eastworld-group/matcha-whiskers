@@ -1,6 +1,6 @@
 # The tour and the growth plan
 
-Status: the opening and the road up to the tea hills of Yame (Chapter 6) are built, 42 days. Everything under "Next" is a plan.
+Status: the opening and the road up to the tea hills of Yame (Chapter 6) and the island with the gate in the sea (Chapter 7) are built, 49 days. Everything under "Next" is a plan.
 
 ## The story so far
 Grandma Hana and Grandpa painted a little truck to bring their matcha to every corner of Japan. They never got past the hill, and Grandpa is gone now. Hana rides along from the first day of the tour (day 7). Chasen was a wet kitten she once warmed with a bowl of tea. Her paws shake too much to whisk, so he picks up the whisk, and she asks the player for help.
@@ -168,3 +168,6 @@ Only data and pictures: a `StopId`, a backdrop, days in `src/config/content.ts`,
 
 ## What we do not do
 No ads, no energy, no paid currency, no countdown that takes something away, no messages that call the player back.
+
+## Coins after Chapter 7
+Quick players have bought everything by about day 40, and from then on their coins pile up. From Chapter 8 on they build **the tea house at home**, piece by piece: roof, floor, stove, windows, sign. Big prices, always optional, and every piece is seen in the painting of the garden. When the house opens at the end, it is the one they built.
