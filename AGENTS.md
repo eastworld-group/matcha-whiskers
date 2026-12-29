@@ -11,7 +11,7 @@ Around it: guests with habits, a guest book and a tea garden at home. Cozy comes
 - Guests have patience, and waiting only lowers the tip. No fail screen, no energy limit, no guest storms out. Foam never goes down.
 - Everything new is shown once on a picture page (`RecipeView`, words from `RECIPES`), and the "?" button opens it again. Besides that, teach with one small hand hint.
 - Guests sit down by themselves. A tap on a table collects its coins and clears it, and the next guest takes the seat.
-- The game saves by itself, also in the middle of a day, and goes on where it was left. A new field in the save needs a step in `src/game/save.ts`.
+- The game saves by itself, also in the middle of a day, and goes on where it was left. A new field in the save needs a step in `src/game/save.ts`. A longer road needs a higher `ROAD` there: an older copy of the game, kept for playing offline, then leaves the save alone. The furthest state lies beside the save and comes back when stars or parts are missing.
 - The game is wide on every screen. An upright phone gets it turned a quarter by `index.html`.
 - A better tool is a small step, never a shortcut: the kettle does not stop by itself, helpers start slow and learn. Every step has its own name and picture (`steps` in `EXTRAS`), and it is seen in the paw, on the counter and in the shop.
 - Another drink than the one on the slip stays in the bowl, and the guest shakes its head. The little tea plant takes what went wrong (`pourOut`). It costs nothing, and a bowl that is still good for somebody needs a second tap.

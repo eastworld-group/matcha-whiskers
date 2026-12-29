@@ -46,7 +46,7 @@ import { askCode, askRestore, openFile, saveFile, showCode } from './codePage';
 import { PointerInput, type PointerHandler } from './PointerInput';
 import { readSafeArea } from './safeArea';
 import { hideLoading, isCovered, keepOffline, keepSave, showFailure, showNote, showProgress, showSaved } from './page';
-import { isBehind, lastCopy, loadProgress, portableGame, previousGame, rememberCopy, replaceGame, saveProgress } from './save';
+import { isBehind, lastCopy, loadProgress, outdated, portableGame, previousGame, rememberCopy, replaceGame, saveProgress } from './save';
 import { toCode } from './saveCode';
 
 /** Longest frame the pictures play through, so nothing jumps after a pause. */
@@ -250,6 +250,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     // Home comes first, every time.
     day.goHome();
     hideLoading();
+    if (outdated) showNote('This is an older copy of the game. Your saved game is safe. Go online, close the game and open it again.', TUNING.save.outdatedSeconds);
     keepOffline(PICTURE_FILES);
   }
 

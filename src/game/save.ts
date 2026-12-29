@@ -23,14 +23,48 @@ export function loadProgress(): Progress | undefined {
   const kept = read();
   saves = countOf(kept);
   by = writerOf(kept);
-  if (!kept) return undefined;
+  const safe = readSafe();
+  safeStars = starsIn(safe?.best);
+  if (!kept) return safe;
+  if (isNewer(kept)) {
+    outdated = closed = true;
+    return undefined;
+  }
   try {
-    return upToDate(kept);
+    const now = upToDate(kept);
+    if (!safe || !lostSomething(now, safe)) return now;
+    const best = { ...safe.best };
+    for (const [day, stars] of Object.entries(now.best ?? {})) best[Number(day)] = Math.max(stars, best[Number(day)] ?? 0);
+    return { ...safe, best };
   } catch {
     putAside();
+    return safe;
+  }
+}
+
+/** The furthest state of this game, beside the save. Older versions know nothing of it, so they cannot spoil it. */
+const SAFE = `${KEY}-safe`;
+let safeStars = 0;
+const starsIn = (best: Progress['best'] = {}): number => Object.values(best).reduce((sum, stars) => sum + stars, 0);
+
+function readSafe(): Progress | undefined {
+  try {
+    const kept: unknown = JSON.parse(localStorage.getItem(SAFE) ?? 'null');
+    return isPlain(kept) && !isNewer(kept) ? upToDate(kept) : undefined;
+  } catch {
     return undefined;
   }
 }
+
+/** Stars and truck parts are never taken away. When some are missing, an older copy of the game has written this save. */
+function lostSomething(now: Progress, safe: Progress): boolean {
+  return Object.entries(safe.best ?? {}).some(([day, stars]) => stars > (now.best?.[Number(day)] ?? 0))
+    || PARTS.some(({ id }) => (safe.upgrades?.[id] ?? 0) > (now.upgrades?.[id] ?? 0));
+}
+
+/** This page is an older copy, kept for playing offline, and the save comes from a newer one. It must stay as it is. */
+export let outdated = false;
+const isNewer = (kept: object): boolean => Number((kept as { road?: number }).road ?? 0) > ROAD || Number((kept as { tale?: number }).tale ?? 0) > TALE;
 
 /** A save of any age, as this version would have written it. */
 function upToDate(kept: object): Progress {
@@ -219,11 +253,24 @@ export function saveProgress(progress: Progress): 'saved' | 'old' | 'blocked' {
     localStorage.setItem(KEY, JSON.stringify({ ...portableGame(progress), saves: saves + 1, by: ME }));
     saves += 1;
     by = ME;
+    keepSafe(progress);
   } catch {
     // Playing without a save is fine, as long as the player knows.
     return 'blocked';
   }
   return 'saved';
+}
+
+/** Every evening, and whenever a day brought more stars. In between, the save itself is enough. */
+function keepSafe(progress: Progress): void {
+  const stars = starsIn(progress.best);
+  if (!stars || (stars <= safeStars && !progress.evening)) return;
+  try {
+    localStorage.setItem(SAFE, JSON.stringify(portableGame(progress)));
+    safeStars = stars;
+  } catch {
+    // The save itself is there. This was only the second one.
+  }
 }
 
 /** After another game has taken the place of this one, nothing of the old one may be written over it. */
@@ -295,6 +342,12 @@ export function replaceGame(kept?: object): boolean {
     temporary = undefined;
   } catch {
     return false;
+  }
+  // The second copy belonged to the old game.
+  try {
+    localStorage.setItem(SAFE, 'null');
+  } catch {
+    // There was none.
   }
   // The game that is here now has no copy yet.
   try {
