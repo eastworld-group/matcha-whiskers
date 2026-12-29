@@ -70,6 +70,8 @@ export const ANSWER: Readonly<Record<8 | 6, Phrase>> = {
 };
 
 export const TUNES: Readonly<Record<TuneId, Tune>> = {
+  aomori: { bpm: 84, steps: 8, picks: 'koto', pattern: '0.2.3.2.', parts: [{ phrase: 'theme', lead: 'flute' }, { phrase: 'answer' }] },
+  sendai: { bpm: 72, steps: 6, picks: 'keys', pattern: '0.2.3.', parts: [{ phrase: 'theme', lead: 'box' }, { phrase: 'answer' }] },
   story: {
     bpm: 60, steps: 8, picks: 'koto', pattern: '0..2..3.',
     parts: [{ phrase: 'theme', lead: 'keys' }, { phrase: 'answer', lead: 'flute' }, { phrase: 'theme', lead: 'box', under: 'keys', bass: true }, { phrase: 'answer' }],

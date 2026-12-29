@@ -1,0 +1,342 @@
+import { describe, expect, it } from 'vitest';
+import { DAYS, NIGHT, type DayPlan, type Visitor } from '../src/config/content';
+import { GUESTS } from '../src/config/guests';
+import { TUNING } from '../src/config/tuning';
+import { drawWish } from '../src/logic/drawWish';
+import { kindOf, type Progress } from '../src/logic/DayRun';
+import { Session } from '../src/logic/Session';
+import { EventBus } from '../src/shared/events';
+import type { DrawWish, GameEvents, GuestId } from '../src/shared/types';
+import { circle, GOOD, Player } from './helpers';
+import { MENU, Robot } from './robot';
+
+const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value));
+const around = circle(0.68, 1);
+const tea = (guest: GuestId): Visitor => ({ guest, drink: 'usucha', after: 1 });
+const plan = (guests: readonly Visitor[], lanterns = false): DayPlan => ({
+  ...DAYS[62]!, guests, stations: ['sifter', 'kettle', 'milk', 'ice', 'chestnut', 'apple'], lanterns,
+});
+function open(today: DayPlan, upgrades: Progress['upgrades'] = {}, saved?: Progress) {
+  const robot = new Robot(saved ?? { day: today.day, evening: false, coins: 0, best: {}, learned: MENU,
+    upgrades: { cake: 1, grill: 1, iron: 1, soba: 1, sumi: 1, sobaSkill: 3, ...upgrades } }, 0.55, 0.35, [today]);
+  if (saved) expect(robot.run.resumed).toBe(true);
+  robot.run.skipStory();
+  return robot;
+}
+function until(robot: Robot, ready: () => boolean) {
+  for (let i = 0; i < 800 && !ready(); i++) robot.wait(0.05);
+  expect(ready()).toBe(true);
+}
+function green(robot: Robot) {
+  until(robot, () => robot.now.target >= 0 && robot.now.bowl.phase === 'whisk' && robot.now.bowl.foamStage >= TUNING.serve.done);
+}
+function send(robot: Robot, guest: GuestId) {
+  green(robot);
+  const table = robot.now.guests.find(g => g.guest === guest)!.table;
+  robot.run.tapTable(table, robot.ms);
+  expect(robot.run.send(robot.ms)).toBe(true);
+}
+
+describe('apple ribbons', () => {
+  function start(peeler = 0) {
+    const bus = new EventBus<GameEvents>();
+    const session = new Session(bus, { foam: 1, kettle: 0, sieve: 0, peeler });
+    session.bringBack(new Player().toWhisk().whisk(GOOD, 3).session.kept!);
+    const cuts: boolean[] = [];
+    bus.on('peeled', ({ whole }) => cuts.push(whole));
+    session.startMix('apple', 0);
+    return { session, cuts, bowl: session.snapshot };
+  }
+
+  it.each([1, -1])('keeps the entire ribbon in direction %i, including a wobble and a reload', sign => {
+    const { session, bowl } = start();
+    session.press(around(0), 0);
+    for (let i = 1; i <= 32; i++) session.move(around(sign * i / 32), i);
+    expect(bowl.peel!.turn).toBeCloseTo(sign);
+    const length = bowl.peel!.ribbon;
+    session.move(around(sign * 0.96), 33);
+    expect(bowl.peel).toMatchObject({ ribbon: length, cut: 0 });
+    const next = start();
+    next.session.bringBack(copy(session.kept!));
+    expect(next.bowl.peel).toEqual(bowl.peel);
+    next.session.press(around(sign * 0.96), 34);
+    next.session.move(around(sign), 35);
+    expect(next.bowl.mix!.progress).toBeCloseTo(1 / 3);
+    for (let i = 1; i <= 64; i++) next.session.move(around(sign * i / 32), 35 + i);
+    next.session.release(100);
+    expect(next.cuts).toEqual([true]);
+    expect(next.bowl).toMatchObject({ apple: true, whole: true, peel: null, mix: null });
+    expect(kindOf(next.bowl)).toBe('apple');
+  });
+
+  it('ignores the centre, drops only the hanging ribbon, and accepts short button ribbons', () => {
+    const { session, bowl, cuts } = start();
+    const tiny = circle(0.04, 1);
+    session.press(tiny(0), 0);
+    for (let i = 1; i <= 60; i++) session.move(tiny(i / 12), i);
+    expect(bowl.mix!.progress).toBe(0);
+    session.move(around(0), 61);
+    for (let i = 1; i <= 12; i++) session.move(around(i / 12), 61 + i);
+    session.release(74);
+    expect(bowl.peel).toMatchObject({ ribbon: 0, cut: 1 });
+    expect(bowl.mix!.progress).toBeCloseTo(1 / 3);
+    session.press(around(0), 75);
+    session.move(around(-0.2), 76);
+    expect(bowl.peel!.ribbon).toBeCloseTo(0.2 / 3);
+    session.release(77);
+    for (let i = 0; i < TUNING.mix.buttonTaps; i++) session.startMix('apple', 80);
+    expect(bowl).toMatchObject({ apple: true, whole: false });
+    expect(cuts.length).toBeGreaterThan(2);
+    expect(cuts.every(cut => !cut)).toBe(true);
+  });
+
+  it('keeps the tea and progress if the ribbon was damaged', () => {
+    const { session, bowl } = start();
+    session.press(around(0), 0);
+    session.move(around(0.25), 1);
+    const saved = copy(session.kept!);
+    session.bringBack({ ...saved, peel: { ...saved.peel!, turn: Infinity, cut: -1 } });
+    expect(bowl.peel).toEqual({ turn: 0, ribbon: 0, cut: 1 });
+    expect(bowl.mix!.progress).toBeCloseTo(1 / 12);
+    expect(bowl.foam).toBe(saved.foam);
+    session.dropIce(2);
+    expect(bowl.peel).toBeNull();
+    expect(bowl.apple).toBe(false);
+  });
+
+  it('starts closer in, tolerates a bigger slip and finally takes only two and a half turns', () => {
+    for (const level of [0, 1, 2, 3]) {
+      const { session, bowl } = start(level);
+      const small = circle(0.13, 1);
+      session.press(small(0), 0);
+      session.move(small(0.25), 1);
+      expect(bowl.mix!.progress > 0).toBe(level > 0);
+      if (level === 0) continue;
+      session.move(small(0.13), 2);
+      expect(bowl.peel!.cut).toBe(level === 1 ? 1 : 0);
+      for (let i = 2; i <= 20; i++) session.move(small(i / 8), i + 1);
+      expect(bowl.whole).toBe(level === 3);
+    }
+  });
+
+  it('resumes a peel mid-turn without Sumi finishing it or losing the flower', () => {
+    const today = plan([{ guest: 'yama', drink: 'apple' }]);
+    const r = open(today, { sumiSkill: 3 });
+    r.playDay(() => (r.now.bowl.peel?.ribbon ?? 0) > 0.4);
+    const before = copy(r.now.bowl.peel);
+    expect(before!.cut).toBe(0);
+    const back = open(today, {}, copy(r.run.progress));
+    back.wait(8);
+    expect(back.now.bowl.peel).toEqual(before);
+    back.playDay();
+    expect(back.run.progress.feats?.peel).toBe(1);
+  });
+
+  it('carries the flower by tray and rail all the way to the table', () => {
+    const today = plan([{ guest: 'yama', drink: 'apple' }], true);
+    const first = open(today);
+    green(first);
+    first.run.pressStation('apple', first.ms);
+    first.run.press(around(0), first.ms);
+    for (let i = 1; i <= 48; i++) first.run.move(around(i / 16), first.ms);
+    expect(first.run.tapTray(0, first.ms)).toBe(true);
+    const back = open(today, {}, copy(first.run.progress));
+    expect(back.now.trays[0]?.whole).toBe(true);
+    expect(back.run.tapTray(0, back.ms)).toBe(true);
+    expect(back.now.rail[0]?.whole).toBe(true);
+    expect(back.run.progress.feats).toMatchObject({ apple: 1, peel: 1 });
+    const rail = open(today, {}, copy(back.run.progress));
+    until(rail, () => rail.now.guests[0]?.stage === 'eating');
+    expect(rail.now.guests[0]!.order[0].whole).toBe(true);
+    const sumi = open(today, { sumiSkill: 3 });
+    until(sumi, () => sumi.now.bowl.apple);
+    expect(sumi.now.bowl).toMatchObject({ helped: true, whole: false });
+  });
+});
+
+describe('drawing wishes', () => {
+  it('reads touches separately, with room for wobbly lines and a gap at the end of a ring', () => {
+    expect(drawWish([0, 0, 0.1, 0, 0.6, 0, -0.4, 0], [0, 2, 3])).toBe('dots');
+    expect(drawWish([-0.5, -0.4, 0.5, -0.3, -0.5, 0, 0.5, 0, -0.4, 0.3, 0.6, 0.4], [0, 2, 4])).toBe('stripes');
+    const points = Array.from({ length: 16 }, (_, i) => around(i / 16)).flatMap(p => [p.x, p.y]);
+    expect(drawWish(points, [0])).toBe('ring');
+    expect(drawWish(points, [0, 8])).toBeUndefined();
+    expect(drawWish([0.5, 0, 0.8, 0.2, 0.5, 0.4, 0.3, 0.2, 0.5, 0], [0])).toBeUndefined();
+  });
+
+  const asks = (draw?: DrawWish) => plan([{ guest: 'kasa', drink: 'chestnut', draw }], true);
+  it('remembers two dots, completes the third, and recognises a parked drawing', () => {
+    const today = asks('dots');
+    let r = open(today);
+    green(r);
+    r.run.pressStation('chestnut', r.ms);
+    for (const x of [-0.5, 0, 0.5]) {
+      r.run.press({ x, y: 0 }, r.ms);
+      r.run.release(r.ms);
+      r = open(today, {}, copy(r.run.progress));
+    }
+    expect(r.now.bowl.chestnut).toBe(true);
+    expect(r.run.tapTray(0, r.ms)).toBe(true);
+    r = open(today, {}, copy(r.run.progress));
+    const sparks: string[] = [];
+    r.bus.on('spark', ({ why }) => sparks.push(why));
+    expect(r.run.tapTray(0, r.ms)).toBe(true);
+    expect(sparks).toContain('drawing');
+    r.playDay();
+    expect(r.run.progress.feats).toMatchObject({ drawing: 1, chestnut: 1 });
+  });
+
+  it.each(['ring', 'dots', 'stripes'] as const)('Sumi learns %s at the second step, and an ordinary drawing never loses a coin', draw => {
+    function pay(brush: number, request?: DrawWish) {
+      const r = open(asks(request), { brush, sumiSkill: 3 });
+      until(r, () => r.now.bowl.chestnut);
+      expect(r.now.bowl.helped).toBe(true);
+      r.playDay();
+      expect(r.run.progress.feats?.drawing ?? 0).toBe(Number(brush >= 2));
+      return r.now.earned;
+    }
+    const ordinary = pay(0);
+    for (const [level, added] of [0, 3, 3, 8].entries()) expect(pay(level, draw)).toBe(ordinary + added);
+  });
+});
+
+describe('three new friends', () => {
+  it.each([true, false])('checks for room when the bowl arrives, even if the table was just cleared (%s)', clear => {
+    const r = open(plan([tea('yama'), tea('kasa')]));
+    until(r, () => r.now.guests[1]?.stage === 'waiting');
+    expect(r.now.guests[0].table).toBe(1);
+    expect(GUESTS.yama.size).toBeCloseTo(4 / 3);
+    r.wait(10);
+    expect(r.now.guests[0].warmth).toBeGreaterThan(r.now.guests[1].warmth);
+    send(r, 'kasa');
+    until(r, () => r.now.tables[0].state === 'dirty');
+    send(r, 'yama');
+    if (clear) r.run.tapTable(0, r.ms);
+    until(r, () => r.now.guests.some(g => g.guest === 'yama' && g.stage === 'eating'));
+    expect(r.now.friends.yama).toBe(Number(clear));
+  });
+
+  it.each([true, false])('checks actual arrival times in either order, sweet first %s', sweetFirst => {
+    for (const together of [true, false]) {
+      const today = plan([{ ...tea('ringo'), sweet: 'cake' }]);
+      const r = open(today);
+      green(r);
+      if (sweetFirst) r.run.tapCake(r.ms);
+      else send(r, 'ringo');
+      until(r, () => r.now.guests[0].order.some(p => p.served));
+      const back = open(today, {}, copy(r.run.progress));
+      if (!together) back.wait(TUNING.habits.atOnceSeconds + 1);
+      if (sweetFirst) send(back, 'ringo');
+      else back.run.tapCake(back.ms);
+      back.playDay();
+      expect(back.now.friends.ringo).toBe(Number(together));
+    }
+  });
+
+  it.each(['iced', 'usucha'] as const)('remembers the last drink sent through a reload (%s)', drink => {
+    const today = plan([{ ...tea('kasa'), drink }, { ...tea('sasa'), sweet: 'cake' }]);
+    const r = open(today);
+    green(r);
+    if (drink === 'iced') r.run.pressStation('ice', r.ms);
+    send(r, 'kasa');
+    const back = open(today, {}, copy(r.run.progress));
+    back.run.tapCake(back.ms);
+    send(back, 'sasa');
+    back.playDay();
+    expect(back.now.friends.sasa).toBe(Number(drink !== 'usucha'));
+  });
+
+  it('counts the first drink as different, also on replay', () => {
+    const r = open(plan([tea('sasa')]));
+    r.playDay();
+    expect(r.now.friends.sasa).toBe(1);
+    r.run.playAgain();
+    r.playDay();
+    expect(r.now.friends.sasa).toBe(2);
+  });
+});
+
+describe('festival evenings', () => {
+  it('keeps one strip per heart through a reload, caps the sum and clears the branch at dawn', () => {
+    const today = plan(Array.from({ length: 14 }, () => tea('kasa')));
+    const r = open(today, { branch: 1 });
+    const counts: number[] = [];
+    r.bus.on('wish', ({ count }) => counts.push(count));
+    r.playDay(() => r.now.served === 5);
+    const back = open(today, {}, copy(r.run.progress));
+    expect(back.now.wishes).toEqual({ count: 5, most: 12 });
+    back.bus.on('wish', ({ count }) => counts.push(count));
+    back.playDay();
+    expect(counts).toEqual(Array.from({ length: 12 }, (_, i) => i + 1));
+    const plain = open(today);
+    plain.playDay();
+    expect(plain.now.wishes).toBeNull();
+    expect(back.now.earned - plain.now.earned).toBe(78 + 24);
+    back.run.playAgain();
+    expect(back.now.wishes?.count).toBe(0);
+  });
+
+  it('starts the party one light sooner', () => {
+    const today = plan(Array.from({ length: 6 }, () => tea('kasa')), true);
+    for (const bigLight of [0, 1]) {
+      const r = open(today, { bigLight });
+      let count = 0, first = 0;
+      r.bus.on('spark', () => count++);
+      r.bus.on('party', ({ on }) => { if (on && !first) first = count; });
+      r.playDay();
+      expect(first).toBe(TUNING.party.lanterns - bigLight);
+    }
+  });
+
+  it('adds a friend, then five coins, then one more tea', () => {
+    const today = plan((['kasa', 'postie', 'yuki', 'sakura', 'yuzu', 'nami', 'mochi', 'gen'] as const).map(tea));
+    for (const street of [0, 1, 2, 3]) {
+      const r = open(today, { street });
+      const rush: GameEvents['rush'][] = [];
+      r.bus.on('rush', event => rush.push(event));
+      r.playDay();
+      const count = 4 + Number(street > 0);
+      expect(rush).toEqual([{ on: true, count, coins: 0 }, { on: false, count, coins: count * TUNING.rush.coins + (street >= 2 ? 5 : 0) }]);
+      expect(r.run.progress.made!.usucha).toBe(today.guests.length + Number(street === 3));
+    }
+  });
+
+  it.each([0, 1, 2])('has two separate groups on the big night with %i extra tables, even after closing', tables => {
+    const today = DAYS[60]!;
+    const first = open(today, { tables, street: 2, bigLight: 1 });
+    const events: boolean[] = [];
+    first.bus.on('rush', ({ on }) => events.push(on));
+    first.playDay(() => !!first.now.rush?.have);
+    const back = open(today, {}, copy(first.run.progress));
+    back.bus.on('rush', ({ on }) => events.push(on));
+    back.bus.on('guestArrived', ({ id }) => {
+      if (back.now.rush) expect(back.now.guests.find(g => g.id === id)?.friend).toBe(true);
+    });
+    back.playDay();
+    expect(events).toEqual([true, false, true, false]);
+  });
+
+  it('serves a second round on paper day and keeps the two night markets after dark', () => {
+    const today = DAYS[58]!;
+    const r = open(today);
+    let group = 0, cups = 0;
+    r.bus.on('rush', ({ count }) => group = count);
+    r.bus.on('guestServed', ({ item }) => { if (item !== 'cake' && item !== 'taiyaki' && item !== 'dango') cups++; });
+    r.playDay();
+    expect(cups).toBe(today.guests.length + group);
+    expect(DAYS.slice(56).map(day => day.day)).toEqual([57, 58, 59, 60, 61, 62, 63]);
+    expect(DAYS.slice(56).filter(day => NIGHT.has(day.day)).map(day => day.day)).toEqual([61, 63]);
+    for (const day of DAYS.slice(56)) {
+      expect(day.guests.length).toBeGreaterThanOrEqual(13);
+      expect(day.guests.length).toBeLessThanOrEqual(16);
+      expect(day.stations).toHaveLength(8);
+      for (const guest of day.stop === 'aomori' ? ['ringo', 'yama'] : ['sasa']) {
+        expect([3, 4, 5]).toContain(day.guests.filter(g => g.guest === guest).length);
+      }
+      for (const one of day.guests) {
+        if (one.guest === 'ringo') expect(one.sweet).toBeDefined();
+        if (one.draw) expect(one.drink).toBe('chestnut');
+      }
+    }
+  });
+});

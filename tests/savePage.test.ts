@@ -144,23 +144,70 @@ describe('a game that never gets lost', () => {
     expect((await reload()).loadProgress()!.best).toEqual(best(30));
   });
 
+  it('keeps the numbers and levels of a sparse Nagano backup, even on a return visit', async () => {
+    const db = storage();
+    const sparse = { ...evening(56), day: 4, upgrades: { cushions: 3, whisk: 6 }, friends: { kasa: 17 }, garden: ['porch'], rewards: ['guests-10'] };
+    db.set(key, JSON.stringify(sparse));
+    const tab = await reload();
+    const progress = tab.loadProgress()!;
+    expect(progress).toMatchObject(sparse);
+    tab.saveProgress(progress);
+    expect((await reload()).loadProgress()).toMatchObject({ ...sparse, road: 63 });
+  });
+
+  it('opens day 57 from the 56th evening and keeps a 0.8.5 bowl ahead of the safe copy', async () => {
+    const db = storage();
+    const old = { ...evening(56), garden: ['sign', 'tea'], friends: { yone: 8 }, rewards: ['guests-10'], gold: [30], best: { ...best(56), 30: 3 } };
+    db.set(key, JSON.stringify(old));
+    const next = new Robot((await reload()).loadProgress());
+    expect(next.run.openNext()).toBe(true);
+    expect(next.now.day).toBe(57);
+    const day = new Robot({ ...old, evening: false, garden: ['sign', 'tea'] });
+    day.playDay(() => day.now.served >= 2 && !!day.now.bowl.mix?.progress);
+    const saved = JSON.parse(JSON.stringify(day.run.progress));
+    expect(saved.now.bowl).toBeTruthy();
+    for (const name of ['apple', 'whole', 'peel', 'starts']) delete saved.now.bowl[name];
+    for (const name of ['bigLight', 'branch', 'peeler', 'brush', 'street']) delete saved.upgrades[name];
+    delete saved.now.lastDrink;
+    db.set(safe, JSON.stringify(old));
+    db.set(key, JSON.stringify({ ...saved, road: 56, tale: 2, reserved: true }));
+    const save = await reload();
+    const back = new Robot(save.loadProgress());
+    expect(back.run.resumed).toBe(true);
+    expect(back.now).toMatchObject({ day: 56, served: day.now.served, wishes: null, upgrades: { street: 0, branch: 0 }, bowl: { apple: false, whole: false, peel: null } });
+    expect(back.run.progress).toMatchObject(saved);
+    expect(db.has(key + '-before')).toBe(false);
+    back.playDay();
+    expect(back.run.openNext()).toBe(true);
+    expect(back.now.day).toBe(57);
+    save.saveProgress(back.run.progress);
+    expect(JSON.parse(db.get(key)!)).toMatchObject({ road: 63, day: 57 });
+  });
+
   it('is never touched by an older copy of the game from now on', async () => {
     const db = storage();
-    const newer = JSON.stringify({ ...evening(56), day: 60, road: 63 });
-    db.set(key, newer);
-    const save = await reload();
-    expect(save.loadProgress()).toBeUndefined();
-    expect(save.outdated).toBe(true);
-    save.saveProgress(evening(1) as never);
-    expect(save.replaceGame()).toBe(false);
-    expect(save.replaceGame(evening(4))).toBe(false);
-    expect(db.get(key)).toBe(newer);
-    expect([safe, key + '-before'].some((one) => db.has(one))).toBe(false);
+    const newer = JSON.stringify({ ...evening(60), road: 63 });
+    vi.doMock('../src/config/content', async (original) => ({
+      ...await original<typeof import('../src/config/content')>(), DAYS: DAYS.slice(0, 56),
+    }));
+    try {
+      db.set(key, newer);
+      const save = await reload();
+      expect(save.loadProgress()).toBeUndefined();
+      expect(save.outdated).toBe(true);
+      save.saveProgress(evening(1) as never);
+      expect(save.replaceGame()).toBe(false);
+      expect(save.replaceGame(evening(4))).toBe(false);
+      expect(db.get(key)).toBe(newer);
+      expect([safe, key + '-before'].some((one) => db.has(one))).toBe(false);
+    } finally {
+      vi.doUnmock('../src/config/content');
+    }
   });
 
   it('keeps a newer second copy, even when an old version has spoiled the save', async () => {
     const db = storage();
-    const newer = JSON.stringify({ ...evening(56), day: 60, road: 63 });
+    const newer = JSON.stringify({ ...evening(63), day: 64, road: 70 });
     db.set(safe, newer);
     db.set(key, JSON.stringify({ ...evening(4), day: 5, road: 42 }));
     const save = await reload();
@@ -267,7 +314,7 @@ describe('the copy kept on this phone', () => {
     tab.rememberCopy(progress.day, progress.best);
     expect(progress).toEqual(original);
     expect(db.get(key)).toBe(before);
-    expect(fromCode(text)).toEqual({ ...progress, road: 56, tale: 2, reserved: true });
+    expect(fromCode(text)).toEqual({ ...progress, road: 63, tale: 2, reserved: true });
     const again = await reload();
     expect(again.lastCopy()).toEqual({ day: 3, through: 12 });
     expect(copyDue(progress.best, again.lastCopy()?.through)).toBe(false);

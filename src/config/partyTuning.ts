@@ -82,6 +82,8 @@ export const SURROUNDINGS: Readonly<Record<StopId | 'evening' | 'rain' | 'snow',
   miyajima: { air: [0.024, 420, 0.8, 8], calls: [CALLS.bamboo, CALLS.gull, CALLS.warbler], every: [7, 9] },
   /** Dry wind at the inn. In deep snow even the spring is muffled. */
   nagano: { air: [0.016, 570, 0.65, 11], calls: [CALLS.geta, CALLS.spring, CALLS.geta, CALLS.spring, CALLS.glass], every: [9, 10] },
+  aomori: { air: [0.024, 420, 0.8, 8], calls: [CALLS.geta, CALLS.glass], every: [7, 9] },
+  sendai: { air: [0.024, 420, 0.8, 8], calls: [CALLS.bamboo, CALLS.glass], every: [7, 9] },
   snow: { air: [0.003, 210, 0.45, 14], calls: [CALLS.buried], every: [20, 17] },
   /** Steady and soft, with a drop from the awning now and then. */
   rain: { air: [0.05, 1500, 0.18, 6], calls: [CALLS.drip, CALLS.drip, CALLS.glass], every: [2, 4] },

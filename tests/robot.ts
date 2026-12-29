@@ -1,8 +1,8 @@
 import { DAYS, type DayPlan, RECIPES } from '../src/config/content';
 import { canBecome, DayRun, isDrink, pourMatters, type Progress, spoiled, nextDrink } from '../src/logic/DayRun';
 import { EventBus } from '../src/shared/events';
-import type { DaySnapshot, GameEvents, ItemId } from '../src/shared/types';
-import { GOOD } from './helpers';
+import type { DaySnapshot, DrawWish, DrinkId, GameEvents, ItemId } from '../src/shared/types';
+import { circle, GOOD } from './helpers';
 
 /** Everything there is, for somebody who needs no lessons. */
 export const MENU: readonly ItemId[] = Object.keys(RECIPES) as ItemId[];
@@ -19,7 +19,10 @@ export class Robot {
   usePairs = false;
   pairs = 0;
   private parkedFor = -1;
+  private lastDrink?: DrinkId;
   private whiskFrom: number | null = null;
+  private peeling = 0;
+  private readonly peelPath = circle(0.72, 1.25);
   private think = 0;
   /** The robot holds the kettle. */
   private pours = false;
@@ -30,10 +33,18 @@ export class Robot {
     // Nothing goes out before the tea is done.
     this.foam = Math.max(foam, 0.5);
     this.run = new DayRun(this.bus, days, kept);
+    this.lastDrink = kept?.now?.lastDrink;
+    this.bus.on('sent', ({ parcel }) => {
+      if (isDrink(parcel.item)) this.lastDrink = parcel.item;
+    });
+    this.bus.on('screen', ({ screen }) => {
+      if (screen === 'dayEnd') this.lastDrink = undefined;
+    });
     this.bus.on('party', ({ on }) => on && (this.parties += 1));
     // A pause takes every finger off, like in the game.
     this.bus.on('paused', () => {
       this.pours = false;
+      this.peeling = 0;
       this.whiskFrom = null;
     });
   }
@@ -72,6 +83,15 @@ export class Robot {
   private act(): void {
     const { run, now, ms } = this;
     const { bowl } = now;
+    if (this.peeling) {
+      if (bowl.mix?.what === 'apple' && bowl.mix.held) {
+        run.move(this.peelPath(this.peeling++ / 60), ms);
+        if (bowl.mix) return;
+      }
+      this.peeling = 0;
+      run.release(ms);
+      return this.did(true);
+    }
     if (this.whiskFrom !== null) {
       const order = this.wanted();
       if (bowl.phase === 'whisk' && bowl.foam < this.foam && now.target >= 0) {
@@ -81,6 +101,9 @@ export class Robot {
       run.release(ms);
       this.whiskFrom = null;
       if (order === 'latte' && bowl.phase === 'whisk') run.pressStation('milk', ms);
+      if (order === 'apple' || (order === 'chestnut' && now.guests.find(g => g.table === now.target)?.order.some(p => p.draw))) {
+        run.pressStation(order, ms);
+      }
       this.rest();
       return;
     }
@@ -109,15 +132,28 @@ export class Robot {
     if (kitten?.stage === 'sneak') return this.did(run.tapKitten(ms));
     const dirty = tables.findIndex((table) => table.state === 'dirty');
     if (dirty >= 0) return this.did(run.tapTable(dirty, ms));
+    // If Sasa just saw her drink, give a different one its turn first.
+    if (bowl.phase === 'sift' && this.lastDrink && this.parkedFor < 0) {
+      const next = guests.find(g => g.table === now.target);
+      if (next?.habit === 'other' && nextDrink(next) === this.lastDrink) {
+        const other = guests.find(g => g.stage === 'waiting' && !g.thinking && nextDrink(g) && nextDrink(g) !== this.lastDrink);
+        if (other) return this.did(run.tapTable(other.table, ms));
+      }
+    }
+    // Keep Ringo's sweet ready until her drink is on the way.
+    const together = guests.find(g => g.habit === 'atOnce' && g.stage === 'waiting' && !g.paws);
+    const waitingSweet = together?.order.find(p => !isDrink(p.item) && !p.sent)?.item;
     for (const [on, item] of [['grill', 'dango'], ['iron', 'taiyaki']] as const) {
       const asked = guests.filter((guest) => guest.stage === 'waiting' && !guest.thinking && guest.order.some((part) => part.item === item && !part.sent)).length;
       const slots = now[on];
       if (!slots || asked === 0) continue;
       const cooking = slots.filter(({ stage }) => stage !== 'empty').length;
-      if (slots.some(({ stage }) => stage === 'golden') || cooking < Math.min(asked, slots.length)) return this.did(run.tapCooker(on, ms));
+      const ready = slots.some(({ stage }) => stage === 'golden');
+      if (ready && waitingSweet === item && asked === 1) continue;
+      if (ready || cooking < Math.min(asked, slots.length)) return this.did(run.tapCooker(on, ms));
     }
     const asks = guests.some((guest) => guest.stage === 'waiting' && !guest.thinking && guest.order.some((part) => part.item === 'cake' && !part.sent));
-    if (asks && now.cake?.slices) return this.did(run.tapCake(ms));
+    if (asks && waitingSweet !== 'cake' && now.cake?.slices) return this.did(run.tapCake(ms));
     switch (bowl.phase) {
       case 'sift':
         if (!now.upgrades.soba && run.pressStation('sifter', ms)) this.did(true);
@@ -150,6 +186,13 @@ export class Robot {
           break;
         }
         if (bowl.mix) {
+          if (bowl.mix.what === 'apple') {
+            run.press(this.peelPath(0), ms);
+            this.peeling = 1;
+            return;
+          }
+          const draw = guests.find(g => g.table === now.target)?.order.find(p => !p.sent && p.item === 'chestnut')?.draw;
+          if (bowl.mix.what === 'chestnut' && draw) return this.draw(draw);
           this.did(run.pressStation(bowl.mix.what, ms) || true);
           break;
         }
@@ -173,6 +216,7 @@ export class Robot {
         else if (drink === 'ube' && !bowl.ube) this.did(run.pressStation('ube', ms) || true);
         else if (drink === 'sugar' && !bowl.sugar) this.did(run.pressStation('sugar', ms) || true);
         else if (drink === 'sesame' && !bowl.sesame) this.did(run.pressStation('sesame', ms) || true);
+        else if (drink === 'apple' && !bowl.apple) this.did(run.pressStation('apple', ms) || true);
         else if (drink === 'chestnut' && !bowl.chestnut) this.did(run.pressStation('chestnut', ms) || true);
         else if (drink === 'lemon' && !bowl.lemon) this.did(run.pressStation('lemon', ms) || true);
         else if (drink === 'honeylemon' && !(bowl.honey && bowl.lemon)) this.did(run.pressStation(bowl.honey ? 'lemon' : 'honey', ms) || true);
@@ -186,6 +230,23 @@ export class Robot {
         } else this.did(run.send(ms));
       }
     }
+  }
+
+  private draw(wish: DrawWish): void {
+    const path = circle(0.7, 1);
+    for (let i = -1; i <= 1 && this.now.bowl.mix; i++) {
+      const y = i * 0.45;
+      this.run.press(wish === 'ring' ? path(0) : { x: wish === 'dots' ? 0 : -0.7, y }, this.ms);
+      if (wish === 'ring') for (let j = 1; j <= 60; j++) {
+        this.wait(1 / 60);
+        this.run.move(path(j / 60), this.ms);
+      }
+      if (wish === 'stripes') this.run.move({ x: 0.7, y }, this.ms);
+      this.run.release(this.ms);
+      this.wait(0.15);
+      this.actions++;
+    }
+    this.rest();
   }
 
   private wanted() {

@@ -195,6 +195,7 @@ export function drawHabit(pen: Pen, habit: HabitId, r: number): void {
 }
 
 const FILL: Readonly<Record<HabitId, string>> = {
+  room: '#e2f3fb', atOnce: '#fbe1e4', other: '#e6efc8',
   patient: '#f4fae3', hurry: '#fbd9cf', nap: '#dfe6fa', twins: '#fff1dc', encore: '#f4fae3', sweet: '#fff6e6',
   hum: '#fdf0b9', chat: '#fbe3cf', chilly: '#e2f3fb', dreamy: '#cfe3f5', gourmet: '#fbe1e4', cheer: '#fdf0b9', giving: '#d8f1e6', grumpy: '#dcdde8', impatient: '#d9ecfb', rain: '#cfe0ea', bow: '#e6efc8', exact: '#e3e6ee', two: '#eef4d6', first: '#dfe7f4', byHand: '#fbe8c4', late: '#e2f3fb', couple: '#fbe1e4',
 };

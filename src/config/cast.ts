@@ -22,11 +22,11 @@ export const SWEETS: Readonly<Partial<Record<ItemId, readonly ArtName[]>>> = {
 /** A drink can be made, parked or poured away even if nobody ordered it. */
 const drinks: Record<Exclude<StationId, 'sifter' | 'kettle'>, ItemId> = {
   milk: 'latte', ice: 'iced', soda: 'float', berry: 'strawberry', roast: 'hojicha',
-  honey: 'honey', ube: 'ube', sugar: 'sugar', sesame: 'sesame', lemon: 'lemon', chestnut: 'chestnut',
+  honey: 'honey', ube: 'ube', sugar: 'sugar', sesame: 'sesame', lemon: 'lemon', chestnut: 'chestnut', apple: 'apple',
 };
 /** Things in the paw or bowl in addition to the recipe illustrations. */
 const props: Partial<Record<StationId, readonly ArtName[]>> = {
-  ice: ['ice-cube'], berry: ['masher'], roast: ['roast-pan'], ube: ['ube-jug'], lemon: ['lemon-half'],
+  apple: ['apple'], ice: ['ice-cube'], berry: ['masher'], roast: ['roast-pan'], ube: ['ube-jug'], lemon: ['lemon-half'],
 };
 
 /** Local keepsakes that have no recipe or upgrade of their own. */
@@ -110,7 +110,7 @@ export function castFor(plan: DayPlan, upgrades: Levels = {}, friends: DaySnapsh
   for (const { id, from, with: part, icon, steps } of EXTRAS) {
     if (!upgrades[id] && (from > reached || (part && !fitted.has(part)))) {
       // Plain tools are in use before their first shop evening.
-      if (steps && !part && id !== 'footbath') cast.add(steps[0]!.icon);
+      if (steps && !part && (from === 1 || id === 'kettle' || id === 'sieve')) cast.add(steps[0]!.icon);
       continue;
     }
     cast.add(icon);

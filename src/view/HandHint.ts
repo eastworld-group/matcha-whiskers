@@ -16,7 +16,7 @@ import { DEPTH, type DayView } from './View';
 
 type Lesson = StationId | 'clear' | 'whisk' | 'pour' | 'paw' | 'pair' | 'cake' | 'kitten' | 'tray' | 'park' | 'release' | 'out' | 'hold' | `mix-${MixId}` | `start-${CookerId}` | `take-${CookerId}`;
 const MIX_HINT: Readonly<Record<MixId, Lesson>> = {
-  honey: 'mix-honey', roast: 'mix-roast', ube: 'mix-ube', soda: 'mix-soda', berry: 'mix-berry',
+  apple: 'mix-honey', honey: 'mix-honey', roast: 'mix-roast', ube: 'mix-ube', soda: 'mix-soda', berry: 'mix-berry',
   sugar: 'mix-sugar', sesame: 'mix-sesame', lemon: 'mix-lemon', chestnut: 'mix-chestnut',
 };
 const COOKS: readonly (readonly [CookerId, ItemId])[] = [['grill', 'dango'], ['iron', 'taiyaki']];

@@ -4,6 +4,7 @@ import { ART, isTalking, type ArtName } from '../src/config/art';
 import { castFor, isGarden, NAMES } from '../src/config/cast';
 import { CHAPTERS, CONTEST, DAYS, EXTRAS, FEATS, menuOf, PARTS, RAIN, RECIPES, RIGS } from '../src/config/content';
 import { GUESTS, REGULARS } from '../src/config/guests';
+import { STORY } from '../src/config/story';
 import { TASKS } from '../src/config/tasks';
 import { DayRun } from '../src/logic/DayRun';
 import { EventBus } from '../src/shared/events';
@@ -18,6 +19,7 @@ const props: Record<StationId, ArtName[]> = {
   roast: ['roast', 'roast-pan', 'hojicha'], sugar: ['sugar-jar', 'sugar-spoon', 'sugar'],
   ube: ['ube-yam', 'ube-jug', 'ube'], sesame: ['sesame-jar', 'pestle', 'sesame'],
   lemon: ['lemon-crate', 'lemon-half', 'squeezer', 'lemon'], chestnut: ['chestnut-basket', 'piping-bag', 'chestnut'],
+  apple: ['apple-crate', 'apple', 'apple-peel', 'apple-tea'],
   sifter: ['sifter'], kettle: ['kettle'],
 };
 
@@ -64,6 +66,12 @@ it('covers every guest and helper pose, station, menu, upgrade and shop step acr
   }
   // The scene library includes alternate expressions even when no current line uses that mood.
   for (const name of NAMES) if (isGarden(name) || isTalking(name)) union.add(name);
+  // These paintings are ready for Chapter 9's separate story pass.
+  if (!STORY[57]) for (const shot of ['shed', 'bones', 'peel', 'shoulders', 'paste', 'eleven', 'colours', 'torn', 'walk', 'calling', 'streamers', 'wishes', 'draw', 'lit'] as const) {
+    const name = `story-${shot}` as const;
+    expect(ART[name]).toBeDefined();
+    union.add(name);
+  }
   expect([...union].sort()).toEqual(Object.keys(ART).sort());
 });
 

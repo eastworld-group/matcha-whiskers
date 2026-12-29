@@ -10,16 +10,22 @@ import { zigzag } from './helpers';
 import { MENU, Robot } from './robot';
 
 const profiles = [
-  ['slow', 2, 0.85, 0.55],
-  ['normal', 4, 0.35, 0.9],
-  ['quick', 6, 0.13, 0.9],
+  ['slow', 6, 1.2, 0.05, 0],
+  ['normal', 6, 0.5, 0.55, 0],
+  ['silky', 6, 0.25, 0.9, 51],
+  // Keep the three original timing runs too.
+  ['two strokes', 2, 0.85, 0.55, undefined],
+  ['four strokes', 4, 0.35, 0.9, undefined],
+  ['quick', 6, 0.13, 0.9, undefined],
 ] as const;
 
 describe('the evening shop on the whole road', () => {
-  it.each(profiles)('keeps a %s player moving without a replay', (_, strokes, pause, foam) => {
+  it.each(profiles)('keeps a %s player moving without a replay', (name, strokes, pause, foam, original) => {
     const robot = new Robot(undefined, foam, pause, DAYS, zigzag(0.5, strokes));
     const { run, now } = robot;
     let quiet = 0;
+    let three = 0;
+    const results: string[] = [];
     const seated: number[] = [];
     robot.bus.on('ordered', ({ id }) => {
       const cat = now.guests.find((one) => one.id === id)!;
@@ -32,7 +38,9 @@ describe('the evening shop on the whole road', () => {
     for (const { day, needs } of DAYS) {
       expect(now.day).toBe(day);
       if (needs) expect(now.upgrades[needs]).toBe(1);
+      if (day > 56) robot.usePairs = true;
       robot.playDay();
+      if (day <= 56 && now.stars === 3) three++;
       if (day === 1) {
         expect(run.canBuy('whisk')).toBe(true);
         expect(run.canBuy('cushions')).toBe(true);
@@ -67,8 +75,16 @@ describe('the evening shop on the whole road', () => {
         expect(run.plant(id)).toBe(true);
       }
       quiet = now.coins < before ? 0 : quiet + 1;
-      expect(quiet, `day ${day}`).toBeLessThanOrEqual(2);
+      if (day > 56) results.push(`${day}: ${now.stars}★ ${now.earned} coins (${before - now.coins} spent, ${now.coins} left) goal ${now.goal.have}/${now.goal.count}`);
+      if (day > 56 && original !== undefined) {
+        expect(quiet, `day ${day}`).toBe(0);
+        expect(now.goal.have, `day ${day}`).toBeGreaterThanOrEqual(now.goal.count);
+      } else expect(quiet, `day ${day}`).toBeLessThanOrEqual(day > 56 ? 1 : 2);
       if (day < DAYS.length) expect(run.openNext(), `after day ${day}`).toBe(true);
+    }
+    if (original !== undefined) {
+      expect(three).toBe(original);
+      console.log(name, three, results.join(' | '));
     }
   });
 });
@@ -156,7 +172,7 @@ it('keeps Kaede’s wish within the length of the other guest book wishes', () =
   expect(GUESTS.kaede.wish.length).toBeLessThanOrEqual(GUESTS.mochi.wish.length);
 });
 
-const mixes: MixId[] = ['soda', 'berry', 'roast', 'honey', 'ube', 'sugar', 'sesame', 'lemon', 'chestnut'];
+const mixes: MixId[] = ['soda', 'berry', 'roast', 'honey', 'ube', 'sugar', 'sesame', 'lemon', 'chestnut', 'apple'];
 const counter = (what: MixId): DayPlan[] => [{
   ...DAYS[0], stations: ['sifter', 'kettle', 'ice', 'milk', what],
   guests: [{ guest: 'kasa', drink: 'usucha' }, { guest: 'mochi', drink: 'chestnut', after: 1 }],

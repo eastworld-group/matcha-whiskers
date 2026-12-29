@@ -2,6 +2,7 @@ import type { Mood, Speaker, StoryLine } from '../shared/types';
 
 /** Names on the chat boxes. */
 export const CAST: Readonly<Record<Speaker, string>> = {
+  yama: 'Yama', ringo: 'Ringo', sasa: 'Sasa',
   grandma: 'Grandma Hana', chasen: 'Chasen', tetsu: 'Old Tetsu', take: 'Master Take', soba: 'Soba', sumi: 'Sumi', kiku: 'Kiku',
   kasa: 'Kasa', mochi: 'Mochi', kuri: 'Kuri', goma: 'Goma', postie: 'Postie', yuzu: 'Yuzu', anko: 'Anko', kabocha: 'Kabocha', ohagi: 'Ohagi',
   yuki: 'Yuki', kumo: 'Kumo', sakura: 'Sakura', tako: 'Tako', umi: 'Umi', goya: 'Goya', nami: 'Nami', tsuyu: 'Tsuyu', shika: 'Shika', gen: 'Gen', fuku: 'Fuku', minato: 'Minato', kaede: 'Kaede', pon: 'Pon', yone: 'Yone', haru: 'Haru', natsu: 'Natsu', kisha: 'Night train driver',

@@ -23,6 +23,8 @@ export interface Regular {
   readonly wish: string;
   /** Something high on the head: how much further up the order slip hangs, as a share of the cat's height. */
   readonly tall?: number;
+  /** Height relative to an ordinary guest. */
+  readonly size?: number;
 }
 
 /** Who the guests are. A new guest is new data here. What a habit does is decided in `src/logic/DayRun.ts`. */
@@ -127,6 +129,18 @@ export const GUESTS: Readonly<Record<GuestId, Regular>> = {
     name: 'Natsu', habit: 'couple', from: 51, likes: 'bench', about: 'Says so when a game is boring', wish: 'A bowl for Haru, too',
     trait: 'Honest', says: { hello: ['We are lost. It is nice.', 'He forgot the map.'], waits: ['I wait for him. As always.'], glad: ['Together. Good.'], fine: ['Better than his last game.'] },
   },
+  yama: {
+    name: 'Yama', habit: 'room', from: 57, size: 4 / 3, likes: 'lantern', about: 'Builds the biggest lantern', wish: 'Clear the tables beside him first',
+    trait: 'Soft-hearted', says: { hello: ['Is there room?', 'Such little cups.'], waits: ['I can wait.'], glad: ['Room for my paws!'], fine: ['Oh, how beautiful.'] },
+  },
+  ringo: {
+    name: 'Ringo', habit: 'atOnce', from: 58, likes: 'lights', about: 'Plays drum, flute and bells', wish: 'Everything at the same time',
+    trait: 'Unstoppable', says: { hello: ['A whole crate!', 'Tea and a sweet!'], waits: ['One, two, three!'], glad: ['All at once!'], fine: ['The best in the world!'] },
+  },
+  sasa: {
+    name: 'Sasa', habit: 'other', from: 62, likes: 'chime', about: 'Makes paper from old wishes', wish: 'Not the same as the last one',
+    trait: 'Curious', says: { hello: ['And your wish?', 'And yours?'], waits: ['What did they get?'], glad: ['Oh, a new one!'], fine: ['One for me, too!'] },
+  },
 };
 
 /** The order of the pages: as you meet them on the road. */
@@ -167,5 +181,8 @@ export const MANNERS: Readonly<Record<GuestId, Manner>> = {
   kaede:   { move: 'peek',   strength: -0.7, beats: 2, seconds: 1.8,  sip: 0.44 },
   yone:    { move: 'nod',    strength: 0.78, beats: 1, seconds: 1.86, sip: 0.56 },
   haru:    { move: 'tilt',   strength: 1,    beats: 2, seconds: 1.38, sip: 0.28 },
+  yama:    { move: 'nod',    strength: 0.38, beats: 1, seconds: 1.95, sip: 0.54 },
+  ringo:   { move: 'spring', strength: 0.88, beats: 3, seconds: 1.14, sip: 0.05 },
+  sasa:    { move: 'peek',   strength: 0.84, beats: 2, seconds: 1.26, sip: 0.19 },
   natsu:   { move: 'tilt',   strength: 0.92, beats: 1, seconds: 1.06, sip: 0.28 },
 };
