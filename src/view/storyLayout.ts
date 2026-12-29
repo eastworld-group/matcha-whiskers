@@ -77,7 +77,7 @@ export const FOCUS: Readonly<Partial<Record<Shot, number>>> = {
   winter: 0.3, nighttrain: 0.5, coin: 0.7, tin: 0.6, gold: 0.4, maples: 0.6, nara: 0.5, pillar: 0.6, goldcup: 0.65,
   shade: 0.75, drizzle: 0.75, towelback: 0.45, sheet: 0.6, alone: 0.5, contest: 0.5, lend: 0.45, swap: 0.5, ribbon: 0.55, farewell: 0.5,
   harbour: 0.62, bag: 0.5, lemonface: 0.5, ferrygate: 0.45, workshop: 0.65, paddles: 0.5, mrrp: 0.55, pier: 0.45, late: 0.5, lantern: 0.5, stand: 0.7, kept: 0.5,
-  inn: 0.6, footbath: 0.3, slippers: 0.8, stove: 0.75, basket: 0.85, guestbook: 0.5, coldpaws: 0.3, woodgame: 0.5, deepsnow: 0.95, carried: 0.5, forty: 0.3, nightstop: 0.6, wetslippers: 0.8, blank: 0.5,
+  inn: 0.6, footbath: 0.3, slippers: 0.8, stove: 0.75, basket: 0.85, guestbook: 0.5, coldpaws: 0.3, woodgame: 0.5, deepsnow: 0.95, carried: 0.5, forty: 0.4, nightstop: 0.6, wetslippers: 0.8, blank: 0.5,
 };
 /** For all others: everything that matters is in the upper three quarters. */
 const UPPER = 0.1;
