@@ -19,6 +19,8 @@ const TAU = Math.PI * 2;
 const LAWN = { ...VIEW, x: VIEW.x - VIEW.w / 2, y: VIEW.y - VIEW.h / 2 };
 /** How large a piece is in its slot, at most, and where its paw print goes. */
 const ICON = { w: 45, h: 43, paw: 21 };
+/** Two small things far apart in one painting: in the shop only the right one is shown. From where, as a share of the painting. */
+const RIGHT_ONE: Readonly<Partial<Record<Choice['id'], number>>> = { porch: 0.68, eaves: 0.8 };
 /** Painting order, from the far side of the roof to the cushions on the porch. */
 const BEHIND: readonly HouseId[] = ['sign', 'hearth', 'cherry', 'noren', 'eaves', 'counter', 'porch'];
 type Image = Phaser.GameObjects.Image;
@@ -378,7 +380,8 @@ export class GardenView extends Page {
       const at = 'about' in piece ? slot(HOUSE.indexOf(piece), HOUSE.length) : slot(GARDEN.indexOf(piece));
       const { x, y } = at;
       const { width, height } = scene.textures.get(piece.picture).getSourceImage();
-      const icon = this.small.image(piece.picture, Math.min(ICON.w, (ICON.h * width) / height)).setOrigin(0.5);
+      const from = RIGHT_ONE[piece.id] ?? 0;
+      const icon = this.small.image(piece.picture, Math.min(ICON.w / (1 - from), (ICON.h * width) / height)).setOrigin((1 + from) / 2, 0.5);
       const on = art.image('slotOn');
       const done = art.image('planted').setPosition(ICON.paw, -ICON.paw);
       const body = scene.add.container(x, y, [art.image('slot'), on, icon, done]);
@@ -409,6 +412,10 @@ export class GardenView extends Page {
       const own = small.measure(image);
       const width = piece.w * VIEW.w;
       lay(shadow, x + (own.foot - 0.5) * width, y - width * 0.02, own.footWidth * width);
+    }
+    for (const { piece, icon } of this.shop) {
+      const from = RIGHT_ONE[piece.id];
+      if (from) icon.setCrop(icon.width * from, 0, icon.width * (1 - from), icon.height);
     }
     for (const friend of this.friends) {
       const { piece, image, shadow } = friend;
