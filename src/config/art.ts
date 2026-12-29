@@ -133,13 +133,7 @@ export const ART = {
   'rig-6': { x: 0.5, y: 1 },
   'rig-7': { x: 0.5, y: 1 },
   /** What the truck looks out on, and the open hatch around it. */
-  'bg-hills': { x: 0.5, y: 0 },
-  'bg-tokyo': { x: 0.5, y: 0 },
-  hatch: { x: 0.5, y: 0 },
   /** The curtain in three loose pieces. The anchor is the rod it hangs from. */
-  'curtain-1': { x: 0.5, y: 0.16 },
-  'curtain-2': { x: 0.5, y: 0.16 },
-  'curtain-3': { x: 0.5, y: 0.16 },
   // Eyes closed, exactly on top of the open ones.
   'kasa-wait-blink': { x: 0.5, y: 1 },
   'kuri-wait-blink': { x: 0.5, y: 1 },
@@ -231,11 +225,6 @@ export const ART = {
   'tako-sip': { x: 0.5, y: 1 },
   'tako-walk': { x: 0.5, y: 0.985 },
   'tako-step': { x: 0.5, y: 0.985 },
-  'bg-hokkaido': { x: 0.5, y: 0 },
-  'bg-fuji': { x: 0.5, y: 0 },
-  'bg-fuji-fog': { x: 0.5, y: 0 },
-  'bg-kyoto': { x: 0.5, y: 0 },
-  'bg-osaka': { x: 0.5, y: 0 },
   stove: { x: 0.5, y: 0.5 },
   'tea-jar': { x: 0.5, y: 0.5 },
   drum: { x: 0.5, y: 0.5 },

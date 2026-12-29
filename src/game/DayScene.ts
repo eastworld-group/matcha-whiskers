@@ -294,6 +294,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       case 'iron': return void day.tapCooker(kind as CookerId, timeMs);
       case 'cake': return void day.tapCake(timeMs);
       case 'kitten': return void day.tapKitten(timeMs);
+      case 'shelf': return this.evening.open(what as never);
       case 'flip': return this.evening.flip(button === 'flip-1' ? 1 : -1);
       case 'again': return day.playAgain();
       case 'drive': return void day.openNext();
