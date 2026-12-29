@@ -1,15 +1,15 @@
 import type * as Phaser from 'phaser';
 import type { ArtName } from '../config/art';
-import { type Layout, onButton, plantPlace } from '../config/layout';
+import { type Layout, onButton, pawPlace, plantPlace, trayPlace } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import { spoiled } from '../logic/DayRun';
 import type { EventBus } from '../shared/events';
-import type { DaySnapshot, GameEvents } from '../shared/types';
+import type { DaySnapshot, DrinkId, GameEvents } from '../shared/types';
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
 import { follow, lerp, pop, smooth } from './motion';
 import { INK, PAINT } from './palette';
-import { fit, picture, swap, toolArt } from './pictures';
-import { label, sharpen } from './text';
+import { fit, picture, served, swap } from './pictures';
+import { label, sharpen, textScale } from './text';
 import { DEPTH, type DayView } from './View';
 
 const { plant: motion, ui } = TUNING;
@@ -40,6 +40,8 @@ export class PlantView implements DayView {
   /** How far the cup is on its way, and where it started. 1 when there is none. */
   private way = 1;
   private readonly from = { x: 0, y: 0 };
+  /** What is poured out, and the tray it stood on, or -1 for the big bowl. */
+  private poured: { tray: number; item: DrinkId } = { tray: -1, item: 'usucha' };
   private size = -1;
   private grown = 1;
 
@@ -65,10 +67,13 @@ export class PlantView implements DayView {
         this.wiggle = 1;
         this.asks = index === undefined ? 0 : motion.sure;
       }),
-      bus.on('pouredOut', () => {
+      bus.on('pouredOut', (poured) => {
+        this.poured = poured;
         this.way = 0;
         this.asks = 0;
       }),
+      bus.on('sent', () => (this.asks = 0)),
+      bus.on('parked', () => (this.asks = 0)),
       bus.on('screen', () => {
         this.way = 1;
         this.asks = this.hop = 0;
@@ -129,8 +134,11 @@ export class PlantView implements DayView {
     const text = this.asks > 0 ? 'Tap again' : useless ? 'Pour out' : '';
     if (text && this.words.text !== text) this.words.setText(text);
     const shown = follow(tag.scaleX, text ? 1 : 0, ui.pressLag * 1.5, dt);
-    // To the left of the plant, so that it never leaves the screen.
-    tag.setVisible(shown > 0.04).setScale(shown).setPosition(x - w / 2 - TAG.w / 2 + 6, y - h * 0.18);
+    // Between the plant and the paw button, so that it covers no food and never leaves the screen.
+    const paw = pawPlace(place);
+    const grown = textScale(place);
+    const right = place.right.x + place.right.w;
+    tag.setVisible(shown > 0.04).setScale(shown * grown).setPosition(Math.min(x, right - (TAG.w / 2) * grown), (y + h / 2 + paw.y - paw.h / 2) / 2);
   }
 
   destroy(): void {
@@ -146,9 +154,11 @@ export class PlantView implements DayView {
     cup.setVisible(this.way < 1);
     if (this.way >= 1) return;
     if (this.way === 0) {
-      swap(cup, toolArt('bowls', day.upgrades)).setOrigin(0.5);
-      from.x = place!.bowl.x;
-      from.y = place!.bowl.y;
+      const { tray, item } = this.poured;
+      swap(cup, served(item, day.upgrades)).setOrigin(0.5);
+      const start = tray < 0 ? place!.bowl : trayPlace(place!, tray, day.trays.length);
+      from.x = start.x;
+      from.y = start.y;
     }
     this.way = Math.min(1, this.way + dt / motion.pourSeconds);
     const t = smooth(Math.min(1, this.way / 0.7));

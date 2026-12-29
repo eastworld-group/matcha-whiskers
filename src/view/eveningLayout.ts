@@ -56,8 +56,9 @@ const WITH_ARROWS = 4;
 /** Inside a card, from its middle. */
 export const CARD_ICON: Box = { x: -80, y: -5, w: 40, h: 35 };
 /** A tool with a picture for every step: the one in use, small, and the next one beside it. */
-export const CARD_NOW: Box = { x: -94, y: 0, w: 19, h: 22 };
-export const CARD_NEXT: Box = { x: -72, y: -5, w: 29, h: 36 };
+export const CARD_NOW: Box = { x: -93, y: -5, w: 20, h: 26 };
+export const CARD_STEP = { x: -81.5, y: -5 };
+export const CARD_NEXT: Box = { x: -67, y: -5, w: 22, h: 34 };
 export const CARD_DOTS = { x: -80, y: 20, gap: 8.8 };
 export const CARD_NAME: Line = { x: -54, y: -17, w: 101, size: 14, lines: 1 };
 /** By the middle of its lines. */

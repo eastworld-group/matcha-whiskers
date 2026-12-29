@@ -7,16 +7,16 @@ import type { DaySnapshot, GameEvents, GuestSnapshot } from '../shared/types';
 import { finish, type Pen } from './ArtSheet';
 import { follow } from './motion';
 import { INK } from './palette';
-import { label, sharpen } from './text';
+import { label, sharpen, textScale } from './text';
 import { DEPTH, type DayView } from './View';
 
 const { talk } = TUNING;
 const SIZE = 13;
 const PAD = { x: 11, h: 27, tail: 8, radius: 13 };
 /** Said by anybody who gets another drink than the one on the slip. */
-const NOT_MINE = ['Hm? Not mine.', 'That is not mine.', 'I asked for this one.'] as const;
+const NOT_MINE = ['Hm? Not mine.', 'That is not mine.', 'Mine is on the note.'] as const;
 
-/** What the guests say, in one small bubble at a time, right below the one who speaks. It is only for fun: nothing in it has to be read. */
+/** What the guests say, in one small bubble at a time, at the lower edge of the terrace, below the one who speaks. It is only for fun: nothing in it has to be read. */
 export class TalkView implements DayView {
   private readonly bubble: Phaser.GameObjects.Container;
   private readonly back: Phaser.GameObjects.Image;
@@ -80,11 +80,13 @@ export class TalkView implements DayView {
     this.shown = follow(this.shown, speaks ? 1 : 0, 1 / talk.grow / 2, dt);
     bubble.setVisible(this.shown > 0.04);
     if (!bubble.visible || !guest || guest.table < 0) return void bubble.setVisible(false);
-    const { x, y, h } = tablePlace(place, guest.table, tables.length);
-    const half = this.back.displayWidth / 2 + 4;
+    const { x } = tablePlace(place, guest.table, tables.length);
+    const grown = textScale(place);
+    const half = (this.back.displayWidth / 2) * grown + 4;
     const { stage, view } = place;
     const at = Math.max(stage.x + half, Math.min(stage.x + stage.w - half, x));
-    bubble.setPosition(at, Math.min(y - h * 0.08, view.y + view.h - PAD.h * 0.55)).setScale(this.shown);
+    // Along the lower edge, where it hides no coins, no cup and no face.
+    bubble.setPosition(at, view.y + view.h - PAD.h * 0.55 * grown).setScale(this.shown * grown);
   }
 
   destroy(): void {

@@ -111,7 +111,7 @@ export interface GameEvents {
   /** A drink was put on a tray for later. */
   parked: { readonly tray: number; readonly item: ItemId };
   /** A drink nobody wants went to the little plant: from the bowl, or from this tray. */
-  pouredOut: { readonly tray: number };
+  pouredOut: { readonly tray: number; readonly item: DrinkId };
   /** Something finished is on its way to a guest. `last` when it completes the order. */
   sent: { readonly parcel: Parcel; readonly from: Source; readonly last: boolean };
   /** Chasen took parcels in his paws. */

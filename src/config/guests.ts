@@ -31,7 +31,7 @@ export const GUESTS: Readonly<Record<GuestId, Regular>> = {
   },
   postie: {
     name: 'Postie', habit: 'hurry', from: 2, likes: 'stones', about: 'Has one more letter to bring', wish: 'Serve while it steams',
-    trait: 'Restless', says: { hello: ['One quick tea, please!', 'Three letters to go!'], waits: ['Tick, tock…'], glad: ['Hot! I can still make it!'], fine: ['Off I go!'] },
+    trait: 'Restless', says: { hello: ['One quick tea, please!', 'Three letters to go!'], waits: ['Tick, tock…'], glad: ['Just in time! Thank you!'], fine: ['Off I go!'] },
   },
   mochi: {
     name: 'Mochi', habit: 'nap', from: 3, likes: 'cushion', about: 'Nods off when it takes long', wish: 'Before the nap, or silky foam to wake up to',

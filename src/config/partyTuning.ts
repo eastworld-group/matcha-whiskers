@@ -102,6 +102,8 @@ export const DAY_SOUND = {
   coins: { notes: [784, 880, 1046, 1175, 1318, 1568, 1760, 2093], gain: 0.044, decay: 0.18 },
   spark: { gain: 0.074, decay: 0.48 },
   heart: { notes: [659, 880, 1046], gap: 0.13, gain: 0.05, decay: 0.7 },
+  /** "Hm? Not mine." A soft question, not a buzzer. */
+  wrong: { notes: [392, 330], gap: 0.15, gain: 0.05, decay: 0.3 },
   flow: { gain: 0.058, decay: 0.28, ratio: 1.5 },
   golden: { notes: [880, 1175], gap: 0.22, gain: 0.09, decay: 0.61 },
   ice: { notes: [1318, 1046], gap: 0.045, gain: 0.042, decay: 0.24 },

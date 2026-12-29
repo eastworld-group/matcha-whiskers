@@ -3,6 +3,7 @@ import {
   type Box, type FoodId, foodPlace, foodsOf, guestPlace, kittenPlace, type Layout, onButton, pawPlace, railPlace, staffPlace, trayPlace,
 } from '../config/layout';
 import { TUNING } from '../config/tuning';
+import { wantedNow } from '../logic/DayRun';
 import type { EventBus } from '../shared/events';
 import type { CookerId, CookSlot, DaySnapshot, GameEvents, ItemId, Parcel, Source } from '../shared/types';
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
@@ -137,7 +138,7 @@ export class KitchenView implements DayView {
         if (stage === 'golden') this.cookerOf(on).ages[slot] = 0;
       }),
       bus.on('notYet', ({ what, index }) => {
-        if (what === 'paw') this.pawWiggle = 1;
+        if (what === 'paw' || what === 'wrong') this.pawWiggle = 1;
         else if (what === 'grill' || what === 'iron') this.cookerOf(what).wiggle = 1;
         else if (what === 'cake') this.cakeWiggle = 1;
         else if (what === 'tray' && index !== undefined && this.trays[index]) this.trays[index].wiggle = 1;
@@ -331,11 +332,13 @@ export class KitchenView implements DayView {
     this.timer.lineStyle(1.8, 0x5b3a26).strokeCircle(x, y, r);
   }
 
-  private showPaw({ bowl, target }: DaySnapshot, dt: number): void {
+  private showPaw(day: DaySnapshot, dt: number): void {
+    const { bowl, target, tasting } = day;
     const { x, y, w, h } = pawPlace(this.place);
     // Pale until the ring around the tea is full.
     const can = !bowl.mix && (bowl.phase === 'whisk' || bowl.phase === 'milk') && bowl.foamStage >= TUNING.serve.done;
-    const ready = can && target >= 0;
+    // It only shines when somebody takes what is in the bowl.
+    const ready = can && target >= 0 && (tasting !== null || wantedNow(day));
     this.pawWiggle = Math.max(0, this.pawWiggle - dt * ui.wiggleSpeed);
     this.press = follow(this.press, this.held === 'paw' ? 1 : 0, ui.pressLag, dt);
     const beat = ready ? 0.5 + 0.5 * Math.sin(this.clock * motion.readyPulse) : 0;
