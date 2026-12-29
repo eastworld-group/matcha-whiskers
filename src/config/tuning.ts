@@ -740,6 +740,8 @@ export const TUNING = {
     voice: { volume: 0.06, attack: 0.02, decay: 0.09, gap: 0.12, drop: 0.94 },
     /** Overall loudness, 0 to 1. */
     volume: 0.55,
+    /** A sound clock that stands still this long, in seconds, is started anew by the next touch. */
+    stuckAfter: 0.7,
     /** Steady swish, the push on each stroke, and the pouring trickle. */
     swish: 0.2,
     stroke: 0.36,
@@ -771,6 +773,7 @@ export const TUNING = {
     volume: 0.75,
     under: 0.62,
     lag: 0.35,
+    drumLag: 0.06,
     /** How far ahead notes are planned, the silence between two tunes and how slowly the old one leaves, in seconds. */
     ahead: 0.4,
     pause: 0.9,

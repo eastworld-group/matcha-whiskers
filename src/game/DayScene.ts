@@ -290,7 +290,9 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     const [kind, what] = button.split('-') as [string, string | undefined];
     if (QUIET_BUTTONS.has(kind)) this.speaker.button();
     switch (kind) {
-      case 'mute': return this.mute.toggle();
+      case 'mute':
+        this.mute.toggle();
+        return this.speaker.obeyMute();
       case 'help': return void day.openRecipes(timeMs);
       case 'recipe': return what === 'close' ? day.closeRecipe() : what === 'page' ? undefined : day.turnRecipe(what === 'on' ? 1 : -1);
       case 'next': return this.story.finishLine(this.snapshot.storyLine) ? undefined : day.tellMore();

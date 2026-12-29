@@ -111,6 +111,12 @@ describe('hand moves', () => {
     bowl.session.startMix('soda', bowl.ms);
     bowl.session.dropIce(bowl.ms);
     expect(bowl.now).toMatchObject({ mix: null, ice: 1 });
+    const full = new Bowl();
+    for (let i = 0; i < TUNING.ice.most; i++) full.session.dropIce(full.ms);
+    full.session.startMix('berry', full.ms);
+    expect(full.session.dropIce(full.ms)).toBe(true);
+    expect(full.now).toMatchObject({ mix: null, ice: TUNING.ice.most });
+    expect(full.session.dropIce(full.ms)).toBe(false);
     const other = new Bowl();
     other.session.takeMilk(other.ms);
     other.session.startMix('honey', other.ms);
@@ -134,6 +140,15 @@ describe('Sumi and the hand moves', () => {
       expect(robot.now.bowl.mix, `day ${day}`).toMatchObject({ progress: 0 });
       robot.wait(TUNING.staff.latteDelay - 0.3);
       expect(robot.now.bowl.mix, `day ${day}`).toMatchObject({ progress: 0 });
+      // A little of it by hand, and it is the player's own.
+      const kept = new Robot(JSON.parse(JSON.stringify(robot.run.progress)) as Progress);
+      kept.run.wake();
+      kept.playDay(() => kept.now.bowl.mix !== null);
+      const { what } = kept.now.bowl.mix!;
+      kept.run.pressStation(what, kept.ms);
+      kept.run.release(kept.ms);
+      kept.wait(TUNING.staff.latteDelay * 3);
+      expect(kept.now.bowl.mix, `day ${day}`).toMatchObject({ what, progress: 1 / TUNING.mix.buttonTaps });
       robot.wait(0.6);
       expect(robot.now.bowl.mix).toBeNull();
       expect(kindOf(robot.now.bowl)).not.toBe('usucha');

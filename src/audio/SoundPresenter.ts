@@ -38,8 +38,9 @@ export class SoundPresenter implements Presenter {
   private voices: Voices | null = null;
   private readonly offs: (() => void)[];
   private partying = false;
-  /** Friends are here together. */
-  private rushing = false;
+  /** The audio clock at the last look, and how long it stood still although it should run. */
+  private heardAt = -1;
+  private stuck = 0;
   private cursor = 0;
   /** Seconds until the next bird or bell, and until Chasen's next step. */
   private callIn = 4;
@@ -76,7 +77,7 @@ export class SoundPresenter implements Presenter {
       bus.on('pickedUp', () => this.tap(day.lift)),
       bus.on('screen', ({ screen }) => {
         if (screen === 'dayEnd') this.sequence(day.dayDone, day.dayDone.gap);
-        this.partying = this.rushing = this.pouring = false;
+        this.partying = this.pouring = false;
         this.cursor = this.sparkWait = 0;
       }),
       bus.on('storyLine', ({ who }) => (who ? this.speak(who) : this.air(day.page))),
@@ -89,6 +90,8 @@ export class SoundPresenter implements Presenter {
       bus.on('guestServed', ({ id }) => {
         this.tap(day.wood);
         this.tap(day.cup);
+        // They begin once everything is on the table.
+        if (!this.guests.find((guest) => guest.id === id)?.order.every(({ served }) => served)) return;
         for (const wait of day.sips) this.air(day.sip, wait);
         this.hum(id, day.hum, day.hum.wait);
       }),
@@ -134,7 +137,6 @@ export class SoundPresenter implements Presenter {
         this.sequence(day.heart, day.heart.gap, day.heart.notes.length, TUNING.tasting.sipSeconds * 0.4);
       }),
       bus.on('rush', ({ on, coins }) => {
-        this.rushing = on;
         if (on) this.sequence(day.phrase, day.phrase.gap);
         else this.sequence(day.coins, look.coin.gap, coinCount(coins), look.coin.seconds);
       }),
@@ -154,10 +156,9 @@ export class SoundPresenter implements Presenter {
   }
 
   update(snapshot: GameSnapshot, dtMs: number): void {
-    // Silence scheduled stamps and coins on the mute frame, even between sound refreshes.
-    if (this.mute.muted && this.voices && this.voices.master.gain.value !== 0) {
-      this.voices.master.gain.setValueAtTime(0, this.voices.context.currentTime);
-    }
+    const clock = this.voices?.context.state === 'running' ? this.voices.context.currentTime : -1;
+    this.stuck = clock >= 0 && clock === this.heardAt ? this.stuck + dtMs / 1000 : 0;
+    this.heardAt = clock;
     this.sparkWait = Math.max(0, this.sparkWait - dtMs / 1000);
     this.foam = snapshot.foam;
     this.speed = snapshot.strokeSpeed;
@@ -178,6 +179,14 @@ export class SoundPresenter implements Presenter {
     }
   }
 
+  /** The mute button works at once, also for everything that is already planned. */
+  obeyMute(): void {
+    if (!this.voices || !this.mute.muted) return;
+    const { context, master } = this.voices;
+    master.gain.cancelScheduledValues(0);
+    master.gain.setValueAtTime(0, context.currentTime);
+  }
+
   /** Music, birds and soft steps: everything that belongs to the place and not to the bowl. */
   follow(now: DaySnapshot, dtMs: number): void {
     const { voices } = this;
@@ -188,7 +197,7 @@ export class SoundPresenter implements Presenter {
     this.callIn -= dt;
     if (!voices || this.mute.muted || voices.context.state !== 'running') return;
     const works = now.bowl.whisking || this.pouring || now.bowl.mix?.held === true;
-    voices.music.update(tuneFor(now), works, now.screen === 'service' && (this.partying || this.rushing));
+    voices.music.update(tuneFor(now), works, now.screen === 'service' && (now.party > 0 || now.rush !== null));
     if (this.stepIn <= 0) {
       this.stepIn = day.stepGap;
       this.tap(day.step);
@@ -255,6 +264,12 @@ export class SoundPresenter implements Presenter {
   /** Runs inside every touch, because iOS can stop the sound at any time and only a touch restarts it. */
   private readonly wake = (): void => {
     if (this.resting) return;
+    // After a call, an iPhone may say that sound is running while its clock stands still. Then it needs a new start.
+    if (this.voices && this.stuck > sound.stuckAfter) {
+      void this.voices.context.close().catch(ignore);
+      this.voices = null;
+      this.stuck = 0;
+    }
     if (this.voices?.context.state === 'running') return;
     if (!this.voices || this.voices.context.state === 'closed') {
       this.queued = false;

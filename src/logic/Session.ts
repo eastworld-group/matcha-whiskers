@@ -118,11 +118,13 @@ export class Session {
   dropIce(timeMs: number): boolean {
     this.step(timeMs);
     const { state } = this;
-    if ((state.phase !== 'whisk' && state.phase !== 'milk') || state.ice >= TUNING.ice.most) return false;
-    if (state.mix) {
+    if (state.phase !== 'whisk' && state.phase !== 'milk') return false;
+    const undone = state.mix !== null;
+    if (undone) {
       state.mix = null;
       this.held = false;
     }
+    if (state.ice >= TUNING.ice.most) return undone;
     state.ice += 1;
     this.bus.emit('ice', { count: state.ice });
     return true;

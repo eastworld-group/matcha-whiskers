@@ -23,6 +23,10 @@ export class MusicPlayer {
   private step = 0;
   private feast = false;
   private quiet = false;
+  /** The drums always play along, and are only heard at a feast. So they come and go in step. */
+  private readonly drums: GainNode;
+  /** Notes that were planned but may not have begun, earliest first. */
+  private readonly planned: { readonly source: AudioBufferSourceNode; readonly at: number }[] = [];
 
   constructor(private readonly context: BaseAudioContext, master: AudioNode) {
     this.out = context.createGain();
@@ -37,6 +41,9 @@ export class MusicPlayer {
     again.gain.value = music.echo.again;
     const wet = context.createGain();
     wet.gain.value = music.echo.wet;
+    this.drums = context.createGain();
+    this.drums.gain.value = 0;
+    this.drums.connect(this.out);
     this.out.connect(master);
     this.out.connect(echo).connect(dark).connect(again).connect(echo);
     dark.connect(wet).connect(master);
@@ -47,7 +54,11 @@ export class MusicPlayer {
     const { context } = this;
     const missing = SOUNDS.find((sound) => !this.samples.has(sound));
     if (missing) return void this.samples.set(missing, RECORD[missing](context));
-    this.feast = feast;
+    if (feast !== this.feast) {
+      this.feast = feast;
+      this.drums.gain.setTargetAtTime(feast ? 1 : 0, context.currentTime, music.drumLag);
+    }
+    while (this.planned[0] && this.planned[0].at <= context.currentTime) this.planned.shift();
     if (quiet !== this.quiet) {
       this.quiet = quiet;
       this.out.gain.setTargetAtTime(quiet ? music.volume * music.under : music.volume, context.currentTime, music.lag);
@@ -74,6 +85,9 @@ export class MusicPlayer {
     const { context } = this;
     const now = context.currentTime;
     const first = this.tune === null;
+    // What has not begun yet never will.
+    for (const { source, at } of this.planned) if (at > now) source.stop();
+    this.planned.length = 0;
     if (this.bus) {
       const old = this.bus;
       old.gain.setTargetAtTime(0, now, music.leave);
@@ -100,7 +114,6 @@ export class MusicPlayer {
   }
 
   private play({ sound, midi, length, role }: Note, at: number): void {
-    if (role === 'feast' && !this.feast) return;
     const { context } = this;
     const { buffer, hz } = this.samples.get(sound)!;
     const source = context.createBufferSource();
@@ -122,7 +135,8 @@ export class MusicPlayer {
       gain.gain.value = loud;
       source.start(start);
     }
-    source.connect(gain).connect(this.bus!);
+    this.planned.push({ source, at: start });
+    source.connect(gain).connect(role === 'feast' ? this.drums : this.bus!);
     source.onended = () => gain.disconnect();
   }
 }

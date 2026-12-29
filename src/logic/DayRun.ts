@@ -137,7 +137,6 @@ export class DayRun {
   /** Dango on its way through the truck's second window. */
   private readonly window: { parcel: Parcel; time: number }[] = [];
   /** How far the hand move was a moment ago. */
-  private mixed = 0;
   private mixing: MixId | null = null;
   private kittens = 0;
   private kittenWait = 0;
@@ -1067,8 +1066,7 @@ export class DayRun {
     ready.whisk = rests ? ready.whisk + dt : 0;
     if (ready.whisk >= pourDelay) session.helpWhisk(this.power('sobaSkill') * dt);
     // Whoever works with their own hands is never interrupted.
-    const working = !!mix && (mix.held || mix.progress !== this.mixed || mix.what !== this.mixing);
-    this.mixed = mix?.progress ?? 0;
+    const working = !!mix && (mix.held || mix.progress > 0 || mix.what !== this.mixing);
     this.mixing = mix?.what ?? null;
     const missing = sumiSkill > 1 && this.done && !state.bowl.whisking && !state.bowl.pouringMilk && !working ? this.missing() : null;
     ready.add = missing ? ready.add + dt : 0;

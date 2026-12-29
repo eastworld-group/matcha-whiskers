@@ -14,10 +14,14 @@ Around it: guests with habits, a guest book and a tea garden at home. Cozy comes
 - The game saves by itself, also in the middle of a day, and goes on where it was left. A new field in the save needs a step in `src/game/save.ts`.
 - The game is wide on every screen. An upright phone gets it turned a quarter by `index.html`.
 - Never more than six tastes on the counter at once.
+- Every taste is worked in by a hand move of its own (`GameSnapshot.mix`, `TUNING.mix`), a few seconds long. Tapping its button again and again works too. Helpers wait while the player is busy, and ice or milk undoes a wrong tap.
+- Once a day a group of friends comes together (`friendsIn`, `TUNING.rush`): a full terrace, but tea cools slower and nobody else comes in. Busy, never stressful.
+- The first thing a new player does is whisk a bowl for Grandma, in the middle of the story of day 1.
 - The story is told in short chat boxes, one tap each, always with a Skip button. A scene is told once, and again when its day is opened from the road.
 - Tea goes out once the green ring around the bowl is full (`TUNING.serve.done`). The reaction is always warm, with 1 to 3 paw prints. The gold ring after it is silky foam.
 - The player can keep whisking after silky foam. Replay takes one tap.
-- Sound starts after the first touch. There is always a mute button.
+- Sound starts after the first touch. There is always a mute button, and it silences everything.
+- Music is written for this game as text in `src/config/music.ts` and played by instruments made in code. Grandpa's song (`THEME`) comes back at every stop. A new stop needs a tune of its own and an entry in `SURROUNDINGS`. Never use or imitate an existing song.
 - Vibration is a bonus. The game must feel good without it.
 
 ## Code
@@ -45,6 +49,6 @@ Around it: guests with habits, a guest book and a tea garden at home. Cozy comes
 - One task, one branch, one worktree, one owner per file. Stay inside the files your task lists.
 - The author never reviews their own work.
 - Before saying a task is done, run `npm run check` and report the real result.
-- Small commits. One pull request per task. The user approves every merge to main.
+- Small commits. One pull request per task. The user has said yes to merging tested and reviewed pull requests; tell them each time. Deleting anything still needs their yes.
 - The repository is public. Never commit keys, tokens, login files, .env files or private details.
 - Never bypass the sandbox or approvals.
