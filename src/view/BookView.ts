@@ -8,7 +8,7 @@ import type { DaySnapshot, GuestId } from '../shared/types';
 import { box } from './ArtSheet';
 import { drawHabit, HABITS } from './habitSigns';
 import { drawHeart } from './hearts';
-import { bookCard, GRID, NOTE } from './pageLayout';
+import { BACK_DRAWN, bookCard, GRID, leafOf, leaves, NOTE, TURN } from './pageLayout';
 import { PAINT } from './palette';
 import { Crisp } from './pictures';
 import { Page } from './Page';
@@ -46,6 +46,10 @@ export class BookView extends Page {
   /** The hearts of the note, the empty ones too. */
   private readonly tally: readonly Image[];
   private readonly small: Crisp;
+  private readonly turn: Phaser.GameObjects.Container;
+  private readonly number: Text;
+  /** The page that lies open. */
+  private leaf = 0;
   private chosen: GuestId | null = null;
   private written = '';
 
@@ -79,6 +83,10 @@ export class BookView extends Page {
       panel.add([body, large]);
       this.entries.push({ guest, body, on, face, name, sign, hearts: hearts.on, large });
     });
+    this.card('turn', TURN.w, BACK_DRAWN.h, BACK_DRAWN.h / 2, PAINT.foam, 3);
+    this.number = this.write(16, 0, 0, '');
+    this.turn = scene.add.container(TURN.x, TURN.y, [art.image('turn'), this.number]).setVisible(leaves() > 1);
+    panel.add(this.turn);
     this.sign = art.image(`${HABITS[0]}-large`).setPosition(NOTE.x - NOTE.w / 2 + 25, NOTE.y + DOWN.sign);
     this.name = this.write(18, NOTE.x, NOTE.y + DOWN.name, '');
     this.about = this.words(14, DOWN.about);
@@ -98,17 +106,31 @@ export class BookView extends Page {
     this.chosen = guest as GuestId;
   }
 
+  /** The next page, and after the last one the first again. */
+  turnPage(): void {
+    this.leaf = (this.leaf + 1) % leaves();
+  }
+
   protected touch(x: number, y: number): string | null {
-    for (const [i, guest] of REGULARS.entries()) if (onButton(bookCard(i), x, y)) return `cat-${guest}`;
+    if (leaves() > 1 && onButton(TURN, x, y, this.scale)) return 'page-turn';
+    for (const [i, guest] of REGULARS.entries()) if (leafOf(i) === this.leaf && onButton(bookCard(i), x, y)) return `cat-${guest}`;
     return null;
   }
 
   protected animate({ friends }: DaySnapshot, dt: number): void {
     this.small.paint(this.sharpness);
     // Opens at the newest page.
-    this.chosen ??= [...REGULARS].reverse().find((guest) => friends[guest] !== undefined) ?? null;
+    if (!this.chosen) {
+      const newest = REGULARS.reduce((last, guest, i) => (friends[guest] !== undefined ? i : last), -1);
+      this.chosen = REGULARS[newest] ?? null;
+      this.leaf = Math.max(0, leafOf(newest));
+    }
+    this.press(this.turn, 'page-turn', dt);
+    const page = `${this.leaf + 1}/${leaves()}  ›`;
+    if (this.number.text !== page) this.number.setText(page);
     const { chosen } = this;
-    for (const { guest, body, on, face, name, sign, hearts, large } of this.entries) {
+    for (const [i, { guest, body, on, face, name, sign, hearts, large }] of this.entries.entries()) {
+      body.setVisible(leafOf(i) === this.leaf);
       const count = friends[guest];
       const met = count !== undefined;
       on.setVisible(guest === chosen);

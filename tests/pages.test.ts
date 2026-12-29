@@ -3,7 +3,7 @@ import { GARDEN } from '../src/config/garden';
 import { REGULARS } from '../src/config/guests';
 import { type Box, computeLayout, onButton, PAGE, PAGE_CORNER, pagePlace } from '../src/config/layout';
 import {
-  BACK, BACK_DRAWN, bookCards, CHOSEN, CHOSEN_TEXT, GARDEN_TITLE, GRID, NOTE, PLANT, PURSE, SHOP, slots, TITLE, VIEW,
+  BACK, BACK_DRAWN, bookCards, CHOSEN, CHOSEN_TEXT, GARDEN_TITLE, GRID, leaves, NOTE, PLANT, PURSE, SHOP, slots, TITLE, TURN, VIEW,
 } from '../src/view/pageLayout';
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -28,9 +28,9 @@ describe.each(SCREENS)('pages on %s', (_, width, height, safe) => {
   /** The place that really answers a finger: `onButton` makes small buttons larger. */
   const finger = (box: Box): Box => ({ ...box, w: Math.max(box.w, FINGER / scale), h: Math.max(box.h, FINGER / scale) });
   const garden = [finger(BACK), finger(PLANT), ...slots()];
-  const book = [finger(BACK), ...bookCards()];
+  const pages = Array.from({ length: leaves() }, (_, leaf) => [finger(BACK), finger(TURN), ...bookCards(leaf)] as const);
 
-  it.each([['garden', garden, VIEW], ['guest book', book, NOTE]] as const)('keeps the buttons of the %s apart, on the page and off the corner', (_name, buttons, still) => {
+  it.each([['garden', garden, VIEW], ...pages.map((book, leaf) => [`guest book, page ${leaf + 1}`, book, NOTE] as const)] as const)('keeps the buttons of the %s apart, on the page and off the corner', (_name, buttons, still) => {
     for (const [i, one] of buttons.entries()) {
       expect(within(one, SHEET), `button ${i}`).toBe(true);
       expect(apart(one, CORNER), `button ${i} and the corner`).toBe(true);
@@ -41,16 +41,18 @@ describe.each(SCREENS)('pages on %s', (_, width, height, safe) => {
   });
 
   it('answers a finger in the middle of each button with that button only', () => {
-    for (const buttons of [garden, book]) {
+    for (const buttons of [garden, ...pages]) {
       for (const one of buttons) expect(buttons.filter((other) => onButton(other, one.x, one.y, scale))).toEqual([one]);
     }
   });
 });
 
 describe('pages', () => {
+  const EVERY = Array.from({ length: leaves() }, (_, leaf) => bookCards(leaf)).flat();
+
   it('has a slot for every piece and a card for every guest', () => {
     expect(slots()).toHaveLength(GARDEN.length);
-    expect(bookCards()).toHaveLength(REGULARS.length);
+    expect(EVERY).toHaveLength(REGULARS.length);
   });
 
   it('keeps everything that is drawn on the page and off the corner', () => {
@@ -66,7 +68,7 @@ describe('pages', () => {
 
   it('keeps cards and slots off the painting, the note and each other', () => {
     for (const one of slots()) for (const still of [VIEW, CHOSEN]) expect(apart(one, still)).toBe(true);
-    for (const one of bookCards()) expect(apart(one, NOTE)).toBe(true);
+    for (const one of EVERY) expect(apart(one, NOTE)).toBe(true);
     expect(SHOP.size).toBeLessThan(Math.min(SHOP.w, SHOP.h));
     expect(GRID.cardW).toBeLessThan(GRID.w);
     expect(GRID.cardH).toBeLessThan(GRID.h);
@@ -83,6 +85,6 @@ describe('pages', () => {
     expect(PURSE.x).toBeLessThan(edges(BACK).left);
     expect(TITLE.x).toBeGreaterThan(-PAGE.w / 2);
     // Half a line of size 20.
-    for (const one of bookCards()) expect(edges(one).top).toBeGreaterThan(TITLE.y + 10);
+    for (const one of EVERY) expect(edges(one).top).toBeGreaterThan(TITLE.y + 10);
   });
 });
