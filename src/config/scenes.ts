@@ -136,7 +136,7 @@ export const SCENES: Readonly<Partial<Record<Shot, LivingScene>>> = {
   stove: { cats: [cat('grandma', 0.796, 0.819, 0.379, 0.355), cat('gen', 0.359, 0.850, 0.432, 0.355)] },
   basket: { cats: [cat('grandma', 0.792, 0.617, 0.222, 0.318), cat('gen', 0.235, 0.695, 0.320, 0.308), cat('chasen', 0.614, 0.925, 0.611, 0.254)] },
   guestbook: { cats: [cat('chasen', 0.573, 0.669, 0.366, 0.244), cat('yone', 0.835, 0.720, 0.441, 0.226), cat('grandma', 0.229, 0.805, 0.348, 0.367)] },
-  coldpaws: { cats: [cat(undefined, 0.260, 0.724, 0.215, 0.411), cat('yone', 0.708, 0.725, 0.253, 0.381)] },
+  coldpaws: { cats: [cat(undefined, 0.292, 0.725, 0.221, 0.412), cat('yone', 0.672, 0.725, 0.258, 0.381)] },
   woodgame: { cats: [cat('yone', 0.757, 0.399, 0.144, 0.207), cat('haru', 0.312, 0.772, 0.273, 0.405), cat('natsu', 0.740, 0.828, 0.441, 0.346)] },
   deepsnow: { cats: [cat('gen', 0.479, 0.926, 0.245, 0.630)] },
   carried: { cats: [cat('haru', 0.755, 0.519, 0.149, 0.300), cat('yone', 0.457, 0.757, 0.454, 0.248), cat('chasen', 0.235, 0.870, 0.525, 0.275), cat('gen', 0.774, 0.841, 0.422, 0.338)] },
