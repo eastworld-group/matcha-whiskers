@@ -159,11 +159,13 @@ export class DayEndView implements DayView {
     parts.push(coin.setScale(scaleFor(coin, 26)), this.owned, this.earned, scene.add.container(PURSE.hearts, PURSE.y, [art.image('heart'), this.heartCount]));
 
     this.crew = (['soba', 'sumi', 'kiku'] as const).map((id, i) => {
-      const cat = picture(scene, `${id}-happy`).setPosition(TRUCK.x + [-1, 1, 0.62][i]! * TRUCK.cats, TRUCK.y + (i === 2 ? 5 : 0));
+      const cat = picture(scene, `${id}-happy`).setPosition(TRUCK.x + [-1, 1, 0.02][i]! * TRUCK.cats, TRUCK.y + (i === 2 ? 6 : 0));
       return { id, cat: cat.setScale(scaleFor(cat, TRUCK.cat)) };
     });
     this.truck = picture(scene, 'rig-1').setPosition(TRUCK.x, TRUCK.y);
     parts.push(art.image('ground').setPosition(TRUCK.x, TRUCK.y - 2), ...this.crew.map(({ cat }) => cat), this.truck);
+    // Kiku sits in front of the truck, where she can see the grill.
+    parts.push(this.crew[2]!.cat);
 
     this.part = this.makePart();
     this.flips = ([-1, 1] as const).map((by) => {
