@@ -1316,8 +1316,8 @@ export const PARTS: readonly Part[] = [
   { id: 'chestnuts', icon: 'chestnut-basket', name: 'Basket of chestnuts', effect: 'Chestnut matcha' },
   { id: 'lamps', icon: 'snow-lamps', name: 'Lights for the path', effect: 'Every guest pays 4 more' },
   { id: 'couple', icon: 'haru-happy', name: 'Let Haru and Natsu help', effect: 'Two who wait play their game' },
-  { id: 'bigLight', icon: 'lantern', name: 'Room for the big light', effect: 'A party starts one guest sooner' },
-  { id: 'branch', icon: 'plant-3', name: 'A branch of bamboo', effect: 'Every wish hangs a strip. Each brings 1 more coin' },
+  { id: 'bigLight', icon: 'big-light', name: 'Room for the big light', effect: 'A party starts one guest sooner' },
+  { id: 'branch', icon: 'branch', name: 'A branch of bamboo', effect: 'Every wish hangs a strip. Each brings 1 more coin' },
 ];
 
 /** The shop has one page for the truck, and one for each kind of improvement. */
@@ -1344,7 +1344,7 @@ export interface Extra {
 export const opensOn = ({ from, later }: Extra, level: number): number => (level > 0 ? later?.[level - 1] : undefined) ?? from;
 
 /** The ladder of one tool. Its pictures are numbered from 1. */
-const steps = (art: 'whisk' | 'kettle' | 'sifter' | 'bowl' | 'seat', names: readonly string[]): Extra['steps'] =>
+const steps = (art: 'whisk' | 'kettle' | 'sifter' | 'bowl' | 'seat' | 'peeler' | 'street' | 'brush', names: readonly string[]): Extra['steps'] =>
   names.map((name, i) => ({ icon: `${art}-${i + 1}` as ArtName, name }));
 
 export const EXTRAS: readonly Extra[] = [
@@ -1401,18 +1401,18 @@ export const EXTRAS: readonly Extra[] = [
   { id: 'kikuSkill', shelf: 'crew', icon: 'kiku-happy', name: 'Teach Kiku', from: 24, with: 'kiku', effects: ['Sweets are ready sooner', 'She puts one on by herself', 'Fresh for twice as long'] },
   { id: 'sumiSkill', shelf: 'crew', icon: 'sumi-happy', name: 'Teach Sumi', from: 9, with: 'sumi', effects: ['She pours faster', 'She pours just right', 'She adds milk, ice and fruit'] },
   {
-    id: 'peeler', shelf: 'kitchen', icon: 'apple', name: 'Apple peeler', from: 57, later: [59, 61],
-    steps: [{ icon: 'apple-crate', name: 'Old knife' }, { icon: 'apple', name: 'Small peeler' }, { icon: 'apple-peel', name: 'Sharp peeler' }, { icon: 'apple-tea', name: 'Yama’s peeler' }],
+    id: 'peeler', shelf: 'kitchen', icon: 'peeler-1', name: 'Apple peeler', from: 57, later: [59, 61],
+    steps: steps('peeler', ['Old knife', 'Small peeler', 'Sharp peeler', 'Yama’s peeler']),
     effects: ['The peel starts more easily', 'A little slip keeps the peel whole', 'Two and a half turns are enough'],
   },
   {
-    id: 'street', shelf: 'room', icon: 'path-lamp', name: 'Street', from: 58, later: [60, 62],
-    steps: [{ icon: 'up-tables', name: 'Quiet street' }, { icon: 'path-lamp', name: 'Paper lamps' }, { icon: 'up-lights', name: 'Little floats' }, { icon: 'drum', name: 'Whole festival' }],
+    id: 'street', shelf: 'room', icon: 'street-1', name: 'Street', from: 58, later: [60, 62],
+    steps: steps('street', ['Quiet street', 'Paper lamps', 'Little floats', 'Whole festival']),
     effects: ['Friends bring one more', 'A group pays 5 more', 'One more tea for the group'],
   },
   {
-    id: 'brush', shelf: 'kitchen', icon: 'piping-bag', name: 'Cream brush', from: 60, later: [62, 63],
-    steps: [{ icon: 'piping-bag', name: 'Cream bag' }, { icon: 'sugar-spoon', name: 'Small brush' }, { icon: 'whisk-3', name: 'Soft brush' }, { icon: 'gold-brush', name: 'Yama’s old brush' }],
+    id: 'brush', shelf: 'kitchen', icon: 'brush-1', name: 'Cream brush', from: 60, later: [62, 63],
+    steps: steps('brush', ['Cream bag', 'Small brush', 'Soft brush', 'Yama’s old brush']),
     effects: ['Drawings pay 3 more', 'Sumi draws what is asked for', 'Drawings pay 8 more'],
   },
 ];

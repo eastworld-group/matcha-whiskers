@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DAYS, NIGHT, type DayPlan, type Visitor } from '../src/config/content';
 import { GUESTS } from '../src/config/guests';
 import { TUNING } from '../src/config/tuning';
-import { drawWish } from '../src/logic/drawWish';
+import { fits } from '../src/logic/drawWish';
 import { kindOf, type Progress } from '../src/logic/DayRun';
 import { Session } from '../src/logic/Session';
 import { EventBus } from '../src/shared/events';
@@ -155,16 +155,152 @@ describe('apple ribbons', () => {
 });
 
 describe('drawing wishes', () => {
-  it('reads touches separately, with room for wobbly lines and a gap at the end of a ring', () => {
-    expect(drawWish([0, 0, 0.1, 0, 0.6, 0, -0.4, 0], [0, 2, 3])).toBe('dots');
-    expect(drawWish([-0.5, -0.4, 0.5, -0.3, -0.5, 0, 0.5, 0, -0.4, 0.3, 0.6, 0.4], [0, 2, 4])).toBe('stripes');
-    const points = Array.from({ length: 16 }, (_, i) => around(i / 16)).flatMap(p => [p.x, p.y]);
-    expect(drawWish(points, [0])).toBe('ring');
-    expect(drawWish(points, [0, 8])).toBeUndefined();
-    expect(drawWish([0.5, 0, 0.8, 0.2, 0.5, 0.4, 0.3, 0.2, 0.5, 0], [0])).toBeUndefined();
+  const asks = (draw?: DrawWish) => plan([{ guest: 'kasa', drink: 'chestnut', draw }], true);
+  const arc = (radius: number, from = 0, to = 1, y = 0, x = 0) =>
+    Array.from({ length: 61 }, (_, i) => {
+      const a = (from + (to - from) * i / 60) * Math.PI * 2;
+      return [x + radius * Math.cos(a), y + radius * Math.sin(a)];
+    }).flat();
+  const dots = [[-0.5, 0], [0, 0], [0.5, 0]];
+  const stripes = [-0.4, 0, 0.4].map(y => [-0.6, y, 0, y + 0.2, 0.6, y + 0.15]);
+  const zigzag = [-0.6, -0.4, 0.6, -0.2, -0.6, 0.1, 0.6, 0.4];
+  const slip = [0.4, 0.6, 0.45, 0.6];
+  function stroke(r: Robot, path: number[]) {
+    r.run.press({ x: path[0]!, y: path[1]! }, r.ms);
+    for (let i = 2; i < path.length; i += 2) r.run.move({ x: path[i]!, y: path[i + 1]! }, r.ms);
+    r.run.release(r.ms);
+  }
+
+  it.each([
+    ['off centre', [arc(0.35, 0, 1, -0.2)]], ['small', [arc(0.12)]], ['rim', [arc(1)]],
+    ['one fifth open', [arc(0.7, 0, 0.8)]], ['twice', [arc(0.36, 0, 2)]],
+    ['two halves', [arc(0.6, 0, 0.5), arc(0.6, 1, 0.5)]],
+    ['three arcs', [arc(0.5, 0, 0.33), arc(0.5, 0.33, 0.66), arc(0.5, 0.66, 1)]],
+    ['after slips', [slip, slip, arc(0.35, 0, 1, -0.2)]],
+    ['after three dabs', [...dots, arc(0.4)]],
+  ] as const)('finishes a ring on release %s', (_, paths) => {
+    const r = open(asks('ring'));
+    green(r);
+    r.run.pressStation('chestnut', r.ms);
+    for (const path of paths) {
+      expect(r.now.bowl.chestnut).toBe(false);
+      stroke(r, path);
+    }
+    expect(r.now.bowl.chestnut).toBe(true);
+    expect(r.run.send(r.ms)).toBe(true);
+    expect(r.run.progress.feats?.drawing).toBe(1);
   });
 
-  const asks = (draw?: DrawWish) => plan([{ guest: 'kasa', drink: 'chestnut', draw }], true);
+  it('waits for release before stopping early, and still judges a ring that empties the bag', () => {
+    for (const radius of [0.5, 1]) {
+      const r = open(asks('ring'));
+      green(r);
+      r.run.pressStation('chestnut', r.ms);
+      const path = circle(radius, 1);
+      r.run.press(path(0), r.ms);
+      for (let i = 1; i <= 60; i++) r.run.move(path(i / 60), r.ms);
+      expect(r.now.bowl.chestnut).toBe(radius === 1);
+      r.run.release(r.ms);
+      expect(r.now.bowl.chestnut).toBe(true);
+      expect(r.run.send(r.ms)).toBe(true);
+      expect(r.run.progress.feats?.drawing).toBe(1);
+    }
+  });
+
+  it('does not mistake a stripe, zigzag, stripes or dabs for a ring', () => {
+    for (const paths of [[stripes[0]!], [zigzag], stripes, dots, [arc(0.6, 0, 0.5)]]) {
+      const r = open(asks('ring'));
+      green(r);
+      r.run.pressStation('chestnut', r.ms);
+      for (const path of paths) stroke(r, path);
+      expect(r.now.bowl.mix?.what).toBe('chestnut');
+    }
+    expect(fits(zigzag, [0], 'stripes')).toBe(true);
+    expect(fits(zigzag.slice(0, 6), [0], 'stripes')).toBe(false);
+    expect(fits(arc(0.4, 0, 2), [0], 'stripes')).toBe(false);
+  });
+
+  it('allows wobble, slant and slips between stripes, or one unbroken zigzag', () => {
+    for (const paths of [[...dots, stripes[0]!, slip, stripes[1]!, slip, stripes[2]!], [zigzag]]) {
+      const r = open(asks('stripes'));
+      green(r);
+      r.run.pressStation('chestnut', r.ms);
+      for (const path of paths) {
+        expect(r.now.bowl.chestnut).toBe(false);
+        stroke(r, path);
+      }
+      expect(r.now.bowl.chestnut).toBe(true);
+    }
+  });
+
+  it('allows little circles and a long slip while dabbing', () => {
+    const r = open(asks('dots'));
+    green(r);
+    r.run.pressStation('chestnut', r.ms);
+    for (const path of [arc(0.09, 0, 1, 0, -0.5), stripes[0]!, arc(0.12), arc(0.09, 0, 1, 0, 0.5)]) stroke(r, path);
+    expect(r.now.bowl.chestnut).toBe(true);
+  });
+
+  it('follows a new target while drawing and ignores taps for a guest with no wish', () => {
+    const r = open(plan([{ guest: 'kasa', drink: 'chestnut', draw: 'ring' }, { guest: 'gen', drink: 'chestnut', after: 1 },
+      { guest: 'nami', drink: 'chestnut', draw: 'dots', after: 1 }]));
+    green(r);
+    until(r, () => r.now.guests[2]?.stage === 'waiting');
+    const pick = (i: number) => r.run.tapTable(r.now.guests[i].table, r.ms);
+    pick(1);
+    r.run.pressStation('chestnut', r.ms);
+    for (const path of dots) stroke(r, path);
+    expect(r.now.bowl.mix?.progress).toBe(0);
+    pick(0);
+    for (const path of dots) stroke(r, path);
+    expect(r.now.bowl.chestnut).toBe(false);
+    pick(2);
+    expect(r.now.bowl.chestnut).toBe(false);
+    stroke(r, [0, 0]);
+    expect(r.now.bowl.chestnut).toBe(true);
+  });
+
+  it('judges stripes drawn for a ring guest when sent to a different guest, even after parking', () => {
+    const today = plan([{ guest: 'kasa', drink: 'chestnut', draw: 'ring' }, { guest: 'gen', drink: 'chestnut', draw: 'stripes', after: 1 }]);
+    const r = open(today);
+    green(r);
+    until(r, () => r.now.guests[1]?.stage === 'waiting');
+    r.run.tapTable(r.now.guests[0].table, r.ms);
+    r.run.pressStation('chestnut', r.ms);
+    for (const y of [-0.6, 0, 0.6]) stroke(r, [-0.8, y, 0.8, y]);
+    expect(r.now.bowl.chestnut).toBe(false);
+    stroke(r, [-0.8, 0.2, 0.8, 0.2]);
+    expect(r.now.bowl.chestnut).toBe(true);
+    expect(r.run.tapTray(0, r.ms)).toBe(true);
+    const saved = copy(r.run.progress);
+    const tray = saved.now!.trays[0]!;
+    expect(tray.starts).toHaveLength(4);
+    expect(tray).not.toHaveProperty('shape');
+    const serve = (progress: Progress, i: number) => {
+      const back = open(today, {}, progress);
+      back.run.tapTable(back.now.guests[i].table, back.ms);
+      expect(back.run.tapTray(0, back.ms)).toBe(true);
+      return back;
+    };
+    expect(serve(saved, 0).run.progress.feats?.drawing).toBeUndefined();
+    const sent = serve(saved, 1);
+    expect(sent.run.progress.feats?.drawing).toBe(1);
+    const back = open(today, {}, copy(sent.run.progress));
+    expect(back.now.rail[0]).toMatchObject({ starts: tray.starts, cream: tray.cream });
+    for (const bad of [null, 'tea', [1], [0, 0], [0, -1], [0, 0.1], [0, 999]]) {
+      const damaged = copy(saved);
+      Object.assign(damaged.now!.trays[0]!, { starts: bad, shape: 'stripes' });
+      const damagedParcel = copy(sent.run.progress);
+      Object.assign(damagedParcel.now!.waiter.rail[0]!, { starts: bad });
+      const parcel = open(today, {}, damagedParcel).now.rail[0]!;
+      expect(parcel).not.toHaveProperty('starts');
+      expect(parcel.cream).toEqual(tray.cream);
+      const plain = serve(damaged, 1);
+      expect(plain.now.rail[0]).not.toHaveProperty('starts');
+      expect(plain.run.progress.feats?.drawing).toBeUndefined();
+    }
+  });
+
   it('remembers two dots, completes the third, and recognises a parked drawing', () => {
     const today = asks('dots');
     let r = open(today);
@@ -201,6 +337,18 @@ describe('drawing wishes', () => {
 });
 
 describe('three new friends', () => {
+  it('gives Yama room while a neighbour is still enjoying tea', () => {
+    const r = open(plan([tea('yama'), tea('kasa')]), { yoke: 1 });
+    green(r);
+    expect(r.run.tapTray(0, r.ms)).toBe(true);
+    green(r);
+    send(r, 'kasa');
+    expect(r.run.tapTray(0, r.ms)).toBe(true);
+    until(r, () => r.now.guests.some(g => g.guest === 'yama' && g.stage === 'eating'));
+    expect(r.now.guests.find(g => g.guest === 'kasa')?.stage).toBe('eating');
+    expect(r.now.friends.yama).toBe(1);
+  });
+
   it.each([true, false])('checks for room when the bowl arrives, even if the table was just cleared (%s)', clear => {
     const r = open(plan([tea('yama'), tea('kasa')]));
     until(r, () => r.now.guests[1]?.stage === 'waiting');

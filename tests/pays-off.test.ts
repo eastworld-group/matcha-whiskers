@@ -20,12 +20,11 @@ const profiles = [
 ] as const;
 
 describe('the evening shop on the whole road', () => {
-  it.each(profiles)('keeps a %s player moving without a replay', (name, strokes, pause, foam, original) => {
+  it.each(profiles)('keeps a %s player moving without a replay', (_name, strokes, pause, foam, original) => {
     const robot = new Robot(undefined, foam, pause, DAYS, zigzag(0.5, strokes));
     const { run, now } = robot;
     let quiet = 0;
     let three = 0;
-    const results: string[] = [];
     const seated: number[] = [];
     robot.bus.on('ordered', ({ id }) => {
       const cat = now.guests.find((one) => one.id === id)!;
@@ -75,17 +74,13 @@ describe('the evening shop on the whole road', () => {
         expect(run.plant(id)).toBe(true);
       }
       quiet = now.coins < before ? 0 : quiet + 1;
-      if (day > 56) results.push(`${day}: ${now.stars}★ ${now.earned} coins (${before - now.coins} spent, ${now.coins} left) goal ${now.goal.have}/${now.goal.count}`);
       if (day > 56 && original !== undefined) {
         expect(quiet, `day ${day}`).toBe(0);
         expect(now.goal.have, `day ${day}`).toBeGreaterThanOrEqual(now.goal.count);
       } else expect(quiet, `day ${day}`).toBeLessThanOrEqual(day > 56 ? 1 : 2);
       if (day < DAYS.length) expect(run.openNext(), `after day ${day}`).toBe(true);
     }
-    if (original !== undefined) {
-      expect(three).toBe(original);
-      console.log(name, three, results.join(' | '));
-    }
+    if (original !== undefined) expect(three).toBe(original);
   });
 });
 

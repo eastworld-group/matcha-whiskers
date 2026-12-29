@@ -1,7 +1,7 @@
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 import type { BowlPoint, DrawWish, FoamStage, GameEvents, GameSnapshot, MixId, Pour } from '../shared/types';
-import { drawWish } from './drawWish';
+import { fits, validStarts } from './drawWish';
 import { foamRate, pawsFor, qualityOf, stageOf } from './foam';
 import { StrokeTracker } from './StrokeTracker';
 
@@ -13,11 +13,10 @@ type State = Writable<Omit<GameSnapshot, 'whisk' | 'mix' | 'peel'>> & { peel: Pe
 export interface Boost {
   /** How much faster than normal foam grows. */
   foam: number;
-  /** Tool levels and whether the day has drawing wishes. */
+  /** Tool levels. */
   kettle: number;
   sieve: number;
   peeler?: number;
-  drawingWishes?: boolean;
 }
 
 /** A bowl that is not finished yet, as it is saved. */
@@ -66,6 +65,8 @@ const canGoOn = ({ what, progress, stripe, cracked, twist, twisted }: NonNullabl
  * Times are in milliseconds on one shared clock (performance.now). Late or repeated times are fine.
  */
 export class Session {
+  /** Follows the current order, even if the player changes tables mid-stroke. */
+  wish: DrawWish | null = null;
   private readonly tracker = new StrokeTracker();
   private readonly state: State = {
     phase: 'sift',
@@ -370,19 +371,14 @@ export class Session {
     this.bus.emit('cream', { at: { x, y } });
   }
 
-  /** On wish days a tap leaves a dot. Three little touches or a closed loop
-   * needn't be padded out with a scribble to empty the bag. */
-  private endStroke(): void {
+  /** A tap leaves a dot. Only this guest's wish can finish a bag early. */
+  private endStroke(wish: DrawWish): void {
     const { whisk } = this.state;
     if (this.cream.length === this.strokeStart) {
       this.dabCream(whisk.x, whisk.y);
       this.mixOn(1 / TUNING.mix.chestnut.dabs);
     }
-    if (this.state.mix && this.shape) this.mixOn(1);
-  }
-
-  get shape(): DrawWish | undefined {
-    return drawWish(this.cream, this.starts);
+    if (this.state.mix && fits(this.cream, this.starts, wish)) this.mixOn(1);
   }
 
   /** Sumi uses the same cream and the same test as the player. */
@@ -402,11 +398,13 @@ export class Session {
     }
   }
 
-  /** Piping already spaces the dabs evenly. Keep the last dab and round to a
-   * hundredth of the radius, well under a pixel on the little bowls. */
-  get drawing(): readonly number[] | undefined {
+  /** Keep every dab when another guest may ask for this drawing. Sampling
+   * could lose a dot or move an endpoint across the threshold for a stripe. */
+  drawing(keepStrokes: boolean): Pick<KeptBowl, 'cream' | 'starts'> {
     const count = this.cream.length / 2;
-    if (!this.state.chestnut || !count) return;
+    if (!this.state.chestnut || !count) return {};
+    if (keepStrokes) return { cream: [...this.cream], starts: [...this.starts] };
+    // Ordinary bowls keep the smaller picture, rounded to a hundredth of the radius.
     const n = Math.min(count, TUNING.mix.chestnut.kept);
     const points: number[] = [];
     for (let i = 0; i < n; i++) {
@@ -414,7 +412,7 @@ export class Session {
       // JSON has only one zero, so don't carry a negative zero on the phone.
       points.push(Math.round(this.cream[at]! * 100) / 100 || 0, Math.round(this.cream[at + 1]! * 100) / 100 || 0);
     }
-    return points;
+    return { cream: points };
   }
 
   /** One long stroke is one stripe, however long it gets. The next one needs a new touch. */
@@ -502,8 +500,7 @@ export class Session {
     this.dabs.push(...dabs);
     const { dabs: limit } = TUNING.mix.chestnut;
     if (validCream(cream, limit)) {
-      if (cream.length && Array.isArray(starts) && starts.length <= cream.length / 2 && starts[0] === 0 &&
-          starts.every((n, i) => Number.isInteger(n) && n < cream.length / 2 && (!i || n > starts[i - 1]!))) {
+      if (validStarts(starts, cream)) {
         this.starts.push(...starts);
       }
       if (bowl.chestnut) this.cream.push(...cream);
@@ -764,7 +761,7 @@ export class Session {
       if (onPurpose && mix.held) {
         this.stripe = 0;
         if (mix.what === 'apple') this.dropRibbon();
-        if (mix.what === 'chestnut' && this.boost.drawingWishes !== false) this.endStroke();
+        if (mix.what === 'chestnut' && this.wish) this.endStroke(this.wish);
       }
       mix.held = false;
     }

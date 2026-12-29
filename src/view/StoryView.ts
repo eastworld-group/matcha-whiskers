@@ -4,7 +4,7 @@ import { castFor, isScene } from '../config/cast';
 import { DAYS, RIGS } from '../config/content';
 import { type Layout, onButton } from '../config/layout';
 import { SCENES, speaksThere } from '../config/scenes';
-import { CAST, ENDINGS, linesOf } from '../config/story';
+import { CAST, linesOf } from '../config/story';
 import { TUNING } from '../config/tuning';
 import type { DaySnapshot, Mood, Shot, Speaker, StoryLine } from '../shared/types';
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
@@ -15,7 +15,7 @@ import { COLOUR, INK, PAINT } from './palette';
 import { blink, type PictureQueue, picture, swap } from './pictures';
 import { SoftCat, Spring } from './SoftCat';
 import { drawFlake, drawMaple, drawPetal } from './falling';
-import { CANVAS, coverScale, focusOf, HALF, layersMiddle, layersScale, layersTop, LOOKS, paintingLeft, paintingTop, SHEET, type Side, sideOf, type StoryPlace, storyPlace } from './storyLayout';
+import { CANVAS, coverScale, focusOf, HALF, layersMiddle, layersScale, layersTop, LOOKS, paintingHeight, paintingLeft, paintingTop, SHEET, type Side, sideOf, type StoryPlace, storyPlace } from './storyLayout';
 import { label, sharpen } from './text';
 import { backdropsFor } from './TruckView';
 import { DEPTH, type DayView } from './View';
@@ -42,6 +42,8 @@ const PAINTED: Partial<Record<Shot, ArtName>> = {
   shade: 'story-shade', drizzle: 'story-drizzle', towelback: 'story-towelback', sheet: 'story-sheet', alone: 'story-alone', lend: 'story-lend', contest: 'story-contest', swap: 'story-swap', ribbon: 'story-ribbon', farewell: 'story-farewell',
   harbour: 'story-harbour', bag: 'story-bag', lemonface: 'story-lemonface', ferrygate: 'story-ferrygate', workshop: 'story-workshop', paddles: 'story-paddles', mrrp: 'story-mrrp', pier: 'story-pier', late: 'story-late', lantern: 'story-lantern', stand: 'story-stand', kept: 'story-kept',
   inn: 'story-inn', footbath: 'story-footbath', slippers: 'story-slippers', stove: 'story-stove', basket: 'story-basket', guestbook: 'story-guestbook', coldpaws: 'story-coldpaws', woodgame: 'story-woodgame', deepsnow: 'story-deepsnow', carried: 'story-carried', forty: 'story-forty', nightstop: 'story-nightstop', wetslippers: 'story-wetslippers', blank: 'story-blank',
+  shed: 'story-shed', bones: 'story-bones', peel: 'story-peel', shoulders: 'story-shoulders', paste: 'story-paste', eleven: 'story-eleven', colours: 'story-colours',
+  torn: 'story-torn', walk: 'story-walk', calling: 'story-calling', streamers: 'story-streamers', wishes: 'story-wishes', draw: 'story-draw', lit: 'story-lit',
 };
 /** The layers of the shots that are not one painting. */
 const LAYERS: Partial<Record<Shot, readonly ArtName[]>> = {
@@ -52,7 +54,7 @@ const LAYERS: Partial<Record<Shot, readonly ArtName[]>> = {
 /** Every painting that this day shows. Once its morning is told, only the place and the ending are left. */
 export function scenesFor(day: number, told = false, joins = false): Set<ArtName> {
   const scenes = new Set<ArtName>(backdropsFor(day));
-  for (const { shot, who, mood } of [...(told ? [] : linesOf({ day, ending: false, joins })), ...(ENDINGS[day] ?? [])]) {
+  for (const { shot, who, mood } of [...(told ? [] : linesOf({ day, ending: false, joins })), ...linesOf({ day, ending: true, joins })]) {
     if (who) for (const one of facesOf(who, mood ?? 'idle')) scenes.add(one);
     const painted = PAINTED[shot];
     if (painted) scenes.add(painted);
@@ -430,7 +432,7 @@ export class StoryView implements DayView {
     if (this.alive.moves(this.painting)) this.alive.rest();
     if (this.alive.mesh) this.space.moveBelow(this.alive.mesh as never, this.painting as never);
     this.painting.setVisible(!!name).setAlpha(0);
-    this.painting.setData('focus', focusOf(shot)).setData('side', side).setData('born', this.clock);
+    this.painting.setData('shot', shot).setData('side', side).setData('born', this.clock);
     this.show(this.painting, name ?? null);
     this.groundFor(groundOf(shot));
     const around = !name && shot !== 'title' && shot !== 'open';
@@ -587,11 +589,13 @@ export class StoryView implements DayView {
     const { picture: frame } = this.spread;
     // The camera comes a little closer in the first seconds of a scene, and then it only breathes.
     const arrives = CALM ? 0 : 1 - smooth(Math.min(1, (this.clock - (image.getData('born') as number)) / story.arriveSeconds));
-    image.setScale((image.getData('size') as number) * (story.zoom - arrives * story.arrive + Math.sin(clock * story.driftSpeed) * story.breath));
+    const scale = (image.getData('size') as number) * (story.zoom - arrives * story.arrive + Math.sin(clock * story.driftSpeed) * story.breath);
+    const shot = image.getData('shot') as Shot;
+    image.setScale(scale, paintingHeight(shot, frame, SHEET.h * scale) / SHEET.h);
     const sway = story.drift * (1 + Math.sin(clock * story.driftSpeed * 0.7));
     image.setPosition(
       paintingLeft(frame, image.displayWidth, image.getData('side') as Side, sway) + image.displayWidth / 2,
-      paintingTop(frame, image.displayHeight, image.getData('focus') as number),
+      paintingTop(frame, image.displayHeight, focusOf(shot)),
     );
   }
 

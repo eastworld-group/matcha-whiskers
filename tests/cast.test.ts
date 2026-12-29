@@ -4,7 +4,6 @@ import { ART, isTalking, type ArtName } from '../src/config/art';
 import { castFor, isGarden, NAMES } from '../src/config/cast';
 import { CHAPTERS, CONTEST, DAYS, EXTRAS, FEATS, menuOf, PARTS, RAIN, RECIPES, RIGS } from '../src/config/content';
 import { GUESTS, REGULARS } from '../src/config/guests';
-import { STORY } from '../src/config/story';
 import { TASKS } from '../src/config/tasks';
 import { DayRun } from '../src/logic/DayRun';
 import { EventBus } from '../src/shared/events';
@@ -19,7 +18,7 @@ const props: Record<StationId, ArtName[]> = {
   roast: ['roast', 'roast-pan', 'hojicha'], sugar: ['sugar-jar', 'sugar-spoon', 'sugar'],
   ube: ['ube-yam', 'ube-jug', 'ube'], sesame: ['sesame-jar', 'pestle', 'sesame'],
   lemon: ['lemon-crate', 'lemon-half', 'squeezer', 'lemon'], chestnut: ['chestnut-basket', 'piping-bag', 'chestnut'],
-  apple: ['apple-crate', 'apple', 'apple-peel', 'apple-tea'],
+  apple: ['apple-crate', 'apple', 'apple-whole', 'apple-bare', 'apple-flower', 'apple-peel', 'apple-tea'],
   sifter: ['sifter'], kettle: ['kettle'],
 };
 
@@ -66,13 +65,23 @@ it('covers every guest and helper pose, station, menu, upgrade and shop step acr
   }
   // The scene library includes alternate expressions even when no current line uses that mood.
   for (const name of NAMES) if (isGarden(name) || isTalking(name)) union.add(name);
-  // These paintings are ready for Chapter 9's separate story pass.
-  if (!STORY[57]) for (const shot of ['shed', 'bones', 'peel', 'shoulders', 'paste', 'eleven', 'colours', 'torn', 'walk', 'calling', 'streamers', 'wishes', 'draw', 'lit'] as const) {
-    const name = `story-${shot}` as const;
-    expect(ART[name]).toBeDefined();
-    union.add(name);
-  }
   expect([...union].sort()).toEqual(Object.keys(ART).sort());
+});
+
+it('first loads the northern tools, props and wishes where they are used', () => {
+  for (const plan of DAYS) {
+    const names = castFor(plan);
+    const from = (day: number, ...pictures: ArtName[]) => {
+      for (const name of pictures) expect(names.has(name), `day ${plan.day}, ${name}`).toBe(plan.day >= day);
+    };
+    from(57, 'peeler-1', 'peeler-4', 'apple-whole', 'apple-bare', 'apple-flower');
+    from(58, 'street-1', 'street-4', 'street-lamp', 'street-fish', 'street-drum');
+    from(60, 'icon-dots', 'icon-stripes', 'icon-ring', 'brush-1', 'brush-4');
+    from(61, 'big-light-on');
+    from(62, 'wish-1', 'wish-2', 'wish-3', 'wish-4', 'wish-5');
+  }
+  const replay = castFor(DAYS[0]!, { branch: 1, bigLight: 1, street: 3 });
+  for (const name of ['wish-1', 'big-light-on', 'street-drum'] as const) expect(replay).toContain(name);
 });
 
 it('takes late hires and friends back to day one, without charging new players for them', () => {

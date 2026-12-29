@@ -211,6 +211,18 @@ it('keeps a day in the middle when it moves, and sends whoever stands before the
   expect(progress.upgrades).not.toHaveProperty('kiku');
 });
 
+it('loads Tokyo with Hana’s catch-up lines on the tenth morning of an old road', async () => {
+  kept.set('matcha-whiskers-progress-2', JSON.stringify({ day: 10, evening: false, coins: 5, best: { 9: 2 }, told: 9, road: 28,
+    upgrades: { tyres: 1, grill: 1, soba: 1, cake: 1, icebox: 1, soda: 1, sumi: 1, yoke: 1, iron: 1, stove: 0, berry: 0, sieve: 0 } }));
+  const progress = (await openTab()).loadProgress();
+  const { Robot } = await import('./robot');
+  const { picturesFor } = await import('../src/view/StoryView');
+  const { now } = new Robot(progress);
+  expect(now).toMatchObject({ day: 10, joins: true, screen: 'story' });
+  expect(picturesFor(10, now)).toContain('story-tokyo');
+  expect(picturesFor(10, now, true)).not.toContain('story-tokyo');
+});
+
 it('lets Hana catch up with somebody who left home without her, once', async () => {
   const upgrades = { cake: 1, sieve: 0 };
   kept.set('matcha-whiskers-progress-2', JSON.stringify({ day: 9, evening: true, coins: 5, best: { 8: 2, 9: 2 }, told: 9, road: 28, upgrades }));

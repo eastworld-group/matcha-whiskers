@@ -26,7 +26,7 @@ const drinks: Record<Exclude<StationId, 'sifter' | 'kettle'>, ItemId> = {
 };
 /** Things in the paw or bowl in addition to the recipe illustrations. */
 const props: Partial<Record<StationId, readonly ArtName[]>> = {
-  apple: ['apple'], ice: ['ice-cube'], berry: ['masher'], roast: ['roast-pan'], ube: ['ube-jug'], lemon: ['lemon-half'],
+  apple: ['apple', 'apple-whole', 'apple-bare', 'apple-flower'], ice: ['ice-cube'], berry: ['masher'], roast: ['roast-pan'], ube: ['ube-jug'], lemon: ['lemon-half'],
 };
 
 /** Local keepsakes that have no recipe or upgrade of their own. */
@@ -35,8 +35,9 @@ const local: Partial<Record<StopId, readonly ArtName[]>> = {
   hiroshima: ['message-bag'], miyajima: ['paddle', 'paddle-sorry'], nagano: ['blank-lantern', 'slippers', 'snow-lantern'],
 };
 
+const drawingIcons = new Set<ArtName>(['icon-dots', 'icon-stripes', 'icon-ring']);
 const common = new Set<ArtName>([
-  ...NAMES.filter((name) => /^(chasen|grandma|icon|star|plant)-/.test(name)),
+  ...NAMES.filter((name) => !drawingIcons.has(name) && /^(chasen|grandma|icon|star|plant)-/.test(name)),
   'friends', 'star', 'coin', 'map-japan', 'lantern', 'postie-happy', 'kasa-wait', 'hana-sit', 'hana-sit-blink', 'hana-happy', 'hana-knit',
   'table', 'dishes', 'tray', 'valance', 'family-photo', 'cushion', 'cushion-flat', 'up-kettle',
 ]);
@@ -59,7 +60,10 @@ export function castFor(plan: DayPlan, upgrades: Levels = {}, friends: DaySnapsh
   for (const { icon, from } of TASKS) if (from <= reached + 1) cast.add(icon);
   const add = (names?: readonly ArtName[]) => { if (names) for (const name of names) cast.add(name); };
   const cat = (name: string) => add(poses.get(name));
-  for (const { guest } of plan.guests) cat(guest);
+  for (const { guest, draw } of plan.guests) {
+    cat(guest);
+    if (draw) cast.add(`icon-${draw}`);
+  }
   for (const guest of REGULARS) if (friends[guest] !== undefined) cast.add(`${guest}-happy`);
   if (CONTEST.has(day)) cat('gen');
   if (hanaOn(day) === 'here') cast.add('hana-nap');
@@ -105,6 +109,8 @@ export function castFor(plan: DayPlan, upgrades: Levels = {}, friends: DaySnapsh
   if (fitted.has('couple')) for (const guest of REGULARS) if (GUESTS[guest].habit === 'couple') cat(guest);
   if (fitted.has('pon')) cast.add('lemon-water');
   if (fitted.has('lamps')) add(['snow-lantern', 'path-lamp']);
+  if (upgrades.bigLight || day >= firstUse.get('bigLight')!) cast.add('big-light-on');
+  if (upgrades.branch || day >= firstUse.get('branch')!) add(['wish-1', 'wish-2', 'wish-3', 'wish-4', 'wish-5']);
   for (const { part, picture } of RIGS) if (!part || fitted.has(part)) cast.add(picture);
 
   for (const { id, from, with: part, icon, steps } of EXTRAS) {
@@ -115,6 +121,7 @@ export function castFor(plan: DayPlan, upgrades: Levels = {}, friends: DaySnapsh
     }
     cast.add(icon);
     if (steps) for (const step of steps) cast.add(step.icon);
+    if (id === 'street') add(['street-lamp', 'street-fish', 'street-drum']);
     if (id === 'kitty') cat('helper');
     if (id === 'lights' || id === 'flowers' || id === 'chime') cast.add(`decor-${id}`);
   }

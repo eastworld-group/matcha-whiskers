@@ -180,6 +180,24 @@ describe('the last sip', () => {
     expect(waiter['facing']).toBe(-1);
   });
 
+  it('points to the ice after milk was poured into an iced order', () => {
+    const robot = play(6);
+    robot.playDay(() => robot.now.target >= 0 && robot.now.bowl.foamStage >= TUNING.serve.done);
+    const { run, now } = robot;
+    run.pressStation('milk', robot.ms);
+    run.press({ x: 0, y: 0 }, robot.ms);
+    robot.wait(2);
+    run.release(robot.ms);
+    expect(now.bowl.milk).toBeGreaterThanOrEqual(TUNING.art.least);
+    if (now.kitten?.stage === 'sneak') run.tapKitten(robot.ms);
+    const hand = new HandHint(scene());
+    expect(hand['lessonFor'](now)).toBe('ice');
+    expect(hand['index']).toBe(now.stations.indexOf('ice'));
+    run.pressStation('ice', robot.ms);
+    expect(hand['lessonFor'](now)).toBe('paw');
+    expect(run.send(robot.ms)).toBe(true);
+  });
+
   it('drops every lesson after the last delivery, but teaches while waiting for another guest', () => {
     const robot = play(1);
     const hand = new HandHint(scene());

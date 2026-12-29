@@ -86,7 +86,12 @@ export const TUNING = {
     /** Inner radius by peeler level. A brief reversal counts only once. */
     apple: { turns: 3, fewer: [0, 0, 0, 0.5], inner: [0.16, 0.1, 0.1, 0.1], wobble: [0.08, 0.08, 0.18, 0.18] },
     /** Stroke spans in bowl radii and winding in turns. */
-    drawing: { strokes: 3, short: 0.42, long: 0.6, close: 0.58, around: 0.78, radius: 0.22, helperRadius: 0.72, helpFrom: 2 },
+    drawing: {
+      strokes: 3, short: 0.42, long: 0.6, straight: 0.72,
+      // Ignore tiny slips. Allow gaps between arcs and some variation in radius.
+      slip: 0.14, arcs: 3, around: 0.7, wobble: 0.27,
+      helperRadius: 0.72, helpFrom: 2,
+    },
     /** Way of the finger, in half bowls: the pan is rocked sideways, the bottle shaken up and down. */
     roast: { way: 7 },
     soda: { way: 7 },
@@ -463,6 +468,8 @@ export const TUNING = {
     chatSpeed: 4,
     /** Letters a second. */
     letters: 42,
+    /** Room for the outline at either edge of a story painting, in pixels. */
+    outline: 3,
     /** A painting drifts and breathes a little. */
     zoom: 1.04,
     breath: 0.01,

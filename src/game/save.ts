@@ -95,7 +95,10 @@ function upToDate(kept: object): Progress {
   // unfinished service exactly where it was, including all earlier purchases.
   return { ...now, reserved: now.reserved === true,
     upgrades: { bigLight: 0, branch: 0, peeler: 0, brush: 0, street: 0, ...now.upgrades },
-    ...(oldRail && { now: { ...moment, waiter: { ...moment.waiter, pairs: [] } } }),
+    // Older bowls know only the player's explicit choice. Let aim choose afresh.
+    ...(moment && { now: { ...moment, target: moment.target ?? -1,
+      ...(oldRail && { waiter: { ...moment.waiter, pairs: [] } }),
+    } }),
   };
 }
 

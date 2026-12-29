@@ -4,7 +4,7 @@ import { SCENES } from '../src/config/scenes';
 import { ENDINGS, STORY } from '../src/config/story';
 import { TUNING } from '../src/config/tuning';
 import type { Shot } from '../src/shared/types';
-import { CANVAS, coverScale, FOCUS, focusOf, layersMiddle, layersScale, layersTop, LOOKS, paintingLeft, paintingTop, SHEET, sideOf, storyPlace } from '../src/view/storyLayout';
+import { CANVAS, coverScale, FOCUS, focusOf, layersMiddle, layersScale, layersTop, LOOKS, paintingHeight, paintingLeft, paintingTop, SHEET, sideOf, storyPlace } from '../src/view/storyLayout';
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
 const SCREENS = [
@@ -43,7 +43,7 @@ describe.each(SCREENS)('the story on %s', (_, width, height, safe) => {
   /** Where a painting lies on the screen. */
   const lies = (shot: Shot, zoom: number, sway: number) => {
     const scale = coverScale(picture, SHEET.w, SHEET.h) * zoom;
-    const [wide, tall] = [SHEET.w * scale, SHEET.h * scale];
+    const [wide, tall] = [SHEET.w * scale, paintingHeight(shot, picture, SHEET.h * scale)];
     const left = paintingLeft(picture, wide, sideOf(shot), sway);
     const cats = sideOf(shot) === 'right' ? left : left + wide - SHEET.part * scale;
     return { scale, wide, tall, left, cats, top: paintingTop(picture, tall, focusOf(shot)) };

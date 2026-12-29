@@ -4,7 +4,7 @@ import {
   BOWL_UNITS, type FoodId, foodPlace, foodsOf, guestPlace, kittenPlace, type Layout, pawPlace, plantPlace, stationPlace, trayPlace,
 } from '../config/layout';
 import { TUNING } from '../config/tuning';
-import { kindOf, nextDrink, pourMatters, spoiled } from '../logic/DayRun';
+import { kindOf, nextDrink, nextTaste, pourMatters, spoiled } from '../logic/DayRun';
 import type { CookerId, DaySnapshot, GameSnapshot, ItemId, MixId, StationId } from '../shared/types';
 import { ArtSheet, box, ellipse, finish, line, type Pen } from './ArtSheet';
 import { pairPlace } from './KitchenView';
@@ -160,7 +160,11 @@ export class HandHint implements DayView {
     if (bowl.phase === 'served' || (!day.tasting && ((bowl.phase === 'sift' && upgrades.soba) || (bowl.phase === 'pour' && upgrades.sumi)))) return null;
     const station = neededStation(day);
     if (station === 'sifter' || station === 'kettle') return this.at(station, day.stations.indexOf(station));
-    if (bowl.phase === 'milk' && !bowl.chestnut) return bowl.milk < TUNING.art.least ? 'pour' : 'paw';
+    if (bowl.phase === 'milk' && !bowl.chestnut) {
+      const missing = nextTaste(nextDrink(guests.find(guest => guest.table === target)), bowl);
+      if (missing === 'iced') return this.at('ice', day.stations.indexOf('ice'));
+      return bowl.milk < TUNING.art.least ? 'pour' : 'paw';
+    }
     if (bowl.foamStage < TUNING.serve.done) return 'whisk';
     if (station) return this.at(station, day.stations.indexOf(station));
     if (target >= 0) return 'paw';

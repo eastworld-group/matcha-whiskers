@@ -1,6 +1,7 @@
 /** Where the story sits on a wide screen: the picture fills all of it, and the words lie on its quiet side. Pure maths, so a test can check any screen. */
 
 import type { Box, Layout } from '../config/layout';
+import { SCENES } from '../config/scenes';
 import { TUNING } from '../config/tuning';
 import type { Shot } from '../shared/types';
 
@@ -82,7 +83,7 @@ export const FOCUS: Readonly<Partial<Record<Shot, number>>> = {
   harbour: 0.62, bag: 0.5, lemonface: 0.5, ferrygate: 0.45, workshop: 0.65, paddles: 0.5, mrrp: 0.55, pier: 0.45, late: 0.5, lantern: 0.5, stand: 0.7, kept: 0.5,
   inn: 0.6, footbath: 0.3, slippers: 0.8, stove: 0.75, basket: 0.85, guestbook: 0.5, coldpaws: 0.3, woodgame: 0.5, deepsnow: 0.95, carried: 0.5, forty: 0.5, nightstop: 0.6, wetslippers: 0.8, blank: 0.6,
   // In the widest crops keep Grandpa's headband and the kitten on the paper ear in view.
-  shed: 0.7, bones: 0.66, peel: 0.7, shoulders: 0.63, paste: 0.38, eleven: 0.76, colours: 0.4,
+  shed: 0.7, bones: 0.66, peel: 0.7, shoulders: 0.71, paste: 0.55, eleven: 0.76, colours: 0.4,
   torn: 0.78, walk: 0.74, calling: 0.73, streamers: 0.75, wishes: 0.43, draw: 0.78, lit: 0.68,
 };
 /** For all others: everything that matters is in the upper three quarters. */
@@ -90,6 +91,24 @@ const UPPER = 0.1;
 
 export function focusOf(shot: Shot): number {
   return FOCUS[shot] ?? UPPER;
+}
+
+function catBounds(shot: Shot) {
+  const cats = SCENES[shot]!.cats;
+  return { top: Math.min(...cats.map(cat => cat.top)), foot: Math.max(...cats.map(cat => cat.foot)) };
+}
+const bounds = { shoulders: catBounds('shoulders'), paste: catBounds('paste') };
+
+// On a wide phone, even the smallest full-width crop can be taller than
+// the space from the kitten's ears to Ringo's feet. Limit vertical zoom on
+// these two paintings, keeping the picture edge to edge and the outline inside.
+export function paintingHeight(shot: Shot, frame: Box, tall: number): number {
+  if (shot !== 'shoulders' && shot !== 'paste') return tall;
+  const focus = focusOf(shot);
+  const { top, foot } = bounds[shot];
+  const ink = TUNING.story.outline / 2;
+  return Math.min(tall, (frame.h * focus - ink) / (focus - top),
+    (frame.h * (1 - focus) - ink) / (foot - focus));
 }
 
 /** The scale at which a picture just covers its frame. */
