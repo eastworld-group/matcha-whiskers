@@ -1,4 +1,4 @@
-import { distance, serveSpot, SILL } from '../config/floor';
+import { distance, homeSpot, serveSpot } from '../config/floor';
 import { TUNING } from '../config/tuning';
 import type { Parcel, Spot, WaiterSnapshot } from '../shared/types';
 
@@ -28,9 +28,10 @@ export class Waiter {
   hands = 1;
   private readonly carrying: Parcel[] = [];
   private readonly state: Writable<Omit<WaiterSnapshot, 'carrying'>> & { readonly carrying: readonly Parcel[] } = {
-    u: SILL.u, v: SILL.v, facing: 1, walking: false, carrying: this.carrying,
+    ...homeSpot(2), facing: 1, walking: false, carrying: this.carrying,
   };
   private tables = 2;
+  private home: Spot = homeSpot(2);
   /** Seconds left of taking or giving. */
   private busy = 0;
   private job: Job = 'rest';
@@ -47,8 +48,8 @@ export class Waiter {
     this.carrying.length = 0;
     this.job = 'rest';
     this.busy = 0;
-    this.state.u = SILL.u;
-    this.state.v = SILL.v;
+    this.home = homeSpot(tables);
+    Object.assign(this.state, this.home);
     this.state.walking = false;
   }
 
@@ -98,7 +99,7 @@ export class Waiter {
         return;
       }
       case 'back':
-        if (this.walk(SILL, dt)) this.job = 'rest';
+        if (this.walk(this.home, dt)) this.job = 'rest';
     }
   }
 

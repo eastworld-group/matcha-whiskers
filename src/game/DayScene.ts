@@ -40,6 +40,9 @@ type PageButton = 'page-close' | 'plant' | `piece-${string}` | `cat-${string}` |
 type ButtonName = 'mute' | 'help' | RecipeButton | 'next' | 'skip' | `table-${number}` | KitchenButton | EveningButton | PageButton;
 
 /** Connects fingers to the day, and the day to everything that shows or plays it. */
+/** Buttons that only turn a page or choose something. */
+const QUIET_BUTTONS: ReadonlySet<string> = new Set(['mute', 'help', 'recipe', 'skip', 'shelf', 'flip', 'again', 'visit', 'page', 'piece', 'cat']);
+
 export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName> {
   private readonly bus = new EventBus<GameEvents>();
   private readonly day = new DayRun(this.bus, DAYS, loadProgress());
@@ -96,7 +99,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     const lost = missingPictures(this);
     if (lost.length > 0) return showFailure(lost.flatMap((name) => fileOf(name) ?? []));
     const { bus, mute, day } = this;
-    this.hud = new HudView(this, mute, DAYS);
+    this.hud = new HudView(this, bus, mute, DAYS);
     const sound = (this.speaker = new SoundPresenter(bus, mute));
     const boom = (size: number) => sound.boom(size);
     this.story = new StoryView(this, boom);
@@ -149,11 +152,12 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     // Only take note here. Resizing the canvas between frames would show a blank one.
     const onResize = () => {
       this.resized = true;
-      const { whisking, pouringMilk } = this.snapshot.bowl;
-      if (!whisking && !pouringMilk) return;
+      const { whisking, pouringMilk, mix } = this.snapshot.bowl;
+      if (!whisking && !pouringMilk && !mix?.held) return;
       // The bowl is about to move under the finger. That must not count as a stroke.
       this.day.release(performance.now());
-      this.regrip = true;
+      // Holding on again would squash the berries once more.
+      this.regrip = mix?.what !== 'berry';
     };
     const observer = new ResizeObserver(onResize);
     observer.observe(parent);
@@ -206,6 +210,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     this.tools.setLevel(snapshot.upgrades.whisk);
     for (const view of this.dayViews) view.update(snapshot, dt);
     for (const presenter of this.bowlPresenters) presenter.update(snapshot.bowl, dt);
+    this.speaker.follow(snapshot, dt);
   }
 
   down(x: number, y: number, timeMs: number): boolean {
@@ -263,7 +268,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     }
     if (this.recipe.visible) return this.recipe.buttonAt(x, y);
     if (!place || this.covered || this.waits) return null;
-    if (this.hud.onHelp(x, y)) return 'help';
+    if (!snapshot.tasting && this.hud.onHelp(x, y)) return 'help';
     const kitchen = this.kitchen.buttonAt(x, y, snapshot);
     if (kitchen) return kitchen;
     for (let i = 0; i < tables.length; i++) if (onButton(tableTouch(place, i, tables.length), x, y)) return `table-${i}`;
@@ -283,8 +288,11 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   buttonTapped(button: ButtonName, timeMs: number): void {
     const { day } = this;
     const [kind, what] = button.split('-') as [string, string | undefined];
+    if (QUIET_BUTTONS.has(kind)) this.speaker.button();
     switch (kind) {
-      case 'mute': return this.mute.toggle();
+      case 'mute':
+        this.mute.toggle();
+        return this.speaker.obeyMute();
       case 'help': return void day.openRecipes(timeMs);
       case 'recipe': return what === 'close' ? day.closeRecipe() : what === 'page' ? undefined : day.turnRecipe(what === 'on' ? 1 : -1);
       case 'next': return this.story.finishLine(this.snapshot.storyLine) ? undefined : day.tellMore();
@@ -299,7 +307,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       case 'shelf': return this.evening.open(what as never);
       case 'flip': return this.evening.flip(button === 'flip-1' ? 1 : -1);
       case 'again': return day.playAgain();
-      case 'drive': return void day.openNext();
+      case 'drive': return void (day.openNext() && this.speaker.drive());
       case 'visit': return void day.visit(Number(what));
       case 'buy':
         // The next price comes up under the same finger.

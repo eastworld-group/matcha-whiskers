@@ -259,7 +259,7 @@ export class StoryView implements DayView {
     return true;
   }
 
-  update({ screen, storyLine, ending, day, upgrades }: DaySnapshot, dtMs: number): void {
+  update({ screen, storyLine, ending, day, upgrades, tasting }: DaySnapshot, dtMs: number): void {
     const dt = dtMs / 1000;
     const opens = screen === 'story' && !this.open;
     this.open = screen === 'story';
@@ -268,7 +268,8 @@ export class StoryView implements DayView {
       this.start(upgrades, ending);
     }
     if (!this.open) {
-      if (!this.space.visible) return this.tidy(day, true);
+      // Grandma's first bowl is in the middle of the story: its pictures are needed again soon.
+      if (!this.space.visible) return tasting ? undefined : this.tidy(day, true);
       this.space.setAlpha(this.space.alpha - dt * story.fade);
       if (this.space.alpha <= 0) this.space.setVisible(false);
       return;

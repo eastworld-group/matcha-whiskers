@@ -113,6 +113,10 @@ export class Robot {
           run.press(GOOD(0), ms);
           break;
         }
+        if (bowl.mix) {
+          this.did(run.pressStation(bowl.mix.what, ms) || true);
+          break;
+        }
         const drink = this.wanted();
         if (bowl.phase === 'milk' && bowl.milk < 0.35) {
           if (!bowl.pouringMilk) run.press({ x: 0, y: 0 }, ms);

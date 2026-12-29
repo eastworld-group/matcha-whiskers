@@ -1,3 +1,4 @@
+import type { StopId } from '../shared/types';
 import { TUNING } from './tuning';
 
 export const PARTY_LOOK = {
@@ -11,8 +12,8 @@ export const PARTY_LOOK = {
   spark: { pool: 12, seconds: 0.45, gap: 0.09, lift: 43, bend: 38, tail: 3, lag: 0.026,
     size: 13, radius: 0.63, sign: 0.48, shrink: 0.28 },
   // Coin fan, purse ripple and amount.
-  coin: { pool: 24, medium: 16, large: 20, counts: [3, 4, 5], seconds: 0.49, gap: 0.064,
-    lift: 76, spread: 14, height: 17, ring: 0.23, ringGrow: 1.4, rise: 45, life: 0.94 },
+  coin: { pool: 48, medium: 16, large: 24, counts: [4, 6, 8], seconds: 0.62, gap: 0.06,
+    lift: 92, spread: 16, height: 25, ring: 0.26, ringGrow: 1.9, rise: 52, life: 1.35, font: 27 },
   // Paper seals and hearts above a guest or kitten.
   happy: { seals: 9, spacing: 21, gap: 0.12, drop: 0.1, overshoot: 0.6, life: 0.85, tilt: 0.12,
     above: 12, hearts: 14, guest: 2, kitten: 6, spread: 65, rise: 48, float: 1.1, delay: 0.07,
@@ -24,6 +25,42 @@ export const PARTY_LOOK = {
   art: { edge: 1.3, halo: 32, dot: 3, petal: 6, seal: 9, print: 0.57, ribbon: 22, band: 11,
     thread: 1.4, ring: 9, heart: 7, points: 5, layers: [1, 0.78, 0.54], glowAlpha: 0.24 },
 } as const;
+
+type Tone = readonly [from: number, to: number, gain: number, attack: number, decay: number];
+/** A call from the surroundings: when each tone comes, in seconds, and the tone. */
+type Call = readonly (readonly [wait: number, tone: Tone])[];
+
+const CALLS = {
+  sparrow: [[0, [3100, 3700, 0.012, 0.01, 0.05]], [0.12, [3500, 3000, 0.012, 0.01, 0.05]], [0.3, [3200, 3900, 0.01, 0.01, 0.06]]],
+  /** The bush warbler, the bird of spring in Japan: one long note, then three quick ones. */
+  warbler: [[0, [1480, 1490, 0.014, 0.35, 0.55]], [0.95, [2300, 2750, 0.014, 0.012, 0.07]], [1.07, [3100, 2500, 0.014, 0.012, 0.08]], [1.2, [2500, 1900, 0.012, 0.015, 0.16]]],
+  /** A bamboo pipe that fills with water, tips and knocks on its stone. */
+  bamboo: [[0, [430, 300, 0.05, 0.003, 0.07]], [0.02, [860, 700, 0.018, 0.003, 0.04]]],
+  /** A glass bell in the wind. */
+  glass: [[0, [2637, 2637, 0.012, 0.003, 0.7]], [0.28, [3136, 3136, 0.009, 0.003, 0.7]], [0.4, [2637, 2637, 0.007, 0.003, 0.8]]],
+  bicycle: [[0, [2093, 2093, 0.008, 0.003, 0.28]], [0.13, [2093, 2093, 0.008, 0.003, 0.4]]],
+  cricket: [[0, [4100, 4100, 0.005, 0.012, 0.03]], [0.07, [4100, 4100, 0.006, 0.012, 0.03]], [0.14, [4100, 4100, 0.006, 0.012, 0.03]], [0.21, [4100, 4100, 0.004, 0.012, 0.05]]],
+  drum: [[0, [130, 72, 0.035, 0.01, 0.2]], [0.33, [130, 72, 0.02, 0.01, 0.18]], [0.5, [130, 72, 0.03, 0.01, 0.2]]],
+} as const satisfies Readonly<Record<string, Call>>;
+
+interface Surroundings {
+  /** Moving air or a far crowd: loudness, pitch in Hz, how much it swells and how slowly, in seconds. */
+  readonly air: readonly [gain: number, hz: number, swell: number, seconds: number];
+  readonly calls: readonly Call[];
+  /** Seconds between two calls: at least, and up to this much more. */
+  readonly every: readonly [least: number, more: number];
+}
+
+/** What can be heard around the truck, always softer than the tea. */
+export const SURROUNDINGS: Readonly<Record<StopId | 'evening', Surroundings>> = {
+  hills: { air: [0.012, 520, 0.6, 7], calls: [CALLS.sparrow, CALLS.sparrow, CALLS.warbler], every: [5, 8] },
+  tokyo: { air: [0.018, 230, 0.3, 9], calls: [CALLS.bicycle, CALLS.sparrow], every: [9, 12] },
+  hokkaido: { air: [0.03, 430, 0.75, 6], calls: [CALLS.glass], every: [12, 14] },
+  fuji: { air: [0.018, 480, 0.6, 9], calls: [CALLS.warbler, CALLS.glass], every: [8, 10] },
+  kyoto: { air: [0.012, 700, 0.4, 8], calls: [CALLS.bamboo, CALLS.bamboo, CALLS.warbler], every: [7, 8] },
+  osaka: { air: [0.024, 330, 0.35, 5], calls: [CALLS.drum, CALLS.cricket], every: [6, 7] },
+  evening: { air: [0.006, 420, 0.5, 9], calls: [CALLS.cricket, CALLS.cricket, CALLS.cricket, CALLS.glass], every: [2, 4] },
+};
 
 export const DAY_SOUND = {
   // Short pitch sweeps as start Hz, end Hz, gain, attack and decay in seconds.
@@ -37,6 +74,12 @@ export const DAY_SOUND = {
   wood: [245, 138, 0.096, 0.004, 0.1],
   cup: [760, 745, 0.039, 0.004, 0.19],
   berry: [620, 390, 0.066, 0.004, 0.12],
+  // Hand moves: a soft sound of the thing itself, with a note that climbs as it gets done.
+  squash: [240, 120, 0.12, 0.006, 0.13],
+  pump: [1200, 3000, 0.1, 0.03, 0.2, 0.8],
+  shake: [2600, 1900, 0.075, 0.015, 0.13, 0.7],
+  syrup: [300, 420, 0.05, 0.05, 0.2],
+  mix: { gain: 0.05, decay: 0.3 },
   parked: [480, 330, 0.064, 0.008, 0.13],
   mew: [510, 890, 0.052, 0.042, 0.19],
   reply: [690, 450, 0.046, 0.038, 0.17],
@@ -52,7 +95,7 @@ export const DAY_SOUND = {
   // Pitched rewards and kitchen signals.
   scale: [392, 440, 523.25, 659.25, 784],
   happy: { notes: [523, 659, 784], gain: 0.067, decay: 0.35 },
-  coins: { notes: [784, 880, 1046, 1175, 1318], gain: 0.044, decay: 0.18 },
+  coins: { notes: [784, 880, 1046, 1175, 1318, 1568, 1760, 2093], gain: 0.044, decay: 0.18 },
   spark: { gain: 0.074, decay: 0.48 },
   heart: { notes: [659, 880, 1046], gap: 0.13, gain: 0.05, decay: 0.7 },
   flow: { gain: 0.058, decay: 0.28, ratio: 1.5 },
@@ -60,13 +103,29 @@ export const DAY_SOUND = {
   ice: { notes: [1318, 1046], gap: 0.045, gain: 0.042, decay: 0.24 },
   caught: { notes: [659, 880], gap: 0.085, gain: 0.054, decay: 0.25 },
   attack: 0.008,
-  // Plucked strings and alternating hand percussion.
+  // Small things of the day: a page turns, a button gives way, Chasen's soft paws, parcels on the tray.
+  page: [900, 2600, 0.055, 0.05, 0.16, 0.5],
+  button: [520, 380, 0.05, 0.004, 0.06],
+  step: [150, 95, 0.03, 0.008, 0.06],
+  stepGap: 0.27,
+  lift: [300, 470, 0.045, 0.02, 0.09],
+  /** Two little sips, then a happy hum in the guest's own voice. */
+  sip: [700, 1900, 0.05, 0.05, 0.09, 1.6],
+  sips: [0.55, 0.85],
+  hum: { wait: 1.25, volume: 0.045, attack: 0.05, decay: 0.24, up: 1.18 },
+  thanks: { volume: 0.05, attack: 0.03, decay: 0.12, up: 1.35 },
+  /** The truck starts, putters away and says goodbye. */
+  motor: [88, 58, 0.1, 0.008, 0.06],
+  putters: 14, putterGap: 0.13, putterFaster: 0.94,
+  horn: { notes: [523.25, 523.25], gap: 0.17, gain: 0.05, decay: 0.12 },
+  /** The first notes of Grandpa's song when a day is done. */
+  dayDone: { notes: [392, 523.25, 587.33, 659.25, 783.99], gap: 0.17, gain: 0.07, decay: 0.7 },
+  // Plucked strings.
   phrase: { notes: [392, 523, 659, 587, 784], gap: 0.138, gain: 0.068, decay: 0.56,
     partial: 2.01, brightness: 0.26, damp: 0.32 },
-  beatLag: 0.035, beat: 0.38, drum: [175, 91, 0.046, 0.008, 0.15], rim: [460, 335, 0.027, 0.005, 0.08],
   // Soft ceiling after the compressor and optional pulses in ms.
   ceiling: 0.9, samples: 4097,
-  pulse: { pet: 14, sent: 8, spark: 11, party: 16, golden: 10 },
+  pulse: { pet: 14, sent: 8, spark: 11, party: 16, golden: 10, mix: 9 },
 } as const;
 
 /** Reserve from the last snapshot in event order. The party event resets the cursor. */

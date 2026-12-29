@@ -1,5 +1,5 @@
 import type * as Phaser from 'phaser';
-import { GATE, lineSpot, MOST_TABLES, SILL, tableSpot } from '../config/floor';
+import { GATE, kittySpot, lineSpot, MOST_TABLES, tableSpot } from '../config/floor';
 import { guestHeight, guestPlace, type Layout, slipPlace, spotPlace, tablePlace, walkerHeight } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import { isDrink } from '../logic/DayRun';
@@ -16,8 +16,6 @@ import { DEPTH, floorDepth, type DayView } from './View';
 
 const { terrace: motion } = TUNING;
 const TAU = Math.PI * 2;
-/** Where the hired kitten sits: at Chasen's side. */
-const KITTY = { u: SILL.u + 0.11, v: 0.985 };
 /** Guests at the tables, in line, and still on their way out. */
 const MAX_GUESTS = 14;
 /** Flower pots, from the first level to the third: where they stand, and how tall they are next to a guest. */
@@ -61,6 +59,9 @@ interface Actor {
   /** Where the face looks, -1 to 1. */
   look: number;
   readonly shadow: Image;
+  /** Rays behind a guest who just got the tea, and seconds since then. */
+  readonly burst: Image;
+  joyAge: number;
   readonly items: readonly [Image, Image];
   readonly slip: Slip;
   /** Little signs that drift up: asleep, humming, telling stories. */
@@ -93,6 +94,9 @@ export class TerraceView implements DayView {
   private readonly strings: readonly Image[];
   private readonly pots: readonly Image[];
   private readonly chime: Image;
+  /** Grandma, only for the very first bowl. */
+  private readonly grandma: { readonly cat: SoftCat; readonly cup: Image; readonly burst: Image; readonly slip: Slip; age: number };
+  private kitty = kittySpot(2);
   /** The kitten that was hired: where it is, and how far it still turns. */
   private readonly helper: { readonly image: Image; readonly shadow: Image; x: number; y: number; v: number; side: number; steps: number };
 
@@ -112,10 +116,13 @@ export class TerraceView implements DayView {
     this.strings = [0, 1, 2].map(() => picture(scene, 'decor-lights').setDepth(DEPTH.scenery + 2).setVisible(false));
     this.pots = POTS.map(({ v }) => picture(scene, 'decor-flowers').setDepth(floorDepth(v, -5)).setVisible(false));
     this.chime = picture(scene, 'decor-chime').setDepth(DEPTH.scenery + 3).setVisible(false);
-    this.helper = { image: picture(scene, 'helper-sit').setVisible(false), shadow: art.image('shadow').setVisible(false), x: 0, y: 0, v: KITTY.v, side: 1, steps: 0 };
+    this.helper = { image: picture(scene, 'helper-sit').setVisible(false), shadow: art.image('shadow').setVisible(false), x: 0, y: 0, v: this.kitty.v, side: 1, steps: 0 };
+    this.grandma = { cat: softCat(scene, 0.4), cup: picture(scene, 'usucha').setVisible(false), burst: art.image('burst').setVisible(false), slip: this.makeSlip(), age: 0 };
     this.actors = Array.from({ length: MAX_GUESTS }, (_, i) => ({
       id: 0,
       shadow: art.image('shadow').setVisible(false),
+      burst: art.image('burst').setVisible(false),
+      joyAge: Infinity,
       cat: softCat(scene, i / MAX_GUESTS),
       look: 0,
       items: [picture(scene, 'usucha').setVisible(false), picture(scene, 'dango-golden').setVisible(false)] as const,
@@ -155,8 +162,6 @@ export class TerraceView implements DayView {
       image.setScale(w / image.width).setPosition(view.x + view.w * [0.26, 0.74, 0.5][i]!, view.y + view.h * (STRING.v + (i === 2 ? STRING.more : 0)));
     });
     this.chime.setPosition(view.x + CHIME.u * view.w, view.y + CHIME.v * view.h).setScale((view.h * CHIME.height) / this.chime.height);
-    this.helper.x = view.x + KITTY.u * view.w;
-    this.helper.y = view.y + KITTY.v * view.h;
   }
 
   update(day: DaySnapshot, dtMs: number): void {
@@ -166,6 +171,7 @@ export class TerraceView implements DayView {
     if (this.count !== day.tables.length) this.setTables(day.tables.length);
     day.tables.forEach((table, i) => this.showTable(this.tables[i]!, table, dt));
     this.showDecor(day);
+    this.showGrandma(day, dt);
     this.showHelper(day, dt);
     for (const actor of this.actors) if (actor.id && !day.guests.some(({ id }) => id === actor.id)) this.dismiss(actor);
     for (const guest of day.guests) {
@@ -180,9 +186,11 @@ export class TerraceView implements DayView {
       for (const image of [cushion, table, shadow, dishes, coins]) image.destroy();
     }
     for (const image of [...this.strings, ...this.pots, this.chime, this.helper.image, this.helper.shadow]) image.destroy();
-    for (const { cat, shadow, items, slip, moods } of this.actors) {
+    const { grandma } = this;
+    for (const one of [grandma.cat, grandma.cup, grandma.burst, grandma.slip.body]) one.destroy();
+    for (const { cat, shadow, burst, items, slip, moods } of this.actors) {
       cat.destroy();
-      for (const image of [shadow, ...items, ...moods]) image.destroy();
+      for (const image of [shadow, burst, ...items, ...moods]) image.destroy();
       slip.body.destroy();
     }
     this.art.destroy();
@@ -190,6 +198,8 @@ export class TerraceView implements DayView {
 
   private setTables(count: number): void {
     this.count = count;
+    this.kitty = kittySpot(count);
+    Object.assign(this.helper, spotPlace(this.place, this.kitty));
     this.tables.forEach((one, i) => {
       const { cushion, table, shadow, dishes, coins } = one;
       for (const image of [cushion, table, shadow]) image.setVisible(i < count);
@@ -252,7 +262,7 @@ export class TerraceView implements DayView {
     shadow.setVisible(here);
     if (!here) return;
     const table = helper ? tableSpot(helper.table, this.count) : null;
-    const goal = table ? { u: table.u + 0.045, v: table.v + 0.05 } : KITTY;
+    const goal = table ? { u: table.u + 0.045, v: table.v + 0.05 } : this.kitty;
     const { x: goalX, y: goalY } = spotPlace(this.place, goal);
     const [beforeX, beforeY] = [one.x, one.y];
     one.x = follow(one.x, goalX, motion.lineLag * 0.7, dt);
@@ -283,7 +293,7 @@ export class TerraceView implements DayView {
     for (const image of actor.items) image.setData('age', 0);
     actor.cat.calm();
     actor.slip.shown = 0;
-    actor.petAge = Infinity;
+    actor.petAge = actor.joyAge = Infinity;
     actor.mood = '';
     this.writeSlip(actor.slip, guest);
     return actor;
@@ -291,7 +301,7 @@ export class TerraceView implements DayView {
 
   private dismiss(actor: Actor): void {
     actor.id = 0;
-    for (const image of [actor.cat.mesh, actor.shadow, ...actor.items, ...actor.moods]) image.setVisible(false);
+    for (const image of [actor.cat.mesh, actor.shadow, actor.burst, ...actor.items, ...actor.moods]) image.setVisible(false);
     actor.slip.body.setVisible(false);
   }
 
@@ -366,6 +376,9 @@ export class TerraceView implements DayView {
       const seat = guestPlace(place, guest.table, this.count);
       v = tableSpot(guest.table, this.count).v;
       const happy = guest.stage === 'eating';
+      if (!happy) actor.joyAge = Infinity;
+      else actor.joyAge = actor.joyAge === Infinity ? 0 : actor.joyAge + dt;
+      const joy = joyOf(actor.joyAge);
       const petted = !happy && actor.petAge < motion.petSeconds;
       const t = guest.progress * TUNING.day.eatSeconds;
       const sipping = happy && lift(t) > motion.sipFrom;
@@ -388,11 +401,13 @@ export class TerraceView implements DayView {
       // All eyes on the waiter.
       if (!happy && !guest.asleep) look = Math.max(-1, Math.min(1, (spotPlace(place, day.waiter).x - seat.x) / (place.stage.w * 0.3))) * motion.look;
       mesh.setPosition(seat.x, seat.y - hop * seat.height);
-      this.size(cat, seat.height, 1 + cheer + hop);
+      this.size(cat, seat.height * (1 + joy * motion.joy), 1 + cheer + hop);
+      this.shine(actor.burst, joy, seat.x, seat.y - seat.height * 0.5, seat.height, floorDepth(v, -3.5), guest.glad || guest.paws === 3);
       actor.x = seat.x;
       actor.y = seat.y;
     }
     const seated = guest.stage === 'waiting' || guest.stage === 'eating';
+    if (!seated) actor.burst.setVisible(false);
     actor.look = follow(actor.look, look, motion.lookLag, dt);
     pose.look = actor.look;
     cat.settle(dt);
@@ -402,6 +417,57 @@ export class TerraceView implements DayView {
     this.showItems(actor, guest, dt);
     this.showMood(actor, guest, day, dt);
     this.showSlip(actor, guest, day, dt);
+  }
+
+  /** Soft rays behind somebody who is happy: gold for silky foam or a wish that was met. */
+  private shine(image: Image, joy: number, x: number, y: number, tall: number, depth: number, gold: boolean): void {
+    image.setVisible(joy > 0.01);
+    if (!image.visible) return;
+    image.setPosition(x, y).setDepth(depth).setRotation(this.clock * motion.burstTurn).setTint(gold ? 0xffe08a : 0xfffaf0);
+    image.setAlpha(joy).setScale((tall / 100) * this.art.unit * (0.7 + 0.5 * joy));
+  }
+
+  /** She waits for the first bowl of the story, and drinks it with closed eyes. */
+  private showGrandma({ tasting, waiter }: DaySnapshot, dt: number): void {
+    const { cat, cup, burst, slip } = this.grandma;
+    const { mesh, pose } = cat;
+    mesh.setVisible(tasting !== null);
+    cup.setVisible(tasting === 'sip');
+    if (!tasting) {
+      this.grandma.age = slip.shown = 0;
+      burst.setVisible(false);
+      slip.body.setVisible(false);
+      return;
+    }
+    const sips = tasting === 'sip';
+    const before = this.grandma.age;
+    this.grandma.age = sips ? before + dt : 0;
+    const { x, y, height } = guestPlace(this.place, 0, 1);
+    const { v } = tableSpot(0, 1);
+    const swing = Math.sin((this.clock / motion.rockSeconds) * TAU);
+    const joy = sips ? joyOf(Math.max(0, this.grandma.age - motion.sipSeconds * 2)) : 0;
+    cat.show(sips ? 'grandma-happy' : blink('grandma-idle', this.clock, 0.3));
+    pose.sway = swing * motion.rock;
+    pose.tilt = swing * motion.headRock;
+    pose.breath = Math.sin((this.clock / motion.breathSeconds) * TAU) * motion.breath;
+    pose.nod = sips ? motion.sipNod * lift(this.grandma.age) : 0;
+    pose.look = sips ? 0 : Math.max(-1, Math.min(1, (spotPlace(this.place, waiter).x - x) / (this.place.stage.w * 0.3))) * motion.look;
+    cat.settle(dt);
+    const size = (height * GRANDMA * (1 + joy * motion.joy * 0.5)) / cat.height;
+    mesh.setPosition(x, y + height * 0.06).setScale(size).setDepth(floorDepth(v, -1));
+    this.shine(burst, joy, x, y - height * 0.6, height * 1.2, floorDepth(v, -3.5), true);
+    if (sips) {
+      const table = tablePlace(this.place, 0, 1);
+      const up = lift(this.grandma.age);
+      swap(cup, 'usucha').setDepth(floorDepth(v, 1)).setPosition(table.x, table.y - table.h * 0.55 - up * height * 0.32).setRotation(-up * 0.1);
+      cup.setScale(fit(cup, table.w * motion.cupWide, table.h * motion.cupTall) * pop(this.grandma.age * 4));
+    }
+    if (!sips && slip.shown === 0) this.writeSlip(slip, FIRST_ORDER);
+    slip.shown = follow(slip.shown, sips ? 0 : 1, 1 / motion.slipSpeed / 2, dt);
+    const spot = slipPlace(this.place, 0, 1, 1);
+    const beat = 1 + Math.sin(this.clock * motion.aimPulse * 2) * motion.aimSize;
+    slip.body.setVisible(slip.shown > 0.03).setPosition(x + height * 0.78, y - height * 0.98).setScale((spot.h / 100) * pop(slip.shown) * beat);
+    for (const one of [...slip.aims, slip.barBack, slip.bar, slip.dots]) one.setVisible(false);
   }
 
   /** The table gives a little, and its guest is startled in a nice way. */
@@ -423,7 +489,7 @@ export class TerraceView implements DayView {
   }
 
   /** What has been brought already stands on the table. */
-  private showItems({ items, age }: Actor, { stage, order, table, progress }: GuestSnapshot, dt: number): void {
+  private showItems({ items, age, joyAge }: Actor, { stage, order, table, progress }: GuestSnapshot, dt: number): void {
     const seated = stage === 'waiting' || stage === 'eating';
     items.forEach((image, i) => {
       const part = order[i];
@@ -446,7 +512,8 @@ export class TerraceView implements DayView {
       const inPaws = sip > motion.sipFrom && inBowl(part.item);
       image.setVisible(!inPaws).setDepth(floorDepth(v, 1)).setRotation(dango ? 1.25 : -sip * 0.12);
       image.setPosition(x + spread * w, y - h * (dango ? 0.78 : 0.55) - sip * h * 0.22);
-      image.setScale(fit(image, dango ? w : w * (drink ? 0.34 : 0.4), dango ? h * 0.78 : h * 0.74) * land);
+      const grow = drink ? 1 + joyOf(joyAge) * motion.joyCup : 1;
+      image.setScale(fit(image, dango ? w : w * (drink ? motion.cupWide : 0.4), dango ? h * 0.78 : drink ? h * motion.cupTall : h * 0.74) * land * grow);
       if (age < 0) image.setVisible(false);
     });
   }
@@ -559,6 +626,16 @@ function softCat(scene: Phaser.Scene, phase: number): SoftCat {
   return cat;
 }
 
+/** Grandma sits taller than the guests: her picture has a scarf and a wide skirt. */
+const GRANDMA = 1.25;
+const FIRST_ORDER = { order: [{ item: 'usucha', sent: false, served: false }], habit: null } as const;
+
+/** Rises quickly and fades slowly, 0 to 1, after `age` seconds. */
+function joyOf(age: number): number {
+  const t = age / motion.joySeconds;
+  return t >= 1 ? 0 : t < 0.18 ? pop(t / 0.18) : 1 - smooth((t - 0.45) / 0.55);
+}
+
 /** How high the cup is, 0 to 1, after `t` seconds of eating: three sips. */
 function lift(t: number): number {
   return t < motion.sipSeconds * 6 ? Math.max(0, Math.sin((t / motion.sipSeconds / 2) * Math.PI)) : 0;
@@ -574,6 +651,17 @@ function known(name: string, otherwise: ArtName): ArtName {
 
 function drawParts(art: ArtSheet): void {
   for (const habit of HABITS) art.add(habit, box(22), (pen) => drawHabit(pen, habit, 19));
+  art.add('burst', box(104), (pen) => {
+    for (let i = 0; i < 12; i++) {
+      const at = (i / 12) * TAU;
+      pen.beginPath();
+      pen.moveTo(0, 0);
+      pen.lineTo(Math.cos(at - 0.13) * 100, Math.sin(at - 0.13) * 100);
+      pen.quadraticCurveTo(Math.cos(at) * 107, Math.sin(at) * 107, Math.cos(at + 0.13) * 100, Math.sin(at + 0.13) * 100);
+      pen.closePath();
+      finish(pen, 'rgba(255, 255, 255, 0.72)', null);
+    }
+  });
   art.add('mood-nap', box(12), (pen) => {
     drawZ(pen, 0, 0, 5.5, 5.5, '#fffdf6');
     drawZ(pen, 0, 0, 5.5, 2.8);

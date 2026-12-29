@@ -23,6 +23,8 @@ export class VibrationPresenter implements Presenter {
       bus.on('spark', () => this.pulse(pulse.spark)),
       bus.on('pet', () => this.pulse(pulse.pet)),
       bus.on('party', ({ on }) => on && this.pulse(pulse.party)),
+      bus.on('mix', () => this.pulse(pulse.mix)),
+      bus.on('rush', () => this.pulse(pulse.party)),
       bus.on('grill', ({ stage }) => stage === 'golden' && this.pulse(pulse.golden)),
     ];
   }

@@ -153,6 +153,8 @@ export const ART = {
   'intro-inside': { x: 0.5, y: 0.5 },
   'intro-shutter': { x: 0.5, y: 0.5 },
   'intro-nose': { x: 0.5, y: 0.5 },
+  /** A small copy of the family picture, for the counter. */
+  'family-photo': { x: 0.5, y: 0.5 },
   /** One painting for each moment of the story. */
   'story-photo': { x: 0.5, y: 0.5 },
   'story-rain': { x: 0.5, y: 0.5 },
@@ -287,6 +289,10 @@ export const ART = {
   'dango-3': { x: 0.5, y: 0.5 },
   'honey-pot': { x: 0.5, y: 0.5 },
   'honey-dipper': { x: 0.5, y: 0.5 },
+  'roast-pan': { x: 0.5, y: 0.5 },
+  'ube-jug': { x: 0.5, y: 0.5 },
+  masher: { x: 0.5, y: 0.5 },
+  friends: { x: 0.5, y: 0.5 },
   'up-kettle': { x: 0.5, y: 0.5 },
   'up-trays': { x: 0.5, y: 0.5 },
   'up-tables': { x: 0.5, y: 0.5 },

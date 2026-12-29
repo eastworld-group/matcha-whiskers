@@ -4,13 +4,16 @@ import type { Spot } from '../shared/types';
 
 /** Guests come in here. The front of the line stands a little closer to the tables. */
 export const GATE: Spot = { u: -0.12, v: 0.78 };
-/** Chasen's place, right up at the counter: it hides his feet. */
-export const SILL: Spot = { u: 0.56, v: 1.09 };
+/** Chasen walks right along the counter: it hides his feet, and the guests stay in view behind him. */
+const LANE = 1.09;
+const AISLE = 1.04;
 
 /** The view is much wider than it is deep, so a step towards the counter is a short one. */
 const DEPTH = 0.35;
 
 const TABLES: Readonly<Record<number, readonly Spot[]>> = {
+  // Only for Grandma's first bowl.
+  1: [{ u: 0.5, v: 0.84 }],
   2: [{ u: 0.42, v: 0.83 }, { u: 0.74, v: 0.83 }],
   3: [{ u: 0.36, v: 0.81 }, { u: 0.605, v: 0.86 }, { u: 0.85, v: 0.81 }],
   4: [{ u: 0.32, v: 0.81 }, { u: 0.515, v: 0.87 }, { u: 0.71, v: 0.81 }, { u: 0.905, v: 0.87 }],
@@ -27,10 +30,27 @@ export function lineSpot(place: number): Spot {
   return { u: 0.165 - place * 0.06, v: 0.86 - place * 0.035 };
 }
 
-/** Where Chasen stands to serve a table: in front of it, a little to the side, so the guest stays in view. */
+/** The free floor to the left of a table, halfway to the next one. */
+function gapBefore(table: number, tables: number): number {
+  const { u } = tableSpot(table, tables);
+  const step = tables > 1 ? tableSpot(1, tables).u - tableSpot(0, tables).u : 0.26;
+  return u - Math.min(0.13, step / 2);
+}
+
+/** Where Chasen stands to serve a table: beside it, so nobody is hidden. */
 export function serveSpot(table: number, tables: number): Spot {
-  const { u, v } = tableSpot(table, tables);
-  return { u: u - 0.075, v: v + 0.11 };
+  return { u: gapBefore(table, tables), v: AISLE };
+}
+
+/** Where Chasen waits: between two tables, close to the middle. */
+export function homeSpot(tables: number): Spot {
+  return { u: gapBefore(Math.max(1, Math.floor(tables / 2)), tables), v: LANE };
+}
+
+/** Where the hired kitten sits: between the next two tables. */
+export function kittySpot(tables: number): Spot {
+  const next = Math.floor(tables / 2) + 1;
+  return { u: next < tables ? gapBefore(next, tables) : tableSpot(tables - 1, tables).u + 0.13, v: 0.985 };
 }
 
 /** The way between two places, in widths of the view. */

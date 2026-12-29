@@ -96,7 +96,8 @@ describe('a guest from the gate to the coins', () => {
   });
 
   it('lets a cold guest stay and pay a little less', () => {
-    hand.seated().wait(TUNING.day.warmSeconds / TUNING.habits.cooling.patient + 5);
+    // A group of friends may be there for all of that time.
+    hand.seated().wait(TUNING.day.warmSeconds / TUNING.habits.cooling.patient / TUNING.rush.cooling + 5);
     expect(hand.now.guests.find(({ table }) => table === 0)).toMatchObject({ stage: 'waiting', warmth: 0 });
     hand.tea().run.send(hand.ms);
     hand.until(() => hand.count('guestDone') === 1);
@@ -150,8 +151,10 @@ describe('drinks, grill and kitten', () => {
       const guest = hand.now.guests.find(({ stage, order }) => stage === 'waiting' && order[0]?.item === 'strawberry')!;
       if (hand.now.target !== guest.table) hand.run.tapTable(guest.table, hand.ms);
       expect(hand.run.pressStation('berry', hand.ms)).toBe(false);
-      expect(hand.now.bowl.berries).toBe(1);
-      if (extra) hand.run.pressStation(extra, hand.ms);
+      expect(hand.now.bowl.mix).toMatchObject({ what: 'berry', progress: 0 });
+      for (let i = 0; i < TUNING.mix.berry.taps; i++) { hand.run.press({ x: 0, y: 0 }, hand.ms); hand.wait(0.05).run.release(hand.ms); }
+      expect(hand.now.bowl).toMatchObject({ berries: TUNING.berries.most, mix: null });
+      for (let i = 0; extra && i < (extra === 'soda' ? 1 + TUNING.mix.buttonTaps : 1); i++) hand.run.pressStation(extra, hand.ms);
       if (kept) {
         hand.run.tapTray(0, hand.ms);
         expect(hand.now.trays[0]).toMatchObject({ item: extra === 'soda' ? 'float' : 'strawberry' });
