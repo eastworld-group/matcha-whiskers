@@ -1,5 +1,5 @@
 import { DAYS, type DayPlan, RECIPES } from '../src/config/content';
-import { DayRun, pourMatters, type Progress, spoiled, nextDrink } from '../src/logic/DayRun';
+import { canBecome, DayRun, isDrink, pourMatters, type Progress, spoiled, nextDrink } from '../src/logic/DayRun';
 import { EventBus } from '../src/shared/events';
 import type { DaySnapshot, GameEvents, ItemId } from '../src/shared/types';
 import { GOOD } from './helpers';
@@ -142,6 +142,11 @@ export class Robot {
         }
         run.release(ms);
         if (spoiled(now)) return this.did(run.pourOut(ms));
+        // A stroke in between points at that guest. What is in the bowl may still be for somebody else.
+        if (drink && !canBecome(drink, bowl)) {
+          const other = guests.find(({ stage, thinking, holds, order }) => stage === 'waiting' && !thinking && !holds && order.some(({ item, sent }) => !sent && isDrink(item) && canBecome(item, bowl)));
+          if (other) return this.did(run.tapTable(other.table, ms));
+        }
         if (drink === 'latte' && bowl.phase === 'whisk') this.did(run.pressStation('milk', ms) || true);
         else if (drink === 'iced' && !bowl.ice) this.did(run.pressStation('ice', ms) || true);
         else if (drink === 'strawberry' && !bowl.berries) this.did(run.pressStation('berry', ms) || true);
