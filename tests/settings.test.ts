@@ -114,7 +114,8 @@ describe('taking a game along', () => {
       const { served, earned, coins, guests, tables, bowl } = robot.now;
       expect(again.now, `day ${day}`).toMatchObject({ screen: 'service', day, served, earned, coins, tables });
       expect(again.now.guests.map(({ guest, table, stage }) => [guest, table, stage])).toEqual(guests.map(({ guest, table, stage }) => [guest, table, stage]));
-      expect(again.now.bowl.foam).toBeCloseTo(bowl.foam, 2);
+      // A bowl that is just on its way to a table leaves a clean one behind.
+      expect(again.now.bowl.foam).toBeCloseTo(bowl.phase === 'served' ? 0 : bowl.foam, 2);
       // And the day can be played to its end.
       again.playDay();
       expect(again.now.screen, `day ${day}`).not.toBe('service');
