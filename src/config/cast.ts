@@ -27,7 +27,7 @@ const drinks: Record<Exclude<StationId, 'sifter' | 'kettle' | 'apple'>, ItemId> 
 };
 /** Things in the paw or bowl in addition to the recipe illustrations. */
 const props: Partial<Record<StationId, readonly ArtName[]>> = {
-  apple: ['apple-crate', 'apple-peel', 'apple', 'apple-whole', 'apple-bare', 'apple-flower'], ice: ['ice-cube'], berry: ['masher'], roast: ['roast-pan'], ube: ['ube-jug'], lemon: ['lemon-half'],
+  apple: ['peeler-1', 'apple-crate', 'apple-peel', 'apple', 'apple-whole', 'apple-bare', 'apple-flower'], ice: ['ice-cube'], berry: ['masher'], roast: ['roast-pan'], ube: ['ube-jug'], lemon: ['lemon-half'],
 };
 
 /** Local keepsakes that have no recipe or upgrade of their own. */
@@ -89,6 +89,7 @@ export function castFor(plan: DayPlan, upgrades: Levels = {}, friends: DaySnapsh
     for (const { icon } of recipe.steps) cast.add(icon);
     add(SWEETS[item]);
     if (item === 'cake' || item === 'pie' || item === 'zunda') add(STAND_ART[item].stand);
+    if (item === 'pie' || item === 'zunda') cast.add('oven-glow');
   }
 
   const fitted = new Set<UpgradeId>();

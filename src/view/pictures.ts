@@ -7,8 +7,8 @@ import type { DaySnapshot, DrinkId, ItemId, ToolId } from '../shared/types';
 
 const FILES = import.meta.glob<string>('../../assets/web/*.webp', { eager: true, query: '?url', import: 'default' });
 
-/** The files of every picture, for playing without a connection. */
-export const PICTURE_FILES: readonly string[] = Object.values(FILES);
+/** The files of every picture the game shows, for playing without a connection. Some others wait for a later chapter. */
+export const PICTURE_FILES: readonly string[] = NAMES.flatMap((name) => FILES[`../../assets/web/${name}.webp`] ?? []);
 
 /** Where the picture with this name is. */
 export const fileOf = (name: ArtName): string | undefined => FILES[`../../assets/web/${name}.webp`];

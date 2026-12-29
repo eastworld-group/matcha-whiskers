@@ -8,9 +8,12 @@ export const SPECIALS: Readonly<Partial<Record<StopId, { item: SpecialId; made: 
 };
 
 // The new pictures share the existing stand and slice frames.
-const cakeArt = { piece: 'cake-slice', stand: ['cake-0', 'cake-1', 'cake-2', 'cake-3'] } as const;
-export const STAND_ART = { cake: cakeArt, pie: cakeArt, zunda: cakeArt } as const;
-const ovens: readonly ArtName[] = ['cake-0', 'cake-0', 'cake-0', 'cake-0'];
+export const STAND_ART = {
+  cake: { piece: 'cake-slice', stand: ['cake-0', 'cake-1', 'cake-2', 'cake-3'] },
+  pie: { piece: 'pie', stand: ['pie-0', 'pie-1', 'pie-2', 'pie-3'] },
+  zunda: { piece: 'zunda', stand: ['zunda-0', 'zunda-1', 'zunda-2', 'zunda-3'] },
+} as const;
+const ovens: readonly ArtName[] = ['oven-1', 'oven-2', 'oven-3', 'oven-4'];
 
 export interface Visitor {
   readonly guest: GuestId;
@@ -1475,7 +1478,7 @@ export const RECIPES: Readonly<Record<ItemId, Recipe>> = {
   pie: {
     name: 'Little apple pies', picture: STAND_ART.pie.piece,
     steps: [{ icon: 'apple-crate', text: 'Tap the apples' }, { icon: 'apple-peel', text: 'Peel round in one go' },
-      { icon: STAND_ART.pie.stand[0], text: 'Two little pies bake' }, { icon: STAND_ART.pie.stand[2], text: 'Tap the stand' }],
+      { icon: 'oven-1', text: 'Two little pies bake' }, { icon: STAND_ART.pie.stand[2], text: 'Tap the stand' }],
   },
   zunda: {
     name: 'Zunda mochi', picture: STAND_ART.zunda.piece,
