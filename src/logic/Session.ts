@@ -400,7 +400,9 @@ export class Session {
   /** Puts a saved bowl back on the counter. */
   bringBack({ taps, dabs, cream = [], drawn, mixing, ...bowl }: KeptBowl): void {
     this.fresh();
-    Object.assign(this.state, bowl);
+    // Which whisk it is, the shop knows.
+    const { whiskLevel, oldFoam } = this.state;
+    Object.assign(this.state, bowl, { whiskLevel, oldFoam });
     this.taps = taps;
     this.dabs.push(...dabs);
     const { dabs: limit } = TUNING.mix.chestnut;

@@ -134,6 +134,9 @@ describe('taking a game along', () => {
     fresh.wait(6);
     for (const spoil of [
       (now: any) => { now.waiter.job = 'go'; now.waiter.carrying = []; },
+      (now: any) => { now.waiter.job = 'take'; now.waiter.rail = []; },
+      (now: any) => { now.tables[0] = null; },
+      (now: any) => { now.twins = null; },
       (now: any) => { now.numbers.visits = 92; now.numbers.state = null; now.bowl = { dabs: null }; },
     ]) {
       const robot = new Robot(base as unknown as Progress);
@@ -146,6 +149,15 @@ describe('taking a game along', () => {
       expect(again.now).toMatchObject({ served: 0, earned: 0, coins: 70 });
       expect(again.now.guests.map(({ id }) => id)).toEqual(fresh.now.guests.map(({ id }) => id));
     }
+  });
+
+  it('never takes the whisk from a running day', () => {
+    const robot = new Robot({ day: 2, best: { 1: 3 }, coins: 70, evening: false, told: 2, upgrades: { tyres: 1, whisk: 2 }, learned: MENU } as unknown as Progress);
+    robot.playDay(() => robot.now.earned > 0);
+    const kept = JSON.parse(JSON.stringify(robot.run.progress));
+    if (!kept.now.bowl) kept.now.bowl = { phase: 'empty', powder: 0, water: 0, foam: 0, foamStage: 0, taps: 0, dabs: [] };
+    kept.now.bowl.whiskLevel = 7;
+    expect(new Robot(fromCode(toCode(kept)) as unknown as Progress).now.bowl.whiskLevel).toBe(2);
   });
 
   it('keeps every number of a running day exactly, so no drink or drawing changes', () => {

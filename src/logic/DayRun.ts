@@ -351,7 +351,9 @@ export class DayRun {
       const { have, numbers, twins, window, waiter, bowl, plan: _, ...rest } = copy(kept);
       if (!COUNTERS.every((name) => Number.isFinite(numbers[name])) || !have.every(Number.isFinite) || rest.tables.length !== state.tables.length) throw new Error('not a day');
       if (!rest.guests.every((guest) => guest.guest in GUESTS && guest.order.length > 0)) throw new Error('not a day');
-      if (['go', 'give'].includes(waiter.job) && waiter.carrying.length === 0) throw new Error('not a day');
+      if (!Array.isArray(twins) || !rest.tables.every((table) => table && Number.isFinite(table.coins))) throw new Error('not a day');
+      const hands = waiter.job === 'take' ? waiter.rail : waiter.job === 'go' || waiter.job === 'give' ? waiter.carrying : null;
+      if (hands?.length === 0) throw new Error('not a day');
       COUNTERS.forEach((name) => (this[name] = numbers[name]));
       // Guests from before Nagano were already waiting without a foot bath.
       for (const guest of rest.guests) {
