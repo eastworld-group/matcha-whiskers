@@ -75,7 +75,7 @@ export class TasksView extends Page {
     this.cards = Array.from({ length: LEAF }, (_, i) => this.makeCard(i));
     for (const { id, icon } of TASKS) {
       const { width, height } = scene.textures.get(icon).getSourceImage();
-      const picture = this.small.image(icon, Math.min(ICON.w, ICON.h * width / height)).setOrigin(0.5).setVisible(false);
+      const picture = this.small.image(icon, scene.textures.exists(icon) ? Math.min(ICON.w, ICON.h * width / height) : ICON.w, ICON.h).setOrigin(0.5).setVisible(false);
       panel.add(picture);
       this.pictures.set(id, picture);
     }

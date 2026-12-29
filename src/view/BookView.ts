@@ -73,10 +73,9 @@ export class BookView extends Page {
     REGULARS.forEach((guest, i) => {
       const { x, y } = bookCard(i);
       const on = art.image('entryOn');
-      const { width, height } = scene.textures.get(`${guest}-happy`).getSourceImage();
-      const wide = (width / height) * evenHead(guest);
-      const face = this.small.image(`${guest}-happy` as ArtName, FACE.small * wide).setPosition(0, 9);
-      const large = this.small.image(`${guest}-happy` as ArtName, FACE.large * wide).setPosition(NOTE.x, NOTE.y + DOWN.feet);
+      const portrait = `${guest}-happy` as ArtName;
+      const face = this.small.image(portrait, Infinity, FACE.small * evenHead(guest)).setPosition(0, 9);
+      const large = this.small.image(portrait, Infinity, FACE.large * evenHead(guest)).setPosition(NOTE.x, NOTE.y + DOWN.feet);
       const name = this.write(12, 0, 18, '').setPadding(0, 0, 0, 2);
       const sign = art.image(GUESTS[guest].habit).setPosition(11 - GRID.cardW / 2 + 1, -33);
       const hearts = this.row('heart', 15, 0, 35);

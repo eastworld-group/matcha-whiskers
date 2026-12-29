@@ -1,9 +1,10 @@
 import type * as Phaser from 'phaser';
 import { ART, type ArtName } from '../config/art';
-import { RIGS } from '../config/content';
+import { castFor, isScene } from '../config/cast';
+import { DAYS, RIGS } from '../config/content';
 import { type Layout, onButton } from '../config/layout';
 import { SCENES, speaksThere } from '../config/scenes';
-import { CAST, ENDINGS, linesOf, STORY } from '../config/story';
+import { CAST, ENDINGS, linesOf } from '../config/story';
 import { TUNING } from '../config/tuning';
 import type { DaySnapshot, Mood, Shot, Speaker, StoryLine } from '../shared/types';
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
@@ -11,7 +12,7 @@ import { Fireworks } from './Fireworks';
 import { LivePainting } from './LivePainting';
 import { CALM, follow, lerp, pop, smooth } from './motion';
 import { COLOUR, INK, PAINT } from './palette';
-import { blink, hasStray, keepScenes, picture, swap } from './pictures';
+import { blink, type PictureQueue, picture, swap } from './pictures';
 import { SoftCat, Spring } from './SoftCat';
 import { drawFlake, drawMaple, drawPetal } from './falling';
 import { CANVAS, coverScale, focusOf, HALF, layersMiddle, layersScale, layersTop, LOOKS, paintingLeft, paintingTop, SHEET, type Side, sideOf, type StoryPlace, storyPlace } from './storyLayout';
@@ -49,15 +50,23 @@ const LAYERS: Partial<Record<Shot, readonly ArtName[]>> = {
 };
 
 /** Every painting that this day shows. Once its morning is told, only the place and the ending are left. */
-export function scenesFor(day: number, told = false): Set<ArtName> {
+export function scenesFor(day: number, told = false, joins = false): Set<ArtName> {
   const scenes = new Set<ArtName>(backdropsFor(day));
-  for (const { shot, who, mood } of [...(told ? [] : (STORY[day] ?? [])), ...(ENDINGS[day] ?? [])]) {
+  for (const { shot, who, mood } of [...(told ? [] : linesOf({ day, ending: false, joins })), ...(ENDINGS[day] ?? [])]) {
     if (who) for (const one of facesOf(who, mood ?? 'idle')) scenes.add(one);
     const painted = PAINTED[shot];
     if (painted) scenes.add(painted);
     for (const layer of LAYERS[shot] ?? []) scenes.add(layer);
   }
   return scenes;
+}
+
+/** Opening and travel use the same list. A resumed service has already told its morning. */
+export function picturesFor(day: number, { upgrades, friends, record, joins }: DaySnapshot, told = false): Set<ArtName> {
+  const reached = Math.max(day, ...Object.keys(record).map(Number));
+  const names = castFor(DAYS.find((plan) => plan.day === day)!, upgrades, friends, reached);
+  for (const name of scenesFor(day, told, joins)) names.add(name);
+  return names;
 }
 
 /** The free part of the sky in the painting of the river, in shares of its height, and the width of its cats for which the fireworks were made. */
@@ -165,15 +174,15 @@ export class StoryView implements DayView {
   private tidied = 0;
   private wanted: ReadonlySet<ArtName> = new Set();
   /** A painting can arrive after its day is over. Then the next quiet moment tidies up again. */
-  private readonly arrived = () => {
-    if (hasStray(this.scene, this.wanted)) this.tidied = 0;
+  private readonly arrived = (name: ArtName) => {
+    if (isScene(name) && !this.wanted.has(name)) this.tidied = 0;
   };
 
-  constructor(private readonly scene: Phaser.Scene, bloomed: (size: number) => void) {
+  constructor(private readonly scene: Phaser.Scene, bloomed: (size: number) => void, private readonly pictures: PictureQueue) {
     const art = (this.art = new ArtSheet(scene));
     drawParts(art);
     const { add } = scene;
-    scene.load.on('complete', this.arrived);
+    scene.textures.on('addtexture', this.arrived);
     this.back = add.graphics();
     this.before = this.scenic();
     this.painting = this.scenic();
@@ -294,12 +303,12 @@ export class StoryView implements DayView {
     this.open = screen === 'story';
     if (opens) {
       this.tale = scene;
-      this.tidy(day, ending);
+      this.tidy(day, ending, joins);
       this.start(upgrades, ending);
     }
     if (!this.open) {
       // Grandma's first bowl is in the middle of the story: its pictures are needed again soon.
-      if (!this.space.visible) return tasting ? undefined : this.tidy(day, true);
+      if (!this.space.visible) return tasting ? undefined : this.tidy(day, true, joins);
       this.space.setAlpha(this.space.alpha - dt * story.fade);
       this.cat.mesh.setAlpha(Math.min(this.cat.mesh.alpha, solid(this.space.alpha)));
       this.paws.setAlpha(Math.min(this.paws.alpha, solid(this.space.alpha)));
@@ -321,7 +330,7 @@ export class StoryView implements DayView {
   }
 
   destroy(): void {
-    this.scene.load.off('complete', this.arrived);
+    this.scene.textures.off('addtexture', this.arrived);
     this.cat.destroy();
     this.fireworks.destroy();
     this.space.destroy();
@@ -371,16 +380,16 @@ export class StoryView implements DayView {
   }
 
   /** Keeps the scenes that are left of this day, and lets go of the rest. Once the morning is told, the next day may come. */
-  private tidy(day: number, told: boolean): void {
+  private tidy(day: number, told: boolean, joins: boolean): void {
     const now = day * 2 + (told ? 1 : 0);
     if (this.tidied === now) return;
     this.tidied = now;
-    const scenes = (this.wanted = new Set([...scenesFor(day, told), ...(told ? scenesFor(day + 1) : [])]));
+    const scenes = (this.wanted = new Set([...scenesFor(day, told, joins), ...(told ? scenesFor(day + 1, false, joins) : [])]));
     for (const { image, name } of this.scenics) if (name && !scenes.has(name)) image.setTexture(NOTHING);
     if (this.alive.name && !scenes.has(this.alive.name)) this.alive.rest();
     // The last speaker may be leaving, too.
     this.cat.show('grandma-idle');
-    keepScenes(this.scene, scenes);
+    this.pictures.keep(scenes);
   }
 
   private start(upgrades: DaySnapshot['upgrades'], ending: boolean): void {

@@ -127,7 +127,7 @@ export class KitchenView implements DayView {
     this.flyers = Array.from({ length: PARCELS }, () => ({ image: picture(scene, 'usucha').setVisible(false), id: 0, item: 'usucha' as ItemId, table: -1, age: 0, x: 0, y: 0 }));
     this.kitten = picture(scene, 'kitten-sneak').setDepth(DEPTH.kitchen - 0.5).setVisible(false);
     this.helpers = (['soba', 'sumi', 'kiku'] as const).map((name, i) => ({
-      name, side: i as 0 | 1 | 2, happy: 0, shown: 0, cat: new SoftCat(scene, `${name}-wait`, i * 0.5),
+      name, side: i as 0 | 1 | 2, happy: 0, shown: 0, cat: new SoftCat(scene, 'kasa-wait', i * 0.5),
     }));
     for (const { cat, side } of this.helpers) cat.mesh.setDepth(DEPTH.sill + (side === 2 ? 0.4 : 0.6 + side * 0.1)).setVisible(false);
     const [soba, sumi, kiku] = this.helpers as [Helper, Helper, Helper];
