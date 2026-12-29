@@ -86,7 +86,7 @@ Soba and Sumi start slow. Sumi stops short of the mark until she has learned it,
 Another drink than the one on the slip is not accepted: the guest shakes its head and nothing is lost. What is missing can still be added, or the bowl is poured out for the little tea plant, which grows from it. A bowl that is still good for somebody needs a second tap.
 
 ## Three seals and a golden day (built)
-Everybody happy, enough fine foam, and the goal of the day. The evening shows how close each one was. With nearly all hearts of the day as well, the seals turn gold. Gold is pride only: it gives no power and is never needed.
+Everybody happy, enough silky foam, and the goal of the day. The evening shows how close each one was. With nearly all hearts of the day as well, the seals turn gold. Gold is pride only: it gives no power and is never needed.
 
 ## The tea garden (built)
 It opens after day 7 and is where coins go once the truck is finished. Twelve pieces, each loved by somebody: a friend comes to use its favourite piece (Mochi sleeps on the cushion, the twins swing) and can be stroked there. Coins for the next truck part are always kept aside first, so the garden never blocks the road.

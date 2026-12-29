@@ -1,8 +1,8 @@
 /** Where everything on the evening page sits, and what its shelves show. Pure maths and choices, so a test can check them. */
 
-import { CHAPTERS, type DayPlan, type Extra, EXTRAS, opensOn, type ShelfId, SHELVES } from '../config/content';
+import { CHAPTERS, type DayPlan, type Extra, EXTRAS, FEATS, opensOn, type ShelfId, SHELVES } from '../config/content';
 import type { Box } from '../config/layout';
-import type { PartId, ToolId, UpgradeId } from '../shared/types';
+import type { Feat, PartId, ToolId, UpgradeId } from '../shared/types';
 
 /** All places are in units of `PAGE`, by their centre, from the middle of the page. */
 
@@ -39,6 +39,11 @@ export const STAR_WORDS: readonly Line[] = [
   { x: -249.5, y: -35, w: 71, size: 12, lines: 3 },
   { x: -160, y: -35, w: 108, size: 12, lines: 3 },
 ];
+/** The second star counts bowls with the gold ring. */
+export const SILKY = 'Silky foam';
+/** On some days the goal counts the same bowls, only fewer of them. Then it reads as the first step on the way to that star. */
+export const goalWords = ({ feat, count }: { readonly feat: Feat; readonly count: number }): string =>
+  feat !== 'silky' ? FEATS[feat].text : count > 1 ? 'First silky bowls' : 'First silky bowl';
 /** `y` is the ground. The hired cats stand left and right of the truck. */
 export const TRUCK = { x: LEFT.x, y: 111, w: 164, h: 101, cats: 95, cat: 44 };
 /** The two outside sit behind the truck. Kiku and Pon move over to make room for the pair. */

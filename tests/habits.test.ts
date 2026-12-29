@@ -294,12 +294,12 @@ describe('habits', () => {
 });
 
 describe('stars', () => {
-  it('counts both fine and silky foam, however long it took', () => {
+  it('counts silky foam, however long it took', () => {
     const table = new Table({ guest: 'tako', drink: 'usucha' }, { guest: 'kuri', drink: 'usucha', after: 60 });
     table.sit('tako').serve('tako').eats('tako');
-    expect(table.now.foam).toEqual({ count: Math.ceil(2 * stars.foam.osaka), have: 1 });
+    expect(table.now.foam).toEqual({ count: Math.ceil(2 * stars.foam.osaka), have: 0 });
     table.sit('kuri').wait(70).serve('kuri', 0.9);
-    expect(table.now.foam.have).toBe(2);
+    expect(table.now.foam.have).toBe(1);
   });
 
   it('turns three stars gold with enough hearts, and remembers it', () => {
@@ -309,7 +309,7 @@ describe('stars', () => {
       robot.playDay();
       return robot;
     };
-    expect(play(0.6).now).toMatchObject({ stars: 2, gold: false });
+    expect(play(0.6).now).toMatchObject({ stars: 1, gold: false });
     const won = play(0.95);
     expect(won.now).toMatchObject({ stars: 3, gold: true });
     expect(won.run.progress.gold).toEqual([1]);

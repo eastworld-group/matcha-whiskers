@@ -1,6 +1,6 @@
 import type * as Phaser from 'phaser';
 import type { ArtName } from '../config/art';
-import { CHAPTERS, type DayPlan, type Extra, EXTRAS, FEATS, PARTS, PLACES, RIGS } from '../config/content';
+import { CHAPTERS, type DayPlan, type Extra, EXTRAS, PARTS, PLACES, RIGS } from '../config/content';
 import { type Box, type Layout, PAGE, pagePlace } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
@@ -8,7 +8,7 @@ import type { DaySnapshot, GameEvents, PartId, UpgradeId } from '../shared/types
 import { ArtSheet, box, ellipse, finish, line } from './ArtSheet';
 import {
   AGAIN, arrowPlace, beadPlace, CARD, CARD_DOTS, CARD_EFFECT, CARD_ICON, CARD_NAME, CARD_NEW, CARD_NEXT, CARD_NOW, CARD_PRICE, CARD_STEP, cardPlace, CHAPTER, daysOf, DRIVE, effectOf, type EveningButton,
-  FLIP_FACE, flipPlace, GOODNIGHT, HOUSE, isNew, type Line, moreToCome, nameOf, onShelf, PAGE_DOTS, PAGE_FACE, PAGES, pagesFor, PART, PART_EFFECT, PART_ICON, PART_NAME, PART_PRICE, PURSE,
+  FLIP_FACE, flipPlace, GOODNIGHT, HOUSE, isNew, type Line, moreToCome, nameOf, onShelf, PAGE_DOTS, PAGE_FACE, PAGES, pagesFor, goalWords, SILKY, PART, PART_EFFECT, PART_ICON, PART_NAME, PART_PRICE, PURSE,
   CREW, reachedDay, ROAD, STAR_WORDS, STAR_Y, type ShelfTab, SMALLEST, TAB_FACE, tabPlace, TABS, TITLE, touchAreas, TRUCK, waitsUntil, within,
 } from './eveningLayout';
 import { drawHeart } from './hearts';
@@ -385,8 +385,8 @@ export class DayEndView implements DayView {
     this.goodnight.setText(plan?.goodnight ?? '');
     this.earned.setText(earned > 0 ? `+${earned} today` : '');
     const tally = (one: { readonly have: number; readonly count: number }) => `${Math.min(one.have, one.count)}/${one.count}`;
-    this.stars[1]!.text.setText(`Fine foam ${tally(foam)}`);
-    this.stars[2]!.text.setText(`${FEATS[goal.feat].text} ${tally(goal)}`);
+    this.stars[1]!.text.setText(`${SILKY} ${tally(foam)}`);
+    this.stars[2]!.text.setText(`${goalWords(goal)} ${tally(goal)}`);
     this.heartCount.setText(tally(hearts));
     const next = this.days.find((one) => one.day === day + 1);
     this.drive.setVisible(!!next);

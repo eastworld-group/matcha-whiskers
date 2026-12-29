@@ -46,7 +46,6 @@ describe('the evening shop on the whole road', () => {
         expect(now.goal.have).toBeGreaterThanOrEqual(now.goal.count);
         expect(now.hearts.have).toBeGreaterThanOrEqual(now.hearts.count);
       }
-      expect(now.foam.have).toBeGreaterThanOrEqual(now.foam.count);
       const before = now.coins;
       const part = DAYS[day]?.needs;
       expect(now.nextPart).toBe(part ?? null);
@@ -124,13 +123,16 @@ it.each([2, 4])('keeps a live day %i and its seated guests through a reload', (d
   expect(back.run.openNext()).toBe(true);
 });
 
-it('counts all five green cups for the two fine cups on day one, with no silky credit', () => {
+it('gives a green cup no silky star, and a gold one counts for the star and the goal', () => {
   const robot = new Robot();
   robot.playDay();
-  expect(robot.now).toMatchObject({ foam: { have: 5, count: 2 }, goal: { feat: 'silky', have: 0, count: 1 }, stars: 2 });
+  expect(robot.now).toMatchObject({ foam: { have: 0, count: 2 }, goal: { feat: 'silky', have: 0, count: 1 }, stars: 1 });
   expect(robot.run.progress.feats?.silky ?? 0).toBe(0);
   robot.run.goHome();
   expect(robot.now.tasks.find(({ id }) => id === 'silky-5')?.have).toBe(0);
+  const gold = new Robot(undefined, 0.9);
+  gold.playDay();
+  expect(gold.now).toMatchObject({ foam: { have: 5, count: 2 }, goal: { have: 5 }, stars: 3 });
 });
 
 it('keeps Kaede’s wish within the length of the other guest book wishes', () => {

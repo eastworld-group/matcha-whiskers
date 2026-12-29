@@ -1123,7 +1123,7 @@ export class DayRun {
     guest.tip = before + foamTip[paws - 1]! + pourTip[pour]! + this.power('bowls') + this.power('teaJar') + warmTip[guest.warmth > 0.5 ? 0 : guest.warmth > 0 ? 1 : 2]! + (feat ? handmade : 0) + (cold && HOT.has(made) ? TUNING.rain.hot : 0);
     guest.steam = guest.warmth;
     guest.sweetFirst = guest.order.some((part) => !isDrink(part.item) && part.sent);
-    if (paws >= 2) this.state.foam.have += 1;
+    if (paws === 3) this.state.foam.have += 1;
     if (this.state.goal.feat === 'paws') this.state.goal.have += paws;
     this.countStars(false);
     if (this.chosen === guest.table) this.chosen = -1;

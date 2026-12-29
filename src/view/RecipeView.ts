@@ -187,6 +187,15 @@ function drawParts(art: ArtSheet): void {
       finish(pen, PAINT.foam, INK, 7);
       finish(pen, null, x < 0 ? PAINT.matcha : PAINT.gold, 4);
     }
+    // Only gold counts for the star of the evening.
+    pen.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const angle = Math.PI * (i / 5 - 0.5);
+      const radius = i % 2 ? 3.4 : 7;
+      pen.lineTo(19 + Math.cos(angle) * radius, Math.sin(angle) * radius);
+    }
+    pen.closePath();
+    finish(pen, PAINT.gold, INK, 1.4);
   });
   art.add('arrow', box(9), (pen) => {
     pen.beginPath();
