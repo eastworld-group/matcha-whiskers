@@ -97,16 +97,36 @@ describe('taking a game along', () => {
     expect(robot.now).toMatchObject({ day: 47, coins: rich.coins, screen: 'dayEnd', stars: 3 });
   });
 
-  it('starts a running day again with exactly the saved purse', () => {
-    const robot = new Robot({ day: 2, best: { 1: 3 }, coins: 70, evening: false, told: 2, upgrades: { tyres: 1 }, learned: MENU });
-    robot.playDay(() => robot.now.served === 1);
-    robot.run.goHome(robot.ms);
-    const { now, ...saved } = robot.run.progress;
-    expect(now?.earned).toBeGreaterThan(0);
-    const game = fromCode(toCode(robot.run.progress));
-    expect(game).toEqual(saved);
-    const again = new Robot(game as Progress);
-    expect(again.now).toMatchObject({ screen: 'service', day: 2, served: 0, earned: 0, coins: saved.coins });
+  it('goes on in the middle of a day, with the same guests, tables, bowl and coins', () => {
+    const lengths: number[] = [];
+    const upgrades = Object.fromEntries(Object.keys(rich.upgrades).map((id) => [id, 1]));
+    for (const day of [1, 2, 7, 18, 26, 33, 41, 48, 56]) for (const enough of [1, 4]) {
+      const best = Object.fromEntries(Array.from({ length: day - 1 }, (_, i) => [i + 1, 3]));
+      const robot = new Robot({ day, best, coins: 70, evening: false, told: day, upgrades, learned: MENU, friends: rich.friends } as unknown as Progress);
+      robot.playDay(() => robot.now.served >= enough);
+      robot.run.goHome(robot.ms);
+      const kept = robot.run.progress;
+      expect(kept.now, `day ${day}`).toBeDefined();
+      const text = toCode(kept);
+      lengths.push(text.length);
+      const again = new Robot(fromCode(text) as unknown as Progress);
+      again.run.openDay(day);
+      const { served, earned, coins, guests, tables, bowl } = robot.now;
+      expect(again.now, `day ${day}`).toMatchObject({ screen: 'service', day, served, earned, coins, tables });
+      expect(again.now.guests.map(({ guest, table, stage }) => [guest, table, stage])).toEqual(guests.map(({ guest, table, stage }) => [guest, table, stage]));
+      expect(again.now.bowl.foam).toBeCloseTo(bowl.foam, 2);
+      // And the day can be played to its end.
+      again.playDay();
+      expect(again.now.screen, `day ${day}`).not.toBe('service');
+    }
+    expect(Math.max(...lengths)).toBeLessThan(12_000);
+  });
+
+  it('starts the day again when a running day in a copy cannot be read', () => {
+    const base = { day: 2, best: { 1: 3 }, coins: 70, evening: false, told: 2, upgrades: { tyres: 1 }, learned: MENU };
+    expect(fromCode(toCode({ ...base, now: { earned: '45' } }))).toBeNull();
+    const strange = fromCode(toCode({ ...base, now: { plan: 'another day', earned: 9, guests: [], tables: [] } }));
+    expect(new Robot(strange as unknown as Progress).now).toMatchObject({ day: 2, served: 0, earned: 0, coins: 70 });
   });
 
   it('forgives spaces, quotes, line breaks and keeps words in any language', () => {
