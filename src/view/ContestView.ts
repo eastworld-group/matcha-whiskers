@@ -34,7 +34,7 @@ export class ContestView implements DayView {
       pen.globalAlpha = 1;
     });
     this.shadow = art.image('shadow').setVisible(false);
-    this.cat = new SoftCat(scene, 'gen-wait', 0.6);
+    this.cat = new SoftCat(scene, 'kasa-wait', 0.6);
     this.cat.mesh.setVisible(false);
     this.bowl = picture(scene, 'usucha').setVisible(false);
   }

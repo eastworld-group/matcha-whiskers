@@ -154,7 +154,7 @@ export class HudView implements DayView {
     this.art.paint(layout.density);
     this.small.paint(layout.density);
     showHead(this.rivals[0], CHASEN_HEAD);
-    showHead(this.rivals[1], GEN_HEAD);
+    if (this.rivals[1].texture.key !== '__DEFAULT') showHead(this.rivals[1], GEN_HEAD);
     sharpen([this.amount, this.goalCount, this.title, this.task, ...this.marks], layout.density);
     this.help.setPosition(layout.help.x, layout.help.y);
     this.pause.setPosition(layout.pause.x, layout.pause.y);
@@ -229,6 +229,8 @@ export class HudView implements DayView {
       this.art.use(this.goalChip, contest ? 'chipWide' : 'chip').setX(contest ? WIDE : 0);
       this.art.use(this.goalDone, contest ? 'chipWideDone' : 'chipDone').setX(contest ? WIDE : 0);
       this.goalIcon.setVisible(!contest);
+      // Gen may have arrived since the last layout. Crop the real portrait.
+      if (contest && !this.rivals[1].visible) showHead(this.rivals[1], GEN_HEAD);
       for (const one of this.rivals) one.setVisible(contest);
       this.goalDone.setVisible(done);
       this.goalIcon.setScale(fit(swap(this.goalIcon, FEATS[goal.feat].icon).setOrigin(0.5), 26, 24));
