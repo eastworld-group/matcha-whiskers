@@ -77,7 +77,7 @@ export interface Progress {
   /** The day is over and the shop is open. */
   readonly evening: boolean;
   /** What that evening showed. */
-  readonly tonight?: { readonly earned: number; readonly seals: number; readonly have: number; readonly foam?: number; readonly hearts?: number };
+  readonly tonight?: { readonly earned: number; readonly seals: number; readonly have: number; readonly foam?: number; readonly hearts?: number; /** What was asked for on that day. A table bought in the evening must not ask for more. */ readonly foamOf?: number; readonly heartsOf?: number };
   readonly coins: number;
   /** Most seals on each day, by day number. */
   readonly best: Readonly<Record<number, number>>;
@@ -213,6 +213,8 @@ export class DayRun {
       const enough = seals - 1 - Number(goal.have >= goal.count) > 0;
       foam.have = kept?.tonight?.foam === undefined ? (enough ? foam.count : 0) : whole(kept.tonight.foam);
       hearts.have = whole(kept?.tonight?.hearts);
+      if (kept?.tonight?.foamOf) foam.count = whole(kept.tonight.foamOf);
+      if (kept?.tonight?.heartsOf) hearts.count = whole(kept.tonight.heartsOf);
       this.countGold();
       if (kept?.unread && ENDINGS[this.plan.day]) {
         this.state.screen = 'story';
@@ -242,7 +244,7 @@ export class DayRun {
     // The story after a day belongs to its evening.
     const evening = screen === 'dayEnd' || (screen === 'story' && this.state.ending);
     return {
-      day, evening, coins: evening ? coins : coins - earned, ...(evening && { tonight: { earned, seals, have: goal.have, foam: foam.have, hearts: hearts.have } }), best: { ...this.best }, upgrades: { ...upgrades }, told: this.told,
+      day, evening, coins: evening ? coins : coins - earned, ...(evening && { tonight: { earned, seals, have: goal.have, foam: foam.have, hearts: hearts.have, foamOf: foam.count, heartsOf: hearts.count } }), best: { ...this.best }, upgrades: { ...upgrades }, told: this.told,
       gold: [...this.golden], friends: { ...friends }, garden: Object.keys(garden) as GardenId[],
       learned: [...this.learned],
       ...(screen === 'service' && { now: this.moment }),
@@ -772,15 +774,15 @@ export class DayRun {
   private sendDrink(guest: Guest, made: DrinkId, paws: Paws, from: 'bowl' | 'tray'): void {
     const wanted = guest.order.find((part) => isDrink(part.item))!.item as DrinkId;
     const { foamTip, warmTip, handmade } = TUNING.coins;
-    const byHand = made === wanted && made !== 'usucha';
+    const feat = made === wanted && made !== 'usucha' ? BY_HAND[made] : null;
     guest.paws = paws;
-    guest.tip = foamTip[paws - 1]! + this.power('bowls') + this.power('teaJar') + warmTip[guest.warmth > 0.5 ? 0 : guest.warmth > 0 ? 1 : 2]! + (byHand ? handmade : 0);
+    guest.tip = foamTip[paws - 1]! + this.power('bowls') + this.power('teaJar') + warmTip[guest.warmth > 0.5 ? 0 : guest.warmth > 0 ? 1 : 2]! + (feat ? handmade : 0);
     guest.steam = guest.warmth;
     guest.sweetFirst = guest.order.some((part) => !isDrink(part.item) && part.sent);
     if (paws === 3) this.state.foam.have += 1;
     if (this.chosen === guest.table) this.chosen = -1;
     this.dispatch(guest, isDrink, wanted, paws, from);
-    if (byHand) this.spark(BY_HAND[made]!, guest.table);
+    if (feat) this.spark(feat, guest.table);
     if (paws === 3) this.spark('silky', guest.table);
     this.aim();
   }
@@ -1002,13 +1004,15 @@ export class DayRun {
     if (ready.pour >= TUNING.staff.pourDelay) session.helpPour();
     // Whoever has learned more goes on where the player left off.
     const { sobaSkill, sumiSkill } = state.upgrades;
-    const { pourDelay, addDelay, milkSeconds } = TUNING.staff;
+    const { pourDelay, addDelay, latteDelay, milkSeconds } = TUNING.staff;
     const rests = sobaSkill > 0 && state.bowl.phase === 'whisk' && !state.bowl.whisking;
     ready.whisk = rests ? ready.whisk + dt : 0;
     if (ready.whisk >= pourDelay) session.helpWhisk(this.power('sobaSkill') * dt);
     const missing = sumiSkill > 1 && this.done && !state.bowl.whisking && !state.bowl.pouringMilk ? this.missing() : null;
     ready.add = missing ? ready.add + dt : 0;
-    if (!missing || ready.add < addDelay || this.clock === null) return;
+    // Milk ends the whisking, so she waits until the foam is silky or the player has clearly stopped.
+    const patience = missing === 'latte' && state.bowl.phase === 'whisk' && state.bowl.foamStage < 3 ? latteDelay : addDelay;
+    if (!missing || ready.add < patience || this.clock === null) return;
     if (missing === 'latte' && state.bowl.phase === 'milk') session.helpMilk((TUNING.art.least / milkSeconds) * dt);
     else ADD[missing](session, this.clock);
   }
@@ -1352,7 +1356,7 @@ const isPart = (upgrade: UpgradeId): upgrade is PartId => PARTS.some(({ id }) =>
 /** What came to the menu after the first players were on the road. */
 const NEWER: ReadonlySet<ItemId> = new Set(['taiyaki', 'honey', 'hojicha', 'ube']);
 const MIDDLE: BowlPoint = { x: 0, y: 0 };
-const BY_HAND: Partial<Record<DrinkId, Feat>> = { latte: 'art', iced: 'ice', float: 'fizz', strawberry: 'berry', honey: 'honey' };
+const BY_HAND: Readonly<Record<Exclude<DrinkId, 'usucha'>, Feat>> = { latte: 'art', iced: 'ice', float: 'fizz', strawberry: 'berry', honey: 'honey', hojicha: 'roast', ube: 'ube' };
 /** What each hot plate makes, and what improves it. */
 const COOKERS: Readonly<Record<CookerId, { readonly item: SweetId; readonly level: 'grillUp' | 'ironUp' }>> = {
   grill: { item: 'dango', level: 'grillUp' }, iron: { item: 'taiyaki', level: 'ironUp' },

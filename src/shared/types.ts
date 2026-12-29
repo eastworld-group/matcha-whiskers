@@ -133,7 +133,7 @@ export type CookerId = 'grill' | 'iron';
 /** Where something for a guest comes from. */
 export type Source = 'bowl' | 'tray' | CookerId | 'cake';
 /** Things done well. The day's third seal asks for some of one kind. */
-export type Feat = 'heart' | 'silky' | 'flow' | 'golden' | 'art' | 'ice' | 'fizz' | 'berry' | 'honey' | 'pair' | 'kitten' | 'cake';
+export type Feat = 'heart' | 'silky' | 'flow' | 'golden' | 'art' | 'ice' | 'fizz' | 'berry' | 'honey' | 'roast' | 'ube' | 'pair' | 'kitten' | 'cake';
 /** What a guest is like. Each one asks for a slightly different way of serving. */
 export type HabitId = 'patient' | 'hurry' | 'nap' | 'twins' | 'encore' | 'sweet' | 'hum' | 'chat' | 'chilly' | 'dreamy' | 'gourmet' | 'cheer';
 /** Pieces of the tea garden at home, bought in any order. */

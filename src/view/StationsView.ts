@@ -20,7 +20,7 @@ const iconOf = (station: StationId): ArtName => (station === 'honey' ? 'honey-po
 const FINISH: Partial<Record<DrinkId, StationId>> = { latte: 'milk', iced: 'ice', float: 'soda', strawberry: 'berry', honey: 'honey', hojicha: 'roast', ube: 'ube' };
 
 /** From the mildest to the strongest taste. */
-const STRENGTH: readonly DrinkId[] = ['usucha', 'latte', 'honey', 'hojicha', 'ube', 'iced', 'strawberry', 'float'];
+const STRENGTH: readonly DrinkId[] = ['usucha', 'latte', 'iced', 'honey', 'hojicha', 'ube', 'strawberry', 'float'];
 
 /** Round buttons in thumb reach. The one the drink needs next glows softly. */
 export class StationsView implements DayView {

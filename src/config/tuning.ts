@@ -264,6 +264,8 @@ export const TUNING = {
     pourDelay: 0.3,
     /** Seconds before Sumi adds milk, ice or fruit to a drink that is done, and how fast she pours the milk. */
     addDelay: 0.7,
+    /** The same for milk while the foam could still get better. */
+    latteDelay: 2.6,
     milkSeconds: 0.8,
     /** Seconds the coins lie on the table before the kitten sets off. */
     kittyWait: 0.5,

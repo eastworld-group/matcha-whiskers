@@ -547,6 +547,8 @@ export const FEATS: Readonly<Record<Feat, { readonly icon: ArtName; readonly tex
   fizz: { icon: 'float', text: 'Add soda by hand' },
   berry: { icon: 'strawberry', text: 'Add strawberries by hand' },
   honey: { icon: 'honey', text: 'Add honey by hand' },
+  roast: { icon: 'hojicha', text: 'Add hojicha by hand' },
+  ube: { icon: 'ube', text: 'Add purple yam by hand' },
   cake: { icon: 'cake-slice', text: 'Serve slices of cake' },
   pair: { icon: 'yoke', text: 'Let Chasen carry two' },
   kitten: { icon: 'kitten-sneak', text: 'Catch the kitten' },

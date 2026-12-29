@@ -198,7 +198,9 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     this.hud.wait(this.waits);
     if (!this.waits) this.day.step(now);
     this.sinceSave += dt / 1000;
-    if (this.sinceSave > TUNING.save.every && this.snapshot.screen !== 'dayEnd' && !this.waits) this.save();
+    // By the clock only while a day runs. Two open windows would otherwise take turns forever.
+    const { screen } = this.snapshot;
+    if (this.sinceSave > (screen === 'service' ? TUNING.save.every : Number.MAX_VALUE) && screen !== 'dayEnd' && !this.waits) this.save();
     const { snapshot } = this;
     this.bowl.setLevel(snapshot.upgrades.bowls);
     this.tools.setLevel(snapshot.upgrades.whisk);
