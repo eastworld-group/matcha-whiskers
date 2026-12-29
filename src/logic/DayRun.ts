@@ -854,7 +854,9 @@ export class DayRun {
   private oldest(what: Kind): Guest | undefined {
     let first: Guest | undefined;
     for (const guest of this.state.guests) if (this.wants(guest, what) && (!first || guest.warmth < first.warmth)) first = guest;
-    return first;
+    // Water from Pon makes nobody a later guest: whoever minds being passed still goes first.
+    const proud = this.state.guests.find((guest) => guest.habit === 'first' && !guest.passed && guest.paws === 0 && this.wants(guest, what));
+    return proud && first && proud.id < first.id ? proud : first;
   }
 
   /**
@@ -873,7 +875,10 @@ export class DayRun {
     if (!this.at(this.chosen)) this.chosen = -1;
     const made = kindOf(state.bowl);
     const aimed = this.at(this.chosen);
-    const guest = this.wants(aimed, isDrink) ? aimed : (made !== 'usucha' && (this.oldest((item) => item === made) || this.oldest((item) => isDrink(item) && STRENGTH.indexOf(item) >= STRENGTH.indexOf(made)))) || this.oldest(isDrink);
+    const now = this.at(state.target);
+    // Honey lemon takes two steps. After the first one it is still meant for the same guest.
+    const half = (made === 'honey' || made === 'lemon') && nextDrink(now) === 'honeylemon' && this.wants(now, isDrink);
+    const guest = this.wants(aimed, isDrink) ? aimed : half ? now : (made !== 'usucha' && (this.oldest((item) => item === made) || this.oldest((item) => isDrink(item) && canBecome(item, state.bowl)))) || this.oldest(isDrink);
     state.target = guest?.table ?? -1;
   }
 
@@ -1189,7 +1194,10 @@ export class DayRun {
   /** What still has to go into the bowl for the guest it is meant for. */
   private missing(): Taste | null {
     const { bowl } = this.state;
-    const wanted = nextDrink(this.at(this.state.target));
+    const guest = this.at(this.state.target);
+    // Some want nobody's paws but the player's.
+    if (guest?.habit === 'byHand') return null;
+    const wanted = nextDrink(guest);
     const made = kindOf(bowl);
     return made === 'usucha' || (wanted === 'honeylemon' && (made === 'honey' || made === 'lemon')) ? nextTaste(wanted, bowl) : null;
   }
@@ -1537,7 +1545,9 @@ export class DayRun {
   private lookAhead(): void {
     const { state } = this;
     state.gardenOpen = this.farthest >= TUNING.garden.from;
-    state.nextPart = PARTS.find(({ id }) => state.upgrades[id] === 0)?.id ?? null;
+    const part = PARTS.find(({ id }) => state.upgrades[id] === 0);
+    // Some come along only when the story has come to them.
+    state.nextPart = part && (part.from ?? 0) <= this.farthest ? part.id : null;
     const next = this.following;
     state.nextDay = !!next && (!next.needs || state.upgrades[next.needs] > 0 || (state.nextPart === next.needs && state.coins >= this.costOf(next.needs)!));
   }
@@ -1628,9 +1638,14 @@ export const STRENGTH: readonly DrinkId[] = ['usucha', 'latte', 'iced', 'honey',
 /** A drink that is made with one step. */
 export type Taste = Exclude<DrinkId, 'usucha' | 'honeylemon'>;
 
+/** Can what is in the bowl still become this drink? A stronger taste wins over a milder one, but lemon on honey is a third drink. */
+export function canBecome(drink: DrinkId, bowl: GameSnapshot): boolean {
+  return STRENGTH.indexOf(drink) >= STRENGTH.indexOf(kindOf(bowl)) && !(drink === 'lemon' && bowl.honey);
+}
+
 /** What has to go into the bowl next for this drink, or null when it is only tea or cannot become it any more. */
 export function nextTaste(drink: DrinkId | null, bowl: GameSnapshot): Taste | null {
-  if (!drink || drink === 'usucha' || STRENGTH.indexOf(kindOf(bowl)) >= STRENGTH.indexOf(drink)) return null;
+  if (!drink || drink === 'usucha' || kindOf(bowl) === drink || !canBecome(drink, bowl)) return null;
   return drink === 'honeylemon' ? (bowl.honey ? 'lemon' : 'honey') : drink;
 }
 
@@ -1651,16 +1666,15 @@ export function wantedNow({ bowl, guests }: Pick<DaySnapshot, 'bowl' | 'guests'>
 
 /** What is in the bowl can no longer become a drink that anybody here waits for. */
 export function spoiled({ bowl, guests }: Pick<DaySnapshot, 'bowl' | 'guests'>): boolean {
-  const made = STRENGTH.indexOf(kindOf(bowl));
-  if (made <= 0 || bowl.mix || bowl.phase === 'served') return false;
+  if (kindOf(bowl) === 'usucha' || bowl.mix || bowl.phase === 'served') return false;
   let waits = false;
   for (const { stage, thinking, order, more } of guests) {
     // Whoever never has enough will want the same once more.
-    if (more && stage === 'eating' && order.some(({ item }) => isDrink(item) && STRENGTH.indexOf(item) >= made)) return false;
+    if (more && stage === 'eating' && order.some(({ item }) => isDrink(item) && canBecome(item, bowl))) return false;
     if (stage !== 'waiting' || thinking) continue;
     for (const { item, sent } of order) {
       if (sent || !isDrink(item)) continue;
-      if (STRENGTH.indexOf(item) >= made) return false;
+      if (canBecome(item, bowl)) return false;
       waits = true;
     }
   }

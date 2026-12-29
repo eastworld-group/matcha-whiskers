@@ -394,7 +394,7 @@ export const TUNING = {
     /** Seconds the coins lie on the table before the kitten sets off. */
     kittyWait: 0.5,
     /** Pon, by level: seconds between two glasses, seconds on the way, how much warmer the wait gets, and for whom he sets off: whoever has less left than this. */
-    water: { every: [26, 18, 18, 11], walk: [3.4, 2.6, 2.6, 2.2], warms: [0.25, 0.25, 0.4, 0.4], below: [0.5, 0.55, 0.6, 0.7] },
+    water: { every: [18, 14, 14, 9], walk: [3.4, 2.6, 2.6, 2.2], warms: [0.25, 0.25, 0.4, 0.4], below: [0.94, 0.95, 0.96, 0.97] },
     swingSeconds: 3.4,
     tilt: 0.07,
     look: 0.6,
@@ -538,7 +538,7 @@ export const TUNING = {
   /** Grandma on her cushion. */
   /** Pon with his glass: he arrives a little early, stands beside the guest, and goes back at `speed` views a second. The glass is a share of his height, and on the table one of the table's. */
   pon: {
-    canvas: 560, early: 1.25, beside: { u: 0.062, v: -0.05 }, speed: 0.11, near: 0.004, steps: 3.4, hop: 0.03, joy: 7, happySeconds: 1.3,
+    canvas: 560, early: 1.25, beside: { u: 0.062, v: -0.05, last: 0.85 }, blink: 0.8, breath: 0.012, breathing: 2.4, pop: 4, speed: 0.11, near: 0.004, steps: 3.4, hop: 0.03, joy: 7, happySeconds: 1.3,
     glass: { x: 0.2, y: 0.2, tall: 0.3 }, table: { x: -0.3, y: 0.62, tall: 0.62 },
   },
   /** Gen at the contest: how he bends over his bowl, and how long he looks up. */
