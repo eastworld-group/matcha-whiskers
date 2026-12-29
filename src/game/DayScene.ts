@@ -27,6 +27,7 @@ import { SkyView } from '../view/SkyView';
 import { TerraceView } from '../view/TerraceView';
 import { ToolsView } from '../view/ToolsView';
 import { AirView } from '../view/AirView';
+import { ContestView } from '../view/ContestView';
 import { HanaView } from '../view/HanaView';
 import { RainView } from '../view/RainView';
 import { TruckView } from '../view/TruckView';
@@ -121,6 +122,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       new AirView(this),
       new RainView(this),
       new HanaView(this, bus),
+      new ContestView(this),
       new TerraceView(this, bus),
       new WaiterView(this, bus),
       this.kitchen,

@@ -26,6 +26,11 @@ export function hanaSpot(tables: number): Spot {
   return tables >= 5 ? { u: 0.195, v: 0.66 } : tables === 4 ? { u: 0.21, v: 0.68 } : { u: 0.225, v: 0.7 };
 }
 
+/** Gen's mat on the days of the contest: far at the back, in a gap between two tables. */
+export function contestSpot(tables: number): Spot {
+  return { u: tables >= 5 ? 0.53 : tables === 4 ? 0.61 : 0.48, v: 0.62 };
+}
+
 export function tableSpot(table: number, tables: number): Spot {
   return (TABLES[tables] ?? TABLES[2]!)[table] ?? TABLES[2]![0]!;
 }

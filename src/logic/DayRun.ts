@@ -283,7 +283,7 @@ export class DayRun {
 
   /** Changes when the day itself changes, in a newer version of the game. */
   private get signature(): string {
-    return `${this.plan.day}:${this.state.tables.length}:${this.visitors.map(({ guest, drink, sweet = '' }) => guest + drink + sweet).join()}`;
+    return `${this.plan.day}:${this.state.tables.length}:${this.visitors.map(({ guest, drink, sweet = '', second = '' }) => guest + drink + sweet + second).join()}`;
   }
 
   /** Goes on with a day that was left in the middle. Returns false, with the day ready to start over, when that is not possible. */
