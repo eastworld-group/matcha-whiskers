@@ -72,7 +72,7 @@ export const FOCUS: Readonly<Partial<Record<Shot, number>>> = {
   photo: 0, rain: 0.18, spill: 0.5, goodbye: 0.4, tokyo: 0.2, stall: 0.3, letter: 0.3, reunion: 0.35, map: 0.3, snow: 0.25, lodge: 0.35, carver: 0.2,
   festival: 0.36, together: 0.7, note: 0.27, ferry: 0.25, storm: 0.45, warm: 0.32, friends: 0.4, song: 0.4, newphoto: 0.14, fog: 0.5, sunrise: 0.4, teahouse: 0.4,
   dance: 0.46, under: 0.2,
-  sea: 0.45, beach: 0.3, gate: 0.6, boat: 0.75, paw: 0.55, cross: 0.4, sail: 0.4, towel: 0.4,
+  sea: 0.5, beach: 0.3, gate: 0.7, boat: 0.75, paw: 0.55, cross: 0.4, sail: 0.4, towel: 0.4,
 };
 /** For all others: everything that matters is in the upper three quarters. */
 const UPPER = 0.1;
