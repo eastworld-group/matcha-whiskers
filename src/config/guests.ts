@@ -108,12 +108,12 @@ export const GUESTS: Readonly<Record<GuestId, Regular>> = {
     trait: 'Silent', says: { hello: ['…', '…Tea.'], waits: ['…'], glad: ['…Good.'], fine: ['…'] },
   },
   minato: {
-    name: 'Minato', habit: 'first', from: 43, likes: 'fountain', about: 'Captain of the ferry, never late', wish: 'Nobody who came later goes first',
+    name: 'Minato', habit: 'first', from: 43, likes: 'fountain', about: 'Captain of the ferry, never late', wish: 'Serve him in his turn',
     trait: 'Stubborn', says: { hello: ['Ahoy! Tea at four, tea always!', 'Lemon goes in FIRST!'], waits: ['I was here before them.'], glad: ['Right on time!'], fine: ['Ha! Good.'] },
   },
   kaede: {
     name: 'Kaede', habit: 'byHand', from: 45, likes: 'tea', about: 'Carves rice paddles, and opinions', wish: 'Your own paws, no helpers',
-    trait: 'Also stubborn', says: { hello: ['Lemon goes in last.', 'I am not looking at him.'], waits: ['Good things take time.'], glad: ['One can feel the paw in it.'], fine: ['Hm. Not bad.'] },
+    trait: 'Also stubborn', says: { hello: ['Lemon goes in last.', 'No hurry. I am carving.'], waits: ['Good things take time.'], glad: ['One can feel the paw in it.'], fine: ['Hm. Not bad.'] },
   },
 };
 

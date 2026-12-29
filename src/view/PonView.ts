@@ -1,4 +1,5 @@
 import type * as Phaser from 'phaser';
+import { CONTEST } from '../config/content';
 import { MOST_TABLES, ponSpot, tableSpot } from '../config/floor';
 import { guestHeight, type Layout, spotPlace, tablePlace } from '../config/layout';
 import { TUNING } from '../config/tuning';
@@ -63,12 +64,12 @@ export class PonView implements DayView {
     if (!place) return;
     const dt = dtMs / 1000;
     this.clock += dt;
-    const here = day.upgrades.pon > 0;
+    const here = day.upgrades.pon > 0 && !day.tasting;
     const count = day.tables.length;
     for (const one of [image, shadow]) one.setVisible(here);
     this.showGlasses(day, count, dt);
     if (!here) return void glass.setVisible(false);
-    const home = ponSpot(count);
+    const home = ponSpot(count, CONTEST.has(day.day));
     if (count !== this.tables) {
       this.tables = count;
       this.u = home.u;
@@ -81,7 +82,8 @@ export class PonView implements DayView {
       // He is there a moment before he puts it down.
       const seat = tableSpot(day.water.table, count);
       const way = smooth(Math.min(1, day.water.progress * motion.early));
-      this.u = lerp(home.u, seat.u + motion.beside.u, way);
+      // At the last table there is only room on its left.
+      this.u = lerp(home.u, seat.u + (seat.u > motion.beside.last ? -motion.beside.u : motion.beside.u), way);
       this.v = lerp(home.v, seat.v + motion.beside.v, way);
       walks = way > 0 && way < 1;
     } else if (this.happy === 0) {
@@ -94,12 +96,12 @@ export class PonView implements DayView {
     }
     if (Math.abs(this.u - before) > 1e-5) this.side = this.u > before ? 1 : -1;
     this.steps = walks ? this.steps + dt * motion.steps : 0;
-    swap(image, walks ? (Math.floor(this.steps * 2) % 2 ? 'pon-step' : 'pon-walk') : this.happy > 0 ? 'pon-happy' : blink('pon-wait', this.clock, 0.8));
+    swap(image, walks ? (Math.floor(this.steps * 2) % 2 ? 'pon-step' : 'pon-walk') : this.happy > 0 ? 'pon-happy' : blink('pon-wait', this.clock, motion.blink));
     const { x, y } = spotPlace(place, { u: this.u, v: this.v });
     const tall = guestHeight(place, count);
     const size = tall / motion.canvas;
     const hop = walks ? Math.abs(Math.sin(this.steps * Math.PI)) * motion.hop : this.happy > 0 ? Math.abs(Math.sin(this.happy * motion.joy)) * motion.hop * 2 : 0;
-    const breath = walks ? 0 : Math.sin(this.clock * 2.4) * 0.012;
+    const breath = walks ? 0 : Math.sin(this.clock * motion.breathing) * motion.breath;
     const depth = floorDepth(this.v);
     image.setPosition(x, y - hop * tall).setScale(size * (walks ? this.side : 1) * (1 - breath), size * (1 + breath)).setDepth(depth);
     shadow.setPosition(x, y).setScale((tall / 150) * this.art.unit).setDepth(depth - 0.002);
@@ -122,7 +124,7 @@ export class PonView implements DayView {
       if (one.age === Infinity) return;
       one.age += dt;
       const { x, y, w, h } = tablePlace(this.place!, table, count);
-      one.image.setPosition(x + w * motion.table.x, y - h * motion.table.y).setScale(((h * motion.table.tall) / one.image.height) * pop(one.age * 4)).setDepth(floorDepth(tableSpot(table, count).v, 1));
+      one.image.setPosition(x + w * motion.table.x, y - h * motion.table.y).setScale(((h * motion.table.tall) / one.image.height) * pop(one.age * motion.pop)).setDepth(floorDepth(tableSpot(table, count).v, 1));
     });
   }
 }

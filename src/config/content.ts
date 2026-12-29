@@ -974,6 +974,8 @@ export interface Part {
   readonly icon: ArtName;
   readonly name: string;
   readonly effect: string;
+  /** Not before this day is finished, because the story comes first. */
+  readonly from?: number;
 }
 
 /** The truck's path, in order. */
@@ -999,7 +1001,7 @@ export const PARTS: readonly Part[] = [
   { id: 'sail', icon: 'sail', name: 'The old blue sail', effect: 'Shade: every guest pays 3 more' },
   { id: 'mill', icon: 'mill', name: 'Little stone mill', effect: 'Black sesame matcha' },
   { id: 'lemons', icon: 'lemon-crate', name: 'A crate of lemons', effect: 'Lemon matcha' },
-  { id: 'pon', icon: 'pon-wait', name: 'Take Pon along', effect: 'He brings water to whoever waits' },
+  { id: 'pon', icon: 'pon-wait', name: 'Take Pon along', effect: 'He brings water to whoever waits', from: 47 },
 ];
 
 /** The shop has one page for the truck, and one for each kind of improvement. */
