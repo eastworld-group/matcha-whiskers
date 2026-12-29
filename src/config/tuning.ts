@@ -357,7 +357,7 @@ export const TUNING = {
     /** Extra coins from every guest who sits in its shade. */
     sail: { costs: [760], power: [0, 3] },
     /** The ladder of whisks. Each one is a little better, never a different game. */
-    whisk: { costs: [30, 110, 280, 560, 950, 1700], power: [1, 1.1, 1.2, 1.32, 1.45, 1.6, 1.75] },
+    whisk: { costs: [30, 110, 280, 560, 950, 1700], power: [1, 1.25, 1.5, 1.8, 2.1, 2.45, 2.85] },
     /** What the levels do is in `pour` and `sift`. */
     kettle: { costs: [45, 210, 640], power: [0, 1, 2, 3] },
     sieve: { costs: [60, 260], power: [0, 1, 2] },
