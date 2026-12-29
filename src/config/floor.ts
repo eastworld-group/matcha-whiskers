@@ -21,6 +21,9 @@ const TABLES: Readonly<Record<number, readonly Spot[]>> = {
 };
 export const MOST_TABLES = 5;
 
+/** Grandma's cushion: at the back, between the line and the first table, where it is in nobody's way. */
+export const HANA_SPOT: Spot = { u: 0.225, v: 0.7 };
+
 export function tableSpot(table: number, tables: number): Spot {
   return (TABLES[tables] ?? TABLES[2]!)[table] ?? TABLES[2]![0]!;
 }

@@ -2,6 +2,7 @@ import { DAY_SOUND as day, PARTY_LOOK as look, SURROUNDINGS, coinCount, lanternT
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents, GameSnapshot, MixId, Presenter, Speaker } from '../shared/types';
+import { RAIN } from '../config/content';
 import { tuneFor } from '../logic/Score';
 import { MusicPlayer } from './MusicPlayer';
 import type { MuteSwitch } from './MuteSwitch';
@@ -209,7 +210,7 @@ export class SoundPresenter implements Presenter {
       this.stepIn = day.stepGap;
       this.tap(day.step);
     }
-    const around = now.screen === 'story' ? null : SURROUNDINGS[now.screen === 'dayEnd' ? 'evening' : now.stop];
+    const around = now.screen === 'story' ? null : SURROUNDINGS[now.screen === 'dayEnd' ? 'evening' : RAIN.has(now.day) ? 'rain' : now.stop];
     const [gain, hz, swell, seconds] = around?.air ?? [0, 400, 0, 1];
     glide(voices.context, voices.place.gain, gain * (1 - swell * (0.5 + 0.5 * Math.sin((this.clock * Math.PI * 2) / seconds))), 0.6);
     glide(voices.context, voices.placeTone.frequency, hz, 0.8);

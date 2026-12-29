@@ -1,6 +1,8 @@
 import type * as Phaser from 'phaser';
 import { GUESTS, type Lines } from '../config/guests';
-import { type Layout, tablePlace } from '../config/layout';
+import { HANA_SAYS, hanaOn, type HanaWord } from '../config/hana';
+import { RAIN } from '../config/content';
+import { hanaPlace, type Layout, tablePlace } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents, GuestSnapshot } from '../shared/types';
@@ -10,9 +12,11 @@ import { INK } from './palette';
 import { label, sharpen, textScale } from './text';
 import { DEPTH, type DayView } from './View';
 
-const { talk } = TUNING;
+const { hana, talk } = TUNING;
 const SIZE = 13;
 const PAD = { x: 11, h: 27, tail: 8, radius: 13 };
+/** The speaker who is no guest. */
+const HANA = -1;
 /** Said by anybody who gets another drink than the one on the slip. */
 const NOT_MINE = ['Hm? Not mine.', 'That is not mine.', 'Mine is on the note.'] as const;
 
@@ -34,6 +38,10 @@ export class TalkView implements DayView {
   private readonly waited = new Set<number>();
   /** Somebody has everything, and may still give a heart. */
   private after: { id: number; wait: number } | null = null;
+  /** Grandma's next chance to say something, how much she has said, and why. */
+  private rest = 0;
+  private said = 0;
+  private why: HanaWord | null = null;
 
   constructor(scene: Phaser.Scene, bus: EventBus<GameEvents>) {
     this.paper = scene.textures.createCanvas(KEY, 1, 1)!;
@@ -43,6 +51,7 @@ export class TalkView implements DayView {
     this.offs = [
       bus.on('ordered', ({ id }) => this.say(id, 'hello')),
       bus.on('heart', ({ table }) => {
+        this.why = 'heart';
         const guest = this.guests.find((one) => one.table === table && one.stage === 'eating');
         if (guest) this.say(guest.id, 'glad', true);
         this.after = null;
@@ -53,7 +62,12 @@ export class TalkView implements DayView {
         const guest = this.guests.find((one) => one.table === index && one.stage === 'waiting');
         if (guest) this.speak(guest.id, NOT_MINE[guest.id % NOT_MINE.length]!);
       }),
+      bus.on('sent', ({ parcel }) => void (parcel.paws === 3 && (this.why = 'silky'))),
+      bus.on('party', ({ on }) => void (on && (this.why = 'party'))),
+      bus.on('pouredOut', () => void (this.why = 'spilled')),
       bus.on('screen', () => {
+        this.rest = hana.quiet / 3;
+        this.why = null;
         this.speaker = this.left = this.quiet = 0;
         this.after = null;
         this.waited.clear();
@@ -67,26 +81,33 @@ export class TalkView implements DayView {
     if (this.words.text) this.draw();
   }
 
-  update({ guests, screen, recipe, tables }: DaySnapshot, dtMs: number): void {
+  update(day: DaySnapshot, dtMs: number): void {
+    const { guests, screen, recipe, tables } = day;
     this.guests = guests;
     const dt = dtMs / 1000;
     const { bubble, place } = this;
     if (!place) return;
     const open = screen === 'service' && !recipe;
-    if (open) this.listen(dt);
+    if (open) {
+      this.listen(dt);
+      this.grandma(day, dt);
+    }
     const guest = guests.find(({ id }) => id === this.speaker);
     const sits = guest?.stage === 'waiting' || guest?.stage === 'eating';
-    const speaks = open && sits && this.left > 0;
+    const own = this.speaker === HANA;
+    const speaks = open && (sits || own) && this.left > 0;
     this.shown = follow(this.shown, speaks ? 1 : 0, 1 / talk.grow / 2, dt);
     bubble.setVisible(this.shown > 0.04);
-    if (!bubble.visible || !guest || guest.table < 0) return void bubble.setVisible(false);
-    const { x } = tablePlace(place, guest.table, tables.length);
+    if (!bubble.visible || !(own || (guest && guest.table >= 0))) return void bubble.setVisible(false);
+    const spot = own ? hanaPlace(place, tables.length) : tablePlace(place, guest!.table, tables.length);
+    const { x } = spot;
     const grown = textScale(place);
     const half = (this.back.displayWidth / 2) * grown + 4;
     const { stage, view } = place;
     const at = Math.max(stage.x + half, Math.min(stage.x + stage.w - half, x));
     // Along the lower edge, where it hides no coins, no cup and no face.
-    bubble.setPosition(at, view.y + view.h - PAD.h * 0.55 * grown).setScale(this.shown * grown);
+    const low = view.y + view.h - PAD.h * 0.55 * grown;
+    bubble.setPosition(at, own ? Math.min(low, spot.y + PAD.h * 0.75 * grown) : low).setScale(this.shown * grown);
   }
 
   destroy(): void {
@@ -109,6 +130,17 @@ export class TalkView implements DayView {
       this.waited.add(id);
       return this.say(id, 'waits');
     }
+  }
+
+  /** She has a word for something good that just happened, or simply for the day. Never while it is busy. */
+  private grandma({ day, guests, rush, tasting }: DaySnapshot, dt: number): void {
+    this.rest = Math.max(0, this.rest - dt);
+    if (this.rest > 0 || this.quiet > 0 || this.left > 0 || rush || tasting || hanaOn(day) !== 'here') return;
+    if (guests.filter(({ stage, paws }) => stage === 'waiting' && paws === 0).length > hana.waiting) return;
+    const words = HANA_SAYS[this.why ?? (RAIN.has(day) && this.said % 2 === 0 ? 'rain' : 'quiet')];
+    this.why = null;
+    this.rest = hana.quiet;
+    this.speak(HANA, words[(day + this.said++) % words.length]!);
   }
 
   /** `loud` words come at once. All others only when nobody has spoken for a while. */

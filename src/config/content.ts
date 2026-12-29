@@ -305,13 +305,14 @@ export const DAYS: readonly DayPlan[] = [
     goodnight: 'She is there, even when nobody can see her.',
   },
   {
-    day: 17, stop: 'kyoto', title: 'Red leaves', tables: 3, needs: 'teaJar', stations: ROAST, lanterns: true, kitten: 1,
+    day: 17, stop: 'kyoto', title: 'Red leaves, soft rain', tables: 3, needs: 'teaJar', stations: ROAST, lanterns: true, kitten: 1,
     guests: [
       { guest: 'sakura', drink: 'hojicha', sweet: 'dango' },
       { guest: 'mochi', drink: 'usucha', sweet: 'cake', after: 3 },
       { guest: 'yuzu', drink: 'iced', sweet: 'cake', after: 3 },
       { guest: 'kasa', drink: 'usucha', sweet: 'dango', after: 9 },
       { guest: 'sakura', drink: 'hojicha', sweet: 'cake', after: 4 },
+      { guest: 'tsuyu', drink: 'hojicha', after: 2 },
       { guest: 'anko', drink: 'hojicha', sweet: 'dango', after: 2 },
       { guest: 'postie', drink: 'strawberry', after: 7 },
       { guest: 'kuri', drink: 'usucha', sweet: 'cake', after: 2 },
@@ -457,9 +458,10 @@ export const DAYS: readonly DayPlan[] = [
     goodnight: 'Red clouds in the west. The wind is making plans.',
   },
   {
-    day: 25, stop: 'okinawa', title: 'One open gate', tables: 3, stations: SUGAR, lanterns: true, kitten: 2,
+    day: 25, stop: 'okinawa', title: 'The rain radio', tables: 3, stations: SUGAR, lanterns: true, kitten: 2,
     guests: [
-      { guest: 'goya', drink: 'usucha', sweet: 'dango' },
+      { guest: 'tsuyu', drink: 'usucha' },
+      { guest: 'goya', drink: 'usucha', sweet: 'dango', after: 3 },
       { guest: 'umi', drink: 'sugar', sweet: 'cake', after: 2 },
       { guest: 'postie', drink: 'ube', sweet: 'taiyaki', after: 3 },
       { guest: 'yuki', drink: 'latte', sweet: 'cake', after: 9 },
@@ -473,7 +475,7 @@ export const DAYS: readonly DayPlan[] = [
       { guest: 'umi', drink: 'iced', sweet: 'dango', after: 5 },
     ],
     goal: { feat: 'pair', count: 3 },
-    goodnight: 'The storm is over. Behind Goya’s kitchen, a sail is waiting for work.',
+    goodnight: 'The rain stops at four in the morning. One wheel is still on the coast road.',
   },
   {
     day: 26, stop: 'okinawa', title: 'The old blue sail', tables: 3, needs: 'sail', stations: SUGAR, lanterns: true, kitten: 1,
@@ -692,6 +694,8 @@ export const RIGS: readonly { readonly part: PartId | null; readonly picture: Ar
 ];
 /** Days when the place hides in fog: all day, or until the story after that day has opened the sky. */
 export const FOG: Readonly<Partial<Record<number, 'stays' | 'lifts'>>> = { 15: 'stays', 16: 'lifts' };
+/** Soft rain all day. Guests stay longer, and something hot is worth a little more. */
+export const RAIN: ReadonlySet<number> = new Set([17, 25]);
 /** Nights with the big fireworks over the river. */
 export const FIREWORKS: ReadonlySet<number> = new Set([20]);
 /** How the places are called on the drive button. */

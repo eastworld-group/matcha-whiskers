@@ -198,9 +198,9 @@ export const TUNING = {
     tip: 3,
     friend: 3,
     /** How fast tea cools for guests like these. 1 is normal. */
-    cooling: { hurry: 1.3, patient: 0.5, chilly: 1.4, impatient: 1.4, giving: 0.7 },
+    cooling: { hurry: 1.3, patient: 0.5, chilly: 1.4, impatient: 1.4, giving: 0.7, rain: 0.4 },
     /** How long these stay with their tea. */
-    eating: { hurry: 0.75, nap: 1.25, impatient: 0.7, giving: 1.15 },
+    eating: { hurry: 0.75, nap: 1.25, impatient: 0.7, giving: 1.15, rain: 1.4 },
     /** The steam at which a sleepy guest nods off, 1 to 0. */
     napBelow: 0.75,
     /** Seconds between the two cups that still count as together. */
@@ -493,6 +493,31 @@ export const TUNING = {
   /** Cats close their eyes for a moment every few seconds. */
   blink: { every: 3.7, closed: 0.14 },
   /** What the air does: the curtain, petals and steam. Sways in radians, times in seconds. */
+  /** A rainy day. Nobody hurries, and something hot is worth a few coins more. */
+  rain: {
+    cooling: 0.65,
+    hot: 2,
+    drops: 46,
+    fallSeconds: 0.95,
+    /** How far a drop is blown to the side on its way, as a share of the view. */
+    slant: 0.07,
+    alpha: 0.75,
+    rings: 9,
+    ringSeconds: 1.3,
+    /** Height of an umbrella next to a guest who sits. */
+    umbrella: 1.9,
+  },
+  /** Grandma on her cushion. */
+  hana: {
+    turnSeconds: 36,
+    gladSeconds: 2.4,
+    /** Needles: strokes a second in radians, and how much she nods with them. */
+    stitch: 5.5,
+    stitchNod: 0.18,
+    /** Seconds between two things she says, at least, and most guests waiting when she does. */
+    quiet: 24,
+    waiting: 2,
+  },
   air: {
     curtain: 0.035,
     curtainSeconds: 3.4,
@@ -818,7 +843,7 @@ export const TUNING = {
       cat: [2, 520, 460],
     },
     /** How high each guest hums, in Hz. */
-    guests: { kasa: 340, mochi: 560, kuri: 500, goma: 540, postie: 400, yuzu: 620, anko: 460, kabocha: 380, ohagi: 330, yuki: 350, kumo: 300, sakura: 590, tako: 430, umi: 480, goya: 260, nami: 680 },
+    guests: { kasa: 340, mochi: 560, kuri: 500, goma: 540, postie: 400, yuzu: 620, anko: 460, kabocha: 380, ohagi: 330, yuki: 350, kumo: 300, sakura: 590, tako: 430, umi: 480, goya: 260, nami: 680, tsuyu: 320 },
     voice: { volume: 0.06, attack: 0.02, decay: 0.09, gap: 0.12, drop: 0.94 },
     /** Overall loudness, 0 to 1. */
     volume: 0.55,

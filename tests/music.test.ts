@@ -16,7 +16,7 @@ describe('music', () => {
   });
 
   it('has a tune for every place, for stories and for the evening', () => {
-    const shown = { tasting: null, stop: 'kyoto' } as const;
+    const shown = { tasting: null, stop: 'kyoto', day: 18 } as const;
     expect(tuneFor({ ...shown, screen: 'story' })).toBe('story');
     expect(tuneFor({ ...shown, screen: 'dayEnd' })).toBe('evening');
     expect(tuneFor({ ...shown, screen: 'service' })).toBe('kyoto');

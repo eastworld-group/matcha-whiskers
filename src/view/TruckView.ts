@@ -1,6 +1,6 @@
 import type * as Phaser from 'phaser';
 import type { ArtName } from '../config/art';
-import { DAYS, FIREWORKS, FOG } from '../config/content';
+import { DAYS, FIREWORKS, FOG, RAIN } from '../config/content';
 import { ENDINGS } from '../config/story';
 import type { Layout } from '../config/layout';
 import type { DaySnapshot, GameEvents, StopId } from '../shared/types';
@@ -12,6 +12,9 @@ import type { EventBus } from '../shared/events';
 
 const BACKDROP: Readonly<Record<StopId, ArtName>> = { hills: 'wide-hills', tokyo: 'wide-tokyo', hokkaido: 'wide-hokkaido', fuji: 'wide-fuji', kyoto: 'wide-kyoto', osaka: 'wide-osaka', okinawa: 'wide-okinawa' };
 const FOGGY: Partial<Record<StopId, ArtName>> = { fuji: 'wide-fuji-fog' };
+/** Painted in the rain. Every other place only gets a cooler light. */
+const RAINY: Partial<Record<StopId, ArtName>> = { okinawa: 'wide-okinawa-rain' };
+const outside = (stop: StopId, day: number): ArtName => (RAIN.has(day) && RAINY[stop]) || BACKDROP[stop];
 /** Phaser's own clear picture. */
 const NOTHING = '__DEFAULT';
 
@@ -20,7 +23,7 @@ export function backdropsFor(day: number): readonly ArtName[] {
   const stop = DAYS.find((plan) => plan.day === day)?.stop;
   if (!stop) return [];
   const foggy = FOG[day] ? FOGGY[stop] : undefined;
-  return [BACKDROP[stop], ...(foggy ? [foggy] : [])];
+  return [outside(stop, day), ...(foggy ? [foggy] : [])];
 }
 
 /** Where the terrace floor starts in the painted backdrops, from the top. */
@@ -44,7 +47,7 @@ export class TruckView implements DayView {
   private gust = 0;
   private size = 1;
   private place: Layout | null = null;
-  private late = false;
+  private light: number = 0xffffff;
   private shown: ArtName | null = null;
 
   constructor(private readonly scene: Phaser.Scene, bus: EventBus<GameEvents>) {
@@ -86,9 +89,9 @@ export class TruckView implements DayView {
     const fog = FOG[day];
     const clear = screen === 'dayEnd' || (ending && storyLine >= sunriseOf(day));
     const hidden = fog === 'stays' || (fog === 'lifts' && !clear);
-    const late = FIREWORKS.has(day);
-    if (late !== this.late) this.backdrop.setTint((this.late = late) ? COLOUR.night : 0xffffff);
-    const wish = (hidden && FOGGY[stop]) || BACKDROP[stop];
+    const light = FIREWORKS.has(day) ? COLOUR.night : RAIN.has(day) && !RAINY[stop] ? COLOUR.rain : 0xffffff;
+    if (light !== this.light) this.backdrop.setTint((this.light = light));
+    const wish = (hidden && FOGGY[stop]) || outside(stop, day);
     if (wish === this.shown) return;
     // It may still be on its way, and the one before is about to go.
     const here = this.scene.textures.exists(wish);

@@ -1,3 +1,4 @@
+import { RAIN } from '../config/content';
 import { ANSWER, BEATS, CHORDS, type Part, type Phrase, type Sound, THEME, type Tune, TUNES, type TuneId } from '../config/music';
 import type { DaySnapshot } from '../shared/types';
 
@@ -82,9 +83,9 @@ export function notesOf(tune: Tune, part: Part): Note[] {
 }
 
 /** What plays now. The first bowl still belongs to the story. */
-export function tuneFor({ screen, tasting, stop }: Pick<DaySnapshot, 'screen' | 'tasting' | 'stop'>): TuneId {
+export function tuneFor({ screen, tasting, stop, day }: Pick<DaySnapshot, 'screen' | 'tasting' | 'stop' | 'day'>): TuneId {
   if (screen === 'story' || tasting) return 'story';
-  return screen === 'dayEnd' ? 'evening' : stop;
+  return screen === 'dayEnd' ? 'evening' : RAIN.has(day) ? 'rain' : stop;
 }
 
 export const partAt = (id: TuneId, index: number): Part => TUNES[id].parts[index % TUNES[id].parts.length]!;

@@ -1,4 +1,4 @@
-import { type DayPlan, menuOf, PARTS, stationsFor, type Visitor } from '../config/content';
+import { type DayPlan, menuOf, PARTS, RAIN, stationsFor, type Visitor } from '../config/content';
 import { GARDEN } from '../config/garden';
 import { GUESTS, REGULARS } from '../config/guests';
 import { ENDINGS, STORY } from '../config/story';
@@ -883,7 +883,7 @@ export class DayRun {
     const feat = made === 'usucha' ? null : BY_HAND[made];
     guest.paws = paws;
     guest.pour = pour;
-    guest.tip = foamTip[paws - 1]! + pourTip[pour]! + this.power('bowls') + this.power('teaJar') + warmTip[guest.warmth > 0.5 ? 0 : guest.warmth > 0 ? 1 : 2]! + (feat ? handmade : 0);
+    guest.tip = foamTip[paws - 1]! + pourTip[pour]! + this.power('bowls') + this.power('teaJar') + warmTip[guest.warmth > 0.5 ? 0 : guest.warmth > 0 ? 1 : 2]! + (feat ? handmade : 0) + (RAIN.has(this.state.day) && HOT.has(made) ? TUNING.rain.hot : 0);
     guest.steam = guest.warmth;
     guest.sweetFirst = guest.order.some((part) => !isDrink(part.item) && part.sent);
     if (paws === 3) this.state.foam.have += 1;
@@ -976,6 +976,7 @@ export class DayRun {
       giving: guest.letOthers,
       grumpy: guest.pour === 2,
       impatient: steams || guest.petted,
+      rain: guest.paws === 3,
       chat: this.state.guests.some((other) => other !== guest && (other.stage === 'waiting' || other.stage === 'eating')),
     };
     if (met[guest.habit]) this.please(guest.id, guest.guest, guest.table);
@@ -1193,7 +1194,7 @@ export class DayRun {
         // Nobody minds waiting for something that is made for the first time.
         if (guest.order.some((part) => !part.sent && this.state.practice.includes(part.item))) break;
         const stories = this.state.guests.some((other) => other !== guest && other.habit === 'chat' && (other.stage === 'waiting' || other.stage === 'eating'));
-        const pace = (guest.habit && guest.habit in cooling ? cooling[guest.habit as keyof typeof cooling] : 1) * (stories ? chat : 1) * (this.state.rush ? TUNING.rush.cooling : 1);
+        const pace = (guest.habit && guest.habit in cooling ? cooling[guest.habit as keyof typeof cooling] : 1) * (stories ? chat : 1) * (this.state.rush ? TUNING.rush.cooling : 1) * (RAIN.has(this.state.day) ? TUNING.rain.cooling : 1);
         guest.warmth = Math.max(0, guest.warmth - (dt * pace) / (warmSeconds * this.power('cushions') * this.power('stove')));
         if (guest.habit === 'nap' && guest.warmth < napBelow) guest.asleep = guest.slept = true;
         break;
@@ -1542,6 +1543,9 @@ export function kindOf({ milk, ice, fizz, berries, honey, roast, ube, sugar }: G
 
 /** From the mildest to the strongest taste. The strongest one in the bowl names the drink, see `kindOf`. */
 export const STRENGTH: readonly DrinkId[] = ['usucha', 'latte', 'iced', 'honey', 'hojicha', 'sugar', 'ube', 'strawberry', 'float'];
+
+/** What warms the paws. */
+const HOT: ReadonlySet<DrinkId> = new Set<DrinkId>(['usucha', 'latte', 'honey', 'hojicha']);
 
 /** What is in the bowl right now is on somebody's slip, so the paw button can send it. */
 export function wantedNow({ bowl, guests }: Pick<DaySnapshot, 'bowl' | 'guests'>): boolean {

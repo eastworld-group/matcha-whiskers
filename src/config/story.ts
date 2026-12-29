@@ -159,8 +159,7 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('friends', 'tetsu', 'You gave a warm bowl to everyone you met. Tonight it comes back to you.', 'happy'),
     say('friends', 'take', 'Everybody push! Not you, Hana. You keep the tea warm.', 'happy'),
     say('friends', 'grandma', 'Then we drive on. All the way!', 'happy'),
-    say('festival', 'tako', 'They call us the kitchen of Japan. So nobody here goes home hungry!', 'happy'),
-    say('festival', 'tako', 'Welcome to Osaka! Eat, dance, and never go to bed!', 'happy'),
+    say('festival', 'tako', 'Welcome to Osaka! They call us the kitchen of Japan. So nobody goes home hungry!', 'happy'),
   ],
   20: [
     say('festival', 'tako', 'Tonight the river blooms! The biggest fireworks of the whole summer!', 'happy'),
@@ -200,6 +199,8 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
   25: [
     tell('shelter', 'Soft rain, since early morning. And under the shade sits a cat whom nobody saw coming.'),
     say('shelter', 'tsuyu', 'I am Tsuyu. I only come when it rains. On other days I would not know what to say.'),
+    say('shelter', 'grandma', 'We have met, dear. In Kyoto, under the maples.'),
+    say('shelter', 'tsuyu', 'Yes. It rained there, too. It is always the same rain, you know.'),
     say('shelter', 'tsuyu', 'My radio plays nothing but rain. Some call it broken. I think it is a very good station.'),
     say('shelter', 'grandma', 'Then sit with me, dear. We can listen together.', 'happy'),
     say('shelter', 'umi', 'The wind turns tonight. Tie everything down, my dears.'),
