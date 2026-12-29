@@ -1071,7 +1071,7 @@ export const DAYS: readonly DayPlan[] = [
       { guest: 'fuku', drink: 'chestnut', second: 'usucha', after: 4 },
     ],
     goal: { feat: 'silky', count: 10 },
-    goodnight: 'The light does not go out.',
+    goodnight: 'The snow has never seen Gen run before.',
   },
   {
     day: 55, stop: 'nagano', title: 'Who lights my lantern?', tables: 3, needs: 'lamps', stations: CHESTNUT, lanterns: true, kitten: 1,

@@ -400,9 +400,9 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('basket', 'grandma', 'There is some on your nose, my dear. No. The other side.', 'happy'),
   ],
   53: [
-    say('home', 'yone', 'I dreamed of somebody last night. Thin. With ears like ice.'),
-    say('home', 'grandma', 'Who was it?'),
-    say('home', 'yone', 'It will come back to me. Things come back, if one does not run after them.', 'happy'),
+    say('inn', 'yone', 'I dreamed of somebody last night. Thin. With ears like ice.'),
+    say('inn', 'grandma', 'Who was it?'),
+    say('inn', 'yone', 'It will come back to me. Things come back, if one does not run after them.', 'happy'),
   ],
   54: [
     tell('woodgame', 'The snow comes down like flour. Nobody goes anywhere. So Haru has carved a new game.'),
