@@ -229,8 +229,10 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       }
       if (!document.hidden && isBehind()) location.reload();
     };
+    // Another tab that only noted a copy has not played on.
+    const onStorage = ({ key }: StorageEvent): void => { if (!key?.endsWith('-copy')) onReturn(); };
     document.addEventListener('visibilitychange', onReturn);
-    window.addEventListener('storage', onReturn);
+    window.addEventListener('storage', onStorage);
     window.addEventListener('pagehide', onLeave);
     day.wake();
     this.lastFrame = performance.now();
@@ -238,7 +240,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       observer.disconnect();
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onReturn);
-      window.removeEventListener('storage', onReturn);
+      window.removeEventListener('storage', onStorage);
       window.removeEventListener('pagehide', onLeave);
       this.pointers.destroy();
       for (const view of this.dayViews) view.destroy();

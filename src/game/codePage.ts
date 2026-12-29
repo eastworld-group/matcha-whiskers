@@ -130,14 +130,14 @@ const place = (stop: Phone['stop']) => PLACES[stop][0]!.toUpperCase() + PLACES[s
 /** All three ways in have the same last step. Only the left button can replace a game. */
 function compare(dialog: Card, phone: Phone, game: object, restore = false): void {
   const { heading, field, message, actions, use, back, close } = dialog;
-  const { day, coins = 0, best = {} } = game as { day: number; coins?: number; best?: Record<number, number> };
+  const { day, coins = 0, best = {}, now } = game as { day: number; coins?: number; best?: Record<number, number>; now?: { earned?: number } };
   const stop = DAYS.find((plan) => plan.day === day)?.stop;
   const say = (at: Phone['stop'] | undefined, on: number, purse: number, stars: Phone['record']) =>
     `${at ? place(at) + ' · ' : ''}Day ${on} · ${purse} coins · ${DAYS.reduce((sum, plan) => sum + (stars[plan.day] ?? 0), 0)} stars`;
   field.hidden = true;
   heading.textContent = restore ? 'Bring back this game?' : 'Load this copy?';
   message.textContent = `On this phone: ${say(phone.stop, phone.day, phone.coins, phone.record)}\n`
-    + `${restore ? 'Before' : 'This copy'}: ${say(stop, day, coins, best)}\n`
+    + `${restore ? 'Before' : 'This copy'}: ${say(stop, day, coins + (now?.earned ?? 0), best)}\n`
     + 'You can bring back the game on this phone later.';
   back.textContent = 'No, go back';
   use.textContent = 'Yes, load it';

@@ -112,6 +112,13 @@ describe('the copy kept on this phone', () => {
     expect((await reload()).loadProgress()).toMatchObject({ day: 27, coins: 5, best: { 26: 3 }, told: 27 });
   });
 
+  it('does not offer a game from before that only breaks when its days move', async () => {
+    const db = storage();
+    db.set(key, JSON.stringify(game));
+    db.set(key + '-before', JSON.stringify({ day: 19, coins: 100, best: {}, upgrades: { cake: 1, stove: 1, berry: 1, iron: 1, ube: 0, sieve: 0 }, told: 19, road: 28, tale: 2, now: { earned: '45' } }));
+    expect((await reload()).previousGame()).toBeUndefined();
+  });
+
   it('keeps both games if the second write of a swap runs out of space', async () => {
     const db = storage();
     db.set(key, JSON.stringify(game));
@@ -287,8 +294,9 @@ describe('the phone card', () => {
     expect(ui.actions[1]!.focus).toHaveBeenCalled();
     ui.actions[0]!.onclick!();
     expect(await result).toEqual(game);
-    const restore = askRestore(phone, game);
+    const restore = askRestore(phone, { ...game, now: { earned: 22 } });
     expect(ui.message).toContain('Before: Osaka');
+    expect(ui.message).toContain('922 coins');
     window.dispatchEvent(new Event('popstate'));
     expect(await restore).toBeNull();
     expect(history.back).toHaveBeenCalledOnce();

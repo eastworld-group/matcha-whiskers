@@ -38,7 +38,10 @@ function upToDate(kept: object): Progress {
   const progress = withLadders(withUbe(withTaiyaki(withFuji(withOldWhisk(withCakeDay(kept as Progress))))));
   const lit = 'road' in kept ? progress : withFireworks(progress);
   const along = 'tale' in kept ? lit : withHana(lit);
-  return withHouse(withCounts(withNara(along, Number((kept as { road?: number }).road ?? 0))));
+  const now = withHouse(withCounts(withNara(along, Number((kept as { road?: number }).road ?? 0))));
+  // Something odd inside may only show after the days have moved.
+  if (!makesSense(now)) throw new Error('not a save');
+  return now;
 }
 
 /** A save that nobody can read is not thrown away. It may still help to find out what happened. */
