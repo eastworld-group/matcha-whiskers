@@ -63,6 +63,7 @@ export class GardenView extends Page {
   private readonly about: Phaser.GameObjects.Text;
   private readonly tonight: Phaser.GameObjects.Text;
   private readonly plant: Phaser.GameObjects.Container;
+  private readonly buy: Phaser.GameObjects.Text;
   private readonly priceCoin: Image;
   private readonly cost: Phaser.GameObjects.Text;
   private readonly offs: (() => void)[];
@@ -136,9 +137,10 @@ export class GardenView extends Page {
     this.name = this.write(18, CHOSEN_TEXT.x, CHOSEN.y - 21, '', 'left');
     this.about = this.write(13, CHOSEN_TEXT.x, CHOSEN.y - 2, '', 'left').setOrigin(0).setWordWrapWidth(CHOSEN_TEXT.w).setLineSpacing(3);
     this.tonight = this.write(13, CHOSEN_TEXT.x, CHOSEN.y + 48, 'You can buy this tonight', 'left').setVisible(false);
-    this.cost = this.write(17, 12, 0, '');
-    this.priceCoin = this.coin(-24, 0, 21);
-    this.plant = scene.add.container(PLANT.x, PLANT.y, [art.image('plant'), this.priceCoin, this.cost]);
+    this.buy = this.write(16, 0, -10, 'Buy');
+    this.cost = this.write(17, 12, 10, '');
+    this.priceCoin = this.coin(-24, 10, 19);
+    this.plant = scene.add.container(PLANT.x, PLANT.y, [art.image('plant'), this.buy, this.priceCoin, this.cost]);
     this.panel.add([art.image('chosen').setPosition(CHOSEN.x, CHOSEN.y), this.purse, this.name, this.about, this.tonight, this.plant.setVisible(false)]);
     this.offs = [
       bus.on('planted', ({ piece }) => {
@@ -323,8 +325,9 @@ export class GardenView extends Page {
     this.about.setText(house ? chosen.about : lovedBy(chosen, friends));
     const waits = !has && house && !houseOpen(day.record, chosen.from);
     this.tonight.setVisible(!has && !waits && screen === 'service' && !this.canPlant(chosen.id) && this.canPlant(chosen.id, true));
+    this.buy.setVisible(!waits);
     this.priceCoin.setVisible(!waits);
-    this.cost.setPosition(waits ? 0 : 12, 0).setText(waits ? `Day ${chosen.from}` : String(cost));
+    this.cost.setPosition(waits ? 0 : 12, waits ? 0 : 10).setText(waits ? `Day ${chosen.from}` : String(cost));
     this.plant.setY(unlocked ? UNDER_PURSE.y : PLANT.y);
     this.plant.setVisible(!has && this.shop.some(({ piece }) => piece === chosen)).setAlpha(!waits && this.canPlant(chosen.id) ? 1 : 0.5);
   }

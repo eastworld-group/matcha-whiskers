@@ -4,6 +4,7 @@ import { CHAPTERS, COMING, CONTEST, DAYS, EXTRAS, FEATS, menuOf, PARTS, RAIN, re
 import { GUESTS, REGULARS } from './guests';
 import { hanaOn } from './hana';
 import { TASKS } from './tasks';
+import { TUNING } from './tuning';
 
 export const NAMES = Object.keys(ART) as ArtName[];
 export const isScene = (name: ArtName): boolean =>
@@ -73,6 +74,7 @@ export function castFor(plan: DayPlan, upgrades: Levels = {}, friends: DaySnapsh
   if (plan.kitten) add(['kitten-sneak', 'kitten-caught', 'kitten-run']);
   if (RAIN.has(day)) add(['umbrella', 'puddle']);
   add(local[stop]);
+  if (day >= TUNING.keepsake.from) cast.add('small-whisk');
   cast.add(CHAPTERS.find(({ stops }) => stops.includes(stop))!.sign);
   if (day === DAYS.at(-1)?.day) for (const { sign } of COMING) cast.add(sign);
   cast.add(FEATS[plan.goal.feat].icon);

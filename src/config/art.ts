@@ -37,6 +37,7 @@ export const ART = {
   kettle: { x: 0.5, y: 0.5 },
   /** Upright. The anchor is the middle of the tine tips. */
   whisk: { x: 0.5, y: 1 },
+  'small-whisk': { x: 0.5, y: 0.5 },
   cushion: { x: 0.5, y: 0.5 },
   /** A small bowl of finished matcha. */
   usucha: { x: 0.5, y: 1 },

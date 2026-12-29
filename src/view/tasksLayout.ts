@@ -4,10 +4,11 @@ import type { TaskSnapshot } from '../shared/types';
 export const LEAF = 6;
 export const CARD = { w: 330, h: 82 };
 export const TITLE = { x: -326, y: -140 };
-export const PURSE = { x: -239, y: TITLE.y };
-export const DOTS = { x: 55, y: TITLE.y, gap: 14 };
+export const PURSE = { x: -248, y: TITLE.y, w: 60 };
+export const ALL: Box = { x: -85, y: TITLE.y, w: 156, h: 56 };
+export const DOTS = { x: 85, y: TITLE.y, gap: 10 };
 export const ARROWS = ([-1, 1] as const).map((by) => ({
-  by, name: `leaf-${by}`, x: DOTS.x + by * 87, y: DOTS.y, w: 60, h: 56,
+  by, name: `leaf-${by}`, x: DOTS.x + by * 63, y: DOTS.y, w: 56, h: 56,
 }));
 
 /** From the middle of a card. */

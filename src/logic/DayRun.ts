@@ -636,15 +636,18 @@ export class DayRun {
     return true;
   }
 
-  /** Collects the coins of a finished task. */
+  /** Even a full board pays out with one chime and one save. */
   collectTask(id: string): boolean {
-    const task = TASKS.find((one) => one.id === id);
-    const state = this.state.tasks.find((one) => one.id === id);
-    if (!task || !state || state.got || state.have < state.count) return false;
-    this.rewards.add(id);
-    this.state.coins += task.coins;
+    const ready = this.state.tasks.filter(one => (id === 'all' || one.id === id) && !one.got && one.have >= one.count);
+    if (ready.length < (id === 'all' ? 2 : 1)) return false;
+    let coins = 0;
+    for (const task of ready) {
+      this.rewards.add(task.id);
+      coins += TASKS.find(one => one.id === task.id)!.coins;
+    }
+    this.state.coins += coins;
     this.lookAhead();
-    this.bus.emit('rewarded', { task: id, coins: task.coins });
+    this.bus.emit('rewarded', { task: id, coins });
     return true;
   }
 
@@ -708,7 +711,7 @@ export class DayRun {
     this.step(timeMs);
     const { state } = this;
     if (state.screen !== 'service' || state.recipe) return false;
-    const menu = menuOf(this.plan);
+    const menu: readonly ItemId[] = state.tasting ? ['usucha'] : menuOf(this.plan);
     const wanted = this.at(state.target)?.order.find((part) => !part.sent)?.item;
     const item = wanted && menu.includes(wanted) ? wanted : menu[0]!;
     this.cancel(timeMs);
