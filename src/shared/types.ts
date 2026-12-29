@@ -312,6 +312,7 @@ export type Shot =
   | 'photo' | 'rain' | 'spill' | 'promise' | 'goodbye' | 'tokyo' | 'stall' | 'letter' | 'reunion' | 'bowls'
   | 'map' | 'snow' | 'lodge' | 'carver' | 'whisk' | 'festival' | 'together' | 'note' | 'ferry'
   | 'storm' | 'warm' | 'friends' | 'song' | 'newphoto'
+  | 'ceiling' | 'crossedout' | 'kitchendance' | 'wave'
   | 'fog' | 'sunrise' | 'teahouse' | 'dance'
   | 'river' | 'under' | 'sparkler'
   | 'aboard' | 'over' | 'along' | 'shopping' | 'shelter' | 'wheel' | 'mend' | 'plank' | 'button'

@@ -32,6 +32,7 @@ const PAINTED: Partial<Record<Shot, ArtName>> = {
   map: 'story-map', snow: 'story-snow', lodge: 'story-lodge', carver: 'story-carver', whisk: 'story-whisk', festival: 'story-festival',
   together: 'story-together', note: 'story-note', ferry: 'story-ferry',
   storm: 'story-storm', warm: 'story-warm', friends: 'story-friends', song: 'story-song', newphoto: 'story-newphoto',
+  ceiling: 'story-ceiling', crossedout: 'story-crossedout', kitchendance: 'story-kitchendance', wave: 'story-wave',
   river: 'story-river', under: 'story-under', sparkler: 'story-sparkler',
   fog: 'story-fog', sunrise: 'story-sunrise', teahouse: 'story-teahouse', dance: 'story-dance',
   winter: 'story-winter', nighttrain: 'story-nighttrain', coin: 'story-coin', tin: 'story-tin', gold: 'story-gold', maples: 'story-maples',
@@ -83,6 +84,7 @@ type Air = 'petal' | 'drop' | 'light' | 'wisp' | 'snow' | 'maple';
 const AIR: Partial<Record<Shot, Air>> = {
   title: 'petal', cloth: 'petal', gust: 'petal', asleep: 'petal', awake: 'petal', home: 'petal', goodbye: 'petal', reunion: 'petal',
   rain: 'drop', drizzle: 'drop', storm: 'drop', warm: 'drop', friends: 'drop', newphoto: 'petal', teahouse: 'petal', dance: 'light', fog: 'wisp', tokyo: 'light', stall: 'light', letter: 'light', bowls: 'wisp',
+  ceiling: 'light', crossedout: 'light', kitchendance: 'light', wave: 'wisp',
   snow: 'snow', carver: 'maple', whisk: 'maple', festival: 'light', together: 'light', ferry: 'petal', sparkler: 'light', gate: 'drop', boat: 'light', aboard: 'petal', over: 'petal', along: 'light', shopping: 'light', shelter: 'drop', wheel: 'drop', mend: 'light', plank: 'light', button: 'light',
   winter: 'snow', coin: 'light', tin: 'maple', gold: 'light', maples: 'maple', nara: 'maple', pillar: 'light', goldcup: 'light',
   towelback: 'drop', alone: 'wisp', lend: 'drop', contest: 'petal', swap: 'light', ribbon: 'petal', farewell: 'light',

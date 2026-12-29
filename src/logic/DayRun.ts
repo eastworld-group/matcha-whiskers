@@ -125,6 +125,8 @@ export interface Progress {
   readonly retell?: boolean;
   /** The line of that story that was on show. */
   readonly line?: number;
+  /** How many lines that story had. When a new version tells it differently, it starts again from its first line. */
+  readonly lines?: number;
   /** The day that is running, to go on with it. */
   readonly now?: Moment;
   /** Everything the player was shown how to make. */
@@ -300,7 +302,7 @@ export class DayRun {
         this.teach(!resumed);
       }
     }
-    if (this.state.screen === 'story') this.state.storyLine = Math.min(whole(kept?.line), this.lines.length - 1);
+    if (this.state.screen === 'story') this.state.storyLine = kept?.lines === this.lines.length ? Math.min(whole(kept.line), this.lines.length - 1) : 0;
     this.resumed = resumed;
     this.lookAhead(kept?.reserved === false);
   }
@@ -323,7 +325,7 @@ export class DayRun {
       made: { ...this.made }, feats: { ...this.feats }, guests: this.looked, rewards: [...this.rewards],
       ...(screen === 'service' && !tasting && { now: this.moment }),
       // The first bowl belongs to its story and starts over with the line before it.
-      ...((screen === 'story' || tasting) && { unread: true, line: this.state.storyLine }), ...(this.retell && { retell: true }), ...(this.untold.size > 0 && { untold: [...this.untold] }), ...(this.state.joins && { joins: true }),
+      ...((screen === 'story' || tasting) && { unread: true, line: this.state.storyLine, lines: this.lines.length }), ...(this.retell && { retell: true }), ...(this.untold.size > 0 && { untold: [...this.untold] }), ...(this.state.joins && { joins: true }),
     };
   }
 

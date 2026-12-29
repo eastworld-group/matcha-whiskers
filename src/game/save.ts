@@ -188,7 +188,7 @@ function withNara(kept: Progress, road: number): Progress {
   const { day, best, gold, told, untold, upgrades } = kept;
   if (day === 19 && farthestOf(kept) === 19 && !best?.[19]) {
     // What this day has brought so far stays in the purse.
-    const { now, unread: _, line: __, ...rest } = kept;
+    const { now, unread: _, line: __, lines: ___, ...rest } = kept;
     return { ...rest, coins: kept.coins + (now?.earned ?? 0), told: 18 };
   }
   const moved = (old: number): number => (old >= 19 ? old + 7 : old);
