@@ -129,6 +129,21 @@ export const SCENES: Readonly<Partial<Record<Shot, LivingScene>>> = {
   lantern: { cats: [cat('minato', 0.325, 0.752, 0.349, 0.299), cat('kaede', 0.675, 0.755, 0.357, 0.299)] },
   stand: { cats: [cat('minato', 0.292, 0.640, 0.188, 0.365), cat('kaede', 0.708, 0.640, 0.188, 0.365), cat('pon', 0.791, 0.904, 0.564, 0.254)] },
   kept: { cats: [cat('grandma', 0.489, 0.802, 0.313, 0.396), cat('chasen', 0.813, 0.815, 0.448, 0.293)] },
+  // The inn in the snow, and its station. Whoever gets off the train has no name yet.
+  inn: { cats: [cat('yone', 0.228, 0.446, 0.265, 0.147), cat('grandma', 0.788, 0.820, 0.409, 0.335), cat('chasen', 0.521, 0.856, 0.552, 0.246), cat('gen', 0.232, 0.822, 0.470, 0.285)] },
+  footbath: { cats: [cat('grandma', 0.218, 0.727, 0.315, 0.336), cat('chasen', 0.543, 0.727, 0.385, 0.276), cat('yone', 0.829, 0.725, 0.445, 0.228)] },
+  slippers: { cats: [cat('haru', 0.590, 0.562, 0.222, 0.275), cat('natsu', 0.851, 0.572, 0.282, 0.233), cat('gen', 0.160, 0.604, 0.294, 0.251), cat('yone', 0.388, 0.671, 0.451, 0.188)] },
+  stove: { cats: [cat('grandma', 0.796, 0.819, 0.379, 0.355), cat('gen', 0.359, 0.850, 0.432, 0.355)] },
+  basket: { cats: [cat('grandma', 0.792, 0.617, 0.222, 0.318), cat('gen', 0.235, 0.695, 0.320, 0.308), cat('chasen', 0.614, 0.925, 0.611, 0.254)] },
+  guestbook: { cats: [cat('chasen', 0.573, 0.669, 0.366, 0.244), cat('yone', 0.835, 0.720, 0.441, 0.226), cat('grandma', 0.229, 0.805, 0.348, 0.367)] },
+  coldpaws: { cats: [cat(undefined, 0.260, 0.724, 0.215, 0.411), cat('yone', 0.708, 0.725, 0.253, 0.381)] },
+  woodgame: { cats: [cat('yone', 0.757, 0.399, 0.144, 0.207), cat('haru', 0.312, 0.772, 0.273, 0.405), cat('natsu', 0.740, 0.828, 0.441, 0.346)] },
+  deepsnow: { cats: [cat('gen', 0.479, 0.926, 0.245, 0.630)] },
+  carried: { cats: [cat('haru', 0.755, 0.519, 0.149, 0.300), cat('yone', 0.457, 0.757, 0.454, 0.248), cat('chasen', 0.235, 0.870, 0.525, 0.275), cat('gen', 0.774, 0.841, 0.422, 0.338)] },
+  forty: { cats: [cat('grandma', 0.154, 0.711, 0.395, 0.258), cat('haru', 0.520, 0.732, 0.401, 0.270), cat('natsu', 0.848, 0.690, 0.395, 0.238), cat('chasen', 0.311, 0.855, 0.588, 0.216), cat('gen', 0.806, 0.867, 0.569, 0.241), cat('yone', 0.531, 0.827, 0.608, 0.177)] },
+  nightstop: { cats: [cat(undefined, 0.156, 0.400, 0.282, 0.157), cat(undefined, 0.343, 0.400, 0.270, 0.157), cat('kisha', 0.721, 0.519, 0.148, 0.306), cat('gen', 0.235, 0.827, 0.442, 0.314), cat('yone', 0.565, 0.844, 0.565, 0.229)] },
+  wetslippers: { cats: [cat(undefined, 0.146, 0.531, 0.268, 0.213), cat(undefined, 0.400, 0.523, 0.265, 0.209), cat(undefined, 0.622, 0.536, 0.258, 0.225), cat(undefined, 0.852, 0.618, 0.346, 0.219), cat('gen', 0.243, 0.702, 0.422, 0.227), cat('yone', 0.530, 0.755, 0.515, 0.193)] },
+  blank: { cats: [cat('grandma', 0.236, 0.558, 0.159, 0.324), cat('gen', 0.793, 0.497, 0.154, 0.279), cat('yone', 0.230, 0.866, 0.584, 0.230), cat('chasen', 0.587, 0.889, 0.517, 0.298)] },
 };
 
 /** From this width on, as a share of the columns with the cats, a cat is seen from so close that it speaks for itself. */

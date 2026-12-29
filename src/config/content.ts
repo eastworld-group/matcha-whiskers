@@ -1051,7 +1051,7 @@ export const DAYS: readonly DayPlan[] = [
       { guest: 'minato', drink: 'honeylemon', sweet: 'cake', after: 3 },
     ],
     goal: { feat: 'heart', count: 9 },
-    goodnight: 'All along the foot bath, the snow has little round holes. Somebody had cold paws, and then not any more.',
+    goodnight: 'Little round holes in the snow, all along the foot bath. Somebody had cold paws.',
   },
   {
     day: 54, stop: 'nagano', title: 'It is boring', tables: 3, stations: CHESTNUT, lanterns: true, kitten: 1,
@@ -1116,7 +1116,7 @@ export const DAYS: readonly DayPlan[] = [
       { guest: 'mochi', drink: 'chestnut', sweet: 'cake', after: 3 },
     ],
     goal: { feat: 'heart', count: 12 },
-    goodnight: 'It smells of candle wax and wet paper. Somewhere in the north, something very big is getting ready.',
+    goodnight: 'It smells of candle wax. Up in the north, something very big gets ready.',
   },
 ];
 
