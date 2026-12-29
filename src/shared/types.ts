@@ -190,7 +190,7 @@ export interface GameEvents {
 export type Screen = 'story' | 'service' | 'dayEnd';
 export type GuestId = 'kasa' | 'mochi' | 'kuri' | 'goma' | 'postie' | 'yuzu' | 'anko' | 'kabocha' | 'ohagi' | 'yuki' | 'kumo' | 'sakura' | 'tako' | 'umi' | 'goya' | 'nami' | 'tsuyu' | 'shika' | 'gen' | 'fuku' | 'minato' | 'kaede' | 'yone' | 'haru' | 'natsu' | 'yama' | 'ringo' | 'sasa';
 export type DrinkId = 'usucha' | 'latte' | 'iced' | 'float' | 'strawberry' | 'honey' | 'hojicha' | 'ube' | 'sugar' | 'sesame' | 'lemon' | 'honeylemon' | 'chestnut';
-export type SpecialId = 'pie' | 'zunda';
+export type SpecialId = 'ricecake' | 'takoyaki' | 'maplecake' | 'pie' | 'zunda';
 export type SweetId = 'dango' | 'cake' | 'taiyaki' | SpecialId;
 export type ItemId = DrinkId | SweetId;
 export type StationId = 'sifter' | 'kettle' | 'milk' | 'ice' | 'soda' | 'berry' | 'honey' | 'roast' | 'ube' | 'sugar' | 'sesame' | 'lemon' | 'chestnut' | 'apple';

@@ -244,7 +244,7 @@ describe('the last sip', () => {
   });
 
   // Baseline frames at 60 Hz, recorded before the view changes with the same equipment.
-  it.each([[1, 3348], [5, 6365], [11, 9240], [17, 10318], [51, 11674], [56, 14783]])(
+  it.each([[1, 3348], [5, 6365], [11, 9240], [17, 10318], [51, 11707], [56, 14865]])(
     'bows and stamps once on day %i without adding a frame', (day, frames) => {
       const robot = play(day);
       const waiter = new WaiterView(scene(), robot.bus);

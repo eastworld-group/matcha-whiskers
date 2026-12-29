@@ -195,6 +195,8 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     tell('pillar', 'Chasen does not fit through.'),
     say('pillar', 'chasen', 'Mrrp.', 'sad'),
     say('pillar', 'grandma', 'Breathe out, my dear. No, out!', 'happy'),
+    say('pillar', 'shika', 'Nobody has to be sad here! Whoever gets stuck, gets a warm rice cake. You pound, I turn.', 'happy'),
+    say('pillar', 'chasen', 'Mrrp!', 'happy'),
   ],
   25: [
     say('nara', 'kiku', 'It is dry.'),
@@ -220,6 +222,9 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('friends', 'take', 'Everybody push! Not you, Hana. You keep the tea warm.', 'happy'),
     say('friends', 'grandma', 'Then we drive on. All the way!', 'happy'),
     say('festival', 'tako', 'Welcome to Osaka! They call us the kitchen of Japan. So nobody goes home hungry!', 'happy'),
+    say('festival', 'tako', 'And takoyaki for everybody! Round and hot, with a bit of octopus. My mother baked them in this same pan.', 'happy'),
+    say('festival', 'grandma', 'And she called you Tako, my dear?', 'happy'),
+    say('festival', 'tako', 'She only ever had one idea. But it was a very good one!', 'happy'),
   ],
   27: [
     say('festival', 'tako', 'Tonight the river blooms! The biggest fireworks of the whole summer!', 'happy'),
@@ -364,6 +369,8 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('workshop', 'kaede', 'And how is that old anchor? Not that I am asking.'),
     say('workshop', 'grandma', 'He is very punctual.', 'happy'),
     say('workshop', 'kaede', 'Hm. And does he eat? I am not asking that, either.'),
+    say('workshop', 'kaede', 'Take some maple leaf cakes. The pretty ones. The ones with a broken corner are mine.'),
+    say('workshop', 'grandma', 'Give me a broken one, dear. I have a cup that would like it.', 'happy'),
   ],
   46: [
     say('workshop', 'kaede', 'Hang these up for me, please. “A bicycle.” “A new knee for Grandpa.” “More fish.”', 'happy'),
@@ -394,6 +401,8 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('stand', 'minato', 'A bit more to the left.', 'happy'),
     say('stand', 'kaede', 'This IS left!', 'happy'),
     tell('stand', 'They still argue all day. But now they do it side by side.'),
+    say('stand', 'minato', 'And I always liked the cakes with the broken corner best.'),
+    say('stand', 'kaede', '…You could have said so.', 'happy'),
     say('stand', 'minato', 'And my ferry sails twice as often! At four, and at five past four!', 'happy'),
   ],
   50: [
@@ -414,6 +423,7 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('slippers', 'natsu', 'He packed eleven games. And no map.', 'happy'),
     say('slippers', 'gen', '…Guests.'),
     { ...say('slippers', 'yone', 'Come in, come in. Slippers are on the left. All of them.', 'happy'), answer: 'Tea for two!' },
+    say('slippers', 'yone', 'And there is warm apple pie. I baked one piece too many. I always do.', 'happy'),
   ],
   52: [
     tell('basket', 'The sun is out. A basket of chestnuts comes walking out of the wood. It has the feet of Gen.'),
@@ -614,6 +624,7 @@ export const ENDINGS: Readonly<Record<number, readonly StoryLine[]>> = {
   ],
   24: [
     tell('pillar', 'In the visitors’ book, in wobbly red pencil: “Stuck for one hour. Lovely people. Next time, bring butter.”'),
+    tell('pillar', 'And below it, a bit smaller: “The rice cake was worth it.”'),
     say('pillar', 'grandma', 'That summer he came home without one button on his coat. “The wind,” he said!', 'happy'),
   ],
   25: [
@@ -903,6 +914,7 @@ export const ENDINGS: Readonly<Record<number, readonly StoryLine[]>> = {
     say('nightstop', 'kisha', 'Excuse me. For nine years, I have seen one light here. Every single night.'),
     say('nightstop', 'kisha', 'I always took off my cap. I should have told you.', 'sad'),
     say('nightstop', 'kisha', 'Tonight there were forty. So I thought, I should ask.'),
+    say('nightstop', 'yone', 'So it was you, dear. Every evening, I baked one piece of pie too many.', 'happy'),
     { ...say('nightstop', 'yone', 'The tea is late, I am afraid. Would you all like to come in?', 'happy'), answer: 'Forty cups, please!' },
   ],
   56: [

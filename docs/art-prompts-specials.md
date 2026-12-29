@@ -24,8 +24,8 @@ Use rounded outlines in `#502a17`, flat pastel fills, one soft shade shape and a
 
 ## Nara and Miyajima
 
-- **mochi-item.png** — Rest two soft green rice cakes on a darker leaf, 300 × 220. Dust both tops with patches of pale yellow soybean flour.
-- **mochi-mortar.png** — Draw a thick wooden mortar with a broad oval opening and a gently curved waist in 300 × 300. Lean the mallet head inside with its handle pointing up to the right.
+- **ricecake-item.png** — Rest two soft green rice cakes on a darker leaf, 300 × 220. Dust both tops with patches of pale yellow soybean flour.
+- **ricecake-mortar.png** — Draw a thick wooden mortar with a broad oval opening and a gently curved waist in 300 × 300. Lean the mallet head inside with its handle pointing up to the right.
 - **maplecake-raw.png and maplecake-item.png** — Round the seven lobes and short stem of a maple leaf in 300 × 260. Press a few radiating lines into the cake. Keep the same plump shape for pale batter and golden sponge.
 
 ## Sendai
@@ -50,4 +50,4 @@ For each single serving use the 380 × 340 canvas and oval plate of `cake-slice.
 - **zunda-3.png, zunda-2.png, zunda-1.png, zunda-0.png and zunda.png** — Drape bright spring-green soybean paste over a soft white rice cake. Give the paste a few little bumps and one low fold. Keep a broad white band showing. The tea bowl is `zunda-matcha.png`.
 - **takoyaki-3.png, takoyaki-2.png, takoyaki-1.png, takoyaki-0.png and takoyaki.png** — Give each shallow wooden boat three golden balls, one behind two. Let dark sauce spill down the sides. Keep just two green flakes per ball and leave off the pick so the small boats read clearly.
 - **maplecake-3.png, maplecake-2.png, maplecake-1.png, maplecake-0.png and maplecake.png** — Use the round lobes, pressed veins and short stem of `maplecake-item.png`. Turn the two back leaves slightly outward. Face the single plated cake straight ahead.
-- **mochi-3.png, mochi-2.png, mochi-1.png, mochi-0.png and mochi.png** — Make each portion one plump green rice cake with a cap of pale soybean flour and a few stray grains. Lift the front dome above the stand’s back edge. Reserve the leaf and the pair of cakes for `mochi-item.png`.
+- **ricecake-3.png, ricecake-2.png, ricecake-1.png, ricecake-0.png and ricecake.png** — Make each portion one plump green rice cake with a cap of pale soybean flour and a few stray grains. Lift the front dome above the stand’s back edge. Reserve the leaf and the pair of cakes for `ricecake-item.png`.
