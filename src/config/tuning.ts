@@ -482,6 +482,11 @@ export const TUNING = {
     heldIdleSpeed: 4,
     heldLean: 0.35,
     heldLeanPerSpeed: 0.05,
+    /** Half a lemon on the press: how far it turns with the finger, how it rocks untouched, how fast it follows, and how deep it is pushed. */
+    lemonTurn: 2.6,
+    lemonIdle: 0.18,
+    lemonLag: 0.05,
+    lemonPush: 3,
     /** How high the masher is held, and how fast it comes up again after a squeeze. */
     mashLift: 30,
     mashSpeed: 4,
@@ -531,8 +536,13 @@ export const TUNING = {
     umbrella: 1.9,
   },
   /** Grandma on her cushion. */
+  /** Pon with his glass: he arrives a little early, stands beside the guest, and goes back at `speed` views a second. The glass is a share of his height, and on the table one of the table's. */
+  pon: {
+    canvas: 560, early: 1.25, beside: { u: 0.062, v: -0.05 }, speed: 0.11, near: 0.004, steps: 3.4, hop: 0.03, joy: 7, happySeconds: 1.3,
+    glass: { x: 0.2, y: 0.2, tall: 0.3 }, table: { x: -0.3, y: 0.62, tall: 0.62 },
+  },
   /** Gen at the contest: how he bends over his bowl, and how long he looks up. */
-  contest: { stirSeconds: 0.55, bend: 0.12, stir: 0.05, look: 0.09, lookSeconds: 0.9 },
+  contest: { /** Paw prints Gen stays behind at most. */ behind: 4, stirSeconds: 0.55, bend: 0.12, stir: 0.05, look: 0.09, lookSeconds: 0.9 },
   hana: {
     turnSeconds: 36,
     gladSeconds: 2.4,
@@ -549,6 +559,8 @@ export const TUNING = {
     curtain: 0.035,
     curtainSeconds: 3.4,
     curtainStretch: 0.03,
+    /** The tide follows the guests served, this many seconds behind. */
+    tideSeconds: 9,
     /** A gust when a guest walks in or leaves, and seconds until it calms down. */
     gust: 0.07,
     gustSeconds: 1.4,

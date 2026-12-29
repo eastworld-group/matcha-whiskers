@@ -4,7 +4,7 @@ import type { Mood, Speaker, StoryLine } from '../shared/types';
 export const CAST: Readonly<Record<Speaker, string>> = {
   grandma: 'Grandma Hana', chasen: 'Chasen', tetsu: 'Old Tetsu', take: 'Master Take', soba: 'Soba', sumi: 'Sumi', kiku: 'Kiku',
   kasa: 'Kasa', mochi: 'Mochi', kuri: 'Kuri', goma: 'Goma', postie: 'Postie', yuzu: 'Yuzu', anko: 'Anko', kabocha: 'Kabocha', ohagi: 'Ohagi',
-  yuki: 'Yuki', kumo: 'Kumo', sakura: 'Sakura', tako: 'Tako', umi: 'Umi', goya: 'Goya', nami: 'Nami', tsuyu: 'Tsuyu', shika: 'Shika', gen: 'Gen', fuku: 'Fuku',
+  yuki: 'Yuki', kumo: 'Kumo', sakura: 'Sakura', tako: 'Tako', umi: 'Umi', goya: 'Goya', nami: 'Nami', tsuyu: 'Tsuyu', shika: 'Shika', gen: 'Gen', fuku: 'Fuku', minato: 'Minato', kaede: 'Kaede', pon: 'Pon',
 };
 
 /** Told by nobody. */
@@ -290,10 +290,10 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('contest', 'fuku', 'His tea is perfect. But the next morning, nobody can remember it.', 'sad'),
   ],
   38: [
-    say('shade', 'fuku', 'Rain! Good for my leaves, bad for my knees. Come, today we crack black sesame.', 'happy'),
-    say('shade', 'fuku', 'A seed is shut tight. You cannot shout at it. You go over it, slowly, until it opens by itself.'),
-    say('shade', 'chasen', 'Mrrp.'),
-    say('shade', 'grandma', 'I know cats like that.', 'happy'),
+    say('drizzle', 'fuku', 'Rain! Good for my leaves, bad for my knees. Come, today we crack black sesame.', 'happy'),
+    say('drizzle', 'fuku', 'A seed is shut tight. You cannot shout at it. You go over it, slowly, until it opens by itself.'),
+    say('drizzle', 'chasen', 'Mrrp.'),
+    say('drizzle', 'grandma', 'I know cats like that.', 'happy'),
   ],
   39: [
     say('contest', 'fuku', 'The first round! Pour for everybody, and we count the paw prints.', 'happy'),
@@ -301,20 +301,20 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('contest', 'grandma', 'Do not look at him, my dear. Look at whoever is thirsty.'),
   ],
   40: [
-    tell('shade', 'It rains all day. The final is tomorrow, and Chasen has not slept.'),
-    tell('shade', 'He whisks, and he spills. He whisks again, and spills that, too.'),
-    say('shade', 'grandma', 'My dear. Your paws are shaking.', 'sad'),
-    say('shade', 'chasen', '…', 'sad'),
-    say('shade', 'sumi', 'Somebody told me something once, when mine did. “Take your time.”', 'happy'),
+    tell('drizzle', 'It rains all day. The final is tomorrow, and Chasen has not slept.'),
+    tell('drizzle', 'He whisks, and he spills. He whisks again, and spills that, too.'),
+    say('drizzle', 'grandma', 'My dear. Your paws are shaking.', 'sad'),
+    say('drizzle', 'chasen', '…', 'sad'),
+    say('drizzle', 'sumi', 'Somebody told me something once, when mine did. “Take your time.”', 'happy'),
   ],
   41: [
-    say('contest', 'fuku', 'The final! There is only one task. Make a bowl for somebody you know.', 'happy'),
-    tell('contest', 'There is one whisk for two cats. So they take turns.'),
+    say('contest', 'fuku', 'The final! Forget the paw prints. Today only one bowl counts. Make it for somebody you know.', 'happy'),
+    tell('contest', 'Gen holds a very small whisk today. His big paws have to be careful with it.'),
     say('contest', 'grandma', 'For somebody you know. Oh. Look at Gen.', 'sad'),
-    tell('contest', 'Gen stands very still. He has made ten thousand bowls. He does not know whom to make this one for.'),
+    tell('contest', 'Gen stops whisking. He has made ten thousand bowls. He does not know whom to make this one for.'),
   ],
   42: [
-    say('shade', 'fuku', 'The twenty days are over. Today the straw comes off. Look!', 'happy'),
+    say('shade', 'fuku', 'The twenty days are over. Today the straw comes off! But first, look under it.', 'happy'),
     tell('shade', 'Underneath, everything is soft, and dark green, and it smells sweet.'),
     say('shade', 'grandma', 'So that is what it was doing, all that time in the dark.'),
     say('shade', 'sumi', 'Excuse me. A night train, long ago. I spilled your tea, and you said, “Take your time.” Was that you?'),
@@ -533,7 +533,7 @@ export const ENDINGS: Readonly<Record<number, readonly StoryLine[]>> = {
     say('sheet', 'fuku', 'Hana? From Kyoto? Wait, wait. We never throw anything away here!', 'happy'),
     tell('sheet', 'It is a very old entry sheet. In wobbly red pencil, with a tea stain where the name should be.'),
     say('sheet', 'fuku', 'Blue headband, very loud! He came last. The judges needed three glasses of water.', 'happy'),
-    say('sheet', 'grandma', 'So this is where he was. That whole year.', 'sad'),
+    say('sheet', 'grandma', 'So he was here, too. That year away, he never told me much about it.', 'sad'),
     tell('sheet', 'At the bottom it says: “What would you like to win?” And he wrote:'),
     tell('sheet', '“Nothing. But there is somebody in Kyoto, and I would like to bring her a bowl that is not awful.”'),
     say('sheet', 'grandma', 'It was a little awful. I drank every drop.', 'happy'),
@@ -545,7 +545,7 @@ export const ENDINGS: Readonly<Record<number, readonly StoryLine[]>> = {
     say('alone', 'chasen', '…', 'sad'),
   ],
   39: [
-    say('contest', 'fuku', 'Gen is first! And second, by one whisker, the small one with the foam on his nose!', 'happy'),
+    say('contest', 'fuku', 'Two go on to the final. Gen! And the small one, with the foam on his nose!', 'happy'),
     say('contest', 'grandma', 'Chasen! That is you!', 'happy'),
     tell('contest', 'Gen looks over. Then he nods. Once.'),
     say('contest', 'fuku', 'Did you see that? For Gen, that was a speech!', 'happy'),
@@ -565,7 +565,7 @@ export const ENDINGS: Readonly<Record<number, readonly StoryLine[]>> = {
     tell('swap', 'Then Gen turns around. He walks past the judges, and puts his bowl down in front of Chasen.'),
     say('swap', 'gen', '…For you.'),
     tell('swap', 'And Chasen? He has made his for Gen.'),
-    tell('swap', 'It is a bit lumpy. Gen drinks it slowly, to the last drop. It has been a long time since anybody made him one.'),
+    tell('swap', 'It is a bit lumpy. Gen drinks every drop. He has had better ones. But never one that was meant only for him.'),
     say('swap', 'fuku', 'And how am I to judge these? They are not for me!', 'happy'),
     say('ribbon', 'fuku', 'First, Gen! For a bowl that I will still remember tomorrow.', 'happy'),
     say('ribbon', 'fuku', 'And last, Chasen. Most of it is on the table.', 'happy'),

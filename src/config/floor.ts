@@ -31,6 +31,12 @@ export function contestSpot(tables: number): Spot {
   return { u: tables >= 5 ? 0.695 : tables === 4 ? 0.81 : 0.73, v: 0.64 };
 }
 
+/** Where Pon waits with his bag: far at the back as well, in the gap where nobody else sits. */
+export function ponSpot(tables: number): Spot {
+  const [first, next] = [tableSpot(0, tables).u, tableSpot(1, tables).u];
+  return { u: (first + next) / 2 + 0.01, v: 0.63 };
+}
+
 export function tableSpot(table: number, tables: number): Spot {
   return (TABLES[tables] ?? TABLES[2]!)[table] ?? TABLES[2]![0]!;
 }

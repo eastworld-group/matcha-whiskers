@@ -16,7 +16,7 @@ import { DEPTH, type DayView } from './View';
 
 const { lamps, drift, spark, coin, happy, badge, art } = PARTY_LOOK;
 type Image = Phaser.GameObjects.Image;
-const signs = ['heart', 'silky', 'flow', 'golden', 'art', 'ice', 'fizz', 'berry', 'honey', 'roast', 'ube', 'sugar', 'sesame', 'pour', 'pair', 'kitten', 'cake'] as const satisfies readonly Feat[];
+const signs = ['heart', 'silky', 'flow', 'golden', 'art', 'ice', 'fizz', 'berry', 'honey', 'roast', 'ube', 'sugar', 'sesame', 'lemon', 'pour', 'pair', 'kitten', 'cake'] as const satisfies readonly Feat[];
 
 /** One component of a quadratic arc. Positive offset bends right or down. */
 export function arc(from: number, to: number, offset: number, t: number): number {
@@ -549,6 +549,10 @@ function drawStar(p: Pen, name: Feat): void {
     case 'sesame':
       disc(p, 0, 0, r, '#8d8078', INK);
       for (const [x, y] of [[-half * 0.8, -half * 0.3], [half * 0.7, -half * 0.6], [0, half * 0.8]] as const) disc(p, x, y, r * 0.16, INK, null);
+      break;
+    case 'lemon':
+      disc(p, 0, 0, r, '#ffd84f', INK);
+      for (let i = 0; i < 3; i++) line(p, [Math.cos((i * Math.PI) / 3) * half, Math.sin((i * Math.PI) / 3) * half, -Math.cos((i * Math.PI) / 3) * half, -Math.sin((i * Math.PI) / 3) * half], PAINT.cream, art.edge);
       break;
     case 'pour':
       p.beginPath();

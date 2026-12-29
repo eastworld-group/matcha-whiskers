@@ -286,7 +286,7 @@ export type Shot =
   | 'river' | 'under' | 'sparkler'
   | 'aboard' | 'over' | 'along' | 'shopping' | 'shelter' | 'wheel' | 'mend' | 'plank' | 'button'
   | 'winter' | 'nighttrain' | 'coin' | 'tin' | 'gold' | 'maples' | 'nara' | 'pillar' | 'goldcup'
-  | 'shade' | 'towelback' | 'sheet' | 'alone' | 'lend' | 'contest' | 'swap' | 'ribbon' | 'farewell'
+  | 'shade' | 'drizzle' | 'towelback' | 'sheet' | 'alone' | 'lend' | 'contest' | 'swap' | 'ribbon' | 'farewell'
   | 'harbour' | 'bag' | 'lemonface' | 'ferrygate' | 'workshop' | 'paddles' | 'mrrp' | 'pier' | 'late' | 'lantern' | 'stand' | 'kept'
   | 'sea' | 'beach' | 'gate' | 'boat' | 'paw' | 'cross' | 'sail' | 'towel';
 

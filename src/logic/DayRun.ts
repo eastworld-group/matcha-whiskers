@@ -53,6 +53,7 @@ type State = Writable<Omit<DaySnapshot, 'guests' | 'tables' | 'rail' | 'trays' |
   cake: { slices: number; most: number; progress: number } | null;
   kitten: { stage: KittenStage; progress: number } | null;
   helper: { table: number; progress: number } | null;
+  water: { table: number; progress: number } | null;
   practice: ItemId[];
   goal: { feat: Feat; count: number; have: number };
   foam: { count: number; have: number };
@@ -647,7 +648,7 @@ export class DayRun {
   private unwantedTray(sure: boolean): number {
     const { trays } = this.state;
     const now = (item: DrinkId) => this.state.guests.some(({ stage, order, more }) => stage !== 'leaving' && order.some((part) => part.item === item && (more || (stage !== 'eating' && !part.sent))));
-    const later = (item: DrinkId) => this.visitors.some(({ drink }, i) => i >= this.arrived && drink === item);
+    const later = (item: DrinkId) => this.visitors.some(({ drink, second }, i) => i >= this.arrived && (drink === item || second === item));
     const useless = trays.findIndex((one) => one && !now(one.item) && !later(one.item));
     return useless >= 0 || sure ? useless : trays.findIndex((one) => one && !now(one.item));
   }
@@ -909,7 +910,7 @@ export class DayRun {
     }
     // Alone in the end: nobody was kept waiting.
     if (others.length === 0) guest.letOthers = true;
-    this.dispatch(guest, isDrink, made, paws, from);
+    this.dispatch(guest, (item) => item === made, made, paws, from);
     if (feat) this.spark(feat, guest.table);
     if (pour === 2) this.spark('pour', guest.table);
     if (paws === 3) this.spark('silky', guest.table);
@@ -1678,7 +1679,7 @@ function withMore(guests: readonly Visitor[], more: number): readonly Visitor[] 
   const isTwin = (one?: Visitor) => !!one && GUESTS[one.guest].habit === 'twins';
   const middle = Math.ceil(guests.length / 2);
   const half = isTwin(guests[middle - 1]) && isTwin(guests[middle]) ? middle + 1 : middle;
-  const again = guests.filter(({ guest }) => GUESTS[guest].habit !== 'twins').slice(0, more).map(({ guest, drink, sweet }): Visitor => ({ guest, drink, ...(sweet && { sweet }) }));
+  const again = guests.filter(({ guest }) => GUESTS[guest].habit !== 'twins').slice(0, more).map(({ guest, drink, second, sweet }): Visitor => ({ guest, drink, ...(second && { second }), ...(sweet && { sweet }) }));
   return [...guests.slice(0, half), ...again, ...guests.slice(half)];
 }
 

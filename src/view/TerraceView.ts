@@ -440,8 +440,11 @@ export class TerraceView implements DayView {
       // All eyes on the waiter.
       if (!happy && !guest.asleep) {
         const glad = this.actors.find((one) => one !== actor && one.id && one.seat >= 0 && one.joyAge < motion.joySeconds);
+        // Two who do not speak look the other way.
+        const other = day.day < QUARREL.until && QUARREL.cats.includes(guest.guest) && this.actors.find((one) => one !== actor && one.seat >= 0 && one.id && day.guests.some(({ id, guest: who }) => id === one.id && who !== guest.guest && QUARREL.cats.includes(who)));
         // A new place: look around first. And who would not turn to somebody who is so happy?
         if (actor.satAge < motion.aroundSeconds) look = Math.sin((actor.satAge / motion.aroundSeconds) * TAU) * motion.look;
+        else if (other) look = -Math.sign(other.x - seat.x) * motion.look;
         else if (glad) look = Math.sign(glad.x - seat.x) * motion.look * Math.abs(gaze);
         else look = Math.max(-1, Math.min(1, (spotPlace(place, day.waiter).x - seat.x) / (place.stage.w * 0.3))) * motion.look * gaze;
       }

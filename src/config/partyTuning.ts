@@ -67,6 +67,10 @@ export const SURROUNDINGS: Readonly<Record<StopId | 'evening' | 'rain', Surround
   okinawa: { air: [0.034, 360, 0.85, 7], calls: [CALLS.gull, CALLS.glass], every: [9, 11] },
   /** Wide wet hills, a bird somewhere, bamboo. */
   yame: { air: [0.018, 620, 0.5, 9], calls: [CALLS.warbler, CALLS.bamboo, CALLS.drip], every: [6, 8] },
+  /** Ropes, gulls, and small waves against the wall. */
+  hiroshima: { air: [0.028, 340, 0.6, 6], calls: [CALLS.gull, CALLS.gull, CALLS.bicycle], every: [7, 9] },
+  /** Shallow water and wooden paddles in the wind. */
+  miyajima: { air: [0.024, 420, 0.8, 8], calls: [CALLS.bamboo, CALLS.gull, CALLS.warbler], every: [7, 9] },
   /** Steady and soft, with a drop from the awning now and then. */
   rain: { air: [0.05, 1500, 0.18, 6], calls: [CALLS.drip, CALLS.drip, CALLS.glass], every: [2, 4] },
   evening: { air: [0.006, 420, 0.5, 9], calls: [CALLS.cricket, CALLS.cricket, CALLS.cricket, CALLS.glass], every: [2, 4] },

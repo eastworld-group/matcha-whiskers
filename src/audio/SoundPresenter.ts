@@ -135,6 +135,10 @@ export class SoundPresenter implements Presenter {
         }
         if (stage === 'caught') this.sequence(day.caught, day.caught.gap);
       }),
+      bus.on('water', () => {
+        this.tap(day.cup);
+        this.tap(day.reply, day.mewGap);
+      }),
       bus.on('cake', () => this.tap(day.parked)),
       bus.on('ice', () => this.sequence(day.ice, day.ice.gap)),
       bus.on('mix', ({ what, progress }) => this.work(what, progress)),
@@ -252,6 +256,7 @@ export class SoundPresenter implements Presenter {
   private work(what: MixId, progress: number): void {
     if (what === 'soda') this.air(day.pump);
     else if (what === 'roast') this.air(day.shake);
+    else if (what === 'lemon') this.tap(day.squash);
     else this.tap(what === 'berry' ? day.squash : day.syrup);
     if (progress > 0) this.note(day.scale[Math.round(progress * TUNING.mix.steps)]!, day.mix);
   }

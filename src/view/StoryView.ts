@@ -38,7 +38,7 @@ const PAINTED: Partial<Record<Shot, ArtName>> = {
   aboard: 'story-aboard', over: 'story-over', along: 'story-tokyo-two', shopping: 'story-shopping',
   shelter: 'story-shelter', wheel: 'story-wheel', mend: 'story-mend', plank: 'story-plank', button: 'story-button',
   sea: 'story-sea', beach: 'story-beach', gate: 'story-gate', boat: 'story-boat', paw: 'story-paw', cross: 'story-cross', sail: 'story-sail', towel: 'story-towel',
-  shade: 'story-shade', towelback: 'story-towelback', sheet: 'story-sheet', alone: 'story-alone', lend: 'story-lend', contest: 'story-contest', swap: 'story-swap', ribbon: 'story-ribbon', farewell: 'story-farewell',
+  shade: 'story-shade', drizzle: 'story-drizzle', towelback: 'story-towelback', sheet: 'story-sheet', alone: 'story-alone', lend: 'story-lend', contest: 'story-contest', swap: 'story-swap', ribbon: 'story-ribbon', farewell: 'story-farewell',
 };
 /** The layers of the shots that are not one painting. */
 const LAYERS: Partial<Record<Shot, readonly ArtName[]>> = {
@@ -71,7 +71,7 @@ const PAWS = { apart: 98, wide: 112, high: 84, line: 10, ink: 0x5b2c1a, colour: 
 type Air = 'petal' | 'drop' | 'light' | 'wisp' | 'snow' | 'maple';
 const AIR: Partial<Record<Shot, Air>> = {
   title: 'petal', cloth: 'petal', gust: 'petal', asleep: 'petal', awake: 'petal', home: 'petal', goodbye: 'petal', reunion: 'petal',
-  rain: 'drop', storm: 'drop', warm: 'drop', friends: 'drop', newphoto: 'petal', teahouse: 'petal', dance: 'light', fog: 'wisp', tokyo: 'light', stall: 'light', letter: 'light', bowls: 'wisp',
+  rain: 'drop', drizzle: 'drop', storm: 'drop', warm: 'drop', friends: 'drop', newphoto: 'petal', teahouse: 'petal', dance: 'light', fog: 'wisp', tokyo: 'light', stall: 'light', letter: 'light', bowls: 'wisp',
   snow: 'snow', carver: 'maple', whisk: 'maple', festival: 'light', together: 'light', ferry: 'petal', sparkler: 'light', gate: 'drop', boat: 'light', aboard: 'petal', over: 'petal', along: 'light', shopping: 'light', shelter: 'drop', wheel: 'drop', mend: 'light', plank: 'light', button: 'light',
   winter: 'snow', coin: 'light', tin: 'maple', gold: 'light', maples: 'maple', nara: 'maple', pillar: 'light', goldcup: 'light',
   towelback: 'drop', alone: 'wisp', lend: 'drop', contest: 'petal', swap: 'light', ribbon: 'petal', farewell: 'light',

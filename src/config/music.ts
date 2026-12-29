@@ -181,6 +181,32 @@ export const TUNES: Readonly<Record<TuneId, Tune>> = {
       { phrase: 'theme', lead: 'kalimba', under: 'koto', bass: true, beat: true }, { phrase: 'own', lead: 'flute', bass: true },
     ],
   },
+  /** A harbour in the afternoon sun: two short calls and an answer, like two boats. */
+  hiroshima: {
+    bpm: 80, steps: 8, picks: 'koto', pattern: '0.2.3.2.',
+    own: {
+      chords: ['F', 'C', 'Dm', 'Am', 'F', 'C', 'G', 'C'],
+      line: `C5 . A4 - C5 - D5 . | E5 - - D5 C5 - . . | D5 . A4 - D5 - F5 . | E5 - - - . . . . |
+             F5 . E5 - C5 - A4 . | G4 - C5 - E5 - D5 . | D5 - B4 - G4 - B4 . | C5 - - - - - . .`,
+    },
+    parts: [
+      { phrase: 'own', lead: 'kalimba', bass: true }, { phrase: 'own', lead: 'flute', bass: true, beat: true }, { phrase: 'answer', bass: true },
+      { phrase: 'theme', lead: 'flute', under: 'koto', bass: true, beat: true }, { phrase: 'own', bass: true },
+    ],
+  },
+  /** The water goes, and the water comes. Long notes, and room after each of them. */
+  miyajima: {
+    bpm: 64, steps: 8, picks: 'koto', pattern: '0..3.2..',
+    own: {
+      chords: ['Dm', 'Am', 'F', 'C', 'Dm', 'Am', 'G', 'C'],
+      line: `D5 - - - F5 - E5 - | C5 - - - A4 - . . | A4 - C5 - F5 - - . | E5 - - - - - . . |
+             D5 - - - A5 - G5 - | E5 - - - C5 - . . | D5 - B4 - G4 - A4 . | C5 - - - - - . .`,
+    },
+    parts: [
+      { phrase: 'own', lead: 'flute' }, { phrase: 'own', lead: 'koto', bass: true }, { phrase: 'answer', lead: 'flute', bass: true },
+      { phrase: 'theme', lead: 'box', under: 'koto', bass: true }, { phrase: 'own', lead: 'kalimba', bass: true },
+    ],
+  },
   /** Slow waves and island strings, in the bright scale of the south: C E F G B. */
   okinawa: {
     bpm: 76, steps: 8, picks: 'koto', pattern: '0.3.2.3.',

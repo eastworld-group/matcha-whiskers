@@ -24,11 +24,18 @@ RULES = {
 CANVAS = (640, 760)
 HEAD = (448, 472)
 GROUND = (744, 752)
+# A wide hat behind the head is not part of the cat: left of the first and right of the second column, above that row, nothing is measured.
+BRIMS = {'fuku': (128, 512, 206)}
 
 
 def solid(path):
     """The silhouette without whiskers and other thin things, and where its lowest point is in the picture."""
     alpha = Image.open(path).convert('RGBA').getchannel('A').point(lambda a: 255 if a > 127 else 0)
+    brim = BRIMS.get(path.split('/')[-1].split('-')[0])
+    if brim:
+        left, right, low = brim
+        alpha.paste(0, (0, 0, left, low))
+        alpha.paste(0, (right, 0, alpha.width, low))
     size = max(3, round(alpha.width * 0.05) | 1)
     wide = Image.new('L', (alpha.width + 2 * size, alpha.height + 2 * size))
     wide.paste(alpha, (size, size))
