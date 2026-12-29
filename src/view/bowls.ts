@@ -3,7 +3,7 @@ import { TUNING } from '../config/tuning';
 import { ellipse, finish, line, type Pen } from './ArtSheet';
 import { INK, PAINT } from './palette';
 
-type Motif = 'chip' | 'glaze' | 'waves' | 'leaves' | 'seams' | 'moon';
+type Motif = 'chip' | 'glaze' | 'waves' | 'leaves' | 'seams' | 'moon' | 'straw';
 export interface BowlLook {
   readonly fill: string;
   readonly shade: string;
@@ -11,7 +11,7 @@ export interface BowlLook {
   readonly motif: Motif;
 }
 
-/** The big bowl at every step, in the same colours as the small pictures `bowl-1` to `bowl-6`. */
+/** The big bowl at every step, in the same colours as the small pictures `bowl-1` to `bowl-7`. */
 export const BOWLS: readonly BowlLook[] = [
   { fill: '#e6b592', shade: '#d49e7a', foot: '#d49e7a', motif: 'chip' },
   { fill: PAINT.cream, shade: PAINT.creamShade, foot: PAINT.creamShade, motif: 'glaze' },
@@ -19,6 +19,7 @@ export const BOWLS: readonly BowlLook[] = [
   { fill: '#a8d77c', shade: '#8fc265', foot: '#8fc265', motif: 'leaves' },
   { fill: '#d9c1ec', shade: '#c4a8de', foot: '#c4a8de', motif: 'seams' },
   { fill: '#4a62b4', shade: '#3c5199', foot: '#3c5199', motif: 'moon' },
+  { fill: '#3c7d62', shade: '#316a53', foot: '#316a53', motif: 'straw' },
 ];
 
 const STEPS = 72;
@@ -117,6 +118,14 @@ const MOTIFS: Readonly<Record<Motif, (pen: Pen) => void>> = {
       line(pen, [x, y - 3, x + 6 * bend, y + 7, x - 2 * bend, y + 13, x + 5 * bend, y + 26], '#e8b53c', 3.4);
       line(pen, [x + 6 * bend, y + 7, x + 15 * bend, y + 9], '#e8b53c', 2.6);
     }
+  },
+  straw(pen) {
+    for (let x = -96; x <= 96; x += 12) {
+      const y = lipAt(x) + 10;
+      line(pen, [x - 3, y - 5, x + 3, y, x - 3, y + 5], '#f4e3a0', 2.4);
+    }
+    ellipse(pen, 0, lipAt(0) + 10, 9, 5, -0.6);
+    finish(pen, '#cfe78c', '#316a53', 1.6);
   },
   moon(pen) {
     ellipse(pen, 0, lipAt(0) + 10, 8, 7);

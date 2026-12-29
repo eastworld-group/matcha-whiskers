@@ -102,7 +102,7 @@ export const GUESTS: Readonly<Record<GuestId, Regular>> = {
     trait: 'Merry', says: { hello: ['Two, please! Always two.', 'What? Oh. Yes, tea!'], waits: ['Shade makes it sweet.'], glad: ['One for whoever comes next!'], fine: ['Good leaves, good day.'] },
   },
   gen: {
-    name: 'Gen', habit: 'exact', from: 37, likes: 'stones', about: 'Says nothing and sees everything', wish: 'Water just to the line, and silky foam',
+    name: 'Gen', habit: 'exact', from: 37, likes: 'stones', about: 'Silent, but he sees it all', wish: 'To the line, and silky foam',
     trait: 'Silent', says: { hello: ['…', '…Tea.'], waits: ['…'], glad: ['…Good.'], fine: ['…'] },
   },
 };

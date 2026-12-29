@@ -326,7 +326,7 @@ export const TUNING = {
     /** Extra coins from every guest who sits in its shade. */
     sail: { costs: [760], power: [0, 3] },
     /** The ladder of whisks. Each one is a little better, never a different game. */
-    whisk: { costs: [30, 110, 280, 560, 950], power: [1, 1.1, 1.2, 1.32, 1.45, 1.6] },
+    whisk: { costs: [30, 110, 280, 560, 950, 1700], power: [1, 1.1, 1.2, 1.32, 1.45, 1.6, 1.75] },
     /** What the levels do is in `pour` and `sift`. */
     kettle: { costs: [45, 210, 640], power: [0, 1, 2, 3] },
     sieve: { costs: [60, 260], power: [0, 1, 2] },
@@ -336,7 +336,7 @@ export const TUNING = {
     ironUp: { costs: [140, 230, 340, 520, 760], power: [0, 1, 2, 3, 4, 5] },
     cakeUp: { costs: [110, 280, 600], power: [0, 1, 2, 3] },
     /** Extra coins for every drink. */
-    bowls: { costs: [30, 110, 280, 560, 950], power: [0, 1, 2, 3, 5, 7] },
+    bowls: { costs: [30, 110, 280, 560, 950, 1700], power: [0, 1, 2, 3, 5, 7, 9] },
     /** Extra coins for each of these sweets. */
     dangoTaste: { costs: [120, 420], power: [0, 3, 7] },
     cakeTaste: { costs: [150, 480], power: [0, 3, 8] },

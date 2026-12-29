@@ -875,8 +875,8 @@ const steps = (art: 'whisk' | 'kettle' | 'sifter' | 'bowl' | 'seat', names: read
 export const EXTRAS: readonly Extra[] = [
   {
     id: 'whisk', shelf: 'kitchen', icon: 'whisk-1', name: 'Whisk', from: 1,
-    steps: steps('whisk', ['Basic whisk', 'Bamboo whisk', 'Fine whisk', 'Smoked whisk', 'Master’s whisk', 'Golden whisk']),
-    effects: ['Foams a little faster', '80 thin tines, finer foam', 'Strong and springy', 'Carved by Master Take', 'The finest there is'],
+    steps: steps('whisk', ['Basic whisk', 'Bamboo whisk', 'Fine whisk', 'Smoked whisk', 'Master’s whisk', 'Golden whisk', 'Evergreen whisk']),
+    effects: ['Foams a little faster', '80 thin tines, finer foam', 'Strong and springy', 'Carved by Master Take', 'The finest there is', 'Light as a leaf'],
   },
   {
     id: 'kettle', shelf: 'kitchen', icon: 'kettle-1', name: 'Kettle', from: 2,
@@ -894,8 +894,8 @@ export const EXTRAS: readonly Extra[] = [
   { id: 'ironUp', shelf: 'kitchen', icon: 'iron', name: 'Taiyaki iron', from: 10, with: 'iron', effects: ['Bakes a little faster', 'Two fish at once', 'Bakes faster again', 'Three fish at once', 'Fish stay golden longer'] },
   {
     id: 'bowls', shelf: 'food', icon: 'bowl-1', name: 'Tea bowls', from: 1,
-    steps: steps('bowl', ['Clay bowl', 'Cream bowl', 'Wave bowl', 'Leaf bowl', 'Gold seam bowl', 'Moon bowl']),
-    effects: ['Every drink pays 1 more', 'Every drink pays 2 more', 'Every drink pays 3 more', 'Every drink pays 5 more', 'Every drink pays 7 more'],
+    steps: steps('bowl', ['Clay bowl', 'Cream bowl', 'Wave bowl', 'Leaf bowl', 'Gold seam bowl', 'Moon bowl', 'Evergreen bowl']),
+    effects: ['Every drink pays 1 more', 'Every drink pays 2 more', 'Every drink pays 3 more', 'Every drink pays 5 more', 'Every drink pays 7 more', 'Every drink pays 9 more'],
   },
   { id: 'dangoTaste', shelf: 'food', icon: 'dango-golden', name: 'Dango recipe', from: 3, with: 'grill', effects: ['Sweet soy glaze: pays 3 more', 'Three colours: pays 7 more'] },
   { id: 'cakeTaste', shelf: 'food', icon: 'cake-slice', name: 'Cake recipe', from: 5, with: 'cake', effects: ['With strawberries: pays 3 more', 'Three layers: pays 8 more'] },

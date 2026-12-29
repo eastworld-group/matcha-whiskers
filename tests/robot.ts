@@ -128,7 +128,8 @@ export class Robot {
         }
         run.release(ms);
         if (spoiled(now)) return this.did(run.pourOut(ms));
-        if (drink === 'iced' && !bowl.ice) this.did(run.pressStation('ice', ms) || true);
+        if (drink === 'latte' && bowl.phase === 'whisk') this.did(run.pressStation('milk', ms) || true);
+        else if (drink === 'iced' && !bowl.ice) this.did(run.pressStation('ice', ms) || true);
         else if (drink === 'strawberry' && !bowl.berries) this.did(run.pressStation('berry', ms) || true);
         else if (drink === 'honey' && !bowl.honey) this.did(run.pressStation('honey', ms) || true);
         else if (drink === 'hojicha' && !bowl.roast) this.did(run.pressStation('roast', ms) || true);
