@@ -259,9 +259,12 @@ it('measures five finished drawings on the phone and in an exported code', () =>
   expect(count).toBe(5);
   const size = (data: object) => new TextEncoder().encode(JSON.stringify(data)).length;
   const code = toCode(after);
-  expect(code).toBe(toCode(before));
   expect(code.length).toBeLessThan(CODE_LIMIT);
-  expect(fromCode(code)).toMatchObject({ day: 52 });
+  // The copy goes on in the middle of the day, so the drawings travel along.
+  const drawings = (data: object) => [...JSON.stringify(data).matchAll(/"cream":\[(-?\d)/g)].length;
+  const copy = fromCode(code)!;
+  expect(copy).toMatchObject({ day: 52 });
+  expect(drawings(copy)).toBe(drawings(after));
   expect(size(after) - size(before)).toBeLessThan(4000);
   console.log('Five drawings, JSON bytes', size(before), size(after), 'MW2 characters', toCode(before).length, code.length);
 });

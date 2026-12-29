@@ -5,7 +5,7 @@ import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents, GameSnapshot, MixId, Phase } from '../shared/types';
 import { ArtSheet, finish, line, type Pen } from './ArtSheet';
-import { follow, lerp } from './motion';
+import { CALM, follow, lerp } from './motion';
 import { picture, scaleFor, swap, toolArt } from './pictures';
 import { INK, PAINT } from './palette';
 import { DEPTH, type View } from './View';
@@ -236,8 +236,8 @@ export class ToolsView implements View {
   }
 
   /** The whisk itself never lags behind the finger. Only its lean does. */
-  private moveWhisk({ phase, whisk, whisking, ice, fizz, berries, honey, roast, ube, sugar, sesame, lemon, chestnut }: GameSnapshot, dt: number): void {
-    const { leanPerSpeed, leanLimit, leanLag } = TUNING.whisk;
+  private moveWhisk({ phase, whisk, whiskLevel, whisking, ice, fizz, berries, honey, roast, ube, sugar, sesame, lemon, chestnut }: GameSnapshot, dt: number): void {
+    const { leanPerSpeed, leanLimit, leanLag, quickerPerLevel } = TUNING.whisk;
     const lean = whisking ? TUNING.whisk.lean : TUNING.whisk.restLean;
     this.whisk.setVisible(phase === 'whisk');
     if (phase !== 'whisk') {
@@ -253,10 +253,10 @@ export class ToolsView implements View {
     // Nobody holds it: it leans on the rim, out of the way.
     const speed = dt > 0 ? (whisk.x - this.lastX) / 2 / dt : 0;
     this.lastX = whisk.x;
-    const extra = whisking ? Math.min(leanLimit, Math.max(-leanLimit, speed * leanPerSpeed)) : 0;
+    const extra = whisking && !CALM ? Math.min(leanLimit, Math.max(-leanLimit, speed * leanPerSpeed)) : 0;
     // Near the right edge the handle stands up, so it stays on screen.
     const room = Math.asin(Math.min(1, Math.max(0, (this.edge - HANDLE.half - this.whisk.x) / HANDLE.height)));
-    this.lean = Math.min(room, follow(this.lean, Math.min(room, lean + extra), whisking ? leanLag : ui.kettleLag, dt));
+    this.lean = Math.min(room, follow(this.lean, Math.min(room, lean + extra), whisking ? leanLag - quickerPerLevel * whiskLevel : ui.kettleLag, dt));
     this.whisk.rotation = this.lean;
   }
 }

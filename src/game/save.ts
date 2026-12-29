@@ -95,7 +95,10 @@ function upToDate(kept: object): Progress {
   const moment = now.now;
   const oldRail = moment?.waiter && !Array.isArray(moment.waiter.pairs);
   // Only a game opened from an older save needs coins set aside on its first visit.
-  return { ...now, reserved: now.reserved === true,
+  // An older save or code has no first bowl waiting, even if it owns a better whisk.
+  const { oldFoam, ...rest } = now;
+  return { ...rest, reserved: now.reserved === true,
+    ...(oldFoam !== undefined && Number.isFinite(oldFoam) && oldFoam >= 0 && oldFoam <= 1 && { oldFoam }),
     ...(oldRail && { now: { ...moment, waiter: { ...moment.waiter, pairs: [] } } }),
   };
 }
@@ -366,7 +369,8 @@ export function replaceGame(kept?: object): boolean {
     const now = localStorage.getItem(KEY) ?? '';
     // A copy that was only loaded, and not played, must not push out the game from before it. Going back and forth still works.
     const mark = markOf(now);
-    const goesBack = markOf(backup ?? '') === markOf(next);
+    // Two copies of one day can look alike, so only exactly the game that waits there counts as going back.
+    const goesBack = !!kept && JSON.stringify(kept) === JSON.stringify(previousGame());
     const onlyLoaded = !!backup && mark !== '' && mark === localStorage.getItem(LOADED) && !goesBack;
     if (!onlyLoaded) localStorage.setItem(before, now);
     try {

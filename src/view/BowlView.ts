@@ -5,7 +5,7 @@ import type { EventBus } from '../shared/events';
 import type { BowlPoint, DaySnapshot, GameEvents, GameSnapshot, MixId } from '../shared/types';
 import { ArtSheet, box, drawPaw, ellipse, finish, type Pen } from './ArtSheet';
 import { drawBlend, drawCurl } from './honeyCurl';
-import { along, clamp01, follow, lerp, mixColour, pop, seeded, smooth } from './motion';
+import { along, CALM, clamp01, follow, lerp, mixColour, pop, seeded, smooth } from './motion';
 import { BOWLS, drawBowl, drawChestnut } from './bowls';
 import { MilkCat } from './MilkCat';
 import { COLOUR, INK, PAINT } from './palette';
@@ -20,6 +20,7 @@ type Stops = readonly (readonly [foam: number, value: number])[];
 type BubbleLook = { readonly share: Stops; readonly size: Stops; readonly alpha: Stops };
 
 const LOOK = TUNING.foamLook;
+const flourish = TUNING.whisk.flourish;
 /** The rim that fills up, in drawing units, and its two colours. */
 const RIM = { rx: 111, ry: 76, y: -4, width: 8, steps: 120, done: 0x8cc06a, silky: 0xfbd868, water: 0x8fcfe6, near: 0xd6ecb8, right: 0x8cc06a, mark: 0x4f7f3a };
 /** Its colour while something is worked in. */
@@ -107,6 +108,11 @@ export class BowlView implements View {
   private readonly ring: Phaser.GameObjects.Graphics;
   private readonly crown: Phaser.GameObjects.Image;
   private ringAt = -1;
+  private markAt = -1;
+  private flourishLevel = -1;
+  private flourishAge = 1;
+  private flourishX = 0;
+  private flourishY = 0;
   private crownAge = 0;
   private refusal = 0;
   private tools: Phaser.GameObjects.Container | null = null;
@@ -252,6 +258,18 @@ export class BowlView implements View {
     const bounce = () => (this.bounce = 1);
     this.offs = [
       bus.on('sift', bounce),
+      bus.on('stroke', ({ at }) => {
+        if (this.flourishLevel !== -1) return;
+        const { water, whiskLevel } = scene.snapshot.bowl;
+        this.flourishLevel = whiskLevel;
+        if (!whiskLevel) return;
+        this.placeTip(at, water);
+        const pull = Math.max(1, Math.hypot(this.tip.x, this.tip.y) / flourish.reach);
+        this.flourishX = RX * this.tip.x / pull;
+        this.flourishY = RY * this.tip.y / pull;
+        this.flourishAge = 0;
+        if (whiskLevel === 5) this.glints(true);
+      }),
       bus.on('served', () => {
         this.lifting = true;
         this.travel = 0;
@@ -340,6 +358,7 @@ export class BowlView implements View {
     this.placeTip(snapshot.whisk, water);
     this.trackWhisk(snapshot, dt);
     this.moveRipples(dt);
+    if (this.flourishAge < 1) this.firstWake(this.flourishLevel, dt);
     this.melt(dt);
     this.milkCat.update(snapshot.milk, dt, this.scene.snapshot);
     this.showToppings(snapshot, dt);
@@ -370,6 +389,9 @@ export class BowlView implements View {
   }
 
   private reset(): void {
+    if (this.flourishAge < 1 && this.flourishLevel === 5) this.glints(false);
+    this.flourishLevel = -1;
+    this.flourishAge = 1;
     this.lifting = false;
     this.glide = 1;
     this.crescent.setVisible(false);
@@ -394,7 +416,7 @@ export class BowlView implements View {
   }
 
   /** First the rim tells how much water is in, with a green part where it is just right. Then one turn is a finished matcha, and a second one in gold is silky foam. */
-  private showRing({ phase, foam, foamStage, mix, water, band }: GameSnapshot, dt: number): void {
+  private showRing({ phase, foam, oldFoam, foamStage, mix, water, band }: GameSnapshot, dt: number): void {
     const { ring, crown } = this;
     const pours = phase === 'pour';
     const shows = pours || phase === 'whisk' || phase === 'milk';
@@ -405,7 +427,9 @@ export class BowlView implements View {
     if (!shows) return void (this.ringAt = -1);
     // While something is worked in, the ring shows how far that is.
     const at = pours ? -1000 - Math.round(water * RIM.steps * 2) : mix ? -2 - Math.round(mix.progress * RIM.steps) : foamStage + Math.round(foam * RIM.steps);
-    if (at === this.ringAt) return;
+    const mark = oldFoam === null ? -1 : Math.round(oldFoam * RIM.steps);
+    if (at === this.ringAt && mark === this.markAt) return;
+    this.markAt = mark;
     this.ringAt = at;
     const [, fine, silky] = TUNING.foam.stages;
     ring.clear();
@@ -419,8 +443,23 @@ export class BowlView implements View {
       return arc(ring, fillLine + band - 0.006, RIM.width, RIM.right, fillLine - band + 0.006);
     }
     if (mix) return arc(ring, mix.progress, RIM.width, MIXES[mix.what]);
-    arc(ring, clamp01(foam / fine), RIM.width, RIM.done);
-    arc(ring, clamp01((foam - fine) / (silky - fine)), RIM.width, RIM.silky);
+    const green = clamp01(foam / fine);
+    const gold = clamp01((foam - fine) / (silky - fine));
+    arc(ring, green, RIM.width, RIM.done);
+    arc(ring, gold, RIM.width, RIM.silky);
+    if (oldFoam === null || oldFoam >= silky) return;
+    // On the second lap the old whisk can still be finishing its first.
+    const tick = oldFoam < fine ? oldFoam / fine : (oldFoam - fine) / (silky - fine);
+    const { tickGap, tickWidth, tickLength } = TUNING.whisk;
+    if (tick < tickGap || tick > 1 - tickGap || Math.abs(tick - green) < tickGap || Math.abs(tick - gold) < tickGap) return;
+    const angle = tick * Math.PI * 2 - Math.PI / 2;
+    const x = Math.cos(angle);
+    const y = Math.sin(angle);
+    const half = tickLength / 2;
+    ring.lineStyle(tickWidth, COLOUR.paper).beginPath();
+    ring.moveTo(x * (RIM.rx - half), RIM.y + y * (RIM.ry - half));
+    ring.lineTo(x * (RIM.rx + half), RIM.y + y * (RIM.ry + half));
+    ring.strokePath();
   }
 
   /** The nozzle and the drawing share bowl space, even when the tea sits low. */
@@ -548,7 +587,7 @@ export class BowlView implements View {
   }
 
   /** Ripples and dragged foam follow the whisk's own movement, so even slow strokes show. */
-  private trackWhisk({ whisking, foam, strokeSpeed }: GameSnapshot, dt: number): void {
+  private trackWhisk({ whisking, foam, strokeSpeed, whiskLevel }: GameSnapshot, dt: number): void {
     const whisk = this.tip;
     const moving = whisking && this.wasWhisking;
     const dx = moving ? whisk.x - this.lastX : 0;
@@ -556,16 +595,17 @@ export class BowlView implements View {
     this.lastX = whisk.x;
     this.lastY = whisk.y;
 
-    if (whisking && !this.wasWhisking) this.travelled = TUNING.bowl.rippleEvery;
+    const spacing = motion.rippleEvery - whiskLevel * motion.closerPerLevel;
+    if (whisking && !this.wasWhisking) this.travelled = spacing;
     this.wasWhisking = whisking;
     this.travelled += Math.hypot(dx, dy) / 2;
-    if (this.tipInTea && this.travelled >= TUNING.bowl.rippleEvery) {
-      this.travelled = 0;
+    if (this.tipInTea && this.travelled >= spacing) {
+      this.travelled %= spacing;
       this.startRipple(whisk.x, whisk.y, clamp01(strokeSpeed / TUNING.stroke.goodFrom));
     }
 
-    this.moveBubbles(this.big, BIG, LOOK.bigBubbles, foam, whisk, dx, dy, dt);
-    this.moveBubbles(this.small, SMALL, LOOK.smallBubbles, foam, whisk, dx, dy, dt);
+    this.moveBubbles(this.big, BIG, LOOK.bigBubbles, foam, whisk, dx, dy, dt, whiskLevel);
+    this.moveBubbles(this.small, SMALL, LOOK.smallBubbles, foam, whisk, dx, dy, dt, whiskLevel);
   }
 
   private moveBubbles(
@@ -577,11 +617,13 @@ export class BowlView implements View {
     dx: number,
     dy: number,
     dt: number,
+    level: number,
   ): void {
-    const { drag, dragReach, settle } = TUNING.bowl;
+    const { drag, settle } = motion;
+    const dragReach = motion.dragReach + level * motion.reachPerLevel;
     const share = along(look.share, foam);
     const alpha = along(look.alpha, foam);
-    const radius = along(look.size, foam);
+    const radius = along(look.size, foam) * (drawn === SMALL ? 1 - level * motion.finerPerLevel : 1);
     const scale = (radius / drawn) * this.art.unit;
     const calm = Math.exp(-dt / settle);
     for (const bubble of bubbles) {
@@ -604,6 +646,67 @@ export class BowlView implements View {
     }
   }
 
+  /** Borrow the same images after their normal update. The next frame puts each
+   * bubble back in its usual place. Only the first reversal signs the bowl. */
+  private firstWake(level: number, dt: number): void {
+    const { seconds, open, fade, twins, fan, curl, arcs, glints, bead } = flourish;
+    const age = this.flourishAge = clamp01(this.flourishAge + dt / seconds);
+    const spread = CALM ? 1 : smooth(age / open);
+    const alpha = clamp01((1 - age) / fade);
+    if (level === 1) {
+      for (let i = 0; i < twins.length; i++) {
+        const ripple = this.ripples[i]!;
+        ripple.age = 1;
+        ripple.image.setPosition(this.flourishX, this.flourishY).setVisible(age < 1)
+          .setAlpha(alpha).setScale(this.art.unit * twins[i]! * lerp(motion.rippleStart, 1, spread));
+      }
+    } else if (level === 2) {
+      for (let i = 0; i < fan.count; i++) {
+        const angle = (i / (fan.count - 1) - 0.5) * fan.spread;
+        this.bead(i, Math.sin(angle) * fan.width * spread, -Math.cos(angle) * fan.height * spread, alpha, fan.size);
+      }
+    } else if (level === 3) {
+      const spring = CALM ? 1 : pop(age / open);
+      for (let i = 0; i < curl.count; i++) {
+        const t = i / (curl.count - 1);
+        const angle = t * curl.turns * Math.PI * 2;
+        const radius = lerp(1, curl.inner, t) * spring;
+        this.bead(i, Math.cos(angle) * radius * curl.width, Math.sin(angle) * radius * curl.height, alpha, bead);
+      }
+    } else if (level === 5) {
+      if (age === 1) this.glints(false);
+      for (let i = 0; i < glints.count; i++) {
+        const offset = i - (glints.count - 1) / 2;
+        const x = offset * glints.gap + (spread - 1) * glints.travel;
+        const y = -offset * glints.rise;
+        const size = glints.long * spread;
+        this.bead(i * 2, x, y, alpha, size, glints.short);
+        this.bead(i * 2 + 1, x, y, alpha, glints.short, size);
+      }
+    } else {
+      // Master's two open arcs meet in a point. Shade closes the other end too.
+      for (let i = 0; i <= arcs.steps; i++) {
+        const t = i / arcs.steps * spread;
+        const x = (2 * t - 1) * arcs.width * (this.flourishX < 0 ? -1 : 1);
+        const y = level === 4 ? 0 : -x * arcs.slope;
+        const bow = arcs.height * (level === 4 ? Math.cos(t * Math.PI / 2) : Math.sin(t * Math.PI));
+        this.bead(i * 2, x, y - bow, alpha, bead);
+        this.bead(i * 2 + 1, x, y + bow, alpha, bead);
+      }
+    }
+  }
+
+  /** The Golden whisk borrows the smooth cream texture for its crossed highlights. */
+  private glints(on: boolean): void {
+    for (let i = 0; i < flourish.glints.count * 2; i++) this.art.use(this.small[i]!.image, on ? 'dab' : 'small');
+  }
+
+  private bead(i: number, x: number, y: number, alpha: number, width: number, height = width): void {
+    const image = this.small[i]!.image;
+    image.setVisible(alpha > 0).setPosition(this.flourishX + x, this.flourishY + y)
+      .setScale(this.art.unit * width, this.art.unit * height).setAlpha(alpha);
+  }
+
   private startRipple(x: number, y: number, strength: number): void {
     const ripple = this.ripples[this.nextRipple]!;
     this.nextRipple = (this.nextRipple + 1) % motion.rippleCount;
@@ -619,8 +722,9 @@ export class BowlView implements View {
     for (const ripple of this.ripples) {
       if (ripple.age >= 1) continue;
       ripple.age = Math.min(1, ripple.age + dt / TUNING.bowl.rippleLife);
-      ripple.image.setScale(this.art.unit * ripple.reach * lerp(motion.rippleStart, 1, smooth(ripple.age)));
-      ripple.image.setAlpha((1 - ripple.age) * ripple.strength);
+      const spread = CALM ? 1 : lerp(motion.rippleStart, 1, smooth(ripple.age));
+      ripple.image.setScale(this.art.unit * ripple.reach * spread);
+      ripple.image.setAlpha((1 - ripple.age) * ripple.strength * (this.flourishAge < 1 ? flourish.wakeAlpha : 1));
       if (ripple.age >= 1) ripple.image.setVisible(false);
     }
   }
@@ -634,7 +738,8 @@ function arc(pen: Phaser.GameObjects.Graphics, share: number, width: number, col
   pen.lineStyle(width, colour).beginPath();
   for (let i = 0; i <= steps; i++) {
     const turn = -Math.PI / 2 + (from + (i / steps) * (share - from)) * Math.PI * 2;
-    const [x, y] = [Math.cos(turn) * RIM.rx, RIM.y + Math.sin(turn) * RIM.ry];
+    const x = Math.cos(turn) * RIM.rx;
+    const y = RIM.y + Math.sin(turn) * RIM.ry;
     if (i === 0) pen.moveTo(x, y);
     else pen.lineTo(x, y);
   }

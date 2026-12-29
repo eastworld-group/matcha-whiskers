@@ -2,9 +2,9 @@ import type * as Phaser from 'phaser';
 import { BOWL_TILT, BOWL_UNITS, type Layout } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
-import type { BowlPoint, GameEvents, GameSnapshot } from '../shared/types';
+import type { BowlPoint, DaySnapshot, GameEvents, GameSnapshot } from '../shared/types';
 import { ArtSheet, box, ellipse, finish, type Pen } from './ArtSheet';
-import { clamp01, lerp, pop } from './motion';
+import { CALM, clamp01, lerp, pop } from './motion';
 import { FONT, INK, PAINT } from './palette';
 import { DEPTH, type View } from './View';
 
@@ -39,8 +39,9 @@ export class EffectsView implements View {
   private readonly offs: (() => void)[];
 
   private wordWait = 0;
+  private firstTurn = true;
 
-  constructor(scene: Phaser.Scene, bus: EventBus<GameEvents>) {
+  constructor(private readonly scene: Phaser.Scene & { readonly snapshot: DaySnapshot }, bus: EventBus<GameEvents>) {
     const art = (this.art = new ArtSheet(scene));
     this.space = scene.add.container(0, 0).setDepth(DEPTH.effects);
     art.add('puff', box(26), drawPuff);
@@ -59,6 +60,10 @@ export class EffectsView implements View {
         if (pour === 2 && !helped) this.say('Just right!', TOP);
       }),
       bus.on('stroke', ({ at, speed, quality }) => {
+        if (this.firstTurn) {
+          this.firstTurn = false;
+          this.wordWait = TUNING.whisk.flourish.seconds;
+        }
         if (quality !== 'good' || Math.random() > fx.wordChance) return;
         this.say(speed > fx.fwipAbove ? 'fwip' : 'swish', at);
       }),
@@ -155,7 +160,7 @@ export class EffectsView implements View {
   }
 
   private say(word: Word, at: BowlPoint): void {
-    if (this.wordWait > 0) return;
+    if (CALM || this.scene.snapshot.bowl.oldFoam !== null || this.wordWait > 0) return;
     this.wordWait = fx.wordGap;
     const x = Math.max(-fx.wordLimit, Math.min(fx.wordLimit, at.x * fx.wordX));
     const bit = this.launch(word, x, at.y * BOWL_UNITS * BOWL_TILT - fx.wordRise, fx.wordSeconds);
@@ -176,6 +181,7 @@ export class EffectsView implements View {
   }
 
   private clear(): void {
+    this.firstTurn = true;
     this.wordWait = 0;
     for (const bit of this.bits) {
       bit.age = bit.life = 0;

@@ -470,6 +470,14 @@ describe('swapping games', () => {
     expect(before(db)).toBe(30);
   });
 
+  it('does not take an older copy of the same day for the way back', async () => {
+    const db = storage();
+    db.set(key, JSON.stringify({ ...at(2), plant: 5 }));
+    expect((await reload()).replaceGame(at(3))).toBe(true);
+    expect((await reload()).replaceGame(at(2))).toBe(true);
+    expect((await reload()).previousGame()).toMatchObject({ day: 2, plant: 5 });
+  });
+
   it('keeps a loaded game that was played on', async () => {
     const db = storage();
     db.set(key, JSON.stringify(at(30)));

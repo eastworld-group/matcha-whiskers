@@ -20,6 +20,9 @@ export class StrokeTracker {
   speed = 0;
   /** How even the recent strokes are, 0 to 1. */
   steadiness: number = TUNING.stroke.neutralSteadiness;
+  /** Both whisks hear the same beats, but forgive different amounts of wobble. */
+  previousSteadiness: number = TUNING.stroke.neutralSteadiness;
+  level = 0;
   touching = false;
   /** Where the latest change of direction happened. */
   turnX = 0;
@@ -94,7 +97,7 @@ export class StrokeTracker {
     this.speed = 0;
     this.time = 0;
     this.forgetRhythm();
-    this.steadiness = TUNING.stroke.neutralSteadiness;
+    this.steadiness = this.previousSteadiness = TUNING.stroke.neutralSteadiness;
   }
 
   private drain(dt: number): void {
@@ -104,7 +107,9 @@ export class StrokeTracker {
     if (this.lastTurn !== null && this.time - this.lastTurn > rhythmPause) this.lastTurn = null;
     if (this.averageGap !== 0 && this.time - this.lastBeat > rhythmPause) this.forgetRhythm();
     if (this.averageGap === 0) {
-      this.steadiness += (neutralSteadiness - this.steadiness) * -Math.expm1(-dt / rhythmPause);
+      const ease = -Math.expm1(-dt / rhythmPause);
+      this.steadiness += (neutralSteadiness - this.steadiness) * ease;
+      this.previousSteadiness += (neutralSteadiness - this.previousSteadiness) * ease;
     }
   }
 
@@ -134,7 +139,7 @@ export class StrokeTracker {
   }
 
   private judgeRhythm(gap: number): void {
-    const { rhythmMemory, humanWobble, wobbleRange } = TUNING.stroke;
+    const { rhythmMemory } = TUNING.stroke;
     this.lastBeat = this.time;
     if (this.averageGap === 0) {
       this.averageGap = gap;
@@ -143,6 +148,12 @@ export class StrokeTracker {
     const difference = Math.abs(gap - this.averageGap) / this.averageGap;
     this.wobble += (difference - this.wobble) * rhythmMemory;
     this.averageGap += (gap - this.averageGap) * rhythmMemory;
-    this.steadiness = 1 - Math.min(1, Math.max(0, (this.wobble - humanWobble) / wobbleRange));
+    this.steadiness = this.score(this.level);
+    this.previousSteadiness = this.score(Math.max(0, this.level - 1));
+  }
+
+  private score(level: number): number {
+    const { humanWobble, wobblePerLevel, wobbleRange } = TUNING.stroke;
+    return 1 - Math.min(1, Math.max(0, (this.wobble - humanWobble - level * wobblePerLevel) / wobbleRange));
   }
 }

@@ -1187,7 +1187,10 @@ export const EXTRAS: readonly Extra[] = [
   {
     id: 'whisk', shelf: 'kitchen', icon: 'whisk-1', name: 'Whisk', from: 1,
     steps: steps('whisk', ['Basic whisk', 'Bamboo whisk', 'Fine whisk', 'Smoked whisk', 'Master’s whisk', 'Golden whisk', 'Shade whisk']),
-    effects: ['Foams a little faster', '80 thin tines, finer foam', 'Strong and springy', 'Carved by Master Take', 'The finest there is', 'Light as a leaf'],
+    effects: [
+      'Foams 25% faster\nTwin ripples', 'Foams 20% faster\nFive tiny bubbles', 'Foams 20% faster\nA springy curl',
+      'Foams 17% faster\nTwo arcs meet', 'Foams 17% faster\nThree glints', 'Foams 16% faster\nA foam leaf',
+    ],
   },
   {
     id: 'kettle', shelf: 'kitchen', icon: 'kettle-1', name: 'Kettle', from: 2,
