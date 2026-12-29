@@ -108,6 +108,8 @@ export interface Progress {
   /** Most stars on each day, by day number. They were called seals once, and still are in `tonight`. */
   readonly best: Readonly<Record<number, number>>;
   readonly upgrades: Readonly<Partial<Record<UpgradeId, number>>>;
+  /** Zero from purchase until service, then the old whisk's progress on this bowl. */
+  readonly oldFoam?: number;
   /** Days that were golden. */
   readonly gold?: readonly number[];
   /** Hearts from each guest, and what stands in the garden. */
@@ -146,6 +148,7 @@ export interface Progress {
 export class DayRun {
   private readonly boost: Boost = { foam: 1, kettle: 0, sieve: 0 };
   private readonly session: Session;
+  private pendingWhisk = false;
   private readonly waiter: Waiter;
   private readonly match = { tray: 0, tables: [0, 0] as [number, number] };
   private readonly state: State;
@@ -266,6 +269,7 @@ export class DayRun {
       },
     };
     const evening = kept ? this.bringBack(kept) : false;
+    this.pendingWhisk = this.state.upgrades.whisk > 0 && Number.isFinite(kept?.oldFoam);
     this.prepare();
     let resumed = false;
     if (evening) {
@@ -292,6 +296,7 @@ export class DayRun {
       if (this.lines.length === 0 || (known && !(this.retell && kept?.unread))) this.state.screen = 'service';
       if (this.state.screen === 'service') {
         resumed = this.resume(kept?.now);
+        this.startWhisk(resumed ? kept?.oldFoam : 0);
         this.teach(!resumed);
       }
     }
@@ -307,11 +312,13 @@ export class DayRun {
   /** A copy of everything worth saving, also in the middle of a day. `coins` leaves out what today brought: that is part of `now`. */
   get progress(): Progress {
     const { day, screen, coins, earned, stars, goal, upgrades, foam, hearts, friends, garden, tasting, plant } = this.state;
+    const oldFoam = this.pendingWhisk ? 0 : this.state.bowl.oldFoam;
     // The story after a day belongs to its evening.
     const evening = screen === 'dayEnd' || (screen === 'story' && this.state.ending);
     return {
       day, evening, coins: evening ? coins : coins - earned, ...(evening && { tonight: { earned, seals: stars, have: goal.have, foam: foam.have, hearts: hearts.have, foamOf: foam.count, heartsOf: hearts.count } }), best: { ...this.best }, upgrades: { ...upgrades }, told: this.told,
       gold: [...this.golden], friends: { ...friends }, garden: Object.keys(garden) as GardenId[], plant,
+      ...(oldFoam !== null && { oldFoam }),
       learned: [...this.learned],
       made: { ...this.made }, feats: { ...this.feats }, guests: this.looked, rewards: [...this.rewards],
       ...(screen === 'service' && !tasting && { now: this.moment }),
@@ -1050,6 +1057,11 @@ export class DayRun {
     }
     this.state.coins -= this.costOf(upgrade)!;
     this.state.upgrades[upgrade] += 1;
+    if (upgrade === 'whisk') {
+      const { screen, tasting, bowl, upgrades } = this.state;
+      this.pendingWhisk = screen !== 'service' || !!tasting || bowl.phase === 'served';
+      this.session.equipWhisk(upgrades.whisk, this.pendingWhisk ? null : bowl.foam);
+    }
     // Whoever travels along is a friend. As crew these two are no guests any more, so they could not become one later.
     if (upgrade === 'couple') for (const guest of ['haru', 'natsu'] as const) this.state.friends[guest] = Math.max(this.state.friends[guest] ?? 0, TUNING.habits.friend);
     this.lookAhead();
@@ -1088,7 +1100,7 @@ export class DayRun {
     this.bringWater(dt);
     this.playGame(dt);
     const hums = this.state.guests.some((guest) => guest.habit === 'hum' && guest.stage === 'waiting' && guest.paws === 0);
-    this.boost.foam = this.power('whisk') * (party ? TUNING.party.foam : 1) * (hums ? TUNING.habits.hum : 1);
+    this.boost.foam = (party ? TUNING.party.foam : 1) * (hums ? TUNING.habits.hum : 1);
     this.aim();
   }
 
@@ -1497,7 +1509,8 @@ export class DayRun {
     const missing = sumiSkill >= addsFrom && this.done && !state.bowl.whisking && !state.bowl.pouringMilk && !working && !state.pair ? this.missing() : null;
     ready.add = missing ? ready.add + dt : 0;
     // Milk ends the whisking, so she waits until the foam is silky or the player has clearly stopped.
-    const patience = mix || (missing === 'latte' && state.bowl.phase === 'whisk' && state.bowl.foamStage < 3) ? latteDelay : addDelay;
+    const delay = Math.max(pourDelay, addDelay - state.bowl.whiskLevel * TUNING.staff.addSoonerPerWhisk);
+    const patience = mix || (missing === 'latte' && state.bowl.phase === 'whisk' && state.bowl.foamStage < 3) ? latteDelay : delay;
     if (!missing || ready.add < patience || this.clock === null) return;
     if (missing === 'latte' && state.bowl.phase === 'milk') session.helpMilk((TUNING.art.least / milkSeconds) * dt);
     else ADD[missing](session, this.clock);
@@ -1801,7 +1814,10 @@ export class DayRun {
   private clearBowl(dt: number): void {
     if (this.bowlAway <= 0) return;
     this.bowlAway -= dt;
-    if (this.bowlAway <= 0) this.session.replay();
+    if (this.bowlAway <= 0) {
+      this.session.replay();
+      this.startWhisk();
+    }
   }
 
   private countStars(over: boolean): void {
@@ -1917,13 +1933,23 @@ export class DayRun {
     this.chosen = -1;
     // Once she is hired she has better things to do than to steal dango.
     this.kittens = state.upgrades.kitty ? 0 : plan.kitten;
+    this.boost.foam = 1;
+    this.session.equipWhisk(state.upgrades.whisk);
     this.boost.kettle = state.upgrades.kettle;
     this.boost.sieve = state.upgrades.sieve;
     this.kittenWait = TUNING.kitten.gapSeconds;
     this.session.restart();
   }
 
+  /** A story bowl leaves the purchase waiting for real service. */
+  private startWhisk(oldFoam = 0): void {
+    if (!this.pendingWhisk) return;
+    this.session.equipWhisk(this.state.upgrades.whisk, oldFoam);
+    this.pendingWhisk = false;
+  }
+
   private show(screen: DaySnapshot['screen']): void {
+    if (screen === 'service' && !this.state.tasting) this.startWhisk();
     this.state.screen = screen;
     this.bus.emit('screen', { screen });
     if (screen === 'story') this.speak();

@@ -88,7 +88,10 @@ function upToDate(kept: object): Progress {
   const moment = now.now;
   const oldRail = moment?.waiter && !Array.isArray(moment.waiter.pairs);
   // Only a game opened from an older save needs coins set aside on its first visit.
-  return { ...now, reserved: now.reserved === true,
+  // An older save or code has no first bowl waiting, even if it owns a better whisk.
+  const { oldFoam, ...rest } = now;
+  return { ...rest, reserved: now.reserved === true,
+    ...(oldFoam !== undefined && Number.isFinite(oldFoam) && oldFoam >= 0 && oldFoam <= 1 && { oldFoam }),
     ...(oldRail && { now: { ...moment, waiter: { ...moment.waiter, pairs: [] } } }),
   };
 }

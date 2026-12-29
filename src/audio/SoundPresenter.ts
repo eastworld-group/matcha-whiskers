@@ -3,6 +3,7 @@ import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents, GameSnapshot, MixId, Presenter, Speaker } from '../shared/types';
 import { NIGHT, RAIN, SNOW } from '../config/content';
+import { splashLimit } from '../logic/foam';
 import { tuneFor } from '../logic/Score';
 import { MusicPlayer } from './MusicPlayer';
 import type { MuteSwitch } from './MuteSwitch';
@@ -56,6 +57,7 @@ export class SoundPresenter implements Presenter {
   private pouring = false;
   private foam = 0;
   private speed = 0;
+  private whiskLevel = 0;
   private sinceRefresh = 0;
   /** One sound may wait for the audio to start. More would all play at once. */
   private queued = false;
@@ -197,6 +199,7 @@ export class SoundPresenter implements Presenter {
     this.heardAt = clock;
     this.sparkWait = Math.max(0, this.sparkWait - dtMs / 1000);
     this.foam = snapshot.foam;
+    this.whiskLevel = snapshot.whiskLevel;
     this.speed = snapshot.strokeSpeed;
     this.sinceRefresh += dtMs / 1000;
     if (this.sinceRefresh < REFRESH) return;
@@ -365,8 +368,10 @@ export class SoundPresenter implements Presenter {
     const [low, high] = sound.swishTone;
     const [thin, silky] = sound.swishTop;
     glide(context, swish.gain, sound.swish * energy * this.creamy(), 0.04);
-    glide(context, swishTone.frequency, (low + (high - low) * energy) * (this.forth ? 1.12 : 0.94), 0.04);
-    glide(context, swishTop.frequency, thin + (silky - thin) * this.foam, 0.1);
+    const tone = (low + (high - low) * energy) * (this.forth ? 1.12 : 0.94);
+    const cutoff = thin + (silky - thin) * this.foam;
+    glide(context, swishTone.frequency, tone * (1 + sound.tonePerLevel * this.whiskLevel), 0.04);
+    glide(context, swishTop.frequency, cutoff * (1 - sound.cutoffPerLevel * this.whiskLevel), 0.1);
   }
 
   private shapePour({ context, pour, pourTone }: Voices, water: number, passed: number): void {
@@ -393,8 +398,7 @@ export class SoundPresenter implements Presenter {
   }
 
   private energy(): number {
-    const { idleBelow, splashAbove } = TUNING.stroke;
-    return this.speed < idleBelow ? 0 : Math.min(1, Math.pow(this.speed / splashAbove, 0.65));
+    return this.speed < TUNING.stroke.idleBelow ? 0 : Math.min(1, Math.pow(this.speed / splashLimit(this.whiskLevel), 0.65));
   }
 
   private creamy(): number {
