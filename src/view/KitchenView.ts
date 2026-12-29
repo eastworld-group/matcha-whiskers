@@ -1,6 +1,6 @@
 import type * as Phaser from 'phaser';
 import {
-  type Box, type FoodId, foodPlace, foodsOf, guestPlace, kittenPlace, type Layout, onButton, pawPlace, railPlace, staffPlace, trayPlace,
+  type Box, type FoodId, foodPlace, foodsOf, guestPlace, kittenPlace, type Layout, menderPlace, onButton, pawPlace, railPlace, staffPlace, trayPlace,
 } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import { wantedNow } from '../logic/DayRun';
@@ -55,8 +55,8 @@ interface Cooker {
 
 interface Helper {
   readonly cat: SoftCat;
-  readonly name: 'soba' | 'sumi';
-  readonly side: 0 | 1;
+  readonly name: 'soba' | 'sumi' | 'kiku';
+  readonly side: 0 | 1 | 2;
   happy: number;
   shown: number;
 }
@@ -126,16 +126,17 @@ export class KitchenView implements DayView {
     this.paw = picture(scene, 'paw-button').setDepth(DEPTH.kitchen + 0.1);
     this.flyers = Array.from({ length: PARCELS }, () => ({ image: picture(scene, 'usucha').setVisible(false), id: 0, item: 'usucha' as ItemId, table: -1, age: 0, x: 0, y: 0 }));
     this.kitten = picture(scene, 'kitten-sneak').setDepth(DEPTH.kitchen - 0.5).setVisible(false);
-    this.helpers = (['soba', 'sumi'] as const).map((name, i) => ({
-      name, side: i as 0 | 1, happy: 0, shown: 0, cat: new SoftCat(scene, `${name}-wait`, i * 0.5),
+    this.helpers = (['soba', 'sumi', 'kiku'] as const).map((name, i) => ({
+      name, side: i as 0 | 1 | 2, happy: 0, shown: 0, cat: new SoftCat(scene, `${name}-wait`, i * 0.5),
     }));
-    for (const { cat, side } of this.helpers) cat.mesh.setDepth(DEPTH.sill + 0.6 + side * 0.1).setVisible(false);
-    const [soba, sumi] = this.helpers as [Helper, Helper];
+    for (const { cat, side } of this.helpers) cat.mesh.setDepth(DEPTH.sill + (side === 2 ? 0.4 : 0.6 + side * 0.1)).setVisible(false);
+    const [soba, sumi, kiku] = this.helpers as [Helper, Helper, Helper];
     this.offs = [
       bus.on('sent', ({ parcel, from }) => this.launch(parcel, from)),
       bus.on('parked', ({ tray }) => (this.trays[tray]!.pop = 0)),
       bus.on('grill', ({ stage, slot, on }) => {
         if (stage === 'golden') this.cookerOf(on).ages[slot] = 0;
+        if (stage !== 'empty') kiku.happy = 1;
       }),
       bus.on('notYet', ({ what, index }) => {
         if (what === 'paw' || what === 'wrong') this.pawWiggle = 1;
@@ -274,7 +275,7 @@ export class KitchenView implements DayView {
       // A skewer lies across the grill, a fish fills its mould.
       food.setScale(id === 'grill' ? scaleFor(food, spot.w) : (plates[i]!.displayWidth * 0.55) / food.width);
       if (golden) shining = Math.max(shining, Math.min(1, slot.fresh * 3));
-      else this.pie(spot.x + spot.w * 0.4, spot.y - spot.h * (id === 'grill' ? 0 : 0.3), Math.max(6, w * 0.12), slot.progress);
+      else this.pie(spot.x + spot.w * 0.4, spot.y - (id === 'grill' ? 0 : plates[i]!.displayHeight * 0.3), Math.max(6, w * 0.12), slot.progress);
     });
     if (!slots.some(({ stage }) => stage === 'golden')) return;
     const beat = 0.5 + 0.5 * Math.sin(this.clock * motion.readyPulse * 2);
@@ -426,7 +427,7 @@ export class KitchenView implements DayView {
 
   private showHelper(helper: Helper, { upgrades, screen }: DaySnapshot, dt: number): void {
     const { cat, name, side } = helper;
-    const { x, y, height } = staffPlace(this.place, side);
+    const { x, y, height } = side === 2 ? menderPlace(this.place) : staffPlace(this.place, side);
     helper.shown = follow(helper.shown, upgrades[name] > 0 && height > 24 && screen === 'service' ? 1 : 0, motion.helperLag, dt);
     cat.mesh.setVisible(helper.shown > 0.02);
     if (!cat.mesh.visible) return;
@@ -438,7 +439,7 @@ export class KitchenView implements DayView {
     pose.breath = Math.sin((this.clock / crew.breathSeconds) * Math.PI * 2) * crew.breath;
     pose.tilt = swing * crew.tilt;
     // They mostly watch the bowl, and glance down at it while you work.
-    pose.look = crew.look + swing * 0.3;
+    pose.look = (side === 2 ? -crew.look : crew.look) + swing * 0.3;
     pose.nod = Math.max(0, swing) * crew.nod;
     const scale = height / cat.height;
     cat.mesh.setPosition(x, y - hop * height).setAlpha(helper.shown).setScale(scale * (1 - hop * 0.5), scale * (1 + hop * 0.5));

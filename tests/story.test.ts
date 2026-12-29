@@ -79,18 +79,18 @@ describe('the story', () => {
   });
 
   it('tells the whole last day again when its ending was never heard, and keeps its seals', () => {
-    const robot = new Robot(kept(20, { best: { 19: 3, 21: 3 }, gold: [21], told: 19, untold: 21 }));
+    const robot = new Robot(kept(27, { best: { 26: 3, 28: 3 }, gold: [28], told: 26, untold: 28 }));
     robot.playDay();
     robot.run.skipStory();
     expect(robot.run.openNext()).toBe(true);
-    expect(robot.now).toMatchObject({ day: 21, screen: 'story', ending: false });
+    expect(robot.now).toMatchObject({ day: 28, screen: 'story', ending: false });
     robot.run.skipStory();
     const later = new Robot(robot.run.progress);
     const endings: number[] = [];
     later.bus.on('storyLine', ({ line }) => later.now.ending && endings.push(line));
     later.playDay();
     expect(endings[0]).toBe(0);
-    expect(later.run.progress).toMatchObject({ best: { 21: 3 }, gold: expect.arrayContaining([21]) });
+    expect(later.run.progress).toMatchObject({ best: { 28: 3 }, gold: expect.arrayContaining([28]) });
     expect(later.run.progress.untold).toBeUndefined();
   });
 

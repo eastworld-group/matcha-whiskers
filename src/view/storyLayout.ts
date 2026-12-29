@@ -10,7 +10,7 @@ export const SHEET = { w: 2324, h: 1300, part: 1024 };
 /** Where the quiet scenery is. */
 export type Side = 'left' | 'right';
 /** Most scenes open to the right. These open to the left, some because a truck or a house drives out of them on the right. */
-const LEFTWARD: ReadonlySet<Shot> = new Set<Shot>(['goodbye', 'rain', 'warm', 'fog', 'sunrise', 'teahouse', 'under', 'sparkler', 'reunion', 'snow', 'storm', 'river', 'beach', 'boat', 'cross', 'towel', 'aboard', 'shopping', 'mend', 'plank']);
+const LEFTWARD: ReadonlySet<Shot> = new Set<Shot>(['goodbye', 'rain', 'warm', 'fog', 'sunrise', 'teahouse', 'under', 'sparkler', 'reunion', 'snow', 'storm', 'river', 'beach', 'boat', 'cross', 'towel', 'aboard', 'shopping', 'mend', 'plank', 'coin', 'gold', 'maples', 'goldcup']);
 export const sideOf = (shot: Shot): Side => (LEFTWARD.has(shot) ? 'left' : 'right');
 
 export interface StoryPlace {
@@ -74,6 +74,7 @@ export const FOCUS: Readonly<Partial<Record<Shot, number>>> = {
   dance: 0.46, under: 0.2,
   aboard: 0.35, over: 0.5, along: 0.2, shopping: 0.5, shelter: 0.4, wheel: 0.55, mend: 0.5, plank: 0.55, button: 0.7,
   sea: 0.5, beach: 0.3, gate: 0.7, boat: 0.75, paw: 0.55, cross: 0.4, sail: 0.4, towel: 0.4,
+  winter: 0.3, nighttrain: 0.5, coin: 0.7, tin: 0.6, gold: 0.4, maples: 0.6, nara: 0.5, pillar: 0.6, goldcup: 0.65,
 };
 /** For all others: everything that matters is in the upper three quarters. */
 const UPPER = 0.1;

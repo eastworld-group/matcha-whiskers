@@ -104,7 +104,9 @@ export class HandHint implements DayView {
       const slots = day[id];
       if (!slots || !asks(item)) continue;
       if (slots.some(({ stage }) => stage === 'golden')) return `take-${id}`;
-      if (slots.every(({ stage }) => stage === 'empty')) return `start-${id}`;
+      // Kiku puts one on by herself once she has learned it.
+      const alone = upgrades.kiku + upgrades.kikuSkill >= TUNING.staff.bakesFrom && upgrades.kiku > 0;
+      if (!alone && slots.every(({ stage }) => stage === 'empty')) return `start-${id}`;
     }
     if (cake && cake.slices > 0 && asks('cake')) return 'cake';
     if (bowl.phase === 'pour' && pourMatters(day)) return 'hold';

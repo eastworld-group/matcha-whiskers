@@ -80,10 +80,21 @@ export const SCENES: Readonly<Partial<Record<Shot, LivingScene>>> = {
   mend: { cats: [cat('nami', 0.21, 0.48, 0.21, 0.24), cat('umi', 0.48, 0.48, 0.21, 0.23), cat('grandma', 0.79, 0.48, 0.21, 0.23), cat('goya', 0.15, 0.79, 0.5, 0.25), cat('chasen', 0.79, 0.815, 0.5, 0.25)] },
   plank: { cats: [cat('goya', 0.16, 0.81, 0.48, 0.27), cat('chasen', 0.58, 0.79, 0.46, 0.27), cat('nami', 0.85, 0.83, 0.57, 0.22)] },
   button: { cats: [cat('grandma', 0.265, 0.834, 0.305, 0.47), cat('chasen', 0.73, 0.834, 0.27, 0.49)] },
+  winter: { cats: [cat('soba', 0.428, 0.775, 0.318, 0.434), cat('grandma', 0.373, 0.315, 0.156, 0.221)] },
+  // The stranger only shows a back, and nobody knows a name yet.
+  nighttrain: { cats: [cat(undefined, 0.226, 0.618, 0.213, 0.408), cat('sumi', 0.769, 0.799, 0.348, 0.428)] },
+  coin: { cats: [cat(undefined, 0.245, 0.836, 0.501, 0.366), cat('grandma', 0.694, 0.808, 0.307, 0.484)] },
+  tin: { cats: [cat('grandma', 0.281, 0.772, 0.298, 0.426), cat('chasen', 0.746, 0.781, 0.298, 0.497)] },
+  gold: { cats: [cat('kiku', 0.281, 0.6, 0.241, 0.467), cat('chasen', 0.769, 0.615, 0.365, 0.395)] },
+  maples: { cats: [cat('take', 0.156, 0.753, 0.434, 0.277), cat('grandma', 0.457, 0.79, 0.445, 0.31), cat('kiku', 0.792, 0.823, 0.453, 0.338)] },
+  nara: { cats: [cat('shika', 0.242, 0.802, 0.432, 0.398), cat('grandma', 0.81, 0.616, 0.261, 0.316)] },
+  pillar: { cats: [cat('grandma', 0.158, 0.802, 0.474, 0.282), cat('chasen', 0.5, 0.715, 0.425, 0.369), cat('shika', 0.838, 0.801, 0.495, 0.29)] },
+  goldcup: { cats: [cat('grandma', 0.184, 0.787, 0.426, 0.311), cat('chasen', 0.503, 0.787, 0.427, 0.3), cat('kiku', 0.842, 0.768, 0.451, 0.275)], swings: [{ x: 0.36, top: 0.78, end: 0.71, w: 0.1 }] },
   // Seen from behind, so whoever speaks looks over the box as well.
   over: { cats: [cat('grandma', 0.61, 0.75, 0.48, 0.23), cat('chasen', 0.843, 0.745, 0.47, 0.23)] },
   wheel: { cats: [cat('chasen', 0.215, 0.773, 0.57, 0.19)] },
-  sea: { cats: [cat('grandma', 0.3, 0.87, 0.53, 0.29), cat('chasen', 0.67, 0.87, 0.53, 0.28)] },
+  // From behind as well.
+  sea: { cats: [cat('grandma', 0.3, 0.87, 0.53, 0.27), cat('chasen', 0.67, 0.87, 0.53, 0.27)] },
   gate: { cats: [cat('goya', 0.38, 0.475, 0.24, 0.2), cat('grandma', 0.4, 0.92, 0.62, 0.28), cat('chasen', 0.75, 0.92, 0.62, 0.25)] },
   boat: { cats: [cat('goya', 0.27, 0.85, 0.48, 0.3), cat('grandma', 0.65, 0.86, 0.49, 0.3)] },
   paw: { cats: [cat('chasen', 0.29, 0.43, 0.14, 0.24), cat('grandma', 0.29, 0.8, 0.47, 0.27), cat('nami', 0.77, 0.74, 0.47, 0.3)] },
@@ -92,7 +103,7 @@ export const SCENES: Readonly<Partial<Record<Shot, LivingScene>>> = {
 };
 
 /** From this width on, as a share of the columns with the cats, a cat is seen from so close that it speaks for itself. */
-const CLOSE = 0.3;
+const CLOSE = 0.275;
 
 /** Whether the one who speaks is big in the painting. Then the same cat does not look over the chat box a second time. */
 export const speaksThere = (shot: Shot, who: Speaker): boolean => !!SCENES[shot]?.cats.some((one) => one.who === who && one.w >= CLOSE);

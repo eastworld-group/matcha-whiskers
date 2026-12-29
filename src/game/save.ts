@@ -4,7 +4,7 @@ import type { UpgradeId } from '../shared/types';
 const KEY = 'matcha-whiskers-progress-2';
 
 /** The number of days on the road when this was saved. Lets a longer road move old days. */
-const ROAD = 28;
+const ROAD = 35;
 /** Which telling of the story this was. The second one has Hana on the trip. */
 const TALE = 2;
 
@@ -24,7 +24,8 @@ export function loadProgress(): Progress | undefined {
     if (!makesSense(kept)) throw new Error('not a save');
     const progress = withLadders(withUbe(withTaiyaki(withFuji(withOldWhisk(withCakeDay(kept as Progress))))));
     const lit = 'road' in kept ? progress : withFireworks(progress);
-    return 'tale' in kept ? lit : withHana(lit);
+    const along = 'tale' in kept ? lit : withHana(lit);
+    return withNara(along, Number((kept as { road?: number }).road ?? 0));
   } catch {
     putAside();
     return undefined;
@@ -105,6 +106,33 @@ function withUbe(kept: Progress): Progress {
   const { upgrades } = kept;
   if (!upgrades || 'ube' in upgrades) return kept;
   return { ...kept, upgrades: { ...upgrades, ube: Number(farthestOf(kept) >= 20) } };
+}
+
+/**
+ * Kyoto got four more days and Nara three, so everything from the storm on comes seven days later.
+ * Whoever was past the storm finds the new days open on the road, and Kiku on the truck. Whoever stands right before it goes there first.
+ */
+function withNara(kept: Progress, road: number): Progress {
+  if (road >= 35) return kept;
+  const { day, best, gold, told, untold, upgrades } = kept;
+  if (day === 19 && farthestOf(kept) === 19 && !best?.[19]) {
+    // What this day has brought so far stays in the purse.
+    const { now, unread: _, line: __, ...rest } = kept;
+    return { ...rest, coins: kept.coins + (now?.earned ?? 0), told: 18 };
+  }
+  const moved = (old: number): number => (old >= 19 ? old + 7 : old);
+  const { now } = kept;
+  return {
+    ...kept,
+    day: moved(day),
+    // A day in the middle goes on: its plan starts with its number.
+    ...(now && { now: { ...now, plan: String(now.plan).replace(/^\d+/, String(moved(day))) } }),
+    best: Object.fromEntries(Object.entries(best ?? {}).map(([old, seals]) => [moved(Number(old)), seals])),
+    ...(Array.isArray(gold) && { gold: gold.map(moved) }),
+    ...(told !== undefined && { told: moved(told) }),
+    ...(untold !== undefined && { untold: moved(untold) }),
+    ...(upgrades && farthestOf(kept) >= 19 && { upgrades: { ...upgrades, kiku: 1 } }),
+  };
 }
 
 /** In the first telling Hana stayed at home until the last night in Tokyo, and no wheel came off in Okinawa. */

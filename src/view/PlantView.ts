@@ -44,6 +44,8 @@ export class PlantView implements DayView {
   private poured: { tray: number; item: DrinkId } = { tray: -1, item: 'usucha' };
   private size = -1;
   private grown = 1;
+  /** How far the little tag is open, 0 to 1. */
+  private open = 0;
 
   constructor(scene: Phaser.Scene, bus: EventBus<GameEvents>) {
     const art = (this.art = new ArtSheet(scene));
@@ -133,12 +135,12 @@ export class PlantView implements DayView {
 
     const text = this.asks > 0 ? 'Tap again' : useless ? 'Pour out' : '';
     if (text && this.words.text !== text) this.words.setText(text);
-    const shown = follow(tag.scaleX, text ? 1 : 0, ui.pressLag * 1.5, dt);
+    this.open = follow(this.open, text ? 1 : 0, ui.pressLag * 1.5, dt);
     // Between the plant and the paw button, so that it covers no food and never leaves the screen.
     const paw = pawPlace(place);
     const grown = textScale(place);
     const right = place.right.x + place.right.w;
-    tag.setVisible(shown > 0.04).setScale(shown * grown).setPosition(Math.min(x, right - (TAG.w / 2) * grown), (y + h / 2 + paw.y - paw.h / 2) / 2);
+    tag.setVisible(this.open > 0.04).setScale(this.open * grown).setPosition(Math.min(x, right - (TAG.w / 2) * grown), (y + h / 2 + paw.y - paw.h / 2) / 2);
   }
 
   destroy(): void {

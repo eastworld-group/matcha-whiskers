@@ -150,7 +150,7 @@ export class DayRun {
   private kittens = 0;
   private kittenWait = 0;
   /** Seconds each helping cat has been ready to act. */
-  private readonly ready = { sift: 0, pour: 0, whisk: 0, add: 0, seat: 0, collect: 0 };
+  private readonly ready = { sift: 0, pour: 0, whisk: 0, add: 0, bake: 0, seat: 0, collect: 0 };
   /** Everybody who comes today. More tables bring more guests. */
   private visitors: readonly Visitor[] = [];
   private readonly learned = new Set<ItemId>();
@@ -213,9 +213,9 @@ export class DayRun {
       nextDay: false,
       nextPart: null,
       upgrades: {
-        tyres: 0, grill: 0, soba: 0, cake: 0, icebox: 0, soda: 0, sumi: 0, yoke: 0, iron: 0, longTruck: 0, stove: 0, berry: 0, teaJar: 0, honey: 0, drum: 0, ube: 0, sugar: 0, sail: 0,
+        tyres: 0, grill: 0, soba: 0, cake: 0, icebox: 0, soda: 0, sumi: 0, yoke: 0, iron: 0, longTruck: 0, stove: 0, berry: 0, teaJar: 0, honey: 0, drum: 0, ube: 0, sugar: 0, sail: 0, kiku: 0,
         whisk: 0, kettle: 0, sieve: 0, trays: 0, grillUp: 0, ironUp: 0, cakeUp: 0, bowls: 0, dangoTaste: 0, cakeTaste: 0, taiyakiTaste: 0,
-        cushions: 0, tables: 0, lights: 0, flowers: 0, chime: 0, shoes: 0, sobaSkill: 0, sumiSkill: 0, kitty: 0,
+        cushions: 0, tables: 0, lights: 0, flowers: 0, chime: 0, shoes: 0, sobaSkill: 0, sumiSkill: 0, kikuSkill: 0, kitty: 0,
       },
     };
     const evening = kept ? this.bringBack(kept) : false;
@@ -407,8 +407,9 @@ export class DayRun {
   }
 
   /** A day that was finished before, with every part it needs still on the truck. */
+  /** Also a day that a longer road has put behind the player. */
   canVisit(day: number): boolean {
-    return this.bestOf(day) > 0 && day < this.blockedFrom();
+    return (this.bestOf(day) > 0 || day < this.farthest) && day < this.blockedFrom();
   }
 
   /** Opens a day that has been played before, from its first picture to its last. */
@@ -980,6 +981,7 @@ export class DayRun {
       grumpy: guest.pour === 2,
       impatient: steams || guest.petted,
       rain: guest.paws === 3,
+      bow: guest.petted,
       chat: this.state.guests.some((other) => other !== guest && (other.stage === 'waiting' || other.stage === 'eating')),
     };
     if (met[guest.habit]) this.please(guest.id, guest.guest, guest.table);
@@ -1093,15 +1095,23 @@ export class DayRun {
     if (!slots) return;
     const { seconds, freshSeconds, speed, keeps } = TUNING.grill;
     const level = this.state.upgrades[COOKERS[on].level];
+    const { keeps: hers, turns } = TUNING.staff;
+    const kiku = this.kiku;
     slots.forEach((one, slot) => {
-      if (one.stage === 'golden') one.fresh = Math.max(0, one.fresh - dt / (freshSeconds * keeps[level]!));
+      if (one.stage === 'golden') one.fresh = Math.max(0, one.fresh - dt / (freshSeconds * keeps[level]! * hers[kiku]!));
       if (one.stage !== 'raw') return;
-      one.progress = Math.min(1, one.progress + (dt * speed[level]!) / seconds);
+      one.progress = Math.min(1, one.progress + (dt * speed[level]! * turns[kiku]!) / seconds);
       if (one.progress < 1) return;
       one.stage = 'golden';
       one.fresh = 1;
       this.bus.emit('grill', { stage: 'golden', slot, on });
     });
+  }
+
+  /** Not on the truck, or how much she has learned, counted from 1. */
+  private get kiku(): number {
+    const { kiku, kikuSkill } = this.state.upgrades;
+    return kiku ? 1 + kikuSkill : 0;
   }
 
   private startCooking(on: CookerId, slot: number): void {
@@ -1114,9 +1124,22 @@ export class DayRun {
     this.bus.emit('kitten', { stage });
   }
 
+  /** Kiku learns to see that somebody waits for something sweet, and that no hot plate is busy with it. */
+  private bake(dt: number): void {
+    const { state, ready } = this;
+    const { bakesFrom, bakeDelay } = TUNING.staff;
+    let next: CookerId | null = null;
+    if (this.kiku >= bakesFrom) for (const on of BOTH) if (!next && state[on]?.every(isEmpty) && this.first(COOKERS[on].wanted)) next = on;
+    ready.bake = next ? ready.bake + dt : 0;
+    if (!next || ready.bake < bakeDelay) return;
+    ready.bake = 0;
+    this.startCooking(next, 0);
+  }
+
   /** Hired cats do the chores around the whisking. */
   private help(dt: number): void {
     const { ready, state, session } = this;
+    this.bake(dt);
     const { sobaSkill, sumiSkill } = state.upgrades;
     const { siftEvery, whiskDelay, pourDelay, pourWaits, pourSpeed, pourShort, addsFrom, addDelay, latteDelay, milkSeconds } = TUNING.staff;
     const sifting = state.upgrades.soba > 0 && state.bowl.phase === 'sift';
@@ -1485,7 +1508,7 @@ export class DayRun {
     if (Array.isArray(garden)) for (const { id } of GARDEN) if (garden.includes(id)) state.garden[id] = true;
     for (const guest of REGULARS) {
       // Whoever came by before there was a guest book has a page in it, too.
-      const known = friends?.[guest] !== undefined || GUESTS[guest].from <= this.farthest;
+      const known = friends ? friends[guest] !== undefined : GUESTS[guest].from <= this.farthest;
       if (known) state.friends[guest] = whole(friends?.[guest]);
     }
     for (const id of Object.keys(state.upgrades) as UpgradeId[]) {
@@ -1518,9 +1541,11 @@ const NEWER: ReadonlySet<ItemId> = new Set(['taiyaki', 'honey', 'hojicha', 'ube'
 const MIDDLE: BowlPoint = { x: 0, y: 0 };
 const BY_HAND: Readonly<Record<Exclude<DrinkId, 'usucha'>, Feat>> = { latte: 'art', iced: 'ice', float: 'fizz', strawberry: 'berry', honey: 'honey', hojicha: 'roast', ube: 'ube', sugar: 'sugar' };
 /** What each hot plate makes, and what improves it. */
-const COOKERS: Readonly<Record<CookerId, { readonly item: SweetId; readonly level: 'grillUp' | 'ironUp' }>> = {
-  grill: { item: 'dango', level: 'grillUp' }, iron: { item: 'taiyaki', level: 'ironUp' },
+const COOKERS: Readonly<Record<CookerId, { readonly item: SweetId; readonly level: 'grillUp' | 'ironUp'; readonly wanted: Kind }>> = {
+  grill: { item: 'dango', level: 'grillUp', wanted: (item) => item === 'dango' }, iron: { item: 'taiyaki', level: 'ironUp', wanted: (item) => item === 'taiyaki' },
 };
+const BOTH: readonly CookerId[] = ['grill', 'iron'];
+const isEmpty = ({ stage }: CookSlot): boolean => stage === 'empty';
 const TASTES: Readonly<Record<SweetId, ToolId>> = { dango: 'dangoTaste', cake: 'cakeTaste', taiyaki: 'taiyakiTaste' };
 /** How a helping cat finishes each drink. */
 const ADD: Readonly<Record<Exclude<DrinkId, 'usucha'>, (session: Session, timeMs: number) => boolean>> = {
