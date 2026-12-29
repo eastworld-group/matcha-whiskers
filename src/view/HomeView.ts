@@ -1,40 +1,341 @@
 import type * as Phaser from 'phaser';
-import type { Layout } from '../config/layout';
+import type { ArtName } from '../config/art';
+import type { Box, Layout } from '../config/layout';
+import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents } from '../shared/types';
-import type { DayView } from './View';
+import { ArtSheet, box, ellipse, finish, line, type Pen } from './ArtSheet';
+import { within } from './eveningLayout';
+import {
+  BOWL, CHASEN, COINS, continueAt, GO, HANA, type HomeButton, homeButtons, homePlace, MENU, ready, rigOf, SIGN, STARS, starsOf, SUBTITLE, TILE, TRUCK,
+} from './homeLayout';
+import { CALM, follow, smooth } from './motion';
+import { COLOUR, INK, PAINT } from './palette';
+import { blink, Crisp, picture, swap } from './pictures';
+import { SoftCat } from './SoftCat';
+import { label, sharpen } from './text';
+import { backdropsFor } from './TruckView';
+import { DEPTH, type DayView } from './View';
 
-export type HomeButton = 'home-go' | 'home-map' | 'home-tasks' | 'home-book' | 'home-garden' | 'home-settings';
+export type { HomeButton } from './homeLayout';
 
-/** The first thing to see: the truck, Chasen and Hana, one big button to play, and the way to everything else. */
+const { home: feel, ui } = TUNING;
+const TAU = Math.PI * 2;
+type Image = Phaser.GameObjects.Image;
+type Text = Phaser.GameObjects.Text;
+type Container = Phaser.GameObjects.Container;
+
+/** The first thing to see: the truck, Chasen and Hana, and the way to everything else. */
 export class HomeView implements DayView {
+  private readonly art: ArtSheet;
+  private readonly small: Crisp;
+  private readonly sheet: Container;
+  private readonly sky: Phaser.GameObjects.Graphics;
+  private readonly veil: Phaser.GameObjects.Graphics;
+  private readonly backdrop: Image;
+  private readonly front: Container;
+  private readonly truck: Image;
+  private readonly shade: Image;
+  private readonly chasen: SoftCat;
+  private readonly hana: SoftCat;
+  private readonly bowl: Image;
+  private readonly steam: Image[];
+  private readonly texts: Text[] = [];
+  private readonly pills: Container;
+  private readonly coins: Text;
+  private readonly stars: Text;
+  private readonly go: Text;
+  private readonly play: Image;
+  private readonly where: Text;
+  private readonly buttons: { id: HomeButton; body: Container }[] = [];
+  private readonly dot: Image;
+  private places = homeButtons(true, false);
+  private place?: Layout;
+  private wanted?: ArtName;
+  private today = 0;
   private open = false;
   private shown = 0;
+  private held: string | null = null;
+  private clock = 0;
+  private chasenGlad = 0;
+  private hanaGlad = 0;
+  private owned = -1;
+  private tasks?: DaySnapshot['tasks'];
 
-  constructor(_scene: Phaser.Scene, _bus: EventBus<GameEvents>) {}
+  constructor(private readonly scene: Phaser.Scene, _bus: EventBus<GameEvents>) {
+    const art = (this.art = new ArtSheet(scene));
+    const small = (this.small = new Crisp(scene));
+    drawParts(art);
+    this.sky = scene.add.graphics();
+    this.backdrop = scene.add.image(0, 0, '__DEFAULT').setVisible(false);
+    this.veil = scene.add.graphics();
+    const front = (this.front = scene.add.container());
+    this.sheet = scene.add.container(0, 0, [this.sky, this.backdrop, this.veil, front]).setDepth(DEPTH.home).setVisible(false);
 
-  /** Lies over the game, even if it is just fading out. */
+    this.truck = picture(scene, 'rig-1').setPosition(TRUCK.x, TRUCK.y);
+    this.shade = art.image('shade').setPosition(TRUCK.x, TRUCK.y - 6);
+    this.chasen = new SoftCat(scene, 'chasen-stand');
+    this.hana = new SoftCat(scene, 'hana-sit', feel.phase);
+    front.add([this.shade, this.truck]);
+    for (const [cat, at] of [[this.chasen, CHASEN], [this.hana, HANA]] as const) {
+      const feet = at.y + at.h / 2;
+      front.add([art.image('shade').setPosition(at.x, feet - 3), cat.mesh.setPosition(at.x, feet)]);
+    }
+    this.bowl = small.image('usucha', BOWL.w).setPosition(BOWL.x, BOWL.y);
+    this.steam = [art.image('steam'), art.image('steam')];
+    front.add([this.bowl, ...this.steam]);
+    const title = this.write(33, SIGN.x + 15, SIGN.y, 'Matcha Whiskers');
+    limit(title, SIGN.w - 68);
+    front.add([art.image('board').setPosition(SIGN.x, SIGN.y), title]);
+
+    this.coins = this.write(16, COINS.x + 11, COINS.y);
+    this.stars = this.write(15, STARS.x + 12, STARS.y);
+    this.pills = scene.add.container(0, 0, [
+      art.image('coins').setPosition(COINS.x, COINS.y), small.image('coin', 24).setPosition(COINS.x - 32, COINS.y), this.coins,
+      art.image('stars').setPosition(STARS.x, STARS.y), small.image('star', 25).setPosition(STARS.x - 38, STARS.y), this.stars,
+    ]);
+    front.add(this.pills);
+    this.go = this.write(31, -12, 0);
+    this.where = this.write(SUBTITLE.size, 0, 19);
+    this.play = art.image('play');
+    this.buttons.push({ id: 'home-go', body: scene.add.container(0, 0, [art.image('go'), this.go, this.play, this.where]) });
+    this.dot = art.image('dot').setPosition(30, -29);
+    // Just Postie's face peeks over the words.
+    const postie = scene.textures.get('postie-happy').getSourceImage() as HTMLImageElement;
+    art.add('face', box(25, 18), (pen) => pen.drawImage(postie, -24, -17, 48, 48 * postie.height / postie.width));
+    for (const { id, icon, name } of MENU) {
+      const image = icon === 'postie-happy' ? art.image('face') : small.image(icon, icon === 'lantern' ? 20 : 39).setOrigin(0.5);
+      const word = this.write(13, 0, 18, name);
+      limit(word, TILE.w - 10);
+      const body = scene.add.container(0, 0, [art.image('tile'), image.setY(-11), word]);
+      if (id === 'home-tasks') body.add(this.dot);
+      this.buttons.push({ id, body });
+    }
+    for (const { body } of this.buttons) front.add(body);
+  }
+
   get visible(): boolean {
     return this.shown > 0;
   }
 
-  /** Hides everything below, which then needs no drawing. */
   get covers(): boolean {
     return this.shown === 1;
   }
 
-  layout(_layout: Layout): void {}
-
-  buttonAt(_x: number, _y: number): HomeButton | null {
-    return this.open && this.shown === 1 ? 'home-go' : null;
+  layout(layout: Layout): void {
+    this.place = layout;
+    const { width, height, density } = layout;
+    const { x, y, scale } = homePlace(layout);
+    this.front.setPosition(x, y).setScale(scale);
+    this.art.paint(scale * density);
+    this.small.paint(scale * density);
+    sharpen(this.texts, scale * density);
+    this.sky.clear().fillStyle(COLOUR.sky).fillRect(0, 0, width, height)
+      .fillStyle(COLOUR.woodLight).fillRect(0, height * 0.55, width, height);
+    this.veil.clear().fillStyle(COLOUR.paper, feel.veil).fillRect(0, 0, width, height);
+    this.fitSky();
   }
 
-  setHeld(_button: string | null): void {}
-
-  update({ home }: DaySnapshot, _dtMs: number): void {
-    this.open = home;
-    this.shown = home ? 1 : 0;
+  buttonAt(x: number, y: number): HomeButton | null {
+    if (!this.open || !this.covers) return null;
+    const px = (x - this.front.x) / this.front.scaleX;
+    const py = (y - this.front.y) / this.front.scaleY;
+    for (const [id, at] of this.places) if (within(at, px, py)) return id;
+    // A pat belongs to the picture. It never opens a page.
+    if (within(CHASEN, px, py)) {
+      this.chasenGlad = feel.petSeconds;
+      if (!CALM) this.chasen.knock(feel.knock);
+    }
+    if (within(HANA, px, py)) {
+      this.hanaGlad = feel.petSeconds;
+      if (!CALM) this.hana.knock(-feel.knock);
+    }
+    return null;
   }
 
-  destroy(): void {}
+  setHeld(button: string | null): void {
+    this.held = button;
+  }
+
+  update(day: DaySnapshot, dtMs: number): void {
+    const dt = dtMs / 1000;
+    if (day.home && !this.open) this.arrive(day);
+    this.open = day.home;
+    if (!this.open && !this.visible) return;
+    this.shown = this.open ? Math.min(1, this.shown + dt / feel.inSeconds) : Math.max(0, this.shown - dt / feel.outSeconds);
+    this.sheet.setVisible(this.visible).setAlpha(smooth(this.shown));
+    if (!this.visible) {
+      this.backdrop.setTexture('__DEFAULT').setVisible(false);
+      return;
+    }
+    if (this.today !== day.day) {
+      this.today = day.day;
+      this.wanted = backdropsFor(day.day)[0];
+      this.backdrop.setTexture('__DEFAULT').setVisible(false);
+    }
+    if (!this.backdrop.visible && this.wanted && this.scene.textures.exists(this.wanted)) {
+      swap(this.backdrop, this.wanted).setVisible(true).setAlpha(0);
+      this.fitSky();
+    }
+    if (this.backdrop.visible) this.backdrop.setAlpha(Math.min(1, this.backdrop.alpha + dt / feel.skySeconds));
+    if (this.owned !== day.coins) {
+      this.owned = day.coins;
+      this.coins.setText(String(day.coins));
+      limit(this.coins, COINS.w - 38);
+    }
+    if (day.tasks !== this.tasks) {
+      this.tasks = day.tasks;
+      this.dot.setVisible(ready(day.tasks));
+    }
+    this.clock += dt;
+    this.idle(dt);
+    for (const { id, body } of this.buttons) {
+      if (!body.visible) continue;
+      const breath = id === 'home-go' && !CALM ? Math.sin(this.clock * TAU / feel.pulseSeconds) * feel.pulse : 0;
+      body.setScale(follow(body.scaleX, this.held === id ? 1 - ui.pressDepth : 1 + breath, ui.pressLag, dt));
+    }
+  }
+
+  destroy(): void {
+    this.sheet.destroy();
+    this.small.destroy();
+    this.art.destroy();
+  }
+
+  private write(size: number, x: number, y: number, text = ''): Text {
+    const made = label(this.scene, size).setPosition(x, y).setText(text);
+    this.texts.push(made);
+    return made;
+  }
+
+  private arrive({ fresh, gardenOpen, stop, day, screen, record, upgrades }: DaySnapshot): void {
+    this.places = homeButtons(fresh, gardenOpen);
+    for (const { id, body } of this.buttons) {
+      const at = this.places.get(id);
+      body.setVisible(!!at);
+      if (at) body.setPosition(at.x, at.y);
+    }
+    this.pills.setVisible(!fresh);
+    this.stars.setText(starsOf(record));
+    limit(this.stars, STARS.w - 36);
+    this.go.setText(fresh ? 'Start' : 'Continue').setY(fresh ? -2 : -11);
+    this.play.setPosition(this.go.x + this.go.width / 2 + 23, this.go.y);
+    this.where.setText(fresh ? '' : continueAt(stop, day, screen));
+    limit(this.where, SUBTITLE.w);
+    const rig = rigOf(upgrades);
+    swap(this.truck, rig).setScale(TRUCK.h / this.truck.height);
+    // The first van has a lot of air on either side of its wheels.
+    this.shade.setScale((rig === 'rig-1' ? 1.9 : 2.7) * this.art.unit, this.art.unit);
+  }
+
+  private fitSky(): void {
+    if (!this.place || !this.backdrop.visible) return;
+    const { width, height } = this.place;
+    const { width: w, height: h } = this.backdrop;
+    const floor = height * 0.55;
+    const scale = Math.max(width / w, floor / (h * 0.45), (height - floor) / (h * 0.55));
+    this.backdrop.setScale(scale).setPosition(width / 2, floor - h * 0.45 * scale);
+  }
+
+  private idle(dt: number): void {
+    const { clock, truck, chasen, hana } = this;
+    truck.scaleY = truck.scaleX * (1 + (CALM ? 0 : feel.idle * Math.sin(clock * TAU / feel.idleSeconds)));
+    const turn = clock % feel.turnSeconds;
+    const together = turn > feel.turnSeconds - feel.together;
+    const smile = turn > feel.turnSeconds - feel.smile;
+    const knit = turn > feel.together && turn < feel.together + feel.knitting;
+    this.chasenGlad = Math.max(0, this.chasenGlad - dt);
+    this.hanaGlad = Math.max(0, this.hanaGlad - dt);
+    chasen.show(this.chasenGlad || smile ? 'chasen-happy' : blink('chasen-stand', clock, feel.phase));
+    hana.show(this.hanaGlad || smile ? 'hana-happy' : knit ? 'hana-knit' : blink('hana-sit', clock, 1 - feel.phase));
+    this.pose(chasen, CHASEN, together, false, dt);
+    this.pose(hana, HANA, together, knit && !this.hanaGlad, dt);
+    this.bowl.setVisible(!this.chasenGlad && !smile);
+    for (let i = 0; i < this.steam.length; i++) {
+      const t = (clock / feel.steamSeconds + i / this.steam.length) % 1;
+      const x = BOWL.x + Math.sin(t * TAU) * feel.drift;
+      this.steam[i]!.setVisible(this.bowl.visible && !CALM).setPosition(x, BOWL.y - 18 - t * feel.rise)
+        .setAlpha(Math.sin(Math.PI * t) * feel.steamAlpha);
+    }
+  }
+
+  private pose(cat: SoftCat, at: Box, together: boolean, knit: boolean, dt: number): void {
+    const first = cat === this.chasen;
+    const swing = Math.sin(TAU * (this.clock / feel.breathSeconds + (first ? 0 : feel.phase)));
+    const { pose } = cat;
+    pose.breath = CALM ? 0 : swing * feel.breath;
+    pose.tilt = CALM ? 0 : swing * feel.tilt;
+    pose.look = follow(pose.look, CALM ? 0 : (together ? (first ? 1 : -1) : swing) * feel.glance, feel.glanceLag, dt);
+    pose.nod = knit && !CALM ? Math.sin(this.clock * feel.stitch) * feel.nod : 0;
+    cat.mesh.setScale(at.h / cat.height);
+    cat.settle(dt);
+  }
+}
+
+function limit(text: Text, width: number): void {
+  text.setScale(Math.min(1, width / Math.max(1, text.width)), 1);
+}
+
+/** A soft edge under each button, like the painted edge of the counter. */
+function drawParts(art: ArtSheet): void {
+  const round = (pen: Pen, w: number, h: number, r: number, y: number, fill: string, stroke: number) => {
+    pen.beginPath();
+    pen.roundRect(-w / 2, y - h / 2, w, h, r);
+    finish(pen, fill, INK, stroke);
+  };
+  const button = (id: string, { w, h }: Pick<Box, 'w' | 'h'>, radius: number, fill: string, edge: string, depth: number) =>
+    art.add(id, box(w / 2 + 3, h / 2 + 4), (pen) => {
+      round(pen, w, h - depth, radius, depth / 2, edge, 3);
+      round(pen, w, h - depth, radius, -depth / 2, fill, 2.5);
+    });
+  button('tile', TILE, 17, PAINT.cream, PAINT.clayDark, 4);
+  button('go', GO, 36, PAINT.matcha, PAINT.matchaDark, 6);
+  button('coins', COINS, 17, PAINT.cream, PAINT.clayDark, 2);
+  button('stars', STARS, 17, PAINT.cream, PAINT.clayDark, 2);
+  art.add('board', box(186, 42), (pen) => {
+    round(pen, SIGN.w, SIGN.h, 21, 4, PAINT.bambooShade, 3.5);
+    round(pen, SIGN.w, SIGN.h, 21, 0, PAINT.bamboo, 3.5);
+    round(pen, SIGN.w - 15, SIGN.h - 15, 15, 0, PAINT.cream, 1.7);
+    for (const x of [-141, 141]) {
+      ellipse(pen, x, -31, 3.4, 3.4);
+      finish(pen, PAINT.clayDark, INK, 1.5);
+    }
+    // Two tea leaves at the end of the sign.
+    for (const side of [-1, 1]) {
+      pen.save();
+      pen.translate(-149, 11);
+      pen.rotate(side * 0.55);
+      pen.beginPath();
+      pen.moveTo(0, 0);
+      pen.quadraticCurveTo(-13, -12, 0, -25);
+      pen.quadraticCurveTo(13, -12, 0, 0);
+      finish(pen, side < 0 ? PAINT.matcha : PAINT.foam, INK, 2);
+      line(pen, [0, 0, 0, -12], INK, 1.5);
+      pen.restore();
+    }
+  });
+  art.add('play', box(13), (pen) => {
+    pen.beginPath();
+    pen.moveTo(-6, -10);
+    pen.lineTo(9, 0);
+    pen.lineTo(-6, 10);
+    pen.closePath();
+    finish(pen, PAINT.cream, INK, 2.7);
+  });
+  art.add('shade', box(51, 12), (pen) => {
+    pen.globalAlpha = 0.16;
+    ellipse(pen, 0, 0, 49, 10);
+    finish(pen, INK, null);
+  });
+  art.add('steam', box(5, 8), (pen) => {
+    pen.beginPath();
+    pen.moveTo(0, 6);
+    pen.quadraticCurveTo(-4, 3, 0, 0);
+    pen.quadraticCurveTo(4, -3, 0, -6);
+    finish(pen, null, PAINT.cream, 2.6);
+  });
+  art.add('dot', box(9), (pen) => {
+    ellipse(pen, 0, 0, 7, 7);
+    finish(pen, PAINT.seal, INK, 2);
+  });
 }
