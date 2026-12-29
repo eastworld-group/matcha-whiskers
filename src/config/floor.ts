@@ -21,8 +21,10 @@ const TABLES: Readonly<Record<number, readonly Spot[]>> = {
 };
 export const MOST_TABLES = 5;
 
-/** Grandma's cushion: at the back, between the line and the first table, where it is in nobody's way. */
-export const HANA_SPOT: Spot = { u: 0.225, v: 0.7 };
+/** Grandma's cushion: at the back, between the line and the first table, where it is in nobody's way. With more tables she moves back a little. */
+export function hanaSpot(tables: number): Spot {
+  return tables >= 5 ? { u: 0.195, v: 0.66 } : tables === 4 ? { u: 0.21, v: 0.68 } : { u: 0.225, v: 0.7 };
+}
 
 export function tableSpot(table: number, tables: number): Spot {
   return (TABLES[tables] ?? TABLES[2]!)[table] ?? TABLES[2]![0]!;

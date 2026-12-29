@@ -295,6 +295,8 @@ export interface DaySnapshot {
   readonly stop: StopId;
   /** Line of the story on show, from 0. */
   readonly storyLine: number;
+  /** Hana still has to catch up with a player who left home without her. */
+  readonly joins: boolean;
   /** The story after the day, not the one before it. */
   readonly ending: boolean;
   readonly bowl: GameSnapshot;

@@ -4,6 +4,7 @@ import { HANA_SAYS, hanaOn, type HanaWord } from '../config/hana';
 import { RAIN } from '../config/content';
 import { hanaPlace, type Layout, tablePlace } from '../config/layout';
 import { TUNING } from '../config/tuning';
+import { isDrink } from '../logic/DayRun';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents, GuestSnapshot } from '../shared/types';
 import { finish, type Pen } from './ArtSheet';
@@ -39,9 +40,10 @@ export class TalkView implements DayView {
   /** Somebody has everything, and may still give a heart. */
   private after: { id: number; wait: number } | null = null;
   /** Grandma's next chance to say something, how much she has said, and why. */
-  private rest = 0;
+  private rest = hana.quiet / 3;
   private said = 0;
   private why: HanaWord | null = null;
+  private whyLeft = 0;
 
   constructor(scene: Phaser.Scene, bus: EventBus<GameEvents>) {
     this.paper = scene.textures.createCanvas(KEY, 1, 1)!;
@@ -51,7 +53,7 @@ export class TalkView implements DayView {
     this.offs = [
       bus.on('ordered', ({ id }) => this.say(id, 'hello')),
       bus.on('heart', ({ table }) => {
-        this.why = 'heart';
+        this.because('heart');
         const guest = this.guests.find((one) => one.table === table && one.stage === 'eating');
         if (guest) this.say(guest.id, 'glad', true);
         this.after = null;
@@ -62,9 +64,9 @@ export class TalkView implements DayView {
         const guest = this.guests.find((one) => one.table === index && one.stage === 'waiting');
         if (guest) this.speak(guest.id, NOT_MINE[guest.id % NOT_MINE.length]!);
       }),
-      bus.on('sent', ({ parcel }) => void (parcel.paws === 3 && (this.why = 'silky'))),
-      bus.on('party', ({ on }) => void (on && (this.why = 'party'))),
-      bus.on('pouredOut', () => void (this.why = 'spilled')),
+      bus.on('sent', ({ parcel }) => void (parcel.paws === 3 && isDrink(parcel.item) && this.because('silky'))),
+      bus.on('party', ({ on }) => void (on && this.because('party'))),
+      bus.on('pouredOut', () => this.because('spilled')),
       bus.on('screen', () => {
         this.rest = hana.quiet / 3;
         this.why = null;
@@ -132,9 +134,16 @@ export class TalkView implements DayView {
     }
   }
 
+  private because(why: HanaWord): void {
+    this.why = why;
+    this.whyLeft = hana.recent;
+  }
+
   /** She has a word for something good that just happened, or simply for the day. Never while it is busy. */
   private grandma({ day, guests, rush, tasting }: DaySnapshot, dt: number): void {
     this.rest = Math.max(0, this.rest - dt);
+    // What happened a while ago is no reason any more.
+    if ((this.whyLeft -= dt) <= 0) this.why = null;
     if (this.rest > 0 || this.quiet > 0 || this.left > 0 || rush || tasting || hanaOn(day) !== 'here') return;
     if (guests.filter(({ stage, paws }) => stage === 'waiting' && paws === 0).length > hana.waiting) return;
     const words = HANA_SAYS[this.why ?? (RAIN.has(day) && this.said % 2 === 0 ? 'rain' : 'quiet')];

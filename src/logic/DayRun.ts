@@ -1,7 +1,7 @@
 import { type DayPlan, menuOf, PARTS, RAIN, stationsFor, type Visitor } from '../config/content';
 import { GARDEN } from '../config/garden';
 import { GUESTS, REGULARS } from '../config/guests';
-import { ENDINGS, STORY } from '../config/story';
+import { ENDINGS, linesOf } from '../config/story';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 import type {
@@ -105,6 +105,8 @@ export interface Progress {
   readonly now?: Moment;
   /** Everything the player was shown how to make. */
   readonly learned?: readonly ItemId[];
+  /** Left home without Hana, in an older version. She still has to catch up. */
+  readonly joins?: boolean;
   /** A finished day whose ending was never heard. It tells its whole story the next time it is played. */
   readonly untold?: number;
 }
@@ -169,7 +171,7 @@ export class DayRun {
       screen: 'story',
       day: this.plan.day,
       stop: this.plan.stop,
-      storyLine: 0,
+      storyLine: 0, joins: false,
       ending: false,
       bowl: this.session.snapshot,
       stations: this.plan.stations,
@@ -266,7 +268,7 @@ export class DayRun {
       learned: [...this.learned],
       ...(screen === 'service' && !tasting && { now: this.moment }),
       // The first bowl belongs to its story and starts over with the line before it.
-      ...((screen === 'story' || tasting) && { unread: true, line: this.state.storyLine }), ...(this.retell && { retell: true }), ...(this.untold && { untold: this.untold }),
+      ...((screen === 'story' || tasting) && { unread: true, line: this.state.storyLine }), ...(this.retell && { retell: true }), ...(this.untold && { untold: this.untold }), ...(this.state.joins && { joins: true }),
     };
   }
 
@@ -320,7 +322,7 @@ export class DayRun {
 
   /** The story on show, or the next one. */
   private get lines(): readonly StoryLine[] {
-    return (this.state.ending ? ENDINGS : STORY)[this.plan.day] ?? [];
+    return linesOf({ day: this.plan.day, ending: this.state.ending, joins: this.state.joins });
   }
 
   /** Shows the next line of the story, or goes on after the last one. */
@@ -364,6 +366,7 @@ export class DayRun {
   skipStory(): void {
     if (this.state.screen !== 'story') return;
     if (!this.state.ending) this.told = this.plan.day;
+    if (!this.state.ending && this.plan.day > 7) this.state.joins = false;
     else if (this.untold === this.plan.day) this.untold = 0;
     this.show(this.state.ending ? 'dayEnd' : 'service');
   }
@@ -1467,10 +1470,11 @@ export class DayRun {
   }
 
   /** Saved numbers can come from an older version, so each one is checked. Returns whether the shop was open. */
-  private bringBack({ day, evening, coins, best, upgrades, told, gold, friends, garden, untold, learned, plant }: Progress): boolean {
+  private bringBack({ day, evening, coins, best, upgrades, told, gold, friends, garden, untold, learned, plant, joins }: Progress): boolean {
     const { state } = this;
     this.told = whole(told);
     this.untold = whole(untold);
+    this.state.joins = joins === true;
     state.coins = whole(coins);
     state.plant = whole(plant);
     for (const plan of this.days) {

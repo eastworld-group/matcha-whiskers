@@ -1,6 +1,6 @@
 import type * as Phaser from 'phaser';
 import { RAIN } from '../config/content';
-import { HANA_SPOT, MOST_TABLES, tableSpot } from '../config/floor';
+import { hanaSpot, MOST_TABLES } from '../config/floor';
 import { hanaOn } from '../config/hana';
 import { guestHeight, guestPlace, hanaPlace, type Layout, spotPlace } from '../config/layout';
 import { TUNING } from '../config/tuning';
@@ -22,6 +22,7 @@ export class RainView implements DayView {
   private readonly umbrellas: readonly Image[];
   private readonly glow: Image;
   private place!: Layout;
+  private readonly spots: number[] = [];
   private clock = 0;
   private wet: boolean | null = null;
   private seats = 0;
@@ -57,27 +58,34 @@ export class RainView implements DayView {
     this.place = layout;
     this.art.paint(layout.density);
     this.wet = null;
+    this.spots.length = 0;
   }
 
-  update({ day, tables }: DaySnapshot, dtMs: number): void {
+  update({ day, tables, screen }: DaySnapshot, dtMs: number): void {
     const wet = RAIN.has(day);
     if (wet !== this.wet || tables.length !== this.seats) this.put(wet, tables.length, hanaOn(day) === 'here');
-    if (!wet) return;
+    if (!wet || screen === 'story') return;
     this.clock += dtMs / 1000;
     const { view } = this.place;
     const { unit } = this.art;
     this.drops.forEach((image, i) => {
       // Each drop has its own fixed path, so nothing is ever created.
-      const t = (this.clock * (1 + (i % 4) * 0.12) / rain.fallSeconds + i * 0.381) % 1;
-      const u = (i * 0.618 + Math.floor(this.clock / rain.fallSeconds + i * 0.381) * 0.27) % 1;
+      const at = (this.clock * (1 + (i % 4) * 0.12)) / rain.fallSeconds + i * 0.381;
+      const t = at % 1;
+      const u = (i * 0.618 + Math.floor(at) * 0.27) % 1;
       image.setPosition(view.x + (u * 1.1 - t * rain.slant) * view.w, view.y + t * view.h).setAlpha(rain.alpha * Math.min(1, t * 6, (1 - t) * 8));
     });
     this.rings.forEach((image, i) => {
       const at = this.clock / rain.ringSeconds + i / rain.rings;
       const t = at % 1;
       const n = i * 7 + Math.floor(at) * 13;
-      const { x, y } = spotPlace(this.place, { u: (n * 0.618) % 1, v: 0.6 + ((n * 0.37) % 0.38) });
-      image.setPosition(x, y).setScale(unit * (0.35 + t * 0.9)).setAlpha((1 - t) * 0.7);
+      // Each ring finds a new place only when it starts again.
+      if (this.spots[i] !== n) {
+        this.spots[i] = n;
+        const { x, y } = spotPlace(this.place, { u: (n * 0.618) % 1, v: 0.6 + ((n * 0.37) % 0.38) });
+        image.setPosition(x, y);
+      }
+      image.setScale(unit * (0.35 + t * 0.9)).setAlpha((1 - t) * 0.7);
     });
     this.glow.setAlpha(0.8 + 0.2 * Math.sin(this.clock * 1.3));
     this.umbrellas.forEach((image, i) => image.setRotation(Math.sin(this.clock * 0.9 + i * 1.7) * 0.012));
@@ -100,14 +108,15 @@ export class RainView implements DayView {
       const { x, y } = spotPlace(place, PUDDLES[i]!);
       image.setVisible(wet).setPosition(x, y).setScale((PUDDLES[i]!.w * view.w) / image.width).setAlpha(0.75);
     });
+    // Behind every cat, also behind those who are just coming or leaving.
+    const behind = floorDepth(hanaSpot(tables).v, -7);
     const tall = guestHeight(place, tables) * rain.umbrella;
     this.umbrellas.forEach((image, i) => {
       const own = i === MOST_TABLES;
       image.setVisible(wet && (own ? hana : i < tables));
       if (!image.visible) return;
       const { x, y } = own ? hanaPlace(place, tables) : guestPlace(place, i, tables);
-      const { v } = own ? HANA_SPOT : tableSpot(i, tables);
-      image.setPosition(x, y).setScale((tall * (own ? 0.84 : 1)) / image.height).setDepth(floorDepth(v, -6));
+      image.setPosition(x, y).setScale((tall * (own ? 0.84 : 1)) / image.height).setDepth(behind);
     });
   }
 }

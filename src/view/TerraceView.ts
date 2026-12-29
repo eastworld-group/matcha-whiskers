@@ -335,7 +335,9 @@ export class TerraceView implements DayView {
     let squash = 1;
     let { v } = lineSpot(Math.max(0, guest.place));
     if (guest.stage === 'walking') v = lerp(v, tableSpot(guest.table, this.count).v - 0.03, smooth(guest.progress / (1 - motion.jump)));
-    if (guest.stage === 'leaving') v = tableSpot(guest.table, this.count).v - 0.05;
+    // A bow is made on the cushion, behind the table.
+    const bows = guest.stage === 'leaving' && guest.progress < motion.bow;
+    if (guest.stage === 'leaving') v = tableSpot(guest.table, this.count).v - (bows ? 0 : 0.05);
     const tall = walkerHeight(place, v, this.count);
 
     if (guest.stage === 'line') {
@@ -453,9 +455,9 @@ export class TerraceView implements DayView {
     actor.look = follow(actor.look, look, actor.noAge < motion.noSeconds ? motion.lookLag * 0.2 : motion.lookLag, dt);
     pose.look = actor.look;
     cat.settle(dt);
-    const depth = floorDepth(v, seated ? -1 : 0.5);
+    const depth = floorDepth(v, seated || bows ? -1 : 0.5);
     mesh.setDepth(depth);
-    shadow.setVisible(!seated && mesh.alpha === 1).setDepth(depth - 0.001).setScale((tall / 118) * this.art.unit);
+    shadow.setVisible(!seated && !bows && mesh.alpha === 1).setDepth(depth - 0.001).setScale((tall / 118) * this.art.unit);
     this.showItems(actor, guest, dt);
     this.showMood(actor, guest, day, dt);
     this.showSlip(actor, guest, day, dt);
