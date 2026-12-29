@@ -54,6 +54,7 @@ Around it: guests with habits, a guest book and a tea garden at home. Cozy comes
 - One task, one branch, one worktree, one owner per file. Stay inside the files your task lists.
 - The author never reviews their own work.
 - Before saying a task is done, run `npm run check` and report the real result.
+- Every version that goes live gets a new number in `package.json` and `package-lock.json`: 0.<chapter>.<update>, and 1.0 when the whole road is done. The home page and Settings show it.
 - Small commits. One pull request per task. The user has said yes to merging tested and reviewed pull requests; tell them each time. Deleting anything still needs their yes.
 - The repository is public. Never commit keys, tokens, login files, .env files or private details.
 - Never bypass the sandbox or approvals.

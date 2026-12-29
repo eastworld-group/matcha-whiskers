@@ -20,6 +20,8 @@ export const TRUCK = { x: -176, y: 120, h: 209 };
 export const CHASEN: Box = { x: -76, y: 91, w: 90, h: 120 };
 export const HANA: Box = { x: 21, y: 105, w: 84, h: 99 };
 export const BOWL = { x: CHASEN.x + 34, y: CHASEN.y + 7, w: 24 };
+/** On the pavement below the truck, small and out of the way. */
+export const VERSION_AT: Box = { x: -230, y: 160, w: 196, h: 18 };
 export const COINS: Box = { x: 104, y: -138, w: 98, h: 34 };
 export const STARS: Box = { x: 216, y: -138, w: 110, h: 34 };
 export const GO: Box = { x: 201, y: -54, w: 248, h: 80 };

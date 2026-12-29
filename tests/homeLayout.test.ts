@@ -6,7 +6,7 @@ import type { DaySnapshot } from '../src/shared/types';
 import { ROAD, within } from '../src/view/eveningLayout';
 import {
   actionFor, BADGE, CARD, CHAPTER_DAYS, CHAPTER_NO, CHASEN, COINS, continueAt, crossing, DAY_TITLE, dayPlace, GO, HANA, homeButtons, homePlace, MAP, MENU,
-  NAME, OPEN, PLACES_ON_MAP, ready, rigOf, SCORE, SIGN, SIGNS, STARS, starsOf, SUBTITLE, TILE, WARNING, warningFor,
+  NAME, OPEN, PLACES_ON_MAP, ready, rigOf, SCORE, SIGN, SIGNS, STARS, starsOf, SUBTITLE, TILE, VERSION_AT, WARNING, warningFor,
 } from '../src/view/homeLayout';
 import { BACK } from '../src/view/pageLayout';
 
@@ -43,7 +43,7 @@ describe.each(SCREENS)('at %i × %i', (width, height, safe) => {
     for (const fresh of [false, true]) for (const garden of [false, true]) {
       const buttons = [...homeButtons(fresh, garden).values(), CHASEN, HANA].map(real);
       check(buttons, 6, buttons.length);
-      const still = (fresh ? [SIGN] : [SIGN, COINS, STARS]).map(real);
+      const still = (fresh ? [SIGN, VERSION_AT] : [SIGN, VERSION_AT, COINS, STARS]).map(real);
       for (const [i, one] of still.entries()) {
         expect(inside(one, whole)).toBe(true);
         for (const other of [...buttons, mute, ...still.slice(i + 1)]) expect(apart(one, other)).toBe(true);
