@@ -1,6 +1,7 @@
 import type * as Phaser from 'phaser';
+import { STAND_ART } from '../config/content';
 import { TUNING } from '../config/tuning';
-import type { DaySnapshot, OrderPart } from '../shared/types';
+import type { DaySnapshot, OrderPart, Parcel } from '../shared/types';
 import { ellipse, finish, type Pen } from './ArtSheet';
 import { drawChestnut } from './bowls';
 import { INK, PAINT } from './palette';
@@ -19,6 +20,7 @@ const HEIGHT = 192;
 /** The same immutable stroke moves from the tray to the rail, Chasen and
  * the table. Hold its canvas even under a lid or behind the sipping pose. */
 export class Drawings implements DayView {
+  private flowerPie?: Phaser.Textures.CanvasTexture;
   private readonly live = new Map<Points, Slot>();
   private readonly slots: Slot[] = [];
 
@@ -68,7 +70,27 @@ export class Drawings implements DayView {
     else if (image.texture.key !== texture.key) image.setTexture(texture.key).setOrigin(0.5, 1);
   }
 
+  /** One composite for the rail and both paws. The flower stays attached
+   * through every turn and bob, including parcels restored from a save. */
+  showParcel(image: Phaser.GameObjects.Image, parcel: Parcel, upgrades: DaySnapshot['upgrades']): void {
+    if (parcel.item !== 'pie' || !parcel.whole) return this.show(image, parcel, upgrades);
+    if (!this.flowerPie) {
+      const textures = this.scene.textures;
+      const pie = textures.get(STAND_ART.pie.piece).getSourceImage() as HTMLImageElement;
+      const flower = textures.get('apple-flower').getSourceImage() as HTMLImageElement;
+      const width = pie.width * TUNING.applePeel.flower.garnish;
+      const height = width * flower.height / flower.width;
+      this.flowerPie = textures.createCanvas('flower-pie', pie.width, pie.height)!;
+      const pen = this.flowerPie.context;
+      pen.drawImage(pie, 0, 0);
+      pen.drawImage(flower, (pie.width - width) / 2, pie.height * 0.3 - height / 2, width, height);
+      this.flowerPie.refresh();
+    }
+    if (image.texture.key !== this.flowerPie.key) image.setTexture(this.flowerPie.key).setOrigin(0.5, 1);
+  }
+
   destroy(): void {
+    if (this.flowerPie) this.scene.textures.remove(this.flowerPie.key);
     for (const { texture } of this.slots) this.scene.textures.remove(texture.key);
     this.live.clear();
     this.slots.length = 0;

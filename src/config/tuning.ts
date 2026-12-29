@@ -16,6 +16,26 @@ export const TUNING = {
     drop: { x: 434, y: 1106, ground: 1196, wait: 0.65, seconds: 0.88, radius: 10 },
     cloth: { x: 0.63, y: 0.43, width: 0.095, height: 0.085, lift: 10, seconds: 5.4 },
     stars: { left: 1606, right: 1683, y: 280, height: 130, travel: 15, seconds: 9 },
+  /** Aomori counter. Distances over the bowl in drawing units, times in seconds. */
+  applePeel: {
+    size: 140, y: -7, roll: 0.17, dim: 0.74, contact: 36, knife: 54, bladeAngle: 0.72,
+    ring: { radius: 74, count: 32, dot: 2.1, alpha: 0.62, until: 0.25 },
+    ribbon: { width: 9, reach: 60, bottom: 55, curl: 11, sway: 0.26, lag: 0.13, samples: 36,
+      straight: 0.6, loop: 0.85, bend: 0.8, pool: 4, fall: 0.55, stay: 0.26, fade: 0.44, boardX: 93, boardY: 86, squash: 0.23, shrink: 0.64 },
+    flower: { flight: 0.95, lift: 0.92, width: 0.68, land: 0.36, fade: 0.18, garnish: 0.55 },
+    oven: { size: 0.76, overlap: 0.17, offset: -0.1, stand: 0.56, glow: 0.46,
+      seconds: 2.7, light: 0.61, pulse: 0.21 },
+    brush: { width: 0.65, x: 0.21, y: -0.04, tilt: -0.35, hold: -0.56 },
+    guide: { alpha: 0.43, fade: 1 / 3, radius: 0.54, width: 9, space: 0.37 },
+    hint: { seconds: 2.6, breaks: 3 },
+    sound: {
+      speed: 1.45, gain: 0.046, low: 760, high: 1550, lag: 0.035,
+      drop: [370, 245, 0.035, 0.018, 0.12],
+      whole: { notes: [523, 659], gap: 0.15, gain: 0.032, decay: 0.4 },
+      paper: [820, 1740, 0.032, 0.055, 0.19, 0.75],
+      wish: [784, 784, 0.025, 0.026, 0.46], delay: 0.09,
+      baked: [659, 659, 0.038, 0.022, 0.42],
+    },
   },
   board: {
     /** A little lift for Collect, then a check and the coins in the purse. */

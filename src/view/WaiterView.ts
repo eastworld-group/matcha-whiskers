@@ -209,7 +209,7 @@ export class WaiterView implements DayView {
       cup.setVisible(!!parcel);
       if (!parcel) continue;
       const dango = parcel.item === 'dango';
-      this.drawings.show(cup, parcel, upgrades);
+      this.drawings.showParcel(cup, parcel, upgrades);
       const width = tall * (cat.width / cat.height);
       const beside = carrying.length > 1 ? (i === 0 ? -0.09 : 0.1) : 0;
       const sway = pose.sway * TRAY.y * TRAY.y * tall * side;

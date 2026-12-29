@@ -9,6 +9,7 @@ import { MusicPlayer } from './MusicPlayer';
 import type { MuteSwitch } from './MuteSwitch';
 
 const { sound } = TUNING;
+const peel = TUNING.applePeel.sound;
 /** Seconds between changes to the running sounds. Glides fill the gaps. */
 const REFRESH = 0.03;
 /** iOS only starts sound when the finger lifts, others already when it lands. */
@@ -39,6 +40,9 @@ interface Voices {
 /** All sound, made in code. Nothing is created before the player's first touch. */
 export class SoundPresenter implements Presenter {
   private resting = false;
+  private paused = false;
+  private stand: NonNullable<DaySnapshot['cake']>['item'] | null = null;
+  private lastTurn = 0;
   private voices: Voices | null = null;
   private readonly offs: (() => void)[];
   private partying = false;
@@ -128,9 +132,11 @@ export class SoundPresenter implements Presenter {
       bus.on('collected', ({ coins }) => this.sequence(day.coins, look.coin.gap, coinCount(coins), look.coin.seconds)),
       bus.on('rewarded', ({ coins }) => this.sequence(day.coins, look.coin.gap, coinCount(coins), look.coin.seconds)),
       bus.on('parked', () => this.tap(day.parked)),
-      bus.on('spark', () => {
+      bus.on('spark', ({ why }) => {
         const target = lanternTarget(this.cursor, this.partying);
         this.cursor = target + 1;
+        // The peel already has its own two rising notes.
+        if (why === 'peel') return;
         this.note(day.scale[target]!, day.spark, this.sparkWait);
         this.sparkWait += look.spark.gap;
       }),
@@ -159,7 +165,21 @@ export class SoundPresenter implements Presenter {
         this.tap(day.cup);
         this.tap(day.reply, day.mewGap);
       }),
-      bus.on('cake', () => this.tap(day.parked)),
+      bus.on('paused', ({ on }) => this.pauseCounter(on)),
+      bus.on('peeled', ({ whole }) => {
+        if (this.paused) return;
+        if (whole) this.sequence(peel.whole, peel.whole.gap);
+        else this.tap(peel.drop);
+      }),
+      bus.on('wish', () => {
+        if (this.paused) return;
+        this.air(peel.paper);
+        this.tap(peel.wish, peel.delay);
+      }),
+      bus.on('cake', () => {
+        if (this.stand !== 'pie') this.tap(day.parked);
+        else if (!this.paused) this.tap(peel.baked);
+      }),
       bus.on('ice', () => this.sequence(day.ice, day.ice.gap)),
       bus.on('mix', ({ what, progress }) => this.work(what, progress)),
       bus.on('cream', () => {
@@ -200,21 +220,51 @@ export class SoundPresenter implements Presenter {
     this.sparkWait = Math.max(0, this.sparkWait - dtMs / 1000);
     this.foam = snapshot.foam;
     this.whiskLevel = snapshot.whiskLevel;
-    this.speed = snapshot.strokeSpeed;
+    this.speed = snapshot.peel ? 0 : snapshot.strokeSpeed;
     this.sinceRefresh += dtMs / 1000;
     if (this.sinceRefresh < REFRESH) return;
     const passed = this.sinceRefresh;
     this.sinceRefresh = 0;
     const { voices } = this;
+    const turn = snapshot.peel?.turn ?? 0;
+    const rate = Math.abs(turn - this.lastTurn) / passed;
+    this.lastTurn = turn;
     if (!voices || voices.context.state !== 'running') return;
 
-    glide(voices.context, voices.master.gain, this.mute.muted ? 0 : sound.volume, 0.03);
+    const silent = this.mute.muted || this.counterPaused;
+    glide(voices.context, voices.master.gain, silent ? 0 : sound.volume, 0.03);
+    if (snapshot.peel) {
+      // The tea is at rest. Reuse the whisk's noise bed, with a narrower,
+      // dry tone and no stroke accents or gurgles.
+      const strength = !silent && !this.paused && snapshot.mix?.held ? Math.min(1, rate / peel.speed) : 0;
+      const { context, swish, swishTone, swishTop, milk, pour } = voices;
+      glide(context, swish.gain, peel.gain * strength, peel.lag);
+      glide(context, swishTone.frequency, peel.low + (peel.high - peel.low) * strength, peel.lag);
+      glide(context, swishTop.frequency, peel.high, peel.lag);
+      glide(context, milk.gain, 0, peel.lag);
+      glide(context, pour.gain, 0, peel.lag);
+      return;
+    }
     glide(voices.context, voices.milk.gain, snapshot.pouringMilk ? day.milk.gain : 0, day.milk.lag);
     this.shapeSwish(voices);
     this.shapePour(voices, snapshot.water, passed);
     const bubbly = Math.min(1, this.foam * 6) * (1 - this.foam);
     if (this.speed > TUNING.stroke.idleBelow && Math.random() < sound.popsPerSecond * bubbly * passed) {
       this.plip(620 + Math.random() * 520, sound.popVolume * (0.5 + Math.random() * 0.5), 0.035);
+    }
+  }
+
+  private get counterPaused(): boolean {
+    return this.paused && (this.stand === 'pie' || this.stand === 'zunda');
+  }
+
+  private pauseCounter(on: boolean): void {
+    if (this.paused === on) return;
+    this.paused = on;
+    if (this.counterPaused && this.voices) {
+      const { context, master } = this.voices;
+      master.gain.cancelScheduledValues(0);
+      master.gain.setValueAtTime(0, context.currentTime);
     }
   }
 
@@ -231,6 +281,8 @@ export class SoundPresenter implements Presenter {
     const { voices } = this;
     const dt = dtMs / 1000;
     this.clock += dt;
+    this.stand = now.cake?.item ?? null;
+    this.pauseCounter(now.paused);
     const still = now.home || now.paused;
     const serving = !still && now.screen === 'service';
     this.guests = still ? NOBODY : now.guests;
@@ -299,6 +351,10 @@ export class SoundPresenter implements Presenter {
   }
 
   private work(what: MixId, progress: number): void {
+    if (what === 'apple') {
+      if (progress === 0) this.lastTurn = 0;
+      return;
+    }
     if (what === 'chestnut') return;
     if (what === 'soda') this.air(day.pump);
     else if (what === 'roast') this.air(day.shake);
@@ -354,7 +410,7 @@ export class SoundPresenter implements Presenter {
   /** Ready for a short sound? The very first one may queue up while the sound is still starting. */
   private ready(): Voices | null {
     const { voices } = this;
-    if (!voices || this.mute.muted) return null;
+    if (!voices || this.mute.muted || this.counterPaused) return null;
     const { state, currentTime } = voices.context;
     if (state === 'running') return voices;
     if (currentTime > 0 || this.queued) return null;

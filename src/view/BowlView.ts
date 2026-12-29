@@ -2,8 +2,9 @@ import type * as Phaser from 'phaser';
 import { BOWL_TILT, BOWL_UNITS, type Layout, teaDepth, teaSize } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
-import type { BowlPoint, DaySnapshot, GameEvents, GameSnapshot, MixId } from '../shared/types';
+import type { BowlPoint, DaySnapshot, DrawWish, GameEvents, GameSnapshot, MixId } from '../shared/types';
 import { ArtSheet, box, drawPaw, ellipse, finish, type Pen } from './ArtSheet';
+import { drawingWish } from './applePeel';
 import { drawBlend, drawCurl } from './honeyCurl';
 import { along, CALM, clamp01, follow, lerp, mixColour, pop, seeded, smooth } from './motion';
 import { BOWLS, drawBowl, drawChestnut } from './bowls';
@@ -33,6 +34,22 @@ const SEEDS = 0.9;
 /** Radius each bubble picture is drawn at. */
 const BIG = 16;
 const SMALL = 6.5;
+
+/** Keep these marks in the same bowl coordinates as the nozzle. */
+function drawGuide(g: Phaser.GameObjects.Graphics, wish: DrawWish): void {
+  const { width, radius, space } = TUNING.applePeel.guide;
+  g.clear();
+  for (let layer = 0; layer < 2; layer++) {
+    const colour = layer ? 0xfff3cd : 0x975c3a;
+    const thick = layer ? width : width + 4;
+    g.fillStyle(colour).lineStyle(thick, colour);
+    if (wish === 'ring') g.strokeEllipse(0, 0, 2 * RX * radius, 2 * RY * radius);
+    else for (let i = -1; i <= 1; i++) {
+      if (wish === 'dots') g.fillCircle(i * RX * space, 0, thick / 2);
+      else g.lineBetween(-RX * radius, i * RY * space, RX * radius, i * RY * space);
+    }
+  }
+}
 
 /** Precompute the tint ramp once so colour blending allocates nothing during strokes. */
 const teaColours = Uint32Array.from({ length: Math.ceil(1 / LOOK.tintStep) + 1 }, (_, i) => {
@@ -91,6 +108,8 @@ export class BowlView implements View {
   private readonly cubes: Phaser.GameObjects.Image[];
   private readonly berries: Phaser.GameObjects.Image[];
   private readonly blushes: Phaser.GameObjects.Image[];
+  private readonly guide: Phaser.GameObjects.Graphics;
+  private wish?: DrawWish;
   private readonly rope: Phaser.GameObjects.Image;
   private readonly nut: Phaser.GameObjects.Image;
   private readonly drawing: BowlPoint[] = [];
@@ -225,6 +244,7 @@ export class BowlView implements View {
     });
     this.crown = art.image('done').setPosition(0, RIM.y - RIM.ry).setVisible(false);
     this.ring = scene.add.graphics();
+    this.guide = scene.add.graphics().setVisible(false);
     this.tea = scene.add.container(0, 0, [
       this.surface,
       this.clumps,
@@ -252,7 +272,7 @@ export class BowlView implements View {
       ...this.ripples.map((r) => r.image),
     ]);
     this.tea.setVisible(false);
-    this.bowl = scene.add.container(0, 0, [...this.bowls, this.ring, this.powder, this.tea, this.rope, this.nut, this.crown])
+    this.bowl = scene.add.container(0, 0, [...this.bowls, this.ring, this.powder, this.tea, this.guide, this.rope, this.nut, this.crown])
       .setDepth(DEPTH.bowl).setVisible(false);
 
     const bounce = () => (this.bounce = 1);
@@ -319,7 +339,7 @@ export class BowlView implements View {
   }
 
   update(snapshot: GameSnapshot, dtMs: number): void {
-    const dt = dtMs / 1000;
+    const dt = snapshot.peel ? 0 : dtMs / 1000;
     const { powder, water, foam } = snapshot;
     this.clock += dt;
 
@@ -328,9 +348,11 @@ export class BowlView implements View {
       this.tools?.setRotation(Math.sin(this.refusal * Math.PI * ui.wiggleTurns) * this.refusal * ui.wiggleSway);
       this.ring.setScale(1 + ui.mixPulse * Math.sin(this.refusal * Math.PI));
     }
-    this.moveBowl(dt);
+    // A clean bowl may still be settling when the crate is tapped.
+    this.moveBowl(dtMs / 1000);
     if (!this.bowl.visible) return;
 
+    if (snapshot.peel) this.bowl.setAlpha(this.bowl.alpha * TUNING.applePeel.dim);
     const unit = this.art.unit;
     this.powder.setVisible(powder > 0 && water < motion.powderGone);
     this.powder.setScale(unit * lerp(motion.powderScale, 1, powder)).setAlpha(1 - water / motion.powderGone);
@@ -401,6 +423,7 @@ export class BowlView implements View {
     this.milkCat.update(0, 0);
     this.drawing.length = this.painted = 0;
     this.nutAge = Infinity;
+    this.guide.setVisible(false);
     this.rope.setVisible(false);
     this.nut.setVisible(false);
     for (const image of [...this.dabs, ...this.cubes, this.scoop, this.curl, ...this.stripes, ...this.berries, ...this.blushes, ...this.bubbles, ...this.seeds.flatMap(({ whole, crumb }) => [whole, crumb]), ...Object.values(this.blends)]) image.setVisible(false);
@@ -418,8 +441,8 @@ export class BowlView implements View {
   /** First the rim tells how much water is in, with a green part where it is just right. Then one turn is a finished matcha, and a second one in gold is silky foam. */
   private showRing({ phase, foam, oldFoam, foamStage, mix, water, band }: GameSnapshot, dt: number): void {
     const { ring, crown } = this;
-    const pours = phase === 'pour';
-    const shows = pours || phase === 'whisk' || phase === 'milk';
+    const pours = phase === 'pour' && !mix;
+    const shows = mix?.what === 'apple' || pours || phase === 'whisk' || phase === 'milk';
     ring.setVisible(shows);
     const done = shows && !mix && foamStage >= TUNING.serve.done;
     this.crownAge = done ? this.crownAge + dt : 0;
@@ -465,6 +488,16 @@ export class BowlView implements View {
   /** The nozzle and the drawing share bowl space, even when the tea sits low. */
   private showDrawing({ mix, chestnut, water }: GameSnapshot, dt: number): void {
     if (!chestnut && mix?.what !== 'chestnut') this.drawing.length = this.painted = 0;
+    const wish = mix?.what === 'chestnut' ? drawingWish(this.scene.snapshot) : undefined;
+    this.guide.setVisible(!!wish);
+    if (wish && mix) {
+      const { alpha, fade } = TUNING.applePeel.guide;
+      // A tapped dot uses just one dab, far less than a third of the bag.
+      const progress = wish === 'dots' ? Math.max(mix.progress, this.drawing.length / TUNING.mix.drawing.strokes) : mix.progress;
+      if (wish !== this.wish) drawGuide(this.guide, wish);
+      this.wish = wish;
+      this.guide.setAlpha(alpha * (1 - smooth(progress / fade)));
+    }
     this.rope.setVisible(this.drawing.length > 0);
     if (this.painted !== this.drawing.length) {
       // Many events can arrive together. Upload just once, and only on a stroke.
