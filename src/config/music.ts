@@ -203,7 +203,7 @@ export const TUNES: Readonly<Record<TuneId, Tune>> = {
              D5 - - - A5 - G5 - | E5 - - - C5 - . . | D5 - B4 - G4 - A4 . | C5 - - - - - . .`,
     },
     parts: [
-      { phrase: 'own', lead: 'flute' }, { phrase: 'own', lead: 'koto', bass: true }, { phrase: 'answer', lead: 'flute', bass: true },
+      { phrase: 'own', lead: 'flute' }, { phrase: 'own', lead: 'koto', bass: true }, { phrase: 'answer', bass: true },
       { phrase: 'theme', lead: 'box', under: 'koto', bass: true }, { phrase: 'own', lead: 'kalimba', bass: true },
     ],
   },

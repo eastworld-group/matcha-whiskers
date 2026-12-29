@@ -867,13 +867,13 @@ export class DayRun {
     return this.wants(aimed, same) ? aimed : this.oldest(same);
   }
 
-  /** Points the paw button: at the chosen guest, else at whoever ordered what is in the bowl, else at the longest waiting. */
+  /** Points the paw button: at the chosen guest, else at whoever ordered what is in the bowl, else at whom it can still be made for, else at the longest waiting. */
   private aim(): void {
     const { state } = this;
     if (!this.at(this.chosen)) this.chosen = -1;
     const made = kindOf(state.bowl);
     const aimed = this.at(this.chosen);
-    const guest = this.wants(aimed, isDrink) ? aimed : (made !== 'usucha' && this.oldest((item) => item === made)) || this.oldest(isDrink);
+    const guest = this.wants(aimed, isDrink) ? aimed : (made !== 'usucha' && (this.oldest((item) => item === made) || this.oldest((item) => isDrink(item) && STRENGTH.indexOf(item) >= STRENGTH.indexOf(made)))) || this.oldest(isDrink);
     state.target = guest?.table ?? -1;
   }
 

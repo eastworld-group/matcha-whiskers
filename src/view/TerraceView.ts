@@ -1,4 +1,5 @@
 import type * as Phaser from 'phaser';
+import { QUARREL } from '../config/content';
 import { GUESTS } from '../config/guests';
 import { GATE, kittySpot, lineSpot, MOST_TABLES, tableSpot } from '../config/floor';
 import { guestHeight, guestPlace, type Layout, slipPlace, spotPlace, tablePlace, walkerHeight } from '../config/layout';

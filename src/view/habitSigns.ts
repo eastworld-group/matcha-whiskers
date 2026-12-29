@@ -1,5 +1,5 @@
 import type { HabitId } from '../shared/types';
-import { ellipse, finish, line, type Pen } from './ArtSheet';
+import { drawPaw, ellipse, finish, line, type Pen } from './ArtSheet';
 import { drawHeart } from './hearts';
 import { INK, PAINT } from './palette';
 

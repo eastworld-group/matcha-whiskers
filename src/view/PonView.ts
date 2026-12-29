@@ -95,7 +95,7 @@ export class PonView implements DayView {
     if (Math.abs(this.u - before) > 1e-5) this.side = this.u > before ? 1 : -1;
     this.steps = walks ? this.steps + dt * motion.steps : 0;
     swap(image, walks ? (Math.floor(this.steps * 2) % 2 ? 'pon-step' : 'pon-walk') : this.happy > 0 ? 'pon-happy' : blink('pon-wait', this.clock, 0.8));
-    const { x, y } = spotPlace(place, this);
+    const { x, y } = spotPlace(place, { u: this.u, v: this.v });
     const tall = guestHeight(place, count);
     const size = tall / motion.canvas;
     const hop = walks ? Math.abs(Math.sin(this.steps * Math.PI)) * motion.hop : this.happy > 0 ? Math.abs(Math.sin(this.happy * motion.joy)) * motion.hop * 2 : 0;
