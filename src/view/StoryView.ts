@@ -233,7 +233,7 @@ export class StoryView implements DayView {
 
   layout(layout: Layout): void {
     this.place = layout;
-    const { width, height, density } = layout;
+    const { width, height, density, ui } = layout;
     this.sides = { left: storyPlace(layout, 'left'), right: storyPlace(layout, 'right') };
     const { unit, picture: frame, box: chatBox, skip } = (this.spread = this.sides[this.shot ? sideOf(this.shot) : 'right']);
     this.art.paint(density);
@@ -259,8 +259,8 @@ export class StoryView implements DayView {
     this.next.setPosition(w / 2 - 22 * unit, h / 2 - 17 * unit);
 
     this.skipBack.clear();
-    bubbleBox(this.skipBack, skip.x - 32, skip.y - 17, 64, 34, 17);
-    this.skip.setPosition(skip.x, skip.y);
+    bubbleBox(this.skipBack, skip.x - 32 * ui, skip.y - 17 * ui, 64 * ui, 34 * ui, 17 * ui);
+    this.skip.setPosition(skip.x, skip.y).setFontSize(Math.round(15 * ui));
     if (this.line) this.write(this.line);
     this.frame(this.painting);
     this.frame(this.before);

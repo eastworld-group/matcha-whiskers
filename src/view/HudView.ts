@@ -57,6 +57,8 @@ export class HudView implements DayView {
   private readonly soundOn: Phaser.GameObjects.Image;
   private readonly soundOff: Phaser.GameObjects.Image;
   private screen: Layout | null = null;
+  /** Bigger on a tablet. */
+  private ui = 1;
   private shownCoins = 0;
   private written = -1;
   private pressed = false;
@@ -151,16 +153,18 @@ export class HudView implements DayView {
 
   layout(layout: Layout): void {
     this.screen = layout;
-    this.art.paint(layout.density);
-    this.small.paint(layout.density);
+    const ui = (this.ui = layout.ui);
+    const sharpness = layout.density * ui;
+    this.art.paint(sharpness);
+    this.small.paint(sharpness);
     showHead(this.rivals[0], CHASEN_HEAD);
     if (this.rivals[1].texture.key !== '__DEFAULT') showHead(this.rivals[1], GEN_HEAD);
-    sharpen([this.amount, this.goalCount, this.title, this.task, ...this.marks], layout.density);
+    sharpen([this.amount, this.goalCount, this.title, this.task, ...this.marks], sharpness);
     this.help.setPosition(layout.help.x, layout.help.y);
     this.pause.setPosition(layout.pause.x, layout.pause.y);
     const chip = goalPlace(layout);
     this.goal.setPosition(chip.x, chip.y);
-    this.bannerSize = Math.min(1.15, (layout.stage.w - 40) / 300);
+    this.bannerSize = Math.min(1.15 * ui, (layout.stage.w - 40) / 300);
     this.banner.setPosition(layout.stage.x + layout.stage.w / 2, layout.view.y + layout.view.h * 0.56);
     this.ribbon.setPosition(layout.stage.x + layout.stage.w / 2, layout.kitchenY - 6);
     this.purse.setPosition(layout.purse.x, layout.purse.y);
@@ -202,17 +206,17 @@ export class HudView implements DayView {
     // The first bowl belongs to the story: no coins, no goals.
     const works = screen === 'service' && !snapshot.tasting;
     this.purseHop = Math.max(0, this.purseHop - dt / PURSE_SECONDS);
-    this.purse.setVisible(works).setScale(1 + TUNING.ui.purseHop * Math.abs(Math.sin(this.purseHop * Math.PI * 3)) * (this.purseHop > 0 ? 1 : 0));
+    this.purse.setVisible(works).setScale(this.ui * (1 + TUNING.ui.purseHop * Math.abs(Math.sin(this.purseHop * Math.PI * 3)) * (this.purseHop > 0 ? 1 : 0)));
     this.help.setVisible(works);
-    this.help.setScale(follow(this.help.scaleX, this.helpHeld ? 1 - TUNING.ui.pressDepth : 1, TUNING.ui.pressLag, dt));
-    this.pause.setVisible(canPause(snapshot)).setScale(follow(this.pause.scaleX, this.pauseHeld ? 1 - TUNING.ui.pressDepth : 1, TUNING.ui.pressLag, dt));
+    this.help.setScale(follow(this.help.scaleX, this.ui * (this.helpHeld ? 1 - TUNING.ui.pressDepth : 1), TUNING.ui.pressLag, dt));
+    this.pause.setVisible(canPause(snapshot)).setScale(follow(this.pause.scaleX, this.ui * (this.pauseHeld ? 1 - TUNING.ui.pressDepth : 1), TUNING.ui.pressLag, dt));
     this.showGoal(snapshot, dt);
     this.showBanner(snapshot, dt);
     this.showRibbon(works, dt);
 
     this.squeeze = follow(this.squeeze, this.pressed ? 1 : 0, TUNING.ui.pressLag, dt);
-    this.soundOn.setVisible(!this.mute.muted).setScale(this.art.unit * (1 - TUNING.ui.pressDepth * this.squeeze));
-    this.soundOff.setVisible(this.mute.muted).setScale(this.art.unit * (1 - TUNING.ui.pressDepth * this.squeeze));
+    this.soundOn.setVisible(!this.mute.muted).setScale(this.ui * this.art.unit * (1 - TUNING.ui.pressDepth * this.squeeze));
+    this.soundOff.setVisible(this.mute.muted).setScale(this.ui * this.art.unit * (1 - TUNING.ui.pressDepth * this.squeeze));
   }
 
   private showGoal(day: DaySnapshot, dt: number): void {
@@ -236,7 +240,7 @@ export class HudView implements DayView {
       this.goalIcon.setScale(fit(swap(this.goalIcon, FEATS[goal.feat].icon).setOrigin(0.5), 26, 24));
     }
     this.goalHop = Math.max(0, this.goalHop - dt * TUNING.ui.hopSpeed);
-    this.goal.setScale(1 + 0.16 * Math.sin(this.goalHop * Math.PI));
+    this.goal.setScale(this.ui * (1 + 0.16 * Math.sin(this.goalHop * Math.PI)));
   }
 
   private showRibbon(works: boolean, dt: number): void {
@@ -244,7 +248,7 @@ export class HudView implements DayView {
     this.ribbonAge = works ? this.ribbonAge + dt : Infinity;
     const shows = this.ribbonAge < friends;
     this.ribbon.setVisible(shows);
-    if (shows) this.ribbon.setAlpha(smooth((friends - this.ribbonAge) * speed)).setScale(pop(this.ribbonAge * speed));
+    if (shows) this.ribbon.setAlpha(smooth((friends - this.ribbonAge) * speed)).setScale(this.ui * pop(this.ribbonAge * speed));
   }
 
   private tell(title: string, text: string, icon: ArtName): void {

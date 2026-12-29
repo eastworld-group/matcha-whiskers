@@ -3,6 +3,7 @@ import { CONTEST } from '../config/content';
 import { MOST_TABLES, ponSpot, tableSpot } from '../config/floor';
 import { guestHeight, type Layout, spotPlace, tablePlace } from '../config/layout';
 import { TUNING } from '../config/tuning';
+import { isDrink } from '../logic/DayRun';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents } from '../shared/types';
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
@@ -115,11 +116,11 @@ export class PonView implements DayView {
     this.art.destroy();
   }
 
-  /** A glass stays until the tea comes. */
+  /** A glass stays until the tea comes. Sweets go well with it. */
   private showGlasses({ guests }: DaySnapshot, count: number, dt: number): void {
     this.glasses.forEach((one, table) => {
       if (one.age === Infinity) return;
-      if (table >= count || !guests.some((guest) => guest.table === table && guest.stage === 'waiting' && !guest.order.some(({ served }) => served))) one.age = Infinity;
+      if (table >= count || !guests.some((guest) => guest.table === table && guest.stage === 'waiting' && !guest.order.some(({ item, served }) => served && isDrink(item)))) one.age = Infinity;
       one.image.setVisible(one.age < Infinity);
       if (one.age === Infinity) return;
       one.age += dt;

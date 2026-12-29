@@ -86,3 +86,33 @@ describe.each(SCREENS)('%s', (_, width, height, safe) => {
     expect(railPlace(layout, 5).x).toBeLessThan(stage.x + stage.w);
   });
 });
+
+describe('a tablet', () => {
+  const none = { top: 0, right: 0, bottom: 0, left: 0 };
+
+  it('leaves every phone as it is, and gives an iPad mini bigger buttons that stay apart', () => {
+    for (const [w, h] of [[667, 375], [852, 393], [932, 430], [956, 440]] as const) expect(computeLayout(w, h, none, 3).ui).toBe(1);
+    // The iPad mini as an app, in Safari with its bars, and the older one.
+    for (const [w, h] of [[1133, 744], [1133, 660], [1024, 768], [1024, 690]] as const) {
+      const layout = computeLayout(w, h, none, 2);
+      expect(layout.ui).toBeGreaterThan(1.15);
+      expect(layout.mute.w).toBeGreaterThan(50);
+      const right = ({ x, w: wide }: { x: number; w: number }) => x + wide / 2;
+      const left = ({ x, w: wide }: { x: number; w: number }) => x - wide / 2;
+      expect(right(goalPlace(layout))).toBeLessThan(left(layout.help));
+      expect(right(layout.help)).toBeLessThan(left(layout.pause));
+      expect(right(layout.pause)).toBeLessThan(left(layout.mute));
+      expect(right(layout.mute)).toBeLessThanOrEqual(w);
+      for (let i = 0; i < 6; i++) {
+        const button = stationPlace(layout, i, 6);
+        expect(button.w).toBeGreaterThan(78);
+        expect(left(button)).toBeGreaterThanOrEqual(0);
+        if (i % 3 < 2) expect(right(button)).toBeLessThan(left(stationPlace(layout, i + 1, 6)));
+      }
+      // Air on both sides of a page.
+      const { scale } = pagePlace(layout);
+      expect(w - PAGE.w * scale).toBeGreaterThan(24);
+      expect(scale).toBeGreaterThan(1.35);
+    }
+  });
+});

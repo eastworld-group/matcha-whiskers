@@ -28,8 +28,8 @@ export const GO: Box = { x: 201, y: -54, w: 248, h: 80 };
 export const TILE = { w: 78, h: 70 };
 export const SUBTITLE = { w: GO.w - 24, size: 16 };
 
-export function homePlace({ stage }: Layout) {
-  return { x: stage.x + stage.w / 2, y: stage.y + stage.h / 2, scale: Math.min(stage.w / 680, stage.h / 366) };
+export function homePlace({ stage, ui }: Layout) {
+  return { x: stage.x + stage.w / 2, y: stage.y + stage.h / 2, scale: Math.min((stage.w - (ui - 1) * 60) / 680, stage.h / 366) };
 }
 
 /** Centre the pair under Start or under the first three tiles until the garden opens. */
