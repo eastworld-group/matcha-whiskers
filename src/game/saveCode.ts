@@ -60,11 +60,39 @@ export function toCode(kept: object): string {
   return code + check(code);
 }
 
-/** The saved game in this text, or null when something is missing or was changed. */
+/** Signs nobody can see, quotes and the stars of a chat app. None of them belongs to a code. */
+const DECORATION = /["'‘’“”`*\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g;
+const DASHES = /[\u2010-\u2015\u2212]/g;
+/** Longest search, in pieces of text, for a code between other words. */
+const PIECES = 60;
+
+/** The saved game in this text, or null when something is missing or was changed. Words around the code do no harm. */
 export function fromCode(text: string): object | null {
+  if (text.length > CODE_LIMIT || new TextEncoder().encode(text).length > CODE_LIMIT) return null;
+  const plain = text.replace(DECORATION, '');
+  // A phone likes to turn two short dashes into a long one. The checksum tells which it was.
+  const wordings = new Set([plain.replace(DASHES, '-'), plain.replace(DASHES, '--')]);
+  for (const words of wordings) {
+    const whole = readCode(words.replace(/\s/g, ''));
+    if (whole) return whole;
+    // A few starts are enough: the newest message, or an older one above it.
+    for (const { index } of [...words.matchAll(/MW[12]\./g)].slice(0, 4)) {
+      let code = '';
+      // Long codes arrive in several lines, and other words may follow.
+      for (const piece of words.slice(index).split(/\s+/, PIECES)) {
+        const letters = piece.match(/^[A-Za-z0-9_.-]+/)?.[0];
+        if (!letters) continue;
+        const game = readCode(code + letters) ?? readCode(code + letters.replace(/\.+$/, ''));
+        if (game) return game;
+        code += letters;
+      }
+    }
+  }
+  return null;
+}
+
+function readCode(code: string): object | null {
   try {
-    if (text.length > CODE_LIMIT || new TextEncoder().encode(text).length > CODE_LIMIT) return null;
-    const code = text.replace(/[\s"'‘’“”]/g, '');
     const legacy = code.startsWith('MW1.');
     if (!legacy && !code.startsWith(PREFIX)) return null;
     const letters = code.slice(PREFIX.length, -CHECK_LENGTH);

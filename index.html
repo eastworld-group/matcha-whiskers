@@ -62,10 +62,11 @@
       .code-page [role=status]:empty { display: none; }
       .code-actions { display: flex; gap: 10px; }
       .code-actions button {
-        flex: 1; min-height: 48px; padding: 0 8px; font: inherit; font-size: 17px;
+        flex: 1 1 auto; min-height: 48px; padding: 0 8px; font: inherit; font-size: 17px;
         color: inherit; background: #fffdf6; border: 3px solid #5b3a26; border-radius: 26px;
       }
-      .code-actions button:last-child { flex: 2; background: #8cc06a; }
+      .code-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+      .code-actions button:last-child { flex: 2 1 auto; background: #8cc06a; }
       .code-actions button:active { background: #dcedbd; }
       @container (max-height: 300px) {
         .code-page section { gap: 6px; padding: 8px 12px; border-radius: 18px; }

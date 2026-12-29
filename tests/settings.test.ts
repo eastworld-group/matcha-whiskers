@@ -115,6 +115,28 @@ describe('taking a game along', () => {
     expect(fromCode(`“${letters.slice(0, 2)} \n\t"${letters.slice(2, 17)}'\r\n${letters.slice(17)}”`)).toEqual(save);
   });
 
+  it('finds the code between other words, in lines, and after a phone or a chat app has touched it', () => {
+    const dashed = code;
+    expect(dashed).toContain('-');
+    const saved = fromCode(dashed);
+    expect(saved).not.toBeNull();
+    const lines = (size: number) => dashed.match(new RegExp(`.{1,${size}}`, 'g'))!;
+    const ways: Record<string, string> = {
+      file: `Open this file in Matcha Whiskers to load your game.\n${dashed}\n`,
+      chat: `[30/12, 9:14] Me: here is my game ${dashed} have fun!`,
+      dot: `My code is ${dashed}.`,
+      lines: lines(76).join('\r\n') + '\r\nSent from my phone',
+      mail: 'Hello\n> ' + lines(60).join('\n> ') + '\n\nBye',
+      unseen: '\ufeff' + lines(40).join('\u200b') + '\u2069',
+      stars: `*${dashed}*`,
+      long: dashed.replaceAll('-', '—'),
+      short: dashed.replaceAll('-', '–'),
+      broken: `MW2.abc ${dashed}`,
+      twice: `${dashed}\n${dashed}`,
+    };
+    for (const [way, text] of Object.entries(ways)) expect(fromCode(text), way).toEqual(saved);
+  });
+
   it('refuses a missing, substituted or swapped letter, a cut end and a changed checksum', () => {
     const cut = code.slice(0, 12);
     const other = code[12] === 'A' ? 'B' : 'A';

@@ -1,6 +1,7 @@
 import { DAYS, PLACES } from '../config/content';
+import { TUNING } from '../config/tuning';
 import type { DaySnapshot } from '../shared/types';
-import { isTurned } from './page';
+import { isHomeScreenApp, isTurned } from './page';
 import { CODE_LIMIT, fromCode } from './saveCode';
 
 type Phone = Pick<DaySnapshot, 'day' | 'stop' | 'coins' | 'record'>;
@@ -64,7 +65,8 @@ function card(title: string, done: (game: object | null) => void) {
   } catch {
     // Some web views have no history.
   }
-  function close(game: object | null = null): void {
+  /** `leaving`: the page is about to load again. Going back in the same moment could stop that. */
+  function close(game: object | null = null, leaving = false): void {
     if (!shade.isConnected) return;
     window.removeEventListener('keydown', key);
     window.removeEventListener('popstate', previous);
@@ -72,7 +74,7 @@ function card(title: string, done: (game: object | null) => void) {
     view?.removeEventListener('resize', fit);
     view?.removeEventListener('scroll', fit);
     shade.remove();
-    if (pushed) history.back();
+    if (pushed && !leaving) history.back();
     done(game);
   }
   function previous(): void {
@@ -88,7 +90,7 @@ function card(title: string, done: (game: object | null) => void) {
   window.addEventListener('keydown', key);
   window.addEventListener('popstate', previous);
   back.onclick = () => close();
-  return { heading, field, message, actions, use, back, close };
+  return { shade, heading, field, message, actions, use, back, close };
 }
 
 /** PointerInput calls us synchronously from pointerup. Keep the clipboard request in that tap. */
@@ -127,7 +129,7 @@ export function showCode(code: string, copied: () => void): void {
 
 const place = (stop: Phone['stop']) => PLACES[stop][0]!.toUpperCase() + PLACES[stop].slice(1);
 
-/** All three ways in have the same last step. Only the left button can replace a game. */
+/** All ways in have the same last step. The green button is what the player came for, and the old game stays at hand. */
 function compare(dialog: Card, phone: Phone, game: object, restore = false): void {
   const { heading, field, message, actions, use, back, close } = dialog;
   const { day, coins = 0, best = {}, now } = game as { day: number; coins?: number; best?: Record<number, number>; now?: { earned?: number } };
@@ -141,10 +143,13 @@ function compare(dialog: Card, phone: Phone, game: object, restore = false): voi
     + 'You can bring back the game on this phone later.';
   back.textContent = 'No, go back';
   use.textContent = 'Yes, load it';
-  // Keep the safe answer under the finger that just tapped Paste.
-  actions.append(back);
-  use.onclick = () => close(game);
-  back.focus();
+  actions.append(back, use);
+  // The second half of a double tap on Paste must not answer this.
+  const since = performance.now();
+  use.onclick = () => {
+    if (performance.now() - since >= TUNING.save.answerAfterMs) close(game, true);
+  };
+  use.focus();
 }
 
 export function askRestore(phone: Phone, before: object): Promise<object | null> {
@@ -152,42 +157,92 @@ export function askRestore(phone: Phone, before: object): Promise<object | null>
 }
 
 const INCOMPLETE = 'We couldn’t read that code. Please copy all of it.';
+const WRONG_FILE = 'We couldn’t read this file. Choose your Matcha Whiskers text file, or paste your code.';
+const OTHER_GAME = 'Played in Safari? That game is kept there. Tap Save in Safari, copy the code and paste it here.';
+
+/** One card for both ways in, so whoever is stuck with one finds the other right there. */
+function loadCard(phone: Phone, resolve: (game: object | null) => void) {
+  const dialog = card('Load a copy', resolve);
+  const { shade, field, message, actions, use, back } = dialog;
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.txt,text/plain';
+  input.className = 'code-file';
+  input.tabIndex = -1;
+  input.setAttribute('aria-hidden', 'true');
+  // It has to be part of the page: an iPhone may forget a loose one while the player looks for the file.
+  shade.append(input);
+  const choose = document.createElement('button');
+  choose.textContent = 'Choose file';
+  choose.onclick = pick;
+  actions.append(back, choose, use);
+  field.placeholder = 'Paste your code here';
+  back.textContent = 'Back';
+  use.textContent = 'Paste';
+  if (isHomeScreenApp()) message.textContent = OTHER_GAME;
+
+  const asked = () => !field.isConnected || field.hidden;
+  function found(game: object): void {
+    choose.remove();
+    compare(dialog, phone, game);
+  }
+  function pick(): void {
+    try {
+      input.click();
+    } catch {
+      message.textContent = 'This browser can’t open files. Paste your code instead.';
+    }
+  }
+  input.onchange = async () => {
+    const file = input.files?.[0];
+    if (!file) return;
+    const game = await readFile(file).catch(() => null);
+    input.value = '';
+    if (asked()) return;
+    if (game) found(game);
+    else message.textContent = WRONG_FILE;
+  };
+  field.oninput = () => {
+    message.textContent = '';
+    use.textContent = field.value.trim() ? 'Check code' : 'Paste';
+    const game = fromCode(field.value);
+    if (game) found(game);
+  };
+  use.onclick = async () => {
+    if (!field.value.trim()) {
+      // An iPhone first shows a small sign of its own and waits for a tap on it.
+      message.textContent = 'If a small “Paste” appears, tap it.';
+      try {
+        const text = await navigator.clipboard.readText();
+        if (asked()) return;
+        if (!field.value.trim()) field.value = text;
+      } catch {
+        // The system Paste menu still works without clipboard permission.
+      }
+      if (asked()) return;
+      if (!field.value.trim()) {
+        message.textContent = 'Hold the empty box and choose Paste.';
+        field.focus();
+        return;
+      }
+    }
+    const game = fromCode(field.value);
+    if (game) return found(game);
+    message.textContent = INCOMPLETE;
+    field.focus();
+    field.select();
+    use.textContent = 'Check code';
+  };
+  return { ...dialog, pick };
+}
 
 export function askCode(phone: Phone): Promise<object | null> {
-  return new Promise((resolve) => {
-    const dialog = card('Load a copy', resolve);
-    const { field, message, use, back } = dialog;
-    field.placeholder = 'Paste your code here';
-    back.textContent = 'Back';
-    use.textContent = 'Paste';
-    field.oninput = () => {
-      message.textContent = '';
-      use.textContent = field.value.trim() ? 'Check code' : 'Paste';
-    };
-    use.onclick = async () => {
-      if (!field.value.trim()) {
-        try {
-          const text = await navigator.clipboard.readText();
-          if (!field.isConnected || field.hidden) return;
-          if (!field.value.trim()) field.value = text;
-        } catch {
-          // The system Paste menu still works without clipboard permission.
-        }
-        if (!field.value.trim()) {
-          message.textContent = 'Hold the empty box and choose Paste.';
-          field.focus();
-          return;
-        }
-      }
-      const game = fromCode(field.value);
-      if (game) return compare(dialog, phone, game);
-      message.textContent = INCOMPLETE;
-      field.focus();
-      field.select();
-      use.textContent = 'Check code';
-    };
-    use.focus();
-  });
+  return new Promise((resolve) => loadCard(phone, resolve).use.focus());
+}
+
+/** Starts the picker in the original tap. When the phone does not open it, the card has a real button for it. */
+export function openFile(phone: Phone): Promise<object | null> {
+  return new Promise((resolve) => loadCard(phone, resolve).pick());
 }
 
 function download(file: File): void {
@@ -243,52 +298,5 @@ export async function saveFile(code: string, day: number): Promise<boolean> {
 }
 
 export async function readFile(file: File): Promise<object | null> {
-  if (file.size > CODE_LIMIT) return null;
-  const text = await file.text();
-  const start = text.search(/MW[12]\./);
-  if (start < 0) return null;
-  const rest = text.slice(start);
-  return fromCode(rest) ?? fromCode(rest.split(/[^A-Za-z0-9_.-]/, 1)[0]!);
-}
-
-/** Start the picker in the original tap. No dialog is needed if the player cancels. */
-export function openFile(phone: Phone): Promise<object | null> {
-  return new Promise((resolve) => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.hidden = true;
-    input.accept = '.txt,text/plain';
-    let dialog: Card | undefined;
-    const show = () => dialog ??= card('Open a file', resolve);
-    const cancel = () => dialog ? dialog.close() : resolve(null);
-    function retry(words: string): void {
-      const { field, message, use, back } = show();
-      field.hidden = true;
-      message.textContent = words;
-      back.textContent = 'Back';
-      use.textContent = 'Choose file';
-      use.onclick = pick;
-    }
-    function pick(): void {
-      try {
-        if (input.showPicker) input.showPicker();
-        else input.click();
-      } catch (error) {
-        if (cancelled(error)) return cancel();
-        retry('Choose your Matcha Whiskers text file.');
-      }
-    }
-    input.oncancel = cancel;
-    input.onchange = async () => {
-      const file = input.files?.[0];
-      if (!file) return cancel();
-      input.value = '';
-      const game = await readFile(file).catch(() => null);
-      if (dialog && !dialog.use.isConnected) return;
-      if (game) compare(show(), phone, game);
-      else retry('We couldn’t read this file. Choose your Matcha Whiskers text file.');
-    };
-    if (navigator.userActivation?.isActive === false) retry('Choose your Matcha Whiskers text file.');
-    else pick();
-  });
+  return file.size > CODE_LIMIT ? null : fromCode(await file.text());
 }

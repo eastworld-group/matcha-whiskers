@@ -72,6 +72,9 @@ const upright = typeof matchMedia === 'function' ? matchMedia('(orientation: por
 
 export const isTurned = (): boolean => upright?.matches === true;
 
+/** Opened from the home screen of an iPhone or iPad. It keeps its own save there, apart from the one in Safari. */
+export const isHomeScreenApp = (): boolean => (navigator as { standalone?: boolean }).standalone === true;
+
 /** Where a finger on the screen is in the game. */
 export function toGame(x: number, y: number): readonly [number, number] {
   return isTurned() ? [y, window.innerWidth - x] : [x, y];

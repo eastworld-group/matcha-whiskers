@@ -48,8 +48,8 @@ import { WaiterView } from '../view/WaiterView';
 import { askCode, askRestore, openFile, saveFile, showCode } from './codePage';
 import { PointerInput, type PointerHandler } from './PointerInput';
 import { readSafeArea } from './safeArea';
-import { hideLoading, isCovered, keepOffline, keepSave, showFailure, showLoading, showNote, showProgress, showSaved } from './page';
-import { isBehind, lastCopy, loadProgress, outdated, portableGame, previousGame, rememberCopy, replaceGame, saveProgress } from './save';
+import { hideLoading, isCovered, isHomeScreenApp, keepOffline, keepSave, showFailure, showLoading, showNote, showProgress, showSaved } from './page';
+import { isBehind, keptGame, lastCopy, loadProgress, outdated, portableGame, previousGame, rememberCopy, replaceGame, saveProgress } from './save';
 import { toCode } from './saveCode';
 
 /** Longest frame the pictures play through, so nothing jumps after a pause. */
@@ -64,6 +64,9 @@ type ButtonName = 'mute' | 'help' | 'pause' | StopButton | 'out' | RecipeButton 
 /** Connects fingers to the day, and the day to everything that shows or plays it. */
 /** Buttons that only turn a page or choose something. */
 const QUIET_BUTTONS: ReadonlySet<string> = new Set(['mute', 'help', 'pause', 'stop', 'recipe', 'skip', 'shelf', 'flip', 'again', 'visit', 'page', 'piece', 'cat', 'home', 'house', 'place', 'day', 'leaf', 'set']);
+
+/** Left for the page that loads next: another game was just put in the place of the old one. */
+const LOADED = 'matcha-whiskers-loaded';
 
 export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName> {
   private readonly bus = new EventBus<GameEvents>();
@@ -268,7 +271,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.background, this);
     this.loading = false;
     hideLoading();
-    if (outdated) this.tellOutdated();
+    this.tellLoaded();
     keepOffline(PICTURE_FILES);
   }
 
@@ -576,8 +579,28 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
 
   /** Another game, or a new one. Everything is loaded again, so nothing of the old one is left. */
   private changeGame(kept?: object): void {
-    if (replaceGame(kept)) location.reload();
-    else this.warn();
+    if (!replaceGame(kept)) return this.warn();
+    try {
+      if (kept) sessionStorage.setItem(LOADED, '1');
+    } catch {
+      // Then the game comes without a word.
+    }
+    location.reload();
+  }
+
+  /** The first words after the page has loaded, when there is something to say. */
+  private tellLoaded(): void {
+    if (outdated) return this.tellOutdated();
+    let loaded = false;
+    try {
+      loaded = sessionStorage.getItem(LOADED) !== null;
+      sessionStorage.removeItem(LOADED);
+    } catch {
+      // Nothing was loaded then, as far as anybody knows.
+    }
+    const { noteSeconds } = TUNING.save;
+    if (loaded) showNote(`Your game is here: ${this.placeName}.`, noteSeconds);
+    else if (isHomeScreenApp() && !keptGame()) showNote('Played in Safari before? Tap Load to bring your game here.', noteSeconds);
   }
 
   /** Another screen still lies over the truck, so a tap meant for it must not work the bowl. */

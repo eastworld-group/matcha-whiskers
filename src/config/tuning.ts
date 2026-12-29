@@ -78,7 +78,9 @@ export const TUNING = {
     dabEvery: 0.05,
   },
   /** Seconds between two saves while a day runs. */
-  save: { every: 1.5, remindAfter: 7, /** The word about an older copy stays. */ outdatedSeconds: 600 },
+  save: { every: 1.5, remindAfter: 7, /** The word about an older copy stays. */ outdatedSeconds: 600,
+    /** A word about a game that was just loaded, or one that waits in Safari. */ noteSeconds: 9,
+    /** Taps on the last question count from here on. */ answerAfterMs: 350 },
   /** The hand move for each thing that goes into the tea. Generous on purpose: nearly any movement helps. */
   mix: {
     /** Circles until the honey has melted. Closer to the middle than `inner` no circle can be told. */

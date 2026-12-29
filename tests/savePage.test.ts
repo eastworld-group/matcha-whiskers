@@ -414,8 +414,13 @@ class Control {
   select = vi.fn();
   setSelectionRange = vi.fn();
   setAttribute = vi.fn();
-  remove() { this.isConnected = false; }
+  parent?: Control;
+  remove() {
+    this.isConnected = false;
+    if (this.parent) this.parent.children = this.parent.children.filter((one) => one !== this);
+  }
   append(...items: Control[]) {
+    for (const item of items) item.parent = this;
     this.children = this.children.filter((one) => !items.includes(one)).concat(items);
   }
 }
@@ -471,7 +476,8 @@ describe('the phone card', () => {
     expect(copied).not.toHaveBeenCalled();
     ui.actions[0]!.onclick!();
     const result = askCode(phone);
-    const paste = ui.actions[1]!;
+    const paste = ui.actions[2]!;
+    expect(ui.actions.map((one) => one.textContent)).toEqual(['Back', 'Choose file', 'Paste']);
     expect(ui.field.value).toBe('');
     await paste.onclick!();
     expect(ui.field.focus).toHaveBeenCalled();
@@ -480,13 +486,13 @@ describe('the phone card', () => {
     ui.field.oninput!();
     await paste.onclick!();
     expect(ui.field.hidden).toBe(false);
+    // A whole code needs no further tap.
     ui.field.value = code;
     ui.field.oninput!();
-    await paste.onclick!();
     expect(ui.message).toContain('On this phone: Tokyo · Day 3 · 40 coins · 5 stars');
     expect(ui.message).toContain('This copy: Osaka · Day 27 · 900 coins · 57 stars');
-    expect(ui.actions.map((one) => one.textContent)).toEqual(['Yes, load it', 'No, go back']);
-    ui.actions[1]!.onclick!();
+    expect(ui.actions.map((one) => one.textContent)).toEqual(['No, go back', 'Yes, load it']);
+    ui.actions[0]!.onclick!();
     expect(await result).toBeNull();
   });
 
@@ -494,16 +500,24 @@ describe('the phone card', () => {
     const ui = browser();
     vi.stubGlobal('navigator', { clipboard: { readText: async () => code } });
     const result = askCode(phone);
-    await ui.actions[1]!.onclick!();
-    expect(ui.actions[1]!.focus).toHaveBeenCalled();
-    ui.actions[0]!.onclick!();
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    await ui.actions[2]!.onclick!();
+    const yes = ui.actions[1]!;
+    expect(yes.textContent).toBe('Yes, load it');
+    // The second half of a double tap on Paste.
+    yes.onclick!();
+    expect(ui.message).toContain('This copy');
+    clock.mockReturnValue(1000 + TUNING.save.answerAfterMs);
+    yes.onclick!();
     expect(await result).toEqual(game);
+    // The page is about to load again, and going back could stop that.
+    expect(history.back).not.toHaveBeenCalled();
     const restore = askRestore(phone, { ...game, now: { earned: 22 } });
     expect(ui.message).toContain('Before: Osaka');
     expect(ui.message).toContain('922 coins');
     window.dispatchEvent(new Event('popstate'));
     expect(await restore).toBeNull();
-    expect(history.back).toHaveBeenCalledOnce();
+    expect(history.back).not.toHaveBeenCalled();
   });
 
   it('shares a text file from the tap, accepts it through the picker and asks the same question', async () => {
@@ -518,10 +532,17 @@ describe('the phone card', () => {
     expect(await saved).toBe(true);
     const result = openFile(phone);
     expect(ui.input.click).toHaveBeenCalledOnce();
+    // An iPhone forgets a loose one.
+    expect(ui.frame.children.at(-1)!.children).toContain(ui.input);
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    ui.input.files = [new File(['hello'], 'wrong.txt')];
+    await ui.input.onchange!();
+    expect(ui.message).toContain('couldn’t read this file');
     ui.input.files = [file];
     await ui.input.onchange!();
+    clock.mockReturnValue(5000);
     expect(ui.message).toContain('This copy: Osaka · Day 27 · 900 coins · 57 stars');
-    ui.actions[0]!.onclick!();
+    ui.actions[1]!.onclick!();
     expect(await result).toEqual(game);
   });
 
@@ -538,26 +559,34 @@ describe('the phone card', () => {
     expect(await readFile(new File(['hello'], 'wrong.txt'))).toBeNull();
   });
 
-  it('silently cancels a share or picker without a download or question', async () => {
+  it('cancels a share without a download, and keeps the card open for whoever finds no file', async () => {
     const ui = browser();
     const share = vi.fn().mockRejectedValue(new DOMException('cancelled', 'AbortError'));
     vi.stubGlobal('navigator', { canShare: () => true, share });
     expect(await saveFile(code, 27)).toBe(false);
     expect(ui.all.has('a')).toBe(false);
     const result = openFile(phone);
-    ui.input.oncancel!();
+    expect(ui.actions.map((one) => one.textContent)).toEqual(['Back', 'Choose file', 'Paste']);
+    ui.actions[0]!.onclick!();
     expect(await result).toBeNull();
     expect(ui.frame.children).toHaveLength(0);
   });
 
-  it('uses a real button for a picker outside an active gesture', async () => {
+  it('has a real button when the phone does not open the picker by itself', async () => {
     const ui = browser();
-    vi.stubGlobal('navigator', { userActivation: { isActive: false } });
     const result = openFile(phone);
-    expect(ui.input.click).not.toHaveBeenCalled();
     ui.actions[1]!.onclick!();
-    expect(ui.input.click).toHaveBeenCalledOnce();
-    ui.input.oncancel!();
+    expect(ui.input.click).toHaveBeenCalledTimes(2);
+    ui.actions[0]!.onclick!();
+    expect(await result).toBeNull();
+  });
+
+  it('tells players of the home screen app where the game from Safari is', async () => {
+    const ui = browser();
+    vi.stubGlobal('navigator', { standalone: true });
+    const result = askCode(phone);
+    expect(ui.message).toContain('Safari');
+    ui.actions[0]!.onclick!();
     expect(await result).toBeNull();
   });
 
