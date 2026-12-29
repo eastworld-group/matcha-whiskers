@@ -12,6 +12,7 @@ import type {
 import { fits, validStarts } from './drawWish';
 import { pawsFor } from './foam';
 import { type Boost, type KeptBowl, Session, validCream } from './Session';
+import { StoryAct } from './StoryAct';
 import { haveOf } from './tasks';
 import { type KeptWaiter, Waiter } from './Waiter';
 
@@ -273,6 +274,7 @@ export class DayRun {
       rush: null,
       wishes: null,
       tasting: null,
+      get act() { return run.action?.snapshot ?? null; },
       flow: 0,
       flowLeft: 0,
       lanterns: null,
@@ -341,7 +343,7 @@ export class DayRun {
       learned: [...this.learned],
       made: { ...this.made }, feats: { ...this.feats }, guests: this.looked, rewards: [...this.rewards],
       ...(screen === 'service' && !tasting && { now: this.moment }),
-      // The first bowl belongs to its story and starts over with the line before it.
+      // Both the first bowl and a story act restart at their cue. An act stays on that line.
       ...((screen === 'story' || tasting) && { unread: true, line: this.state.storyLine, lines: this.lines.length }), ...(this.retell && { retell: true }), ...(this.untold.size > 0 && { untold: [...this.untold] }), ...(this.state.joins && { joins: true }),
     };
   }
@@ -465,10 +467,22 @@ export class DayRun {
     return linesOf({ day: this.plan.day, ending: this.state.ending, joins: this.state.joins });
   }
 
+  private action: StoryAct | null = null;
+
   /** Shows the next line of the story, or goes on after the last one. */
   tellMore(): void {
-    if (this.state.screen !== 'story') return;
-    if (this.lines[this.state.storyLine]?.bowl) return this.firstBowl();
+    if (this.state.screen !== 'story' || this.state.paused || this.state.home || this.action) return;
+    const line = this.lines[this.state.storyLine];
+    if (line?.act) {
+      this.action = new StoryAct(line.act, this.bus);
+      return this.bus.emit('act', { what: line.act, progress: 0, piece: 0 });
+    }
+    if (line?.bowl) return this.firstBowl();
+    this.nextLine();
+  }
+
+  private nextLine(): void {
+    this.action = null;
     if (this.state.storyLine + 1 >= this.lines.length) return this.skipStory();
     this.state.storyLine += 1;
     this.speak();
@@ -505,6 +519,7 @@ export class DayRun {
 
   skipStory(): void {
     if (this.state.screen !== 'story') return;
+    this.action = null;
     if (!this.state.ending) this.told = this.plan.day;
     if (!this.state.ending && this.plan.day > 7) this.state.joins = false;
     // Only the evening scene was still open, not the one of the morning.
@@ -546,6 +561,7 @@ export class DayRun {
   /** Before another day opens. An evening story that was not heard to its end comes again when its day is played once more. */
   private leave(): void {
     const { state } = this;
+    this.action = null;
     if (state.screen === 'story' && state.ending) this.untold.add(this.plan.day);
     this.goOn();
   }
@@ -554,6 +570,7 @@ export class DayRun {
   pause(timeMs: number): boolean {
     const { state } = this;
     if (state.home || state.paused || state.screen === 'dayEnd') return false;
+    this.action?.cancel();
     if (state.screen === 'service') this.cancel(timeMs);
     state.confirmPour = 0;
     state.paused = true;
@@ -584,6 +601,7 @@ export class DayRun {
   goHome(timeMs?: number): void {
     const { state } = this;
     if (state.home) return;
+    this.action?.cancel();
     // The rest of a pause is over in no time.
     if (state.paused && timeMs !== undefined) this.session.skip(timeMs);
     this.resumePlay();
@@ -739,6 +757,7 @@ export class DayRun {
   /** Finger down on the bowl. */
   press(at: BowlPoint, timeMs: number): void {
     this.step(timeMs);
+    if (this.action && !this.state.home && !this.state.paused) return this.action.press(at, timeMs);
     if (this.canWork) {
       this.state.confirmPour = 0;
       this.session.press(at, timeMs);
@@ -746,15 +765,18 @@ export class DayRun {
   }
 
   move(at: BowlPoint, timeMs: number): void {
+    if (this.action) return this.action.move(at, timeMs);
     if (this.canWork) this.session.move(at, timeMs);
   }
 
   release(timeMs: number): void {
+    if (this.action) return this.action.release(timeMs);
     if (this.open) this.session.release(timeMs);
     else this.session.skip(timeMs);
   }
 
   cancel(timeMs: number): void {
+    if (this.action) return this.action.cancel();
     if (this.open) this.session.cancel(timeMs);
     else this.session.skip(timeMs);
   }
@@ -1186,9 +1208,13 @@ export class DayRun {
     this.clock = Math.max(this.clock, timeMs);
     // Recipes cover the bowl just like a pause. Even a helping paw waits.
     if (this.state.home || this.state.paused || this.state.recipe) return this.session.skip(timeMs);
-    this.session.step(timeMs);
     // A hidden page must not cool anybody's tea.
     const dt = Math.min(passed, TUNING.time.longestStep);
+    if (this.action) {
+      if (this.action.step(dt)) this.nextLine();
+      return;
+    }
+    this.session.step(timeMs);
     if (dt === 0 || !this.open) return;
     if (this.state.tasting) return this.stepTasting(dt);
     this.time += dt;

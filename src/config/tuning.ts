@@ -3,6 +3,14 @@
  * Speeds are in bowl widths per second, so they match on any screen size.
  */
 export const TUNING = {
+  /** The bowls inside the story. Turns per bowl, travel in radii, times in seconds except tapMs. */
+  act: {
+    seconds: 9, rest: 1.2, turns: 3, travel: 21, taps: 24, beats: 24,
+    reach: 1.14, inner: 0.14, reserve: 0.36, slop: 0.24, tapMs: 340,
+    rise: 0.36, lift: 14, hint: 2.8, circle: 1.45, stroke: 1.05, pulse: 1.6,
+    steam: 1.9, bubble: 1.4, shine: 0.85, lean: 0.22,
+    sound: { speed: 1.8, water: 460, gain: 0.044, length: 0.12, gap: 0.12, decay: 0.55 },
+  },
   story9: {
     call: { type: 21, rest: 0.5 },
     // Positions on the full 2324 × 1300 sheets. In the reverse shot the light falls on the crowd.

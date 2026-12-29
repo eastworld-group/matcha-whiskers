@@ -103,7 +103,7 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('ceiling', 'tetsu', 'I never wiped it off. When he was gone, it was so quiet here.', 'sad'),
     say('letter', 'tetsu', 'He left this here. “For the day we come back together,” he said. So I kept it safe.'),
     tell('letter', '“Hana, if you read this, we made it past the hill. One bowl is yours, and one is mine.”'),
-    tell('letter', 'Chasen knows what to do. He washes both bowls. Now she only has to come back.'),
+    { ...tell('letter', 'Chasen knows what to do. He washes both bowls. Now she only has to come back.'), act: 'wash' },
   ],
   12: [
     say('tokyo', 'tetsu', 'Her train comes tonight, the very last one! I swept the whole street. Twice.', 'happy'),
@@ -574,7 +574,7 @@ export const ENDINGS: Readonly<Record<number, readonly StoryLine[]>> = {
     tell('reunion', 'He takes her paw. This time she does not ask if he is hungry.'),
     say('bowls', 'grandma', 'Two bowls. You silly old cat. You waited here for me all this time.', 'sad'),
     say('bowls', 'grandma', 'I looked for him everywhere, my boy. And you found him first.', 'happy'),
-    say('bowls', 'grandma', 'Come, Chasen. His bowl is yours now.', 'happy'),
+    { ...say('bowls', 'grandma', 'Come, Chasen. His bowl is yours now.', 'happy'), act: 'whisk' },
     { ...tell('bowls', 'The tea is warm. And on the map, three more crosses are waiting.'), answer: 'Let us find them!' },
   ],
   13: [
@@ -586,11 +586,11 @@ export const ENDINGS: Readonly<Record<number, readonly StoryLine[]>> = {
   14: [
     tell('note', '“Hana. Make it warm, so nobody has to walk home cold.”'),
     say('lodge', 'grandma', 'And he himself never wore his mittens. Not once.', 'sad'),
-    say('lodge', 'yuki', 'He warmed both cups. Always both. Even though he came alone.', 'happy'),
+    { ...say('lodge', 'yuki', 'He warmed both cups. Always both. Even though he came alone.', 'happy'), act: 'warm' },
   ],
   16: [
-    tell('fog', 'One last bowl, early in the cold morning. Nobody says a word.'),
-    tell('fog', 'And then, very softly, the clouds let go.'),
+    { ...tell('fog', 'One last bowl, early in the cold morning. Nobody says a word.'), act: 'whisk' },
+    tell('sunrise', 'And then, very softly, the clouds let go.'),
     say('sunrise', 'chasen', 'Mrrp…'),
     say('sunrise', 'grandma', 'There she is. And she was there the whole time.', 'sad'),
     say('sunrise', 'kumo', 'What we love does not go away. Sometimes there are only clouds in front of it.'),

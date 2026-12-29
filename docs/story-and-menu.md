@@ -146,7 +146,11 @@ What is told stays. New are four moments that the player makes with their own pa
 | 14 | Warm two cups, although only one guest is there | |
 | 16 | The quiet bowl before the clouds open. No guests, no coins | Three mornings of fog, and one cat who waves at it |
 
-Movement for the scenes of these chapters: cats breathe, blink and turn their ears, steam rises, lanterns sway, snow stays on Chasen's head.
+On the morning of day 11, rub each bowl in circles. On the evening of day 12, whisk back and forth after Hana gives Chasen the bowl. On the evening of day 14, rest a paw on each cup in turn. On the evening of day 16, whisk in silence. The clouds part as the next line appears. Chasen saves his “Mrrp…” for the sunrise.
+
+The words make room for the tray. Follow the little paw or tap the bowl several times. The green ring keeps every bit of progress. A pause keeps the tray where it is. Reopening a save brings back the line that offered the tray. Skip works throughout. The day's coins, stars, lessons and tasks stay as they were.
+
+The cats in the paintings breathe and nod when they speak. The small portraits can blink. Lanterns sway, steam rises from the tea, and a flake of snow settles between Chasen's ears. In the lodge the snow falls outside the window and the fire glows inside.
 
 Later the same is done for day 26 (one warm bowl in the storm), day 28 (whisking together with Hana) and day 41 (a bowl for somebody you know).
 
