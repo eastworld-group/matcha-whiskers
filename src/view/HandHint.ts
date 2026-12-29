@@ -8,6 +8,7 @@ import { kindOf, nextDrink, pourMatters, spoiled } from '../logic/DayRun';
 import type { CookerId, DaySnapshot, GameSnapshot, ItemId, MixId, StationId } from '../shared/types';
 import { ArtSheet, box, ellipse, finish, line, type Pen } from './ArtSheet';
 import { pairPlace } from './KitchenView';
+import { lastGuest } from './moments';
 import { clamp01, lerp, smooth } from './motion';
 import { INK, PAINT } from './palette';
 import { neededStation } from './StationsView';
@@ -133,7 +134,7 @@ export class HandHint implements DayView {
   /** What the player could do next, or null when there is nothing to teach. New things come before known ones. */
   private lessonFor(day: DaySnapshot): Lesson | null {
     const { screen, bowl, guests, tables, trays, cake, kitten, target, upgrades } = day;
-    if (screen !== 'service' || day.recipe) return null;
+    if (screen !== 'service' || day.recipe || lastGuest(day) !== undefined) return null;
     if (kitten?.stage === 'sneak' && !this.learned.has('kitten')) return 'kitten';
     if (bowl.mix) return MIX_HINT[bowl.mix.what];
     if (day.pair && !bowl.whisking && !bowl.pouringMilk && !this.learned.has('pair')) return 'pair';

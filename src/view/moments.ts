@@ -1,4 +1,4 @@
-import { MOST_TABLES } from '../config/floor';
+import { GATE, MOST_TABLES, tableSpot } from '../config/floor';
 import type { Manner } from '../config/guests';
 import { guestPlace, type Layout, pagePlace } from '../config/layout';
 import { PARTY_LOOK } from '../config/partyTuning';
@@ -43,6 +43,16 @@ export function lastGuest(now: DaySnapshot): GuestSnapshot | null | undefined {
 export function farewellAge(last: ReturnType<typeof lastGuest>): number {
   if (last === null) return Infinity;
   return last?.stage === 'leaving' ? (last.progress - terrace.bow) * day.leaveSeconds : -Infinity;
+}
+
+/** Match the walk in TerraceView. Centre the turn on the instant the guest
+ * passes Chasen, so even the first frame after a reload faces the right way. */
+export function farewellTurn(last: GuestSnapshot | null, waiterU: number, tables: number): number {
+  if (!last) return Math.sign(GATE.u - waiterU);
+  const seat = tableSpot(last.table, tables).u;
+  const speed = (seat - GATE.u) * chasen.farewell.walkToGate / ((1 - terrace.bow) * day.leaveSeconds);
+  const distance = seat - waiterU - Math.max(0, farewellAge(last)) * speed;
+  return 2 * smooth(0.5 + distance / (speed * chasen.farewell.turn)) - 1;
 }
 
 export function bowAt(age: number): number {

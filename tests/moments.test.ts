@@ -1,7 +1,7 @@
 import type * as Phaser from 'phaser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DAYS, PARTS } from '../src/config/content';
-import { tableSpot } from '../src/config/floor';
+import { homeSpot, MOST_TABLES, tableSpot } from '../src/config/floor';
 import { MANNERS, REGULARS } from '../src/config/guests';
 import { computeLayout, pagePlace, tablePlace } from '../src/config/layout';
 import { PARTY_LOOK } from '../src/config/partyTuning';
@@ -10,6 +10,7 @@ import type { DaySnapshot } from '../src/shared/types';
 import { ArtSheet } from '../src/view/ArtSheet';
 import { DayEndView } from '../src/view/DayEndView';
 import { PAGE_FACE, PAGES, STAR_WORDS, STAR_Y } from '../src/view/eveningLayout';
+import { HandHint } from '../src/view/HandHint';
 import { bowAt, earnedSeal, farewellAge, Greeting, Greetings, lastGuest, newFriend, PortraitPath, sealAt, sipTime } from '../src/view/moments';
 import { PartyView } from '../src/view/PartyView';
 import { Crisp } from '../src/view/pictures';
@@ -39,7 +40,7 @@ function age(now: DaySnapshot) {
 }
 
 /** Record the real views' transforms, without a browser or a canvas. */
-function scene() {
+function scene(bend = false) {
   class Picture {
     x = 0;
     y = 0;
@@ -75,12 +76,14 @@ function scene() {
     add() { return this; }
   }
   const draw = () => new Picture();
+  const mesh2d = (_x: number, _y: number, _key: string, vertices: number[]) =>
+    Object.assign(draw(), { vertices, buildOrderedIndices() {} });
   const context = { drawImage() {}, save() {}, restore() {}, translate() {}, scale() {} };
   vi.spyOn(ArtSheet.prototype, 'paint').mockImplementation(() => {});
   vi.spyOn(Crisp.prototype, 'paint').mockReturnValue(false);
   return {
-    sys: { renderer: { type: 1 } },
-    add: { container: draw, graphics: draw, rectangle: draw, image: draw, text: draw },
+    sys: { renderer: { type: bend ? 2 : 1 } },
+    add: { container: draw, graphics: draw, rectangle: draw, image: draw, text: draw, mesh2d },
     textures: { get: () => ({ getSourceImage: draw }), createCanvas: () => ({ context, refresh() {} }) },
   } as unknown as Phaser.Scene;
 }
@@ -93,6 +96,117 @@ function evening(robot: Robot) {
 }
 
 describe('the last sip', () => {
+  it.each(screens)('rests the tray clear of the bent body, tables and counter at %i × %i', (w, h) => {
+    const robot = play(5);
+    robot.playDay(() => lastGuest(robot.now)?.stage === 'leaving');
+    const { now } = robot;
+    const room = layout(w, h);
+    const view = new WaiterView(scene(true), robot.bus);
+    view.layout(room);
+    const tray = view['tray'];
+    const bounds = view['art']['drawings'].get('tray')!.bounds;
+    const mesh = view['cat'].mesh;
+    const frames = Math.ceil(TUNING.day.leaveSeconds * 60);
+    for (let count = 2; count <= MOST_TABLES; count++) {
+      const tables = Array.from({ length: count }, () => now.tables[0]!);
+      const lowest = Math.max(...tables.map((_, i) => tablePlace(room, i, count).y));
+      const waiter = { ...now.waiter, ...homeSpot(count) };
+      for (const kitty of [0, 1]) {
+        const day = { ...now, tables, waiter, upgrades: { ...now.upgrades, kitty } };
+        const guest = { ...lastGuest(now)!, table: count - 1 };
+        // From the first pause on the cushion through the whole walk and the empty terrace.
+        for (let frame = 0; frame <= frames; frame++) {
+          const guests = frame === frames ? [] : [{ ...guest, progress: frame / frames }];
+          view.update({ ...day, guests }, 1000 / 60);
+          expect(tray.visible).toBe(true);
+          const left = tray.x + bounds.left * tray.scaleX;
+          const right = tray.x + bounds.right * tray.scaleX;
+          expect(left).toBeGreaterThan(0);
+          expect(right).toBeLessThan(w);
+          expect(tray.y + bounds.top * tray.scaleY).toBeGreaterThan(lowest);
+          expect(tray.y + bounds.bottom * tray.scaleY).toBeLessThan(room.kitchenY);
+          let min = Infinity, max = -Infinity, bottom = -Infinity;
+          for (let i = 0; i < mesh.vertices.length; i += 4) {
+            const x = mesh.x + mesh.vertices[i]! * mesh.scaleX;
+            min = Math.min(min, x);
+            max = Math.max(max, x);
+            bottom = Math.max(bottom, mesh.y + mesh.vertices[i + 1]! * mesh.scaleY);
+          }
+          expect(bottom).toBeLessThan(room.kitchenY);
+          expect(Math.max(min - right, left - max)).toBeGreaterThan(0);
+        }
+      }
+    }
+  });
+
+  it('turns once through the front to follow a passing guest, even when reloaded mid-turn', () => {
+    const robot = play(5);
+    robot.playDay(() => lastGuest(robot.now)?.stage === 'leaving');
+    const { now } = robot;
+    const guest = { ...lastGuest(now)!, table: now.tables.length - 1 };
+    const waiter = new WaiterView(scene(), robot.bus);
+    const terrace = new TerraceView(scene(), robot.bus);
+    waiter.layout(phone);
+    terrace.layout(phone);
+    let side = 1;
+    let changes = 0;
+    let front = false;
+    const frames = Math.ceil(TUNING.chasen.farewell.seconds * 60);
+    for (let i = 0; i <= frames; i++) {
+      const progress = TUNING.terrace.bow + i / (60 * TUNING.day.leaveSeconds);
+      const day = { ...now, guests: [{ ...guest, progress }] };
+      terrace.update(day, 1000 / 60);
+      waiter.update(day, 1000 / 60);
+      const cat = waiter['cat'].mesh;
+      const walker = terrace['actors'][0]!.cat.mesh;
+      const expected = Math.sign(walker.x - cat.x);
+      if (i === 0) expect(expected).toBe(1);
+      expect(waiter['facing']).toBe(expected);
+      expect(Math.sign(cat.scaleX)).toBe(expected);
+      if (cat.texture.key === 'empty-chasen-front') front = true;
+      if (side !== expected) {
+        changes++;
+        expect(front).toBe(true);
+        const restored = new WaiterView(scene(), robot.bus);
+        restored.layout(phone);
+        restored.update(day, 0);
+        expect(restored['turn']).toBe(waiter['turn']);
+        expect(restored['facing']).toBe(expected);
+        side = expected;
+      }
+    }
+    expect(changes).toBe(1);
+    waiter.update({ ...now, guests: [] }, 1000 / 60);
+    expect(waiter['facing']).toBe(-1);
+  });
+
+  it('drops every lesson after the last delivery, but teaches while waiting for another guest', () => {
+    const robot = play(1);
+    const hand = new HandHint(scene());
+    hand.layout(phone);
+    const delay = (TUNING.hint.laterDelay + TUNING.hint.firstDelay) * 1000;
+    robot.playDay(() => robot.now.guests.some(guest => guest.stage === 'waiting'));
+    const bowl = { ...robot.now.bowl, phase: 'whisk', foamStage: 0, whisking: false } as const;
+    hand.update({ ...robot.now, bowl }, delay);
+    expect(hand['lesson']).toBe('whisk');
+    expect(hand['space'].visible).toBe(true);
+    for (const stage of ['eating', 'leaving', null]) {
+      robot.playDay(() => {
+        const last = lastGuest(robot.now);
+        return stage === null ? last === null : last?.stage === stage;
+      });
+      expect(robot.now.screen).toBe('service');
+      hand.update({ ...robot.now, bowl }, 16);
+      expect(hand['lesson']).toBeNull();
+      expect(hand['space'].visible).toBe(false);
+      hand.update({ ...robot.now, bowl, kitten: { stage: 'sneak', progress: 0 } }, delay);
+      expect(hand['lesson']).toBeNull();
+    }
+    hand.update({ ...robot.now, bowl, totalGuests: robot.now.served + 1 }, delay);
+    expect(hand['lesson']).toBe('whisk');
+    expect(hand['space'].visible).toBe(true);
+  });
+
   // Baseline frames at 60 Hz, recorded before the view changes with the same equipment.
   it.each([[1, 3348], [5, 6365], [11, 9240], [17, 10318], [51, 11674], [56, 14783]])(
     'bows and stamps once on day %i without adding a frame', (day, frames) => {

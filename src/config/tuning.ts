@@ -835,9 +835,17 @@ export const TUNING = {
   },
   /** How Chasen looks while he works. */
   chasen: {
-    /** The tray sinks to the sill, then a single bow as the last guest stands. */
-    farewell: { lower: 0.55, turn: 0.48, seconds: 1.42, lean: 0.105, tilt: 0.13, dip: 1.35,
-      lowerBody: 0.09, closeEyes: 0.25, trayHeight: 0.05 },
+    /** Set the tray beside him, then bow once as the last guest stands. */
+    farewell: {
+      lower: 0.55, turn: 0.48, seconds: 1.42, lean: 0.105, tilt: 0.13, dip: 1.35,
+      lowerBody: 0.09, closeEyes: 0.25,
+      /** Share of the trip to the gate drawn by TerraceView before the guest disappears. */
+      walkToGate: 0.62,
+      /** Maximum height and clearance above the counter, in terrace heights. */
+      height: 0.5, footGap: 0.035, trayGap: 0.02,
+      /** Slide sideways for this share of the lowering time, by this many cat heights. */
+      slide: 0.45, beside: 1,
+    },
     /** One of the four drawn steps. */
     stepSeconds: 0.105,
     bob: 0.045,

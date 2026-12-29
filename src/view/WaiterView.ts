@@ -8,16 +8,17 @@ import type { DaySnapshot, GameEvents } from '../shared/types';
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
 import { Drawings } from './drawing';
 import { follow, lerp, smooth } from './motion';
-import { bowAt, farewellAge, lastGuest } from './moments';
+import { bowAt, farewellAge, farewellTurn, lastGuest } from './moments';
 import { INK } from './palette';
 import { blink, fit, picture } from './pictures';
 import { SoftCat } from './SoftCat';
-import { floorDepth, type DayView } from './View';
+import { DEPTH, floorDepth, type DayView } from './View';
 
 const { chasen: motion } = TUNING;
 const { farewell } = motion;
 /** The tray in his paws, as shares of the picture from its bottom middle. */
 const TRAY = { x: 0.29, y: 0.425, lower: 0.03 };
+const TRAY_BOX = box(24, 6);
 /** The root of his tail, in pixels of the picture from its bottom middle. */
 const TAIL = { x: -133, y: -160 };
 const PUFFS = 5;
@@ -86,7 +87,7 @@ export class WaiterView implements DayView {
     });
     this.shadow = this.art.image('shadow');
     for (const head of HEADS) emptyPaws(scene, head);
-    this.art.add('tray', box(24, 6), pen => {
+    this.art.add('tray', TRAY_BOX, pen => {
       ellipse(pen, 0, 0, 22, 5);
       finish(pen, '#57517c', INK, 1.4);
       ellipse(pen, 0, 1, 20, 2);
@@ -111,19 +112,22 @@ export class WaiterView implements DayView {
     this.clock += dt;
     const { cat } = this;
     const { mesh, pose } = cat;
-    const tall = walkerHeight(this.place, waiter.v, tables.length, true);
     const { view } = this.place;
     const x = view.x + waiter.u * view.w;
-    const y = view.y + waiter.v * view.h;
     const { walking, carrying } = waiter;
     const busy = walking || carrying.length > 0;
     const last = lastGuest(day);
     // Finish the ordinary walk back to the sill, even after a window delivery.
     const closing = !busy && this.give <= 0 && (last !== undefined || (day.ending && this.lower === 1));
+    // Step back out of the counter lane during the final handoff, before setting down the tray.
+    const back = closing || last !== undefined ? smooth(1 - this.give / motion.giveSeconds) : 0;
+    const v = lerp(waiter.v, 1 - farewell.footGap, back);
+    const y = view.y + v * view.h;
+    const height = walkerHeight(this.place, v, tables.length, true);
+    const tall = lerp(height, Math.min(height, view.h * farewell.height), back);
     const bow = closing ? bowAt(farewellAge(last)) : 0;
-    if (closing && last) this.facing = tableSpot(last.table, tables.length).u < waiter.u ? -1 : 1;
-    // The day may have opened halfway through his bow.
-    if (closing && !this.lower && last?.stage === 'leaving') this.turn = this.facing;
+    const turn = closing ? farewellTurn(last ?? null, waiter.u, tables.length) : 0;
+    if (closing) this.facing = turn > 0 ? 1 : -1;
     this.lower = !closing ? 0 : last?.stage === 'eating' ? Math.min(1, this.lower + dt / farewell.lower) : 1;
     const dancing = party > 0 && !busy && !closing;
     this.quiet = busy || dancing || closing || this.give > 0 ? 0 : this.quiet + dt;
@@ -132,7 +136,8 @@ export class WaiterView implements DayView {
     const idle = dancing || act === 'chasen-yawn' ? 0 : act ? Math.sign(this.turn) || 1 : looks;
     const goal = closing ? (this.lower < 1 ? 0 : this.facing) : busy || this.give > 0 ? waiter.facing : idle;
     const most = (dt / (closing ? farewell.turn : motion.turnSeconds)) * 2;
-    this.turn += Math.max(-most, Math.min(most, goal - this.turn));
+    if (closing && last?.stage !== 'eating') this.turn = turn;
+    else this.turn += Math.max(-most, Math.min(most, goal - this.turn));
     const step = this.clock / motion.stepSeconds;
     const frame = closing ? 'chasen-stand' : this.frame(walking, dancing, act, Math.floor(step));
     cat.show(frame);
@@ -159,7 +164,7 @@ export class WaiterView implements DayView {
     const bob = walking ? Math.abs(Math.sin((step * Math.PI) / 2)) * motion.bob * (carrying.length ? motion.careful : 1) : dance + glad;
     const rock = Math.sin((this.clock / motion.rockSeconds) * Math.PI * 2);
     this.lean = follow(this.lean, walking ? motion.lean : rock * motion.rock, motion.leanLag, dt);
-    const side = this.turn < 0 ? -1 : 1;
+    const side = Math.sign(this.turn) || (closing ? this.facing : 1);
     pose.sway = this.lean + (dancing ? Math.sin(this.clock * motion.danceSpeed) * motion.dance : 0);
     pose.tilt = act ? Math.sin(this.clock * motion.actBeat) * motion.headTilt * 0.6 : walking ? 0 : Math.sin((this.clock / motion.rockSeconds) * Math.PI) * motion.headTilt;
     pose.look = act || walking ? 0 : rock * motion.look;
@@ -168,22 +173,28 @@ export class WaiterView implements DayView {
     // Ears follow his steps, half a beat late.
     pose.ear = walking ? Math.sin(step * Math.PI - 0.9) * motion.ear : -glad * 2;
     if (closing) {
-      pose.sway = bow * farewell.lean * (mesh.vertices ? 1 : side);
-      pose.tilt = bow * farewell.tilt;
+      const lean = bow * Math.abs(this.turn);
+      pose.sway = lean * farewell.lean * (mesh.vertices ? 1 : side);
+      pose.tilt = lean * farewell.tilt;
       pose.nod = bow * farewell.dip;
       pose.look = motion.look * Math.abs(this.turn);
     }
 
     // Even at five tables his bow and tail must pass behind any uncollected coins.
-    const depth = closing || last !== undefined ? floorDepth(tableSpot(0, tables.length).v, -0.5) : floorDepth(waiter.v, 2);
+    const depth = closing || last !== undefined ? floorDepth(tableSpot(0, tables.length).v, -2) : floorDepth(waiter.v, 2);
     const scale = tall / cat.height;
     mesh.setPosition(x, y - bob * tall).setDepth(depth).setScale(scale * side * (1 + nod + sink), scale * (1 - nod - sink - bow * farewell.lowerBody));
     this.tray.setVisible(closing);
     if (closing) {
-      const down = smooth(this.lower);
-      this.tray.setScale(tall / 100 * this.art.unit).setDepth(depth + 0.001)
-        .setPosition(x + TRAY.x * this.turn * cat.width * scale * (1 - down),
-          lerp(y - tall * TRAY.y, this.place.kitchenY - tall * farewell.trayHeight, down));
+      // Clear his apron sideways first. Keep the tray opposite the exit, unless
+      // the helper sits there. It stays put as he turns through the bow.
+      const across = smooth(this.lower / farewell.slide);
+      const down = smooth((this.lower - farewell.slide) / (1 - farewell.slide));
+      const beside = tall * farewell.beside * (upgrades.kitty ? -1 : 1);
+      const rest = this.place.kitchenY - view.h * farewell.trayGap - tall * TRAY_BOX.bottom / 100;
+      this.tray.setScale(tall / 100 * this.art.unit).setDepth(down ? DEPTH.terrace : depth + 0.001)
+        .setPosition(x + lerp(TRAY.x * this.turn * cat.width * scale, beside, across),
+          lerp(y - tall * TRAY.y, rest, down));
     }
     cat.settle(dt);
     this.showTail(busy || dancing, dt);
