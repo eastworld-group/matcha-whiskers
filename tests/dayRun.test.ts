@@ -600,3 +600,34 @@ describe('money', () => {
     }
   });
 });
+
+describe('two different bowls for one guest', () => {
+  const both = (): Hand => {
+    const hand = new Hand(on(36, { learned: [...MENU, 'hojicha'] }));
+    return hand.until(() => hand.now.guests.some(({ guest, stage, thinking }) => guest === 'fuku' && stage === 'waiting' && !thinking));
+  };
+  const fuku = (hand: Hand) => hand.now.guests.find(({ guest }) => guest === 'fuku')!;
+
+  it.each(['bowl', 'tray'] as const)('ticks off what was made, also when the second one goes out first, from the %s', (from) => {
+    const hand = both();
+    hand.tea();
+    for (let i = 0; i < 30 && kindOf(hand.now.bowl) !== 'hojicha'; i++) { hand.run.pressStation('roast', hand.ms); hand.wait(0.3); hand.run.release(hand.ms); }
+    expect(kindOf(hand.now.bowl)).toBe('hojicha');
+    if (from === 'tray') { hand.run.tapTray(0, hand.ms); hand.wait(1); hand.run.tapTray(0, hand.ms); } else hand.run.send(hand.ms);
+    expect(fuku(hand).order.map(({ item, sent }) => [item, sent])).toEqual([['usucha', false], ['hojicha', true]]);
+    hand.tea().run.send(hand.ms);
+    hand.until(() => hand.now.served === 1);
+    expect(hand.now.served).toBe(1);
+  });
+
+  it('lets her come back with both bowls when there are more tables', () => {
+    const robot = new Robot({ ...on(36), learned: MENU, upgrades: { ...upTo(36), tables: 2 } }, 0.6, 0.1);
+    const orders = new Map<number, number>();
+    robot.playDay(() => {
+      for (const { id, guest, order } of robot.now.guests) if (guest === 'fuku') orders.set(id, order.length);
+      return false;
+    });
+    expect(orders.size).toBeGreaterThan(1);
+    expect([...orders.values()].every((bowls) => bowls === 2)).toBe(true);
+  });
+});

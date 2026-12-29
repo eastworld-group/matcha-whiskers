@@ -457,6 +457,7 @@ export const ART = {
   'wide-yame': { x: 0.5, y: 0 },
   'wide-yame-rain': { x: 0.5, y: 0 },
   'story-shade': { x: 0.5, y: 0.5 },
+  'story-drizzle': { x: 0.5, y: 0.5 },
   'story-towelback': { x: 0.5, y: 0.5 },
   'story-sheet': { x: 0.5, y: 0.5 },
   'story-alone': { x: 0.5, y: 0.5 },

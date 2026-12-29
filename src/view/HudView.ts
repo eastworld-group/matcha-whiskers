@@ -19,6 +19,8 @@ const AMOUNT_WIDTH = 42;
 /** Where the head is in a picture, as shares of it, and how wide the whole picture would be on the pill. */
 const CHASEN_HEAD = { left: 0.17, right: 0.85, top: 0, bottom: 0.5, width: 35 };
 const GEN_HEAD = { left: 0, right: 1, top: 0, bottom: 0.545, width: 32 };
+/** The pill of the contest is wider, and only to the right, where there is room. */
+const WIDE = 12;
 /** The purse nods for as long as coins fall in. */
 const PURSE_SECONDS = 1;
 
@@ -34,6 +36,7 @@ export class HudView implements DayView {
   private readonly small: Crisp;
   private readonly rivals: readonly [Phaser.GameObjects.Image, Phaser.GameObjects.Image];
   private readonly goalCount: Phaser.GameObjects.Text;
+  private readonly goalChip: Phaser.GameObjects.Image;
   private readonly goalDone: Phaser.GameObjects.Image;
   private readonly banner: Phaser.GameObjects.Container;
   private readonly title: Phaser.GameObjects.Text;
@@ -84,6 +87,13 @@ export class HudView implements DayView {
       pen.roundRect(-43, -15, 86, 30, 15);
       finish(pen, PAINT.cream, INK, 2.4);
     });
+    // Wider on the days of the contest, with a head at each end.
+    for (const [name, fill] of [['chipWide', PAINT.cream], ['chipWideDone', PAINT.foam]] as const)
+      art.add(name, box(58, 18), (pen) => {
+        pen.beginPath();
+        pen.roundRect(-55, -15, 110, 30, 15);
+        finish(pen, fill, INK, 2.4);
+      });
     art.add('chipDone', box(46, 18), (pen) => {
       pen.beginPath();
       pen.roundRect(-43, -15, 86, 30, 15);
@@ -96,11 +106,12 @@ export class HudView implements DayView {
     });
     this.goalIcon = picture(scene, 'whisk').setOrigin(0.5).setPosition(-22, 0);
     this.goalCount = label(scene, 15).setPosition(14, 0);
+    this.goalChip = art.image('chip');
     this.goalDone = art.image('chipDone').setVisible(false);
     this.small = new Crisp(scene);
-    this.rivals = [this.small.image('chasen-stand', CHASEN_HEAD.width).setX(-31), this.small.image('gen-wait', GEN_HEAD.width).setX(31)];
+    this.rivals = [this.small.image('chasen-stand', CHASEN_HEAD.width).setX(WIDE - 40), this.small.image('gen-wait', GEN_HEAD.width).setX(WIDE + 39)];
     for (const one of this.rivals) one.setVisible(false);
-    this.goal = scene.add.container(0, 0, [art.image('chip'), this.goalDone, this.goalIcon, ...this.rivals, this.goalCount]).setDepth(DEPTH.ui);
+    this.goal = scene.add.container(0, 0, [this.goalChip, this.goalDone, this.goalIcon, ...this.rivals, this.goalCount]).setDepth(DEPTH.ui);
     this.title = label(scene, 20).setPosition(0, -18);
     this.task = label(scene, 14).setPosition(16, 14);
     this.taskIcon = picture(scene, 'whisk').setOrigin(0.5).setPosition(-118, 12);
@@ -214,7 +225,9 @@ export class HudView implements DayView {
     if (written !== this.goalWritten) {
       this.goalWritten = written;
       this.goalHop = 1;
-      this.goalCount.setText(text).setX(contest ? 0 : 14).setFontSize(contest ? 13 : 15);
+      this.goalCount.setText(text).setX(contest ? WIDE : 14).setFontSize(contest ? 14 : 15);
+      this.art.use(this.goalChip, contest ? 'chipWide' : 'chip').setX(contest ? WIDE : 0);
+      this.art.use(this.goalDone, contest ? 'chipWideDone' : 'chipDone').setX(contest ? WIDE : 0);
       this.goalIcon.setVisible(!contest);
       for (const one of this.rivals) one.setVisible(contest);
       this.goalDone.setVisible(done);

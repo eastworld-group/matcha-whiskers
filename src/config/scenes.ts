@@ -29,6 +29,9 @@ const dancer = (who: Speaker | undefined, x: number, foot: number, top: number, 
 /** The row of paper lanterns over the stage. */
 const row = (xs: readonly number[], end: number): Swinging[] => xs.map((x) => ({ x, top: end - 0.12, end, w: 0.1 }));
 
+/** Between the rows of tea, under the straw. */
+const HILL: LivingScene = { cats: [cat('fuku', 0.217, 0.764, 0.378, 0.385), cat('grandma', 0.806, 0.709, 0.331, 0.328), cat('chasen', 0.795, 0.92, 0.607, 0.306)] };
+
 /** Who is where in the story paintings, so that they breathe there and move when they speak. Paintings without an entry stand still. */
 export const SCENES: Readonly<Partial<Record<Shot, LivingScene>>> = {
   rain: { cats: [cat('grandma', 0.56, 0.68, 0.29, 0.42), cat('chasen', 0.32, 0.79, 0.54, 0.24)] },
@@ -92,7 +95,9 @@ export const SCENES: Readonly<Partial<Record<Shot, LivingScene>>> = {
   goldcup: { cats: [cat('grandma', 0.184, 0.787, 0.426, 0.311), cat('chasen', 0.503, 0.787, 0.427, 0.3), cat('kiku', 0.842, 0.768, 0.451, 0.275)], swings: [{ x: 0.36, top: 0.78, end: 0.71, w: 0.1 }] },
   // Seen from behind, so whoever speaks looks over the box as well.
   over: { cats: [cat('grandma', 0.61, 0.75, 0.48, 0.23), cat('chasen', 0.843, 0.745, 0.47, 0.23)] },
-  shade: { cats: [cat('fuku', 0.217, 0.764, 0.378, 0.385), cat('grandma', 0.806, 0.709, 0.331, 0.328), cat('chasen', 0.795, 0.92, 0.607, 0.306)] },
+  shade: HILL,
+  /** The same place in the rain. */
+  drizzle: HILL,
   towelback: { cats: [cat('grandma', 0.167, 0.654, 0.318, 0.296), cat('chasen', 0.442, 0.675, 0.401, 0.271), cat('gen', 0.783, 0.843, 0.475, 0.378)] },
   sheet: { cats: [cat('fuku', 0.212, 0.704, 0.332, 0.371), cat('chasen', 0.478, 0.75, 0.468, 0.279), cat('grandma', 0.797, 0.772, 0.372, 0.357)] },
   // The two who watch sit very still in the dark, and only their backs are seen.

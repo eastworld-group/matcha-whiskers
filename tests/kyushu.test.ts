@@ -48,6 +48,8 @@ describe('the contest', () => {
     const goal = { feat: 'paws', count: 28, have: 0 } as const;
     expect([0, 7, 14].map((served) => genPaws({ goal, served, totalGuests: 14 }))).toEqual([0, 14, 28]);
     expect(genPaws({ goal, served: 0, totalGuests: 0 })).toBe(0);
+    // Whoever is faster makes him try harder.
+    expect(genPaws({ goal: { ...goal, have: 51 }, served: 14, totalGuests: 14 })).toBe(51 - TUNING.contest.behind);
   });
 
   it('counts paw prints on both days, and Gen is no guest while he takes part', () => {

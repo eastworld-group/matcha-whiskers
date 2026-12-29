@@ -525,7 +525,7 @@ export const TUNING = {
   },
   /** Grandma on her cushion. */
   /** Gen at the contest: how he bends over his bowl, and how long he looks up. */
-  contest: { stirSeconds: 0.55, bend: 0.12, stir: 0.05, look: 0.09, lookSeconds: 0.9 },
+  contest: { /** Paw prints Gen stays behind at most. */ behind: 4, stirSeconds: 0.55, bend: 0.12, stir: 0.05, look: 0.09, lookSeconds: 0.9 },
   hana: {
     turnSeconds: 36,
     gladSeconds: 2.4,
