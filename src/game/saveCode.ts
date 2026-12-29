@@ -52,11 +52,10 @@ function unpack(binary: string): string | null {
   return out;
 }
 
-/** The copy goes on in the middle of the day, with the same tables, bowl and coins. More digits than anybody can see are left out. */
+/** The copy goes on in the middle of the day, with the same tables, bowl and coins. */
 export function toCode(kept: object): string {
   const { saves: _, by: __, ...game } = kept as Record<string, unknown>;
-  const short = (_key: string, value: unknown) => (typeof value === 'number' && !Number.isInteger(value) && Number.isFinite(value) ? Number(value.toFixed(3)) : value);
-  const letters = btoa(pack(JSON.stringify(game, short))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const letters = btoa(pack(JSON.stringify(game))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const code = PREFIX + letters;
   return code + check(code);
 }
@@ -104,7 +103,7 @@ function readCode(code: string): object | null {
     const bytes = Uint8Array.from(binary, (letter) => letter.charCodeAt(0));
     const game = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
     if (!game || !Number.isSafeInteger(game.day) || game.day < 1) return null;
-    if ('now' in game && !(Number.isFinite(game.now?.earned) && Array.isArray(game.now.guests) && Array.isArray(game.now.tables))) return null;
+    if ('now' in game && !(Number.isSafeInteger(game.now?.earned) && game.now.earned >= 0 && Array.isArray(game.now.guests) && Array.isArray(game.now.tables))) return null;
     for (const key of ['coins', 'told', 'road', 'tale']) if (key in game && !Number.isFinite(game[key])) return null;
     for (const key of ['gold', 'garden', 'learned', 'rewards']) if (key in game && !Array.isArray(game[key])) return null;
     for (const key of ['best', 'upgrades', 'friends', 'made', 'feats']) {

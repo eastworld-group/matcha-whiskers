@@ -369,7 +369,8 @@ export function replaceGame(kept?: object): boolean {
     const now = localStorage.getItem(KEY) ?? '';
     // A copy that was only loaded, and not played, must not push out the game from before it. Going back and forth still works.
     const mark = markOf(now);
-    const goesBack = markOf(backup ?? '') === markOf(next);
+    // Two copies of one day can look alike, so only exactly the game that waits there counts as going back.
+    const goesBack = !!kept && JSON.stringify(kept) === JSON.stringify(previousGame());
     const onlyLoaded = !!backup && mark !== '' && mark === localStorage.getItem(LOADED) && !goesBack;
     if (!onlyLoaded) localStorage.setItem(before, now);
     try {

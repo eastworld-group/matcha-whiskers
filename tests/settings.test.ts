@@ -120,7 +120,7 @@ describe('taking a game along', () => {
       again.playDay();
       expect(again.now.screen, `day ${day}`).not.toBe('service');
     }
-    expect(Math.max(...lengths)).toBeLessThan(12_000);
+    expect(Math.max(...lengths)).toBeLessThan(16_000);
   });
 
   it('starts the day again when a running day in a copy cannot be read', () => {
@@ -128,6 +128,29 @@ describe('taking a game along', () => {
     expect(fromCode(toCode({ ...base, now: { earned: '45' } }))).toBeNull();
     const strange = fromCode(toCode({ ...base, now: { plan: 'another day', earned: 9, guests: [], tables: [] } }));
     expect(new Robot(strange as unknown as Progress).now).toMatchObject({ day: 2, served: 0, earned: 0, coins: 70 });
+    expect(fromCode(toCode({ ...base, now: { earned: -10, guests: [], tables: [] } }))).toBeNull();
+    // Half of a day that cannot go on must leave nothing behind.
+    const fresh = new Robot(base as unknown as Progress);
+    fresh.wait(6);
+    for (const spoil of [
+      (now: any) => { now.waiter.job = 'go'; now.waiter.carrying = []; },
+      (now: any) => { now.numbers.visits = 92; now.numbers.state = null; now.bowl = { dabs: null }; },
+    ]) {
+      const robot = new Robot(base as unknown as Progress);
+      robot.playDay(() => robot.now.earned > 0);
+      const kept = JSON.parse(JSON.stringify(robot.run.progress));
+      spoil(kept.now);
+      const again = new Robot(fromCode(toCode(kept)) as unknown as Progress);
+      again.wait(6);
+      expect(again.run.resumed).toBe(false);
+      expect(again.now).toMatchObject({ served: 0, earned: 0, coins: 70 });
+      expect(again.now.guests.map(({ id }) => id)).toEqual(fresh.now.guests.map(({ id }) => id));
+    }
+  });
+
+  it('keeps every number of a running day exactly, so no drink or drawing changes', () => {
+    const now = { earned: 3, guests: [], tables: [], bowl: { milk: 0.29975, drawn: 0.08333333333333333 } };
+    expect(fromCode(toCode({ day: 2, best: {}, coins: 1, upgrades: {}, now }))).toMatchObject({ now });
   });
 
   it('forgives spaces, quotes, line breaks and keeps words in any language', () => {
