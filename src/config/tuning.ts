@@ -291,13 +291,7 @@ export const TUNING = {
     breath: 0.02,
     drift: 5,
     driftSpeed: 0.35,
-    /** The most a picture may grow past the width of the screen to fill its height. */
-    crop: 1.1,
     crest: 92,
-    /** How far a painting reaches behind the chat box, in box heights. */
-    overlap: 0.1,
-    /** The cat on the chat box, in screen units on a tall phone. */
-    catHeight: 200,
     /** Size of the words, and the smallest they may get on a tiny screen. */
     type: 18,
     smallType: 13,

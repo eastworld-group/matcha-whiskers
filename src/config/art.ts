@@ -132,8 +132,6 @@ export const ART = {
   'rig-5': { x: 0.5, y: 1 },
   'rig-6': { x: 0.5, y: 1 },
   'rig-7': { x: 0.5, y: 1 },
-  /** What the truck looks out on, and the open hatch around it. */
-  /** The curtain in three loose pieces. The anchor is the rod it hangs from. */
   // Eyes closed, exactly on top of the open ones.
   'kasa-wait-blink': { x: 0.5, y: 1 },
   'kuri-wait-blink': { x: 0.5, y: 1 },
