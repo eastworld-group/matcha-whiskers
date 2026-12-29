@@ -85,10 +85,10 @@ it('tells the ending to somebody who left in the middle of it', async () => {
   const old = { day: 20, evening: true, unread: true, coins: 5, best: { 19: 3, 20: 3 }, gold: [20], told: 20, upgrades };
   kept.set('matcha-whiskers-progress-2', JSON.stringify(old));
   const progress = (await openTab()).loadProgress()!;
-  expect(progress).toMatchObject({ day: 20, evening: false, unread: false, told: 19, untold: 21, best: { 19: 3, 21: 3 }, gold: [21] });
+  expect(progress).toMatchObject({ day: 27, evening: false, unread: false, told: 26, untold: 28, best: { 26: 3, 28: 3 }, gold: [28] });
   kept.set('matcha-whiskers-progress-2', JSON.stringify({ ...old, unread: false }));
   const heard = (await openTab()).loadProgress()!;
-  expect(heard.best).toEqual({ 19: 3, 21: 3 });
+  expect(heard.best).toEqual({ 26: 3, 28: 3 });
   expect(heard.untold).toBeUndefined();
 });
 
@@ -149,7 +149,7 @@ it('makes room for Mt Fuji in a save from before it', async () => {
 it('keeps Kyoto open for somebody who was visiting an older day', async () => {
   const upgrades = { cake: 1, stove: 1, teaJar: 1, drum: 1 };
   kept.set('matcha-whiskers-progress-2', JSON.stringify({ day: 9, evening: true, coins: 5, best: { 9: 3, 18: 2 }, upgrades }));
-  expect((await openTab()).loadProgress()).toMatchObject({ day: 9, best: { 9: 3, 21: 2 }, upgrades: { berry: 1 } });
+  expect((await openTab()).loadProgress()).toMatchObject({ day: 9, best: { 9: 3, 28: 2 }, upgrades: { berry: 1, kiku: 1 } });
 });
 
 it('opens the evening of the fireworks for somebody who was at the last day before it', async () => {
@@ -157,18 +157,18 @@ it('opens the evening of the fireworks for somebody who was at the last day befo
   kept.set('matcha-whiskers-progress-2', JSON.stringify({ day: 20, evening: true, coins: 80, best: { 19: 2, 20: 3 }, gold: [3, 20], told: 20, upgrades }));
   const tab = await openTab();
   const progress = tab.loadProgress()!;
-  expect(progress).toMatchObject({ day: 20, evening: false, coins: 80, best: { 19: 2, 21: 3 }, gold: [3, 21], told: 19 });
-  expect(progress.best).not.toHaveProperty('20');
+  expect(progress).toMatchObject({ day: 27, evening: false, coins: 80, best: { 26: 2, 28: 3 }, gold: [3, 28], told: 26 });
+  expect(progress.best).not.toHaveProperty('27');
   // Only once.
-  tab.saveProgress({ ...progress, best: { ...progress.best, 20: 1 } });
-  expect((await openTab()).loadProgress()).toMatchObject({ best: { 20: 1, 21: 3 }, gold: [3, 21] });
+  tab.saveProgress({ ...progress, best: { ...progress.best, 27: 1 } });
+  expect((await openTab()).loadProgress()).toMatchObject({ best: { 27: 1, 28: 3 }, gold: [3, 28] });
 });
 
 it('turns the sugar of a test version into strawberries and moves no day', async () => {
   const upgrades = { cake: 1, stove: 1, sugar: 1, teaJar: 1, drum: 1 };
   kept.set('matcha-whiskers-progress-2', JSON.stringify({ day: 20, evening: true, coins: 5, best: { 19: 2 }, upgrades }));
   const progress = (await openTab()).loadProgress()!;
-  expect(progress).toMatchObject({ day: 20, best: { 19: 2 }, upgrades: { berry: 1 } });
+  expect(progress).toMatchObject({ day: 27, best: { 26: 2 }, upgrades: { berry: 1 } });
   expect(progress.upgrades).not.toHaveProperty('sugar');
 });
 
@@ -177,8 +177,22 @@ it('gives the longer ladders to an old save without taking anything that could b
   kept.set('matcha-whiskers-progress-2', JSON.stringify({ day: 21, evening: true, coins: 80, best: { 20: 2, 21: 3 }, told: 21, road: 21, upgrades }));
   const tab = await openTab();
   const progress = tab.loadProgress()!;
-  expect(progress).toMatchObject({ day: 21, coins: 80, upgrades: { whisk: 3, kettle: 2, sieve: 0, grillUp: 5, ironUp: 2, cushions: 1, sobaSkill: 2, sumiSkill: 3 } });
+  expect(progress).toMatchObject({ day: 28, coins: 80, upgrades: { whisk: 3, kettle: 2, sieve: 0, grillUp: 5, ironUp: 2, cushions: 1, sobaSkill: 2, sumiSkill: 3 } });
   // Only once.
   tab.saveProgress(progress);
   expect((await openTab()).loadProgress()!.upgrades).toEqual(progress.upgrades);
+});
+
+it('moves everything from the storm on by seven days, once, and brings Kiku', async () => {
+  const upgrades = { cake: 1, sieve: 0, drum: 1 };
+  const old = { day: 24, evening: true, coins: 5, best: { 18: 1, 19: 2, 24: 3 }, gold: [18, 24], told: 24, road: 28, tale: 2, upgrades };
+  kept.set('matcha-whiskers-progress-2', JSON.stringify(old));
+  const tab = await openTab();
+  const progress = tab.loadProgress()!;
+  expect(progress).toMatchObject({ day: 31, told: 31, best: { 18: 1, 26: 2, 31: 3 }, gold: [18, 31], upgrades: { kiku: 1 } });
+  tab.saveProgress(progress);
+  expect((await openTab()).loadProgress()).toMatchObject({ day: 31, best: { 18: 1, 26: 2, 31: 3 } });
+  // Whoever has not been in the storm meets her on the way.
+  kept.set('matcha-whiskers-progress-2', JSON.stringify({ ...old, day: 18, best: { 18: 1 }, told: 18 }));
+  expect((await openTab()).loadProgress()!.upgrades).not.toHaveProperty('kiku');
 });

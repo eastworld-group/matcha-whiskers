@@ -30,7 +30,7 @@ const warmthAfter = (day: number, seconds: number): number => {
 describe('Grandma on the trip', () => {
   it('is at home first, rides along from day 7, and is out for four days in Tokyo', () => {
     expect(DAYS.map(({ day }) => hanaOn(day)).join(' ')).toBe(
-      [...Array(6).fill('home'), 'here', 'here', ...Array(4).fill('out'), ...Array(16).fill('here')].join(' '),
+      [...Array(6).fill('home'), 'here', 'here', ...Array(4).fill('out'), ...Array(DAYS.length - 12).fill('here')].join(' '),
     );
   });
 
@@ -98,9 +98,9 @@ describe('the story of the trip', () => {
   });
 
   it('loses a wheel, is helped, and ends happily', () => {
-    expect(text(ENDINGS, 25)).toContain('It is only too heavy for one');
-    expect(text(STORY, 26)).toContain('yuimaru');
-    const last = ENDINGS[28]!;
+    expect(text(ENDINGS, 32)).toContain('It is only too heavy for one');
+    expect(text(STORY, 33)).toContain('yuimaru');
+    const last = ENDINGS[35]!;
     expect(last.some((line) => 'mood' in line && line.mood === 'sad')).toBe(false);
   });
 });
