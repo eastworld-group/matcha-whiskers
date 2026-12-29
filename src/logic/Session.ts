@@ -40,7 +40,7 @@ export interface KeptBowl extends Pick<GameSnapshot, 'phase' | 'powder' | 'water
   };
 }
 
-const HAND_MOVES: ReadonlySet<string> = new Set<MixId>(['honey', 'roast', 'ube', 'soda', 'berry', 'sugar', 'sesame', 'lemon', 'apple']);
+const HAND_MOVES: ReadonlySet<string> = new Set<MixId>(['honey', 'ube', 'soda', 'berry', 'sugar', 'sesame', 'lemon', 'apple']);
 const isShare = (value: unknown): value is number => typeof value === 'number' && value >= 0 && value <= 1;
 
 /** A flattened stroke, including a little room for rounding at the rim. */
@@ -191,7 +191,7 @@ export class Session {
   dropIce(timeMs: number): boolean {
     this.step(timeMs);
     const { state } = this;
-    if (state.peel || (state.phase !== 'whisk' && state.phase !== 'milk')) return false;
+    if (state.roast || state.peel || (state.phase !== 'whisk' && state.phase !== 'milk')) return false;
     const undone = state.mix !== null;
     if (undone) {
       this.undoMix();
@@ -266,7 +266,7 @@ export class Session {
 
   private takes(what: Exclude<MixId, 'apple'>): boolean {
     const { state } = this;
-    if (state.peel) return false;
+    if (state.roast || state.peel) return false;
     if (state.phase !== 'whisk' && state.phase !== 'milk') return false;
     return what === 'soda' ? !state.fizz : what === 'berry' ? state.berries === 0 : !state[what];
   }
@@ -318,9 +318,8 @@ export class Session {
     if (mix!.what === 'lemon') return this.turnLemon(whisk.x - x);
     const dx = Math.abs(whisk.x - x);
     const dy = Math.abs(whisk.y - y);
-    const { honey, roast, soda, sugar, across } = TUNING.mix;
+    const { honey, soda, sugar, across } = TUNING.mix;
     if (mix!.what === 'sugar') return this.drawStripe(Math.hypot(dx, dy) / sugar.way);
-    if (mix!.what === 'roast') this.mixOn((dx + dy * across) / roast.way);
     if (mix!.what === 'soda') this.mixOn((dy + dx * across) / soda.way);
     if (mix!.what !== 'honey' || Math.min(Math.hypot(x, y), Math.hypot(whisk.x, whisk.y)) < honey.inner) return;
     const turn = Math.abs(Math.atan2(x * whisk.y - y * whisk.x, x * whisk.x + y * whisk.y));
@@ -514,10 +513,18 @@ export class Session {
     // Which whisk it is, the shop knows.
     const { whiskLevel, oldFoam } = this.state;
     Object.assign(this.state, bowl, { whiskLevel, oldFoam });
+    if (bowl.roast) {
+      // Older bowls could have other tastes under the roast. Keep the tea, foam and milk.
+      this.state.ice = this.state.berries = 0;
+      this.state.fizz = this.state.honey = this.state.ube = this.state.sugar = false;
+      this.state.sesame = this.state.lemon = this.state.chestnut = false;
+      // A helper may have shaken the old pan. Only help with milk counts now.
+      if (!bowl.milk) this.state.helped = false;
+    }
     this.taps = taps;
     this.dabs.push(...dabs);
     const { dabs: limit } = TUNING.mix.chestnut;
-    if (validCream(cream, limit)) {
+    if (!bowl.roast && validCream(cream, limit)) {
       if (validStarts(starts, cream)) {
         this.starts.push(...starts);
       }
@@ -529,7 +536,7 @@ export class Session {
       }
     }
     if (!this.cream.length) this.starts.length = 0;
-    if (mixing && canGoOn(mixing)) {
+    if (mixing && canGoOn(mixing) && (!bowl.roast || mixing.what === 'apple')) {
       if (mixing.what === 'apple') {
         if (mixing.progress >= 1) return;
         Object.assign(this.restingWhisk, this.state.whisk);
@@ -697,10 +704,12 @@ export class Session {
   }
 
   /** Throws away the bowl, whatever is in it, and starts with a clean one. */
-  restart(): void {
+  restart(roast = false): void {
     if (this.pouring) this.endPour(false);
     this.fresh();
+    this.state.roast = roast;
     this.bus.emit('replay', undefined);
+    if (roast) this.bus.emit('roast', undefined);
   }
 
   replay(): void {

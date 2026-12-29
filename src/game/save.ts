@@ -97,12 +97,14 @@ function upToDate(kept: object): Progress {
   // Earlier trips have no reserved pairs. Missing cream stays absent (stock art).
   const moment = now.now;
   const oldRail = moment?.waiter && !Array.isArray(moment.waiter.pairs);
+  // Old lesson names stay distinct from newer pages for the same drink.
+  const learned = Array.isArray(now.learned) ? now.learned.filter((lesson): boolean => typeof lesson === 'string') : undefined;
   // Only a game opened from an older save needs coins set aside on its first visit.
   // An older save or code has no first bowl waiting, even if it owns a better whisk.
   const { oldFoam, ...rest } = now;
   // The north road only adds days at the end. Keep the current evening or
   // unfinished service exactly where it was, including all earlier purchases.
-  return { ...rest, reserved: now.reserved === true,
+  return { ...rest, learned, reserved: now.reserved === true,
     ...(oldFoam !== undefined && Number.isFinite(oldFoam) && oldFoam >= 0 && oldFoam <= 1 && { oldFoam }),
     upgrades: { bigLight: 0, branch: 0, oven: 0, brush: 0, street: 0, ...now.upgrades },
     // Older bowls know only the player's explicit choice. Let aim choose afresh.

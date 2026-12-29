@@ -53,7 +53,7 @@ const upright = (t: number): BowlPoint => ({ x: 0, y: Math.sin(t * 9) * 0.7 });
 const still = (): BowlPoint => ({ x: 0, y: 0 });
 
 describe('hand moves', () => {
-  const moves: readonly [MixId, (t: number) => BowlPoint, string][] = [['honey', circle, 'honey'], ['roast', sideways, 'hojicha'], ['soda', upright, 'float'], ['ube', still, 'ube']];
+  const moves: readonly [MixId, (t: number) => BowlPoint, string][] = [['honey', circle, 'honey'], ['soda', upright, 'float'], ['ube', still, 'ube']];
   it.each(moves)('%s goes in with its own move, within a few seconds', (what, move, drink) => {
     const bowl = new Bowl();
     expect(bowl.session.startMix(what, bowl.ms)).toBe(true);
@@ -68,7 +68,7 @@ describe('hand moves', () => {
   });
 
   it('does not count a finger that only rests, except for the yam', () => {
-    for (const what of ['honey', 'roast', 'soda'] as const) {
+    for (const what of ['honey', 'soda'] as const) {
       const bowl = new Bowl();
       bowl.session.startMix(what, bowl.ms);
       bowl.session.press({ x: 0.3, y: 0.3 }, bowl.ms);
@@ -161,7 +161,7 @@ describe('hand moves', () => {
   });
 
   it('can also be done by tapping the button, and tells its steps', () => {
-    for (const what of ['honey', 'roast', 'soda', 'ube', 'berry', 'sesame', 'lemon'] as const) {
+    for (const what of ['honey', 'soda', 'ube', 'berry', 'sesame', 'lemon'] as const) {
       const bowl = new Bowl();
       const steps: number[] = [];
       bowl.bus.on('mix', ({ progress }) => steps.push(progress));

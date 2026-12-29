@@ -16,7 +16,7 @@ const RADIUS = 50;
 const MOST = 6;
 /** Some drinks are named after what goes in, so the pictures for that are called differently. */
 const iconOf = (station: StationId, upgrades: DaySnapshot['upgrades']): ArtName =>
-  station === 'apple' ? 'apple-crate' : station === 'honey' ? 'honey-pot' : station === 'ube' ? 'ube-yam' : station === 'sugar' ? 'sugar-jar' : station === 'sesame' ? 'sesame-jar' : station === 'lemon' ? 'lemon-crate' : station === 'chestnut' ? 'chestnut-basket' : owned(station, upgrades);
+  station === 'roast' ? 'hojicha-jar' : station === 'apple' ? 'apple-crate' : station === 'honey' ? 'honey-pot' : station === 'ube' ? 'ube-yam' : station === 'sugar' ? 'sugar-jar' : station === 'sesame' ? 'sesame-jar' : station === 'lemon' ? 'lemon-crate' : station === 'chestnut' ? 'chestnut-basket' : owned(station, upgrades);
 /** Where each taste comes from. */
 const FROM: Readonly<Record<Taste, StationId>> = { latte: 'milk', iced: 'ice', float: 'soda', strawberry: 'berry', honey: 'honey', hojicha: 'roast', ube: 'ube', sugar: 'sugar', sesame: 'sesame', lemon: 'lemon', chestnut: 'chestnut' };
 
@@ -65,6 +65,7 @@ export class StationsView implements DayView {
       }),
       bus.on('mix', ({ what, progress }) => (progress === 0 || progress === 1) && bump(what)()),
       bus.on('ice', bump('ice')),
+      bus.on('roast', bump('roast')),
       bus.on('sift', bump('sifter')),
     ];
   }
@@ -94,6 +95,10 @@ export class StationsView implements DayView {
     const needed = neededStation(day);
     this.stations.forEach((station, i) => {
       const button = this.buttons[i]!;
+      if (station === 'roast') {
+        const jar = day.bowl.roast ? 'hojicha-open' : 'hojicha-jar';
+        if (button.icon.texture.key !== jar) button.icon.setScale(fit(swap(button.icon, jar), 74, 66));
+      }
       const wanted = station === needed;
       button.wiggle = Math.max(0, button.wiggle - dt * ui.wiggleSpeed);
       button.pressed = follow(button.pressed, this.held === station ? 1 : 0, ui.pressLag, dt);
@@ -127,10 +132,13 @@ export class StationsView implements DayView {
 
 /** The station that brings the guest's drink one step on, or null when it is only whisking or the player's own choice. */
 export function neededStation({ screen, bowl, guests, target }: DaySnapshot): StationId | null {
-  if (screen !== 'service') return null;
+  if (screen !== 'service' || bowl.mix || bowl.phase === 'served') return null;
+  const guest = target < 0 ? undefined : guests.find(one => one.table === target);
+  const taste = nextTaste(nextDrink(guest, bowl), bowl);
+  if (taste === 'hojicha') return 'roast';
   if (bowl.phase === 'sift') return 'sifter';
   if (bowl.phase === 'pour') return 'kettle';
-  if (bowl.phase !== 'whisk' || bowl.mix || bowl.foamStage < TUNING.serve.done) return null;
-  const taste = nextTaste(nextDrink(guests.find((guest) => guest.table === target)), bowl);
-  return taste && FROM[taste];
+  if (bowl.foamStage < TUNING.serve.done) return null;
+  if (bowl.roast && bowl.milk < TUNING.art.least) return 'milk';
+  return bowl.phase === 'whisk' && taste ? FROM[taste] : null;
 }

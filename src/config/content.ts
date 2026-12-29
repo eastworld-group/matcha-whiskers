@@ -1484,7 +1484,7 @@ export const RECIPES: Readonly<Record<ItemId, Recipe>> = {
   float: { name: 'Matcha soda', picture: 'float', steps: [TEA, { icon: 'soda', text: 'Tap the soda' }, { icon: 'float', text: 'Pump it up and down' }, SEND] },
   strawberry: { name: 'Strawberry matcha', picture: 'strawberry', steps: [TEA, { icon: 'berry', text: 'Tap the berries' }, { icon: 'berry-one', text: 'Tap the bowl to squash' }, SEND] },
   honey: { name: 'Honey matcha', picture: 'honey', steps: [TEA, { icon: 'honey-pot', text: 'Tap the honey' }, { icon: 'honey-dipper', text: 'Swirl it round and round' }, SEND] },
-  hojicha: { name: 'Hojicha latte', picture: 'hojicha', steps: [TEA, { icon: 'roast', text: 'Tap the roasted tea' }, { icon: 'hojicha', text: 'Shake it side to side' }, SEND] },
+  hojicha: { name: 'Hojicha latte', picture: 'hojicha', steps: [{ icon: 'hojicha-jar', text: 'Tap the brown jar' }, { icon: 'hojicha-sifter', text: 'Sift it, add water, whisk' }, { icon: 'milk', text: 'Pour the milk' }, SEND] },
   ube: { name: 'Ube matcha', picture: 'ube', steps: [TEA, { icon: 'ube-yam', text: 'Tap the purple yam' }, { icon: 'ube', text: 'Hold to pour the cream' }, SEND] },
   sugar: { name: 'Brown sugar matcha', picture: 'sugar', steps: [TEA, { icon: 'sugar-jar', text: 'Tap the syrup' }, { icon: 'sugar-spoon', text: 'Draw three stripes' }, SEND] },
   sesame: { name: 'Black sesame matcha', picture: 'sesame', steps: [TEA, { icon: 'sesame-jar', text: 'Tap the sesame' }, { icon: 'pestle', text: 'Crack every seed' }, SEND] },
@@ -1528,12 +1528,15 @@ const readyPie: Recipe = {
   steps: [{ icon: STAND_ART.pie.stand[3], text: 'Tap the stand' }, { icon: STAND_ART.pie.piece, text: 'One pie goes out' }],
 };
 
-/** What a player learns from a page. A pie that is ready says nothing about the pie one peels the apples for. */
-export type Lesson = ItemId | 'readyPie';
-export const lessonOf = (item: ItemId, stop: StopId): Lesson => (item === 'pie' && SPECIALS[stop]?.made === 'ready' ? 'readyPie' : item);
+/** A ready pie and a hand-peeled pie have different pages. Old 'hojicha' lessons taught the pan. */
+export type Lesson = ItemId | 'readyPie' | 'jar';
+export const lessonOf = (item: ItemId, stop: StopId): Lesson => {
+  if (item === 'hojicha') return 'jar';
+  return item === 'pie' && SPECIALS[stop]?.made === 'ready' ? 'readyPie' : item;
+};
 export function recipeFor(item: ItemId, stop: StopId): Recipe {
   const lesson = lessonOf(item, stop);
-  return lesson === 'readyPie' ? readyPie : RECIPES[lesson];
+  return lesson === 'readyPie' ? readyPie : RECIPES[item];
 }
 
 /** The truck's picture for the parts it has: the last one that is fitted counts. */
@@ -1604,7 +1607,7 @@ export const FEATS: Readonly<Record<Feat, { readonly icon: ArtName; readonly tex
   fizz: { icon: 'float', text: 'Add soda by hand' },
   berry: { icon: 'strawberry', text: 'Add strawberries by hand' },
   honey: { icon: 'honey', text: 'Add honey by hand' },
-  roast: { icon: 'hojicha', text: 'Add hojicha by hand' },
+  roast: { icon: 'hojicha', text: 'Pour milk for hojicha by hand' },
   ube: { icon: 'ube', text: 'Add purple yam by hand' },
   sugar: { icon: 'sugar', text: 'Draw syrup by hand' },
   sesame: { icon: 'sesame', text: 'Crack sesame by hand' },

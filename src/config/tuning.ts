@@ -132,8 +132,7 @@ export const TUNING = {
       slip: 0.14, arcs: 3, around: 0.7, wobble: 0.27,
       helperRadius: 0.72, helpFrom: 2,
     },
-    /** Way of the finger, in half bowls: the pan is rocked sideways, the bottle shaken up and down. */
-    roast: { way: 7 },
+    /** Way of the finger, in half bowls: the soda bottle is shaken up and down. */
     soda: { way: 7 },
     /** How much a movement across the wanted way still counts. */
     across: 0.5,

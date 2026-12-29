@@ -112,7 +112,6 @@ export const DAY_SOUND = {
   // Hand moves: a soft sound of the thing itself, with a note that climbs as it gets done.
   squash: [240, 120, 0.12, 0.006, 0.13],
   pump: [1200, 3000, 0.1, 0.03, 0.2, 0.8],
-  shake: [2600, 1900, 0.075, 0.015, 0.13, 0.7],
   syrup: [300, 420, 0.05, 0.05, 0.2],
   /** A soft breath of air from the bag. Several dabs share a squeeze. */
   cream: [490, 725, 0.033, 0.065, 0.28, 1.2],

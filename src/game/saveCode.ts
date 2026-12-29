@@ -106,6 +106,8 @@ function readCode(code: string): object | null {
     if ('now' in game && !(Number.isSafeInteger(game.now?.earned) && game.now.earned >= 0 && Array.isArray(game.now.guests) && Array.isArray(game.now.tables))) return null;
     for (const key of ['coins', 'told', 'road', 'tale']) if (key in game && !Number.isFinite(game[key])) return null;
     for (const key of ['gold', 'garden', 'learned', 'rewards']) if (key in game && !Array.isArray(game[key])) return null;
+    // New lesson names such as "jar" travel literally, outside the frozen MW2 dictionary.
+    if (game.learned?.some((lesson: unknown) => typeof lesson !== 'string')) return null;
     for (const key of ['best', 'upgrades', 'friends', 'made', 'feats']) {
       const values = game[key];
       if (key in game && (!values || typeof values !== 'object' || Array.isArray(values) || !Object.values(values).every(Number.isFinite))) return null;

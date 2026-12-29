@@ -52,7 +52,7 @@ export interface GameSnapshot {
   readonly berries: number;
   /** A spoon of honey is in. */
   readonly honey: boolean;
-  /** Roasted tea from Kyoto is in. */
+  /** The powder chosen for this bowl is roasted tea from Kyoto. */
   readonly roast: boolean;
   /** Sweet purple yam is in. */
   readonly ube: boolean;
@@ -82,7 +82,7 @@ export interface GameSnapshot {
 }
 
 /** Each of these has a hand move of its own, see `TUNING.mix`. */
-export type MixId = 'honey' | 'roast' | 'ube' | 'soda' | 'berry' | 'sugar' | 'sesame' | 'lemon' | 'chestnut' | 'apple';
+export type MixId = 'honey' | 'ube' | 'soda' | 'berry' | 'sugar' | 'sesame' | 'lemon' | 'chestnut' | 'apple';
 export type Pour = 0 | 1 | 2;
 /** What a guest would love to see in chestnut cream: three dots or more, three stripes or more, or one line that comes back to its beginning. */
 export type DrawWish = 'dots' | 'stripes' | 'ring';

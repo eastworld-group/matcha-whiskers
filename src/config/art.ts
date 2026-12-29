@@ -306,7 +306,7 @@ export const ART = {
   'dango-3': { x: 0.5, y: 0.5 },
   'honey-pot': { x: 0.5, y: 0.5 },
   'honey-dipper': { x: 0.5, y: 0.5 },
-  'roast-pan': { x: 0.5, y: 0.5 },
+  'hojicha-sifter': { x: 0.5, y: 0.5 },
   'ube-jug': { x: 0.5, y: 0.5 },
   masher: { x: 0.5, y: 0.5 },
   friends: { x: 0.5, y: 0.5 },
@@ -323,7 +323,8 @@ export const ART = {
   honey: { x: 0.5, y: 1 },
   hojicha: { x: 0.5, y: 1 },
   ube: { x: 0.5, y: 1 },
-  roast: { x: 0.5, y: 0.5 },
+  'hojicha-jar': { x: 0.5, y: 0.5 },
+  'hojicha-open': { x: 0.5, y: 0.5 },
   'ube-yam': { x: 0.5, y: 0.5 },
   'decor-flowers': { x: 0.5, y: 1 },
   /** Hang from a nail, or from two. */

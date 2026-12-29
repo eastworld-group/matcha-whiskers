@@ -10,6 +10,8 @@ import type { DaySnapshot, GameSnapshot, Parcel } from '../src/shared/types';
 import { brushArt, drawingWish, peelEdge, peelSweep, ribbonX, ribbonY } from '../src/view/applePeel';
 import { ArtSheet } from '../src/view/ArtSheet';
 import { BowlView } from '../src/view/BowlView';
+import { EffectsView } from '../src/view/EffectsView';
+import { StationsView } from '../src/view/StationsView';
 import { HandHint } from '../src/view/HandHint';
 import { KitchenView, standArt } from '../src/view/KitchenView';
 import { ToolsView } from '../src/view/ToolsView';
@@ -72,6 +74,8 @@ function studio(snapshot: DaySnapshot) {
       setPosition(x: number, y: number) { this.x = x; this.y = y; return this; },
       setVisible(on: boolean) { this.visible = on; return this; },
       setRotation(r: number) { this.rotation = r; return this; },
+      tint: 0xffffff,
+      setTint(tint: number) { this.tint = tint; return this; },
       setAlpha(a: number) { this.alpha = a; return this; },
       getData() { return 0; },
     };
@@ -85,6 +89,43 @@ function studio(snapshot: DaySnapshot) {
   } as unknown as Phaser.Scene & { snapshot: DaySnapshot };
   return { scene, arc, refresh, drawImage };
 }
+
+it('changes the jar, sifter and pooled foam with the powder and puts green back', () => {
+  const { now, bus, run, ms } = service(17);
+  const { scene } = studio(now);
+  const stations = new StationsView(scene, bus);
+  const tools = new ToolsView(scene, bus);
+  const bowl = new BowlView(scene, bus);
+  const effects = new EffectsView(scene, bus);
+  const place = layout(568, 320);
+  stations.layout(place);
+  bowl.layout(place);
+  const test = (brown: boolean) => {
+    stations.update(now, 16);
+    tools.setTools(now.upgrades);
+    tools.update(now.bowl, 16);
+    expect(stations['buttons'][now.stations.indexOf('roast')]!.icon.texture.key).toBe(brown ? 'hojicha-open' : 'hojicha-jar');
+    expect(tools['sifter'].texture.key).toBe(brown ? 'hojicha-sifter' : 'sifter-1');
+    const tea = { ...now.bowl, phase: 'whisk', powder: 1, water: 1, foam: 1, foamStage: 3 } as const;
+    bowl.update(tea, 100);
+    expect(bowl['surface'].tint).toBe(brown ? 0xd9ab84 : 0xcfe8ac);
+    bus.emit('sift', { powder: 1 });
+    bus.emit('splash', { at: { x: 0, y: 0 }, strength: 1 });
+    for (const image of [bowl['powder'], bowl['clumps'], bowl['fine'], bowl['cream'], bowl['sheen'],
+      bowl['big'][0]!.image, bowl['small'][0]!.image, bowl['ripples'][0]!.image,
+      ...effects['bits'].filter(bit => bit.life > 0 && /drop|puff/.test(bit.image.texture.key)).map(bit => bit.image)]) {
+      expect(image.texture.key.includes('brown-')).toBe(brown);
+    }
+    bowl.update({ ...tea, phase: 'milk', milk: TUNING.art.least }, 100);
+    expect(bowl['milkCat'].cat.visible).toBe(true);
+    expect(bowl['milkCat']['mouth'].tint).toBe(brown ? 0xa9704a : 0x8fb757);
+  };
+  test(false);
+  run.pressStation('roast', ms);
+  test(true);
+  run.pressStation('roast', ms);
+  test(false);
+});
 
 function peeling(bowl: GameSnapshot, turn: number, cut = 0, held = true): GameSnapshot {
   const progress = Math.abs(turn) / TUNING.mix.apple.turns;

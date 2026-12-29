@@ -53,7 +53,9 @@ This prepares day 16: she is there, even when nobody can see her.
 - Hana: “And do you know what we drank ourselves, in the evening? Roasted tea. Brown, and not bitter at all.”
 - Hana: “For thirty days, the jar stood right behind me. And he never asked! Shall we open it, Chasen?”
 
-With the powder of its own, there will be two jars on the counter: a green one and a brown one.
+Hojicha has its own powder. Tap the brown jar, sift the brown tea, add water and whisk. Pour in the milk and a white cat comes up in the foam. Tap the paw. The next bowl starts green again.
+
+Tap the jar again to go back to matcha. Once there is foam in the bowl, it takes two taps. The little tea plant gets that bowl.
 
 **Day 18, honey.** Right after the smallest whisk fits:
 - Take: “A new whisk gets honey in its first bowl. From my own bees. That is how we say welcome here.”

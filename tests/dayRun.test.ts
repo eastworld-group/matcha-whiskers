@@ -675,8 +675,10 @@ describe('two different bowls for one guest', () => {
 
   it.each(['bowl', 'tray'] as const)('ticks off what was made, also when the second one goes out first, from the %s', (from) => {
     const hand = both();
-    hand.tea();
-    for (let i = 0; i < 30 && kindOf(hand.now.bowl) !== 'hojicha'; i++) { hand.run.pressStation('roast', hand.ms); hand.wait(0.3); hand.run.release(hand.ms); }
+    hand.run.pressStation('roast', hand.ms);
+    hand.tea().run.pressStation('milk', hand.ms);
+    hand.run.press({ x: 0, y: 0 }, hand.ms);
+    hand.wait(1).run.release(hand.ms);
     expect(kindOf(hand.now.bowl)).toBe('hojicha');
     if (from === 'tray') { hand.run.tapTray(0, hand.ms); hand.wait(1); hand.run.tapTray(0, hand.ms); } else hand.run.send(hand.ms);
     expect(fuku(hand).order.map(({ item, sent }) => [item, sent])).toEqual([['usucha', false], ['hojicha', true]]);

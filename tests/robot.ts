@@ -5,7 +5,7 @@ import type { DaySnapshot, DrawWish, DrinkId, GameEvents, ItemId } from '../src/
 import { circle, GOOD } from './helpers';
 
 /** Everything there is, for somebody who needs no lessons. */
-export const MENU: readonly Lesson[] = [...Object.keys(RECIPES) as ItemId[], 'readyPie'];
+export const MENU: readonly Lesson[] = [...Object.keys(RECIPES) as ItemId[], 'readyPie', 'jar'];
 
 /** Plays whole days through the same calls the screen uses. */
 export class Robot {
@@ -100,7 +100,7 @@ export class Robot {
       }
       run.release(ms);
       this.whiskFrom = null;
-      if (order === 'latte' && bowl.phase === 'whisk') run.pressStation('milk', ms);
+      if ((order === 'latte' || bowl.roast) && bowl.phase === 'whisk') run.pressStation('milk', ms);
       if (order === 'chestnut' && now.guests.find(g => g.table === now.target)?.order.some(p => p.draw)) {
         run.pressStation(order, ms);
       }
@@ -138,6 +138,18 @@ export class Robot {
       if (next?.habit === 'other' && nextDrink(next) === this.lastDrink) {
         const other = guests.find(g => g.stage === 'waiting' && !g.thinking && nextDrink(g) && nextDrink(g) !== this.lastDrink);
         if (other) return this.did(run.tapTable(other.table, ms));
+      }
+    }
+    // Choose the powder before starting sides, so the helpers can sift the right tea.
+    // With no table to aim at, the first slip in the queue can already be visible.
+    if (!bowl.roast && canBecome('hojicha', bowl)) {
+      const preview = now.target < 0 && !guests.some(g => g.stage === 'walking')
+        ? guests.find(g => g.stage === 'line' && g.place === 0 && !g.thinking) : undefined;
+      const drink = now.target < 0 ? nextDrink(preview) : this.wanted();
+      if (drink === 'hojicha') {
+        this.pours = false;
+        run.pressStation('roast', ms);
+        return this.did(true);
       }
     }
     // Keep Ringo's sweet ready until her drink is on the way.
@@ -213,11 +225,10 @@ export class Robot {
           const other = guests.find(({ stage, thinking, holds, order }) => stage === 'waiting' && !thinking && !holds && order.some(({ item, sent }) => !sent && isDrink(item) && canBecome(item, bowl)));
           if (other) return this.did(run.tapTable(other.table, ms));
         }
-        if (drink === 'latte' && bowl.phase === 'whisk') this.did(run.pressStation('milk', ms) || true);
+        if ((drink === 'latte' || bowl.roast) && bowl.phase === 'whisk') this.did(run.pressStation('milk', ms) || true);
         else if (drink === 'iced' && !bowl.ice) this.did(run.pressStation('ice', ms) || true);
         else if (drink === 'strawberry' && !bowl.berries) this.did(run.pressStation('berry', ms) || true);
         else if (drink === 'honey' && !bowl.honey) this.did(run.pressStation('honey', ms) || true);
-        else if (drink === 'hojicha' && !bowl.roast) this.did(run.pressStation('roast', ms) || true);
         else if (drink === 'ube' && !bowl.ube) this.did(run.pressStation('ube', ms) || true);
         else if (drink === 'sugar' && !bowl.sugar) this.did(run.pressStation('sugar', ms) || true);
         else if (drink === 'sesame' && !bowl.sesame) this.did(run.pressStation('sesame', ms) || true);
@@ -254,7 +265,7 @@ export class Robot {
   }
 
   private wanted() {
-    return nextDrink(this.now.guests.find((guest) => guest.table === this.now.target));
+    return nextDrink(this.now.guests.find((guest) => guest.table === this.now.target), this.now.bowl);
   }
 
   private did(done: boolean): void {

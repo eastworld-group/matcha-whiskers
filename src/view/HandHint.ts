@@ -5,7 +5,7 @@ import {
   BOWL_UNITS, type FoodId, foodPlace, foodsOf, guestPlace, kittenPlace, type Layout, pawPlace, plantPlace, stationPlace, trayPlace,
 } from '../config/layout';
 import { TUNING } from '../config/tuning';
-import { kindOf, nextDrink, nextTaste, pourMatters, spoiled } from '../logic/DayRun';
+import { finished, kindOf, nextDrink, nextTaste, pourMatters, spoiled } from '../logic/DayRun';
 import type { CookerId, DaySnapshot, GameSnapshot, ItemId, MixId, StationId } from '../shared/types';
 import { ArtSheet, box, ellipse, finish, line, type Pen } from './ArtSheet';
 import { drawingWish, peelEdge } from './applePeel';
@@ -18,7 +18,7 @@ import { DEPTH, type DayView } from './View';
 
 type Lesson = StationId | 'clear' | 'whisk' | 'pour' | 'paw' | 'pair' | 'cake' | 'kitten' | 'tray' | 'park' | 'release' | 'out' | 'hold' | `mix-${MixId}` | `start-${CookerId}` | `take-${CookerId}`;
 const MIX_HINT: Readonly<Record<MixId, Lesson>> = {
-  apple: 'mix-apple', honey: 'mix-honey', roast: 'mix-roast', ube: 'mix-ube', soda: 'mix-soda', berry: 'mix-berry',
+  apple: 'mix-apple', honey: 'mix-honey', ube: 'mix-ube', soda: 'mix-soda', berry: 'mix-berry',
   sugar: 'mix-sugar', sesame: 'mix-sesame', lemon: 'mix-lemon', chestnut: 'mix-chestnut',
 };
 const COOKS: readonly (readonly [CookerId, ItemId])[] = [['grill', 'dango'], ['iron', 'taiyaki']];
@@ -41,7 +41,7 @@ export function twinTray({ day, record, guests, trays, bowl }: DaySnapshot): num
     else if (nextDrink(guest) !== 'usucha') return -1;
   }
   if (!seated || seated + coming !== 2 || sent === 2) return -1;
-  const ready = bowl.phase === 'whisk' && bowl.foamStage >= TUNING.serve.done && kindOf(bowl) === 'usucha';
+  const ready = bowl.phase === 'whisk' && finished(bowl) && kindOf(bowl) === 'usucha';
   const full = trays.findIndex((tray) => tray?.item === 'usucha');
   if (full >= 0) return seated === 2 && (ready || sent === 1) ? full : -1;
   return ready && !sent ? trays.indexOf(null) : -1;
@@ -179,9 +179,10 @@ export class HandHint implements DayView {
       if (cake.slices > 0) return 'cake';
       if ((!this.apples || this.repeat) && !cake.progress && SPECIALS[day.stop]?.made === 'peel') return this.at('apple', day.stations.indexOf('apple'));
     }
+    const station = neededStation(day);
+    if (station === 'roast') return this.at(station, day.stations.indexOf(station));
     if (bowl.phase === 'pour' && pourMatters(day)) return 'hold';
     if (bowl.phase === 'served' || (!day.tasting && ((bowl.phase === 'sift' && upgrades.soba) || (bowl.phase === 'pour' && upgrades.sumi)))) return null;
-    const station = neededStation(day);
     if (station === 'sifter' || station === 'kettle') return this.at(station, day.stations.indexOf(station));
     if (bowl.phase === 'milk' && !bowl.chestnut) {
       const missing = nextTaste(nextDrink(guests.find(guest => guest.table === target)), bowl);
@@ -190,6 +191,7 @@ export class HandHint implements DayView {
     }
     if (bowl.foamStage < TUNING.serve.done) return 'whisk';
     if (station) return this.at(station, day.stations.indexOf(station));
+    if (!finished(bowl)) return null;
     if (target >= 0) return 'paw';
     // Nobody to give it to yet: a tray keeps it warm.
     const tray = trays.indexOf(null);
@@ -218,7 +220,6 @@ export class HandHint implements DayView {
       case 'hold':
       case 'mix-apple':
       case 'mix-honey':
-      case 'mix-roast':
       case 'mix-ube':
       case 'mix-soda':
       case 'mix-berry':
@@ -279,7 +280,7 @@ export class HandHint implements DayView {
     } else if (lesson === 'mix-honey') {
       const t = this.clock / (zigzagLoop * 1.3);
       this.press(Math.cos(t * Math.PI * 2) * 44, Math.sin(t * Math.PI * 2) * 28, 1, 0, 1);
-    } else if (lesson === 'mix-roast' || lesson === 'mix-lemon') {
+    } else if (lesson === 'mix-lemon') {
       this.press(Math.cos((this.clock / zigzagLoop) * Math.PI * 2) * 48, 0, 1, 0, 1);
     } else if (lesson === 'mix-soda') {
       this.press(0, Math.cos((this.clock / zigzagLoop) * Math.PI * 2) * 32, 1, 0, 1);

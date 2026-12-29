@@ -9,7 +9,7 @@ import { drawBlend, drawCurl } from './honeyCurl';
 import { along, CALM, clamp01, follow, lerp, mixColour, pop, seeded, smooth } from './motion';
 import { BOWLS, drawBowl, drawChestnut } from './bowls';
 import { MilkCat } from './MilkCat';
-import { COLOUR, INK, PAINT } from './palette';
+import { COLOUR, HOJICHA, INK, MATCHA, PAINT, type TeaPaint } from './palette';
 import { fit, picture } from './pictures';
 import { DEPTH, type View } from './View';
 
@@ -25,7 +25,7 @@ const flourish = TUNING.whisk.flourish;
 /** The rim that fills up, in drawing units, and its two colours. */
 const RIM = { rx: 111, ry: 76, y: -4, width: 8, steps: 120, done: 0x8cc06a, silky: 0xfbd868, water: 0x8fcfe6, near: 0xd6ecb8, right: 0x8cc06a, mark: 0x4f7f3a };
 /** Its colour while something is worked in. */
-const MIXES: Readonly<Record<MixId, number>> = { apple: 0xe76a58, honey: 0xf6b13c, roast: 0xb57a4e, ube: 0xa978d4, soda: 0x8fd3d6, berry: 0xf2808e, sugar: 0x8a5230, sesame: 0x6d625c, lemon: 0xf2cc3e, chestnut: 0xcda271 };
+const MIXES: Readonly<Record<MixId, number>> = { apple: 0xe76a58, honey: 0xf6b13c, ube: 0xa978d4, soda: 0x8fd3d6, berry: 0xf2808e, sugar: 0x8a5230, sesame: 0x6d625c, lemon: 0xf2cc3e, chestnut: 0xcda271 };
 const BUBBLES = 14;
 /** Stripes of brown sugar, side by side on the tea. */
 const STRIPES = [-34, 0, 34];
@@ -52,13 +52,17 @@ function drawGuide(g: Phaser.GameObjects.Graphics, wish: DrawWish): void {
 }
 
 /** Precompute the tint ramp once so colour blending allocates nothing during strokes. */
-const teaColours = Uint32Array.from({ length: Math.ceil(1 / LOOK.tintStep) + 1 }, (_, i) => {
-  const foam = i * LOOK.tintStep;
-  const [bubbly, fine, silky] = TUNING.foam.stages;
-  if (foam < bubbly) return mixColour(COLOUR.teaFlat, COLOUR.teaBubbly, foam / bubbly);
-  if (foam < fine) return mixColour(COLOUR.teaBubbly, COLOUR.teaFine, (foam - bubbly) / (fine - bubbly));
-  return mixColour(COLOUR.teaFine, COLOUR.teaSilky, clamp01((foam - fine) / (silky - fine)));
-});
+function teaRamp(flat: number, bubblyTea: number, fineTea: number, silkyTea: number): Uint32Array {
+  return Uint32Array.from({ length: Math.ceil(1 / LOOK.tintStep) + 1 }, (_, i) => {
+    const foam = i * LOOK.tintStep;
+    const [bubbly, fine, silky] = TUNING.foam.stages;
+    if (foam < bubbly) return mixColour(flat, bubblyTea, foam / bubbly);
+    if (foam < fine) return mixColour(bubblyTea, fineTea, (foam - bubbly) / (fine - bubbly));
+    return mixColour(fineTea, silkyTea, clamp01((foam - fine) / (silky - fine)));
+  });
+}
+const green = teaRamp(COLOUR.teaFlat, COLOUR.teaBubbly, COLOUR.teaFine, COLOUR.teaSilky);
+const brown = teaRamp(0x925435, 0xa9704a, 0xbe855e, 0xd9ab84);
 
 /** Where ice cubes float, in drawing units. */
 const CUBES = [{ x: -38, y: 4, turn: -0.2 }, { x: 2, y: -22, turn: 0.35 }, { x: 34, y: 16, turn: 0.1 }];
@@ -118,9 +122,8 @@ export class BowlView implements View {
   private readonly scoop: Phaser.GameObjects.Image;
   private readonly curl: Phaser.GameObjects.Image;
   private readonly stripes: readonly Phaser.GameObjects.Image[];
-  /** Roasted tea and purple yam colour all of the tea. */
   private readonly seeds: { readonly whole: Phaser.GameObjects.Image; readonly crumb: Phaser.GameObjects.Image; age: number }[];
-  private readonly blends: Readonly<Record<'roast' | 'ube' | 'berry' | 'sesame' | 'lemon', Phaser.GameObjects.Image>>;
+  private readonly blends: Readonly<Record<'ube' | 'berry' | 'sesame' | 'lemon', Phaser.GameObjects.Image>>;
   /** Soda bubbles that rise and pop. */
   private readonly bubbles: readonly Phaser.GameObjects.Image[];
   /** The rim of the bowl fills up while the player whisks: green until the tea is done, then gold until it is silky. */
@@ -156,6 +159,7 @@ export class BowlView implements View {
   private lastY = 0;
   private wasWhisking = false;
   private tintedAt = -1;
+  private roasted = false;
   /** Counts down from 1 for a little squash of the whole bowl. */
   private bounce = 0;
 
@@ -165,15 +169,18 @@ export class BowlView implements View {
       art.add(`bowl${i}`, { left: -120, top: -92, right: 120, bottom: 110 }, (pen) => drawBowl(pen, look));
       return art.image(`bowl${i}`).setVisible(i === 0);
     });
-    art.add('powder', box(52, 30), drawPowder);
     art.add('surface', box(RX + 2, RY + 2), drawSurface);
-    art.add('clumps', box(RX, RY), drawClumps);
-    art.add('ripple', box(34, 24), drawRipple);
-    art.add('big', box(18), (pen) => drawBubble(pen, BIG, 1.6));
-    art.add('small', box(8), (pen) => drawBubble(pen, SMALL, 1));
-    art.add('fine', box(RX, RY), drawFineFoam);
-    art.add('cream', box(RX, RY), drawCream);
-    art.add('sheen', box(RX, RY), drawSheen);
+    for (const paint of [MATCHA, HOJICHA]) {
+      const key = paint === MATCHA ? '' : 'brown-';
+      art.add(key + 'powder', box(52, 30), pen => drawPowder(pen, paint));
+      art.add(key + 'clumps', box(RX, RY), pen => drawClumps(pen, paint));
+      art.add(key + 'ripple', box(34, 24), pen => drawRipple(pen, paint));
+      art.add(key + 'big', box(18), pen => drawBubble(pen, BIG, 1.6, paint));
+      art.add(key + 'small', box(8), pen => drawBubble(pen, SMALL, 1, paint));
+      art.add(key + 'fine', box(RX, RY), pen => drawFineFoam(pen, paint));
+      art.add(key + 'cream', box(RX, RY), pen => drawCream(pen, paint));
+      art.add(key + 'sheen', box(RX, RY), pen => drawSheen(pen, paint));
+    }
     art.add('crescent', box(24, 42), (pen) => {
       pen.beginPath();
       pen.moveTo(-17, -39);
@@ -219,12 +226,11 @@ export class BowlView implements View {
     this.curl = art.image('curl').setPosition(0, 2).setVisible(false);
     art.add('stripe', box(14, 48), drawStripe);
     this.stripes = STRIPES.map((x) => art.image('stripe').setPosition(x, 0).setVisible(false));
-    art.add('roast', box(RX, RY), (pen) => drawBlend(pen, RX * 0.93, RY * 0.93, '#a9704a', '#d9ab84'));
     art.add('ube', box(RX, RY), (pen) => drawBlend(pen, RX * 0.93, RY * 0.93, '#b283d6', '#e4cbf3'));
     art.add('grey', box(RX, RY), (pen) => drawBlend(pen, RX * 0.93, RY * 0.93, '#bccb94', '#857d74'));
     art.add('lemon', box(RX, RY), (pen) => drawBlend(pen, RX * 0.93, RY * 0.93, '#c6d868', '#f4e58c'));
     art.add('pink', box(RX, RY), (pen) => drawBlend(pen, RX * 0.93, RY * 0.93, '#f0a0ad', '#fbd3d8'));
-    this.blends = { roast: art.image('roast').setVisible(false), ube: art.image('ube').setVisible(false), berry: art.image('pink').setVisible(false), sesame: art.image('grey').setVisible(false), lemon: art.image('lemon').setVisible(false) };
+    this.blends = { ube: art.image('ube').setVisible(false), berry: art.image('pink').setVisible(false), sesame: art.image('grey').setVisible(false), lemon: art.image('lemon').setVisible(false) };
     art.add('seed', box(9), (pen) => {
       ellipse(pen, 0, 0, 6.6, 4.4);
       finish(pen, '#4b433f', INK, 1.6);
@@ -254,7 +260,6 @@ export class BowlView implements View {
       this.cream,
       this.sheen,
       this.crescent,
-      this.blends.roast,
       this.blends.ube,
       this.blends.berry,
       this.blends.sesame,
@@ -341,6 +346,7 @@ export class BowlView implements View {
   update(snapshot: GameSnapshot, dtMs: number): void {
     const dt = snapshot.peel ? 0 : dtMs / 1000;
     const { powder, water, foam } = snapshot;
+    if (this.roasted !== snapshot.roast) this.changeTea(snapshot.roast);
     this.clock += dt;
 
     if (this.refusal > 0) {
@@ -372,7 +378,7 @@ export class BowlView implements View {
     }
     const tint = Math.round(foam / LOOK.tintStep);
     if (tint !== this.tintedAt) {
-      this.surface.setTint(teaColours[tint]!);
+      this.surface.setTint((this.roasted ? brown : green)[tint]!);
       this.tintedAt = tint;
     }
 
@@ -407,6 +413,21 @@ export class BowlView implements View {
     const squash = Math.sin(this.bounce * Math.PI * 2) * this.bounce * motion.bounce;
     this.bowl.setVisible(alpha > 0).setAlpha(alpha).setPosition(x + rx * dx, y + rx * dy)
       .setScale(scale * (1 + squash), scale * (1 - squash));
+  }
+
+  /** Keep the same pools and motion. Only a change of powder swaps their drawings. */
+  private changeTea(roast: boolean): void {
+    this.roasted = roast;
+    this.tintedAt = -1;
+    const key = roast ? 'brown-' : '';
+    this.art.use(this.powder, key + 'powder');
+    this.art.use(this.clumps, key + 'clumps');
+    this.art.use(this.fine, key + 'fine');
+    this.art.use(this.cream, key + 'cream');
+    this.art.use(this.sheen, key + 'sheen');
+    for (const ripple of this.ripples) this.art.use(ripple.image, key + 'ripple');
+    for (const bubble of this.big) this.art.use(bubble.image, key + 'big');
+    for (const bubble of this.small) this.art.use(bubble.image, key + 'small');
   }
 
   private reset(): void {
@@ -534,8 +555,8 @@ export class BowlView implements View {
     }
   }
 
-  private showToppings({ ice, fizz, berries, honey, roast, ube, sugar, sesame, lemon, cracked, mix }: GameSnapshot, dt: number): void {
-    this.topAge = ice > 0 || fizz || berries > 0 || honey || roast || ube || sugar || sesame || lemon || mix ? this.topAge + dt : 0;
+  private showToppings({ ice, fizz, berries, honey, ube, sugar, sesame, lemon, cracked, mix }: GameSnapshot, dt: number): void {
+    this.topAge = ice > 0 || fizz || berries > 0 || honey || ube || sugar || sesame || lemon || mix ? this.topAge + dt : 0;
     /** How much of it is in: some while it is worked in, and then all of it. */
     const share = (what: MixId, done: boolean) => (done ? 1 : mix?.what === what ? mix.progress : 0);
     const mash = share('berry', berries > 0);
@@ -549,7 +570,6 @@ export class BowlView implements View {
       if (berry.visible) berry.setScale(berry.scaleX * (1 + now * 0.12), berry.scaleY * (1 - now * 0.42));
       this.blushes[i]!.setVisible(now > 0.02).setScale(this.art.unit * now).setAlpha(0.85);
     });
-    this.blend(this.blends.roast, share('roast', roast), dt);
     this.blend(this.blends.ube, share('ube', ube), dt);
     this.blend(this.blends.berry, mash, dt);
     this.blend(this.curl, share('honey', honey), dt);
@@ -730,7 +750,7 @@ export class BowlView implements View {
 
   /** The Golden whisk borrows the smooth cream texture for its crossed highlights. */
   private glints(on: boolean): void {
-    for (let i = 0; i < flourish.glints.count * 2; i++) this.art.use(this.small[i]!.image, on ? 'dab' : 'small');
+    for (let i = 0; i < flourish.glints.count * 2; i++) this.art.use(this.small[i]!.image, on ? 'dab' : this.roasted ? 'brown-small' : 'small');
   }
 
   private bead(i: number, x: number, y: number, alpha: number, width: number, height = width): void {
@@ -847,18 +867,18 @@ function drawStripe(pen: Pen): void {
   }
 }
 
-function drawPowder(pen: Pen): void {
+function drawPowder(pen: Pen, paint: TeaPaint): void {
   pen.beginPath();
   pen.moveTo(-44, 12);
   pen.bezierCurveTo(-30, 2, -18, -22, 2, -22);
   pen.bezierCurveTo(20, -20, 30, 2, 46, 11);
   pen.bezierCurveTo(36, 27, -34, 28, -44, 12);
-  finish(pen, PAINT.matcha, PAINT.matchaDark, 2.2);
+  finish(pen, paint.powder, paint.shade, 2.2);
   const random = seeded(5);
   for (let i = 0; i < 26; i++) {
     const x = (random() - 0.5) * 60;
     ellipse(pen, x, 4 + random() * 14 - (30 - Math.abs(x)) * 0.3, 1.6, 1.2);
-    finish(pen, i % 2 ? PAINT.matchaDark : PAINT.foam, null);
+    finish(pen, i % 2 ? paint.shade : paint.foam, null);
   }
 }
 
@@ -868,36 +888,36 @@ function drawSurface(pen: Pen): void {
   finish(pen, '#ffffff', null);
 }
 
-function drawClumps(pen: Pen): void {
+function drawClumps(pen: Pen, paint: TeaPaint): void {
   const random = seeded(9);
   for (let i = 0; i < 42; i++) {
     const out = Math.sqrt(random()) * 0.88;
     const turn = random() * Math.PI * 2;
     ellipse(pen, Math.cos(turn) * out * RX, Math.sin(turn) * out * RY, 1.5 + random() * 3.5, 1.2 + random() * 2, turn);
-    finish(pen, i % 3 ? PAINT.matchaDark : PAINT.matcha, null);
+    finish(pen, i % 3 ? paint.shade : paint.powder, null);
   }
 }
 
-function drawRipple(pen: Pen): void {
+function drawRipple(pen: Pen, paint: TeaPaint): void {
   ellipse(pen, 0, 0, 31, 20.5);
-  finish(pen, null, PAINT.foamLight, 3);
+  finish(pen, null, paint.light, 3);
   ellipse(pen, 0, 0.8, 27, 17.5);
-  finish(pen, null, PAINT.matcha, 1.8);
+  finish(pen, null, paint.powder, 1.8);
 }
 
-function drawBubble(pen: Pen, radius: number, outline: number): void {
+function drawBubble(pen: Pen, radius: number, outline: number, paint: TeaPaint): void {
   ellipse(pen, 0, 0, radius, radius * 0.88);
   pen.globalAlpha = 0.78;
-  finish(pen, PAINT.foam, PAINT.matchaDark, outline);
+  finish(pen, paint.foam, paint.shade, outline);
   pen.globalAlpha = 1;
   ellipse(pen, -radius * 0.32, -radius * 0.34, radius * 0.24, radius * 0.17, -0.6);
-  finish(pen, PAINT.foamLight, null);
+  finish(pen, paint.light, null);
 }
 
-function drawFineFoam(pen: Pen): void {
+function drawFineFoam(pen: Pen, paint: TeaPaint): void {
   ellipse(pen, 0, 0, RX * 0.95, RY * 0.95);
   pen.globalAlpha = 0.38;
-  finish(pen, PAINT.foam, null);
+  finish(pen, paint.foam, null);
   pen.globalAlpha = 0.7;
   const random = seeded(31);
   for (let i = 0; i < 900; i++) {
@@ -905,23 +925,23 @@ function drawFineFoam(pen: Pen): void {
     const turn = random() * Math.PI * 2;
     const r = 0.7 + random() * 1.5;
     ellipse(pen, Math.cos(turn) * out * RX, Math.sin(turn) * out * RY, r, r * 0.85);
-    finish(pen, i % 3 ? PAINT.foamLight : PAINT.matcha, null);
+    finish(pen, i % 3 ? paint.light : paint.powder, null);
   }
 }
 
 /** Silky foam: one smooth, creamy surface with a soft edge. */
-function drawCream(pen: Pen): void {
+function drawCream(pen: Pen, paint: TeaPaint): void {
   ellipse(pen, 0, 0, RX * 0.94, RY * 0.94);
-  finish(pen, PAINT.foam, null);
+  finish(pen, paint.foam, null);
 }
 
 /** A single curved ribbon, leaving the centre clear for the whisk. */
-function drawSheen(pen: Pen): void {
+function drawSheen(pen: Pen, paint: TeaPaint): void {
   pen.beginPath();
   pen.moveTo(45, -27);
   pen.bezierCurveTo(-44, -70, -114, 19, -8, 30);
   pen.bezierCurveTo(-66, 13, -41, -44, 45, -27);
-  finish(pen, PAINT.foamLight, null);
+  finish(pen, paint.light, null);
   ellipse(pen, 59, -21, 5, 3, 0.42);
-  finish(pen, PAINT.foamLight, null);
+  finish(pen, paint.light, null);
 }

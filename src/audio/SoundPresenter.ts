@@ -184,6 +184,7 @@ export class SoundPresenter implements Presenter {
         else if (!this.paused) this.tap(peel.baked);
       }),
       bus.on('ice', () => this.sequence(day.ice, day.ice.gap)),
+      bus.on('roast', () => this.tap(day.wood)),
       bus.on('mix', ({ what, progress }) => this.work(what, progress)),
       bus.on('cream', () => {
         if (this.clock < this.squeezeAfter) return;
@@ -350,7 +351,6 @@ export class SoundPresenter implements Presenter {
     }
     if (what === 'chestnut') return;
     if (what === 'soda') this.air(day.pump);
-    else if (what === 'roast') this.air(day.shake);
     else if (what === 'lemon') this.tap(day.squash);
     else this.tap(what === 'berry' ? day.squash : day.syrup);
     if (progress > 0) this.note(day.scale[Math.round(progress * TUNING.mix.steps)]!, day.mix);
