@@ -23,7 +23,7 @@ export abstract class Page implements DayView {
   /** Canvas pixels per unit of the page. */
   protected sharpness = 1;
   private readonly shade: Phaser.GameObjects.Graphics;
-  private readonly back: Phaser.GameObjects.Container;
+  protected readonly back: Phaser.GameObjects.Container;
   protected scale = 1;
   private centreX = 0;
   private centreY = 0;
@@ -77,7 +77,7 @@ export abstract class Page implements DayView {
 
   update(day: DaySnapshot, dtMs: number): void {
     const dt = dtMs / 1000;
-    if (day.screen !== 'dayEnd' && !day.home) this.open = false;
+    if (day.screen !== 'dayEnd' && !day.home && !day.paused) this.open = false;
     this.shown = this.open ? Math.min(1, this.shown + dt * ui.panelIn * 1.6) : Math.max(0, this.shown - dt * ui.panelOut);
     this.shade.setVisible(this.shown > 0).setAlpha(this.shown);
     this.panel.setVisible(this.shown > 0);

@@ -39,8 +39,8 @@ export interface Layout {
   /** By centre. */
   readonly mute: Box;
   readonly purse: Box;
-  /** The way home, in the other corner. */
-  readonly house: Box;
+  /** Stops the day and the story. Beside the mute button on both. */
+  readonly pause: Box;
   /** The button that opens the recipes. */
   readonly help: Box;
 }
@@ -101,9 +101,9 @@ export function computeLayout(width: number, height: number, safe: Insets, pixel
     left: { x: stage.x + GAP, ...sides },
     right: { x: stage.x + stage.w - side + GAP, ...sides },
     mute: { x: stage.x + stage.w - MARGIN - BAR / 2, y: barY, w: BAR, h: BAR },
-    help: { x: stage.x + stage.w - MARGIN - BAR * 1.5 - 4, y: barY, w: BAR, h: BAR },
-    house: { x: stage.x + MARGIN + BAR / 2, y: barY, w: BAR, h: BAR },
-    purse: { x: stage.x + MARGIN + BAR + 48, y: barY, w: 88, h: 36 },
+    pause: { x: stage.x + stage.w - MARGIN - BAR * 1.5 - 4, y: barY, w: BAR, h: BAR },
+    help: { x: stage.x + stage.w - MARGIN - BAR * 2.5 - 8, y: barY, w: BAR, h: BAR },
+    purse: { x: stage.x + MARGIN + 44, y: barY, w: 88, h: 36 },
   };
 }
 

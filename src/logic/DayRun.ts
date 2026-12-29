@@ -223,6 +223,7 @@ export class DayRun {
       news: { book: false, garden: false },
       stars: 0,
       home: false,
+      paused: false,
       fresh: false,
       record: this.best,
       tasks: [],
@@ -433,10 +434,37 @@ export class DayRun {
     this.goOn();
   }
 
+  /** Everything stands still until `resumePlay`. Whatever the finger holds is put down first. In the evening and at home nothing runs anyway. */
+  pause(timeMs: number): boolean {
+    const { state } = this;
+    if (state.home || state.paused || state.screen === 'dayEnd') return false;
+    if (state.screen === 'service') this.session.cancel(timeMs);
+    state.paused = true;
+    this.bus.emit('paused', { on: true });
+    return true;
+  }
+
+  resumePlay(): void {
+    if (!this.state.paused) return;
+    this.state.paused = false;
+    this.bus.emit('paused', { on: false });
+  }
+
+  /** From the pause page: the same day from its first guest. Coins stay, as they do for any day that is played again. */
+  startAgain(): boolean {
+    const { state } = this;
+    if (!state.paused || state.screen !== 'service' || state.tasting) return false;
+    this.resumePlay();
+    this.prepare();
+    this.show('service');
+    return true;
+  }
+
   /** Opens the home page over whatever is on. Nothing is lost, and time stands still. */
   goHome(timeMs?: number): void {
     const { state } = this;
     if (state.home) return;
+    this.resumePlay();
     if (timeMs !== undefined && state.screen === 'service') this.session.cancel(timeMs);
     state.fresh = this.farthest === 0 && this.told === 0 && state.screen === 'story' && state.storyLine === 0;
     state.home = true;
@@ -898,6 +926,8 @@ export class DayRun {
     if (this.clock === null) this.clock = timeMs;
     const passed = Math.max(0, timeMs - this.clock) / 1000;
     this.clock = Math.max(this.clock, timeMs);
+    // At home and in a pause the tea waits as well, exactly as it was.
+    if (this.state.home || this.state.paused) return;
     this.session.step(timeMs);
     // A hidden page must not cool anybody's tea.
     const dt = Math.min(passed, TUNING.time.longestStep);
@@ -927,7 +957,7 @@ export class DayRun {
 
   /** The truck is open and no page lies over it. At home everything waits. */
   private get open(): boolean {
-    return this.state.screen === 'service' && !this.state.recipe && !this.state.home;
+    return this.state.screen === 'service' && !this.state.recipe && !this.state.home && !this.state.paused;
   }
 
   private get canWork(): boolean {
@@ -1764,6 +1794,9 @@ export function nextTaste(drink: DrinkId | null, bowl: GameSnapshot): Taste | nu
 
 /** What warms the paws. */
 const HOT: ReadonlySet<DrinkId> = new Set<DrinkId>(['usucha', 'latte', 'honey', 'hojicha', 'sesame', 'lemon', 'honeylemon']);
+
+/** Whether there is anything to stop: a day or a story, with no other page over it. */
+export const canPause = ({ screen, home, paused, recipe }: Pick<DaySnapshot, 'screen' | 'home' | 'paused' | 'recipe'>): boolean => screen !== 'dayEnd' && !home && !paused && !recipe;
 
 /** What a guest still waits for to drink. Some have ordered two bowls. */
 export function nextDrink(guest: Pick<GuestSnapshot, 'order'> | null | undefined): DrinkId | null {

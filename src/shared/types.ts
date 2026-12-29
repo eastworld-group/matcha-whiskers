@@ -156,6 +156,8 @@ export interface GameEvents {
   upgraded: { readonly upgrade: UpgradeId; readonly level: number };
   /** The home page opened, or the day goes on. */
   home: { readonly open: boolean };
+  /** The day or the story was stopped for a moment, or goes on. */
+  paused: { readonly on: boolean };
   /** The coins of a task were collected. */
   rewarded: { readonly task: string; readonly coins: number };
 }
@@ -321,6 +323,8 @@ export interface TaskSnapshot {
 export interface DaySnapshot {
   /** The home page lies over everything, and the day stands still. */
   readonly home: boolean;
+  /** The pause page lies over the day or the story, and everything stands still. */
+  readonly paused: boolean;
   /** Nobody has played yet: the big button says Start. */
   readonly fresh: boolean;
   /** Most stars of every finished day, by its number. */

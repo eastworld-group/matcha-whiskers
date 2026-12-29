@@ -207,13 +207,14 @@ export class SoundPresenter implements Presenter {
     const { voices } = this;
     const dt = dtMs / 1000;
     this.clock += dt;
-    const serving = !now.home && now.screen === 'service';
-    this.guests = now.home ? NOBODY : now.guests;
+    const still = now.home || now.paused;
+    const serving = !still && now.screen === 'service';
+    this.guests = still ? NOBODY : now.guests;
     this.stepIn = serving && now.waiter.walking ? this.stepIn - dt : day.stepGap / 2;
     this.callIn -= dt;
     voices?.music.listen(this.mute.music);
     if (!voices || this.mute.muted || voices.context.state !== 'running') return;
-    const works = !now.home && (now.bowl.whisking || this.pouring || now.bowl.mix?.held === true);
+    const works = !still && (now.bowl.whisking || this.pouring || now.bowl.mix?.held === true);
     voices.music.update(now.home ? 'hills' : tuneFor(now), works, serving && (now.party > 0 || now.rush !== null));
     if (this.stepIn <= 0) {
       this.stepIn = day.stepGap;

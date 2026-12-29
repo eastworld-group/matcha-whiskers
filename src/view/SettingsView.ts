@@ -3,7 +3,7 @@ import type { MuteSwitch } from '../audio/MuteSwitch';
 import { onButton, PAGE } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { DaySnapshot } from '../shared/types';
-import { box, finish, line } from './ArtSheet';
+import { type ArtSheet, box, finish, line } from './ArtSheet';
 import { CALM, follow } from './motion';
 import { Page } from './Page';
 import { INK, PAINT } from './palette';
@@ -11,6 +11,26 @@ import { Crisp } from './pictures';
 import { ACTIONS, ANSWERS, GAME, QUESTION, ROWS, TITLE, TRACK } from './settingsLayout';
 
 const { board } = TUNING;
+
+/** The little loudspeaker, also for the pause page. */
+export function drawSpeaker(art: ArtSheet): void {
+  art.add('speaker', box(24), (pen) => {
+    pen.beginPath();
+    pen.moveTo(-17, -6);
+    pen.lineTo(-10, -6);
+    pen.lineTo(0, -14);
+    pen.lineTo(0, 14);
+    pen.lineTo(-10, 6);
+    pen.lineTo(-17, 6);
+    pen.closePath();
+    finish(pen, PAINT.glaze, INK, 2.6);
+    for (const radius of [9, 16]) {
+      pen.beginPath();
+      pen.arc(1, 0, radius, -0.8, 0.8);
+      finish(pen, null, INK, 3);
+    }
+  });
+}
 
 /** Sound, music and vibration, the code that moves a game to another phone, and starting over. */
 export class SettingsView extends Page {
@@ -28,22 +48,7 @@ export class SettingsView extends Page {
     this.card('off', TRACK.w, TRACK.h, TRACK.h / 2, PAINT.creamShade, 2.5);
     this.card('on', TRACK.w, TRACK.h, TRACK.h / 2, PAINT.matcha, 2.5);
     this.card('knob', 31, 31, 16, PAINT.cream, 2);
-    art.add('speaker', box(24), (pen) => {
-      pen.beginPath();
-      pen.moveTo(-17, -6);
-      pen.lineTo(-10, -6);
-      pen.lineTo(0, -14);
-      pen.lineTo(0, 14);
-      pen.lineTo(-10, 6);
-      pen.lineTo(-17, 6);
-      pen.closePath();
-      finish(pen, PAINT.glaze, INK, 2.6);
-      for (const radius of [9, 16]) {
-        pen.beginPath();
-        pen.arc(1, 0, radius, -0.8, 0.8);
-        finish(pen, null, INK, 3);
-      }
-    });
+    drawSpeaker(art);
     art.add('bring', box(18), (pen) => {
       line(pen, [-13, 5, -13, 12, 13, 12, 13, 5], INK, 2.8);
       line(pen, [0, -12, 0, 5], INK, 3);

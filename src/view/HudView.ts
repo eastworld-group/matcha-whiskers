@@ -5,9 +5,10 @@ import { goalPlace, type Layout, onButton } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { ArtName } from '../config/art';
 import { genPaws } from '../logic/contest';
+import { canPause } from '../logic/DayRun';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents } from '../shared/types';
-import { ArtSheet, box, ellipse, finish, type Pen } from './ArtSheet';
+import { ArtSheet, box, ellipse, finish, line, type Pen } from './ArtSheet';
 import { follow, pop, smooth } from './motion';
 import { Crisp, fit, picture, scaleFor, swap } from './pictures';
 import { INK, PAINT } from './palette';
@@ -51,8 +52,8 @@ export class HudView implements DayView {
   private readonly help: Phaser.GameObjects.Container;
   private helpHeld = false;
   /** The way to the home page. */
-  private readonly house: Phaser.GameObjects.Container;
-  private houseHeld = false;
+  private readonly pause: Phaser.GameObjects.Container;
+  private pauseHeld = false;
   private readonly soundOn: Phaser.GameObjects.Image;
   private readonly soundOff: Phaser.GameObjects.Image;
   private screen: Layout | null = null;
@@ -121,7 +122,12 @@ export class HudView implements DayView {
     const mark = label(scene, 24).setText('?').setPosition(0, 1);
     this.help = scene.add.container(0, 0, [art.image('help'), mark]).setDepth(DEPTH.ui);
     this.marks = [mark];
-    this.house = scene.add.container(0, 0, [art.image('help'), this.small.image('icon-house', 29)]).setDepth(DEPTH.ui);
+    art.add('bars', box(24), (pen) => {
+      line(pen, [-5, -8, -5, 8], INK, 5.5);
+      line(pen, [5, -8, 5, 8], INK, 5.5);
+    });
+    // Over the story as well, like the mute button.
+    this.pause = scene.add.container(0, 0, [art.image('help'), art.image('bars')]).setDepth(DEPTH.mute);
     art.add('ribbon', box(132, 22), (pen) => {
       pen.beginPath();
       pen.roundRect(-129, -18, 258, 36, 18);
@@ -151,7 +157,7 @@ export class HudView implements DayView {
     showHead(this.rivals[1], GEN_HEAD);
     sharpen([this.amount, this.goalCount, this.title, this.task, ...this.marks], layout.density);
     this.help.setPosition(layout.help.x, layout.help.y);
-    this.house.setPosition(layout.house.x, layout.house.y);
+    this.pause.setPosition(layout.pause.x, layout.pause.y);
     const chip = goalPlace(layout);
     this.goal.setPosition(chip.x, chip.y);
     this.bannerSize = Math.min(1.15, (layout.stage.w - 40) / 300);
@@ -171,12 +177,12 @@ export class HudView implements DayView {
     return this.screen !== null && onButton(this.screen.help, x, y);
   }
 
-  onHouse(x: number, y: number): boolean {
-    return this.screen !== null && onButton(this.screen.house, x, y);
+  onPause(x: number, y: number): boolean {
+    return this.screen !== null && onButton(this.screen.pause, x, y);
   }
 
-  setPressed(button: 'mute' | 'help' | 'house' | null): void {
-    this.houseHeld = button === 'house';
+  setPressed(button: 'mute' | 'help' | 'pause' | null): void {
+    this.pauseHeld = button === 'pause';
     this.pressed = button === 'mute';
     this.helpHeld = button === 'help';
   }
@@ -199,7 +205,7 @@ export class HudView implements DayView {
     this.purse.setVisible(works).setScale(1 + TUNING.ui.purseHop * Math.abs(Math.sin(this.purseHop * Math.PI * 3)) * (this.purseHop > 0 ? 1 : 0));
     this.help.setVisible(works);
     this.help.setScale(follow(this.help.scaleX, this.helpHeld ? 1 - TUNING.ui.pressDepth : 1, TUNING.ui.pressLag, dt));
-    this.house.setVisible(works).setScale(follow(this.house.scaleX, this.houseHeld ? 1 - TUNING.ui.pressDepth : 1, TUNING.ui.pressLag, dt));
+    this.pause.setVisible(canPause(snapshot)).setScale(follow(this.pause.scaleX, this.pauseHeld ? 1 - TUNING.ui.pressDepth : 1, TUNING.ui.pressLag, dt));
     this.showGoal(snapshot, dt);
     this.showBanner(snapshot, dt);
     this.showRibbon(works, dt);
@@ -274,7 +280,7 @@ export class HudView implements DayView {
     for (const off of this.offs) off();
     this.goal.destroy();
     this.help.destroy();
-    this.house.destroy();
+    this.pause.destroy();
     this.banner.destroy();
     this.ribbon.destroy();
     this.purse.destroy();
