@@ -1,4 +1,4 @@
-import { CHAPTERS, type DayPlan, menuOf, PARTS, RAIN, SNOW, stationsFor, type Visitor } from '../config/content';
+import { CHAPTERS, type DayPlan, EXTRAS, menuOf, opensOn, PARTS, RAIN, SNOW, stationsFor, type Visitor } from '../config/content';
 import { GARDEN, HOUSE } from '../config/garden';
 import { GUESTS, REGULARS } from '../config/guests';
 import { ENDINGS, linesOf } from '../config/story';
@@ -146,6 +146,7 @@ export class DayRun {
   private readonly untold = new Set<number>();
   private readonly best: Record<number, number> = {};
   private plan: DayPlan;
+  private aside = 0;
   private clock: number | null = null;
   /** Seconds until the next guest, or until the day is counted. */
   private wait = 0;
@@ -346,6 +347,12 @@ export class DayRun {
       Object.assign(state, rest);
       state.coins = before + whole(rest.earned);
       [state.goal.have, state.foam.have, state.hearts.have] = have;
+      // Twins who arrived before they had a wish left no book entry. Their hearts cannot be earned today.
+      if (state.day === GUESTS.kuri.from && this.visitors.slice(0, this.arrived).some(({ guest }) =>
+        GUESTS[guest].habit === 'twins' && state.friends[guest] === undefined)) {
+        const wishes = this.visitors.filter((one) => GUESTS[one.guest].habit !== 'twins' && (this.habitOf(one) || state.friends[one.guest] !== undefined));
+        state.hearts.count = Math.max(1, Math.round(wishes.length * TUNING.stars.hearts));
+      }
       state.flowLeft = this.flowTime / this.flowSeconds;
       state.party = this.partyTime / (TUNING.party.seconds * this.power('drum'));
       this.countStars(false);
@@ -723,13 +730,21 @@ export class DayRun {
     return (phase === 'whisk' || phase === 'milk') && foamStage >= TUNING.serve.done;
   }
 
+  /** Until the last stroke, the bowl can still look like somebody else's plain tea. */
+  private mixingByHand(): boolean {
+    const { mix } = this.state.bowl;
+    if (!mix || mix.progress <= 0) return false;
+    this.bus.emit('notYet', { what: 'mix' });
+    return true;
+  }
+
   /**
    * The paw button. Once the tea is done the bowl goes to the guest it is aimed at, and Chasen adds what is missing.
    * With nobody to serve it waits on a tray.
    */
   send(timeMs: number): boolean {
     this.step(timeMs);
-    if (!this.open) return false;
+    if (!this.open || this.mixingByHand()) return false;
     const { bowl } = this.state;
     if (!this.done) {
       this.bus.emit('notYet', { what: 'paw' });
@@ -899,34 +914,46 @@ export class DayRun {
     const cost = this.costOf(upgrade);
     if (!this.atRest || cost === null) return false;
     if (isPart(upgrade)) return upgrade === this.state.nextPart && this.purse >= cost;
-    return this.purse - this.aside >= cost;
+    const extra = EXTRAS.find(({ id }) => id === upgrade);
+    if (!extra || (extra.with && !this.state.upgrades[extra.with])) return false;
+    return this.farthest >= opensOn(extra, this.state.upgrades[upgrade]) && this.purse - this.aside >= cost;
   }
 
-  /**
-   * Coins for the part that the first new day needs, also while the player is back on an old one.
-   * From Nagano on also for a part that is due one day later: only what a careful day until then would not bring.
-   */
-  private get aside(): number {
-    const { drink, from } = TUNING.saving;
-    const reached = Math.max(this.plan.day, this.farthest) + 1;
-    const last = reached < from ? reached : reached + 1;
-    let cost = 0;
-    let pay = 0;
+  /** Keep just enough to pay for each part, even when several are due in a row. */
+  private roadMoney(): number {
+    const reached = Math.max(this.plan.day, this.farthest);
+    const more = this.power('tables');
+    const { order, foamTip, handmade } = TUNING.coins;
+    let cup = order + foamTip[pawsFor(TUNING.serve.done) - 1]! + this.power('bowls') + this.power('teaJar');
+    let seat = this.power('lights') + this.power('sail') + this.power('lamps');
+    let shortfall = 0;
     let most = 0;
-    for (const { day, needs, guests } of this.days) {
-      if (day > last) break;
-      if (needs && this.state.upgrades[needs] === 0) {
-        cost += this.costOf(needs)!;
-        most = Math.max(most, cost - pay);
+    for (const { day, needs, guests, tables } of this.days) {
+      if (needs && !this.state.upgrades[needs]) {
+        shortfall += this.costOf(needs)!;
+        most = Math.max(most, shortfall);
+        if (needs === 'teaJar') cup += TUNING.upgrades.teaJar.power[1];
+        if (needs === 'sail' || needs === 'lamps') seat += TUNING.upgrades[needs].power[1];
       }
-      if (day >= reached) pay += guests.reduce((sum, { second }) => sum + (second ? 2 : 1), 0) * drink;
+      if (day <= reached) continue;
+      // Green tea, cold, without a party or any wishes. The friends always pay together.
+      const visitors = withMore(guests, more * MORE_GUESTS);
+      shortfall -= (friendsIn(visitors, tables + more)?.count ?? 0) * TUNING.rush.coins;
+      for (const { guest, drink, second, sweet } of visitors) {
+        const first = seat + cup + (drink === 'usucha' ? 0 : handmade);
+        shortfall -= first;
+        if (GUESTS[guest].habit === 'encore' && day >= GUESTS[guest].from) shortfall -= first;
+        if (second) shortfall -= cup + (second === 'usucha' ? 0 : handmade);
+        if (sweet) shortfall -= this.sweetPrice(sweet);
+      }
     }
     return most;
   }
 
   canPlant(piece: GardenId): boolean {
     const { garden, gardenOpen } = this.state;
-    if (HOUSE.some(({ id }) => id === piece) && this.farthest < TUNING.garden.house) return false;
+    const house = HOUSE.find(({ id }) => id === piece);
+    if (house && this.farthest < house.from) return false;
     return this.atRest && gardenOpen && !garden[piece] && this.purse - this.aside >= TUNING.garden.costs[piece];
   }
 
@@ -1072,6 +1099,7 @@ export class DayRun {
   }
 
   private park(tray: number, timeMs: number): boolean {
+    if (this.mixingByHand()) return false;
     const { bowl, trays } = this.state;
     const kept: TrayItem = { id: ++this.things, item: kindOf(bowl), paws: pawsFor(bowl.foamStage), pour: bowl.pour, ...(bowl.helped && { helped: true }) };
     if (!this.session.serve(timeMs)) return false;
@@ -1095,8 +1123,9 @@ export class DayRun {
     guest.tip = before + foamTip[paws - 1]! + pourTip[pour]! + this.power('bowls') + this.power('teaJar') + warmTip[guest.warmth > 0.5 ? 0 : guest.warmth > 0 ? 1 : 2]! + (feat ? handmade : 0) + (cold && HOT.has(made) ? TUNING.rain.hot : 0);
     guest.steam = guest.warmth;
     guest.sweetFirst = guest.order.some((part) => !isDrink(part.item) && part.sent);
-    if (paws === 3) this.state.foam.have += 1;
+    if (paws >= 2) this.state.foam.have += 1;
     if (this.state.goal.feat === 'paws') this.state.goal.have += paws;
+    this.countStars(false);
     if (this.chosen === guest.table) this.chosen = -1;
     const others = this.state.guests.filter((other) => other !== guest && other.stage === 'waiting' && other.paws === 0);
     for (const other of others) {
@@ -1562,10 +1591,14 @@ export class DayRun {
     this.bus.emit('ordered', { id: guest.id, table: guest.table });
   }
 
+  private sweetPrice(item: SweetId): number {
+    return (item === 'taiyaki' ? TUNING.coins.taiyaki : TUNING.coins.sweet) + this.power(TASTES[item]);
+  }
+
   private finish(guest: Guest): void {
     const { order } = TUNING.coins;
     let sweets = 0;
-    for (const { item } of guest.order) if (!isDrink(item)) sweets += (item === 'taiyaki' ? TUNING.coins.taiyaki : TUNING.coins.sweet) + this.power(TASTES[item as SweetId]);
+    for (const { item } of guest.order) if (!isDrink(item)) sweets += this.sweetPrice(item);
     const coins = guest.paid + (order + sweets + guest.tip + this.power('lights') + this.power('sail') + this.power('lamps')) * guest.times;
     const { id, table } = guest;
     if (guest.more) {
@@ -1634,6 +1667,14 @@ export class DayRun {
     const front = table < 0 ? undefined : guests.find((guest) => guest.place === 0 && guest.stage === 'line');
     this.ready.seat = front ? this.ready.seat + dt : 0;
     if (!front || this.ready.seat < TUNING.day.seatDelay) return;
+    // On their first visit the twins wait for two seats, then follow one another a second apart.
+    if (front.habit === 'twins' && this.plan.day === GUESTS[front.guest].from) {
+      const other = guests.find((one) => one !== front && one.habit === 'twins');
+      const next = this.visitors[this.arrived];
+      if (!other && next && GUESTS[next.guest].habit === 'twins') return;
+      if (other?.stage === 'line' && !tables.some((one, i) => i !== table && one.state === 'free')) return;
+      if (other?.stage === 'walking' && other.progress * TUNING.day.walkSeconds < TUNING.habits.twinGap) return;
+    }
     this.ready.seat = 0;
     this.seat(front, table);
   }
@@ -1828,6 +1869,8 @@ export class DayRun {
     if (state.home) this.countTasks();
     state.gardenOpen = this.farthest >= TUNING.garden.from;
     const part = PARTS.find(({ id }) => state.upgrades[id] === 0);
+    // All the cards share one calculation until a purchase or a new evening changes it.
+    this.aside = part ? this.roadMoney() : 0;
     // The story comes first: a part is sold on the evening before the first day that needs it.
     const opens = (this.days.find(({ needs }) => needs === part?.id)?.day ?? 1) - 1;
     state.nextPart = part && opens <= this.farthest ? part.id : null;

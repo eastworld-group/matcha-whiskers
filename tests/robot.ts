@@ -22,7 +22,7 @@ export class Robot {
 
   private readonly foam: number;
 
-  constructor(kept?: Progress, foam = 0.55, private readonly pause = 0.35, days: readonly DayPlan[] = DAYS) {
+  constructor(kept?: Progress, foam = 0.55, private readonly pause = 0.35, days: readonly DayPlan[] = DAYS, private readonly stroke = GOOD) {
     // Nothing goes out before the tea is done.
     this.foam = Math.max(foam, 0.5);
     this.run = new DayRun(this.bus, days, kept);
@@ -71,7 +71,7 @@ export class Robot {
     if (this.whiskFrom !== null) {
       const order = this.wanted();
       if (bowl.phase === 'whisk' && bowl.foam < this.foam && now.target >= 0) {
-        run.move(GOOD((ms - this.whiskFrom) / 1000), ms);
+        run.move(this.stroke((ms - this.whiskFrom) / 1000), ms);
         return;
       }
       run.release(ms);
@@ -128,7 +128,7 @@ export class Robot {
         if (bowl.phase === 'whisk' && bowl.foam < this.foam) {
           this.whiskFrom = ms;
           this.actions += 1;
-          run.press(GOOD(0), ms);
+          run.press(this.stroke(0), ms);
           break;
         }
         if (bowl.mix) {

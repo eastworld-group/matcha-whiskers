@@ -153,9 +153,10 @@ it('two stars do not promise silky bowls',async()=>{
   for(let day=1;day<=4;day++){
     r.playDay(); if(day<4)expect(r.run.openNext()).toBe(true);
   }
-  const {made,guests,feats,rewards,...live}=r.run.progress;
+  const {made,guests,feats,rewards,tonight,...live}=r.run.progress;
   expect(feats?.silky??0).toBe(0);
-  db.set(key,JSON.stringify({...live,road:49,tale:2}));
+  // Before tasks, green bowls alone could never earn the third star.
+  db.set(key,JSON.stringify({...live,best:{1:1,2:2,3:2,4:2},road:49,tale:2}));
   const back=new Robot((await tab()).loadProgress());
   back.run.goHome(); expect(back.run.collectTask('silky-5')).toBe(false);
 });
