@@ -70,6 +70,7 @@ export const SURROUNDINGS: Readonly<Record<StopId | 'evening' | 'rain', Surround
   /** Ropes, gulls, and small waves against the wall. */
   hiroshima: { air: [0.028, 340, 0.6, 6], calls: [CALLS.gull, CALLS.gull, CALLS.bicycle], every: [7, 9] },
   /** Shallow water and wooden paddles in the wind. */
+  nagano: { air: [0.024, 420, 0.8, 8], calls: [CALLS.bamboo, CALLS.warbler], every: [7, 9] }, // Nagano: look still to come
   miyajima: { air: [0.024, 420, 0.8, 8], calls: [CALLS.bamboo, CALLS.gull, CALLS.warbler], every: [7, 9] },
   /** Steady and soft, with a drop from the awning now and then. */
   rain: { air: [0.05, 1500, 0.18, 6], calls: [CALLS.drip, CALLS.drip, CALLS.glass], every: [2, 4] },

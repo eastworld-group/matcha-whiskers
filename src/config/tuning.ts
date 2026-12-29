@@ -101,6 +101,8 @@ export const TUNING = {
     },
     /** Turns of the lemon, back and forth, and how far one goes, in half bowls. */
     lemon: { turns: 6, sweep: 0.45 },
+    /** Way in half bowls until the bag is empty, dabs along it, and the turns and reach of a helper's spiral. */
+    chestnut: { way: 6, dabs: 120, turns: 2, reach: 0.78 },
     /** Tapping the button again and again does it, too. */
     buttonTaps: 4,
     /** Steps that can be heard. */
@@ -216,7 +218,7 @@ export const TUNING = {
     tip: 3,
     friend: 3,
     /** How fast tea cools for guests like these. 1 is normal. */
-    cooling: { first: 1, byHand: 0.5, two: 0.6, exact: 0.7, hurry: 1.3, patient: 0.5, chilly: 1.4, impatient: 1.4, giving: 0.7, rain: 0.4 },
+    cooling: { first: 1, byHand: 0.5, two: 0.6, exact: 0.7, hurry: 1.3, patient: 0.5, chilly: 1.4, impatient: 1.4, giving: 0.7, rain: 0.4, late: 0.4 },
     /** How long these stay with their tea. */
     eating: { hurry: 0.75, nap: 1.25, impatient: 0.7, giving: 1.15, rain: 1.4 },
     /** The steam at which a sleepy guest nods off, 1 to 0. */
@@ -225,6 +227,9 @@ export const TUNING = {
     twinSeconds: 16,
     /** The same for the two bowls of one guest. */
     twoSeconds: 24,
+    /** Seconds Yone likes to wait from showing her order, and the longest two bowls wait for one another. */
+    lateSeconds: 14,
+    holdSeconds: 45,
     /** While somebody hums, foam grows this much faster. */
     hum: 1.3,
     /** While somebody tells stories, everybody else's tea cools this much slower. */
@@ -236,15 +241,19 @@ export const TUNING = {
   },
   stars: {
     /** Share of the drinks that must be good for the second star. The road starts easy. */
-    foam: { hills: 0.4, tokyo: 0.5, hokkaido: 0.55, fuji: 0.55, kyoto: 0.6, nara: 0.6, osaka: 0.6, okinawa: 0.65, yame: 0.65, hiroshima: 0.65, miyajima: 0.68 },
+    foam: { hills: 0.4, tokyo: 0.5, hokkaido: 0.55, fuji: 0.55, kyoto: 0.6, nara: 0.6, osaka: 0.6, okinawa: 0.65, yame: 0.65, hiroshima: 0.65, miyajima: 0.68, nagano: 0.68 },
     /** Share of the hearts of a day that turn three stars gold. */
     hearts: 0.85,
   },
   garden: {
     /** The garden opens on the evening of this day. */
     from: 7,
+    /** From this evening on, the old tea house can be mended too. */
+    house: 50,
     costs: {
       stones: 60, cushion: 80, tea: 110, chime: 140, lantern: 180, fountain: 230, bench: 280, swing: 340, pond: 420, maple: 500, bath: 600, lights: 750,
+      /** From the first boards to the sign over the door. */
+      porch: 900, noren: 1300, eaves: 1800, counter: 2600, hearth: 3600, cherry: 5200, sign: 7500,
     },
     /** How the garden moves. Seconds, radians, and shares of the painting's height. */
     breathSeconds: 3.2,
@@ -371,6 +380,14 @@ export const TUNING = {
     mill: { costs: [720], power: [0, 1] },
     lemons: { costs: [760], power: [0, 1] },
     pon: { costs: [680], power: [0, 1] },
+    /** The basket opens the piping bag. The lamps bring a few more coins from everyone. */
+    chestnuts: { costs: [820], power: [0, 1] },
+    lamps: { costs: [900], power: [0, 4] },
+    /** Haru and Natsu bring the game. At the last step it earns extra coins once a visit. */
+    couple: { costs: [980], power: [0, 1] },
+    gameSkill: { costs: [760, 1400, 2300], power: [0, 0, 0, 5] },
+    /** Seconds to warm the paws before the tea begins to cool. */
+    footbath: { costs: [420, 900, 1600], power: [0, 4, 7, 11] },
     ponSkill: { costs: [700, 1300, 2200], power: [0, 1, 2, 3] },
     kikuSkill: { costs: [260, 560, 980], power: [0, 1, 2, 3] },
     /** Seconds the kitten needs for one table. */
@@ -406,6 +423,8 @@ export const TUNING = {
     kittyWait: 0.5,
     /** Pon, by level: seconds between two glasses, seconds on the way, how much warmer the wait gets, and for whom he sets off: whoever has less left than this. */
     water: { every: [18, 14, 14, 9], walk: [3.4, 2.6, 2.6, 2.2], warms: [0.25, 0.25, 0.4, 0.4], below: [0.94, 0.95, 0.96, 0.97] },
+    /** Seconds between rounds and in one round, by level. Both guests must have less steam than this. */
+    game: { every: [26, 26, 17, 17], rounds: [9, 13, 13, 13], below: 0.9 },
     swingSeconds: 3.4,
     tilt: 0.07,
     look: 0.6,
@@ -957,7 +976,7 @@ export const TUNING = {
       cat: [2, 520, 460],
     },
     /** How high each guest hums, in Hz. */
-    guests: { kasa: 340, mochi: 560, kuri: 500, goma: 540, postie: 400, yuzu: 620, anko: 460, kabocha: 380, ohagi: 330, yuki: 350, kumo: 300, sakura: 590, tako: 430, umi: 480, goya: 260, nami: 680, tsuyu: 320, shika: 600, gen: 240, fuku: 360, minato: 230, kaede: 310 },
+    guests: { kasa: 340, mochi: 560, kuri: 500, goma: 540, postie: 400, yuzu: 620, anko: 460, kabocha: 380, ohagi: 330, yuki: 350, kumo: 300, sakura: 590, tako: 430, umi: 480, goya: 260, nami: 680, tsuyu: 320, shika: 600, gen: 240, fuku: 360, minato: 230, kaede: 310, yone: 330, haru: 340, natsu: 480 }, // Nagano: look still to come
     voice: { volume: 0.06, attack: 0.02, decay: 0.09, gap: 0.12, drop: 0.94 },
     /** Overall loudness, 0 to 1. */
     volume: 0.55,

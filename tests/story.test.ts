@@ -21,7 +21,7 @@ describe('the story', () => {
     for (const { who } of all) {
       if (!who) continue;
       expect(CAST[who]).toBeTruthy();
-      expect(`${who}-idle` in ART || `${who}-wait` in ART, who).toBe(true);
+      expect(`${who}-idle` in ART || `${who}-wait` in ART || `${who}-chat-idle` in ART, who).toBe(true);
     }
   });
 
@@ -115,7 +115,7 @@ describe('the third seal', () => {
     for (const { day, guests, goal } of DAYS) {
       const orders = (kind: string) => guests.filter(({ drink, sweet, second }) => drink === kind || sweet === kind || second === kind).length;
       const drinks = guests.length + guests.filter(({ second }) => second).length;
-      const most = { golden: orders('dango') + orders('taiyaki'), honey: orders('honey'), cake: orders('cake'), art: orders('latte'), ice: orders('iced'), fizz: orders('float'), berry: orders('strawberry'), sesame: orders('sesame'), lemon: orders('lemon') + orders('honeylemon'), paws: drinks * 2 } as Partial<Record<string, number>>;
+      const most = { golden: orders('dango') + orders('taiyaki'), honey: orders('honey'), cake: orders('cake'), art: orders('latte'), ice: orders('iced'), fizz: orders('float'), berry: orders('strawberry'), sesame: orders('sesame'), chestnut: orders('chestnut'), lemon: orders('lemon') + orders('honeylemon'), paws: drinks * 2 } as Partial<Record<string, number>>;
       expect(goal.count, `day ${day}`).toBeLessThanOrEqual(most[goal.feat] ?? guests.length);
     }
   });

@@ -142,9 +142,10 @@ it('the map opens every next day for exactly its price',()=>{
       poor.run.goHome();expect(poor.run.canOpen(d)).toBe(false);
     }
   }
-  const last=new Robot(at(49,{best:{49:2},evening:true}));
-  last.run.goHome(); expect(last.run.canOpen(50)).toBe(false);
-  expect(last.run.openDay(49)).toBe(true);
+  const end=DAYS.at(-1)!.day;
+  const last=new Robot(at(end,{best:{[end]:2},evening:true}));
+  last.run.goHome(); expect(last.run.canOpen(end+1)).toBe(false);
+  expect(last.run.openDay(end)).toBe(true);
 });
 
 it('two stars do not promise silky bowls',async()=>{

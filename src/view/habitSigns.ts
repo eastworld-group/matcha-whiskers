@@ -3,7 +3,7 @@ import { drawPaw, ellipse, finish, line, type Pen } from './ArtSheet';
 import { drawHeart } from './hearts';
 import { INK, PAINT } from './palette';
 
-export const HABITS = ['patient', 'hurry', 'nap', 'twins', 'encore', 'sweet', 'hum', 'chat', 'chilly', 'dreamy', 'gourmet', 'cheer', 'giving', 'grumpy', 'impatient', 'rain', 'bow', 'exact', 'two', 'first', 'byHand'] as const satisfies readonly HabitId[];
+export const HABITS = ['patient', 'hurry', 'nap', 'twins', 'encore', 'sweet', 'hum', 'chat', 'chilly', 'dreamy', 'gourmet', 'cheer', 'giving', 'grumpy', 'impatient', 'rain', 'bow', 'exact', 'two', 'first', 'byHand', 'late', 'couple'] as const satisfies readonly HabitId[]; // Nagano: look still to come
 
 /** The small round sign that tells what a guest is like. `r` is its radius. */
 export function drawHabit(pen: Pen, habit: HabitId, r: number): void {
@@ -13,6 +13,7 @@ export function drawHabit(pen: Pen, habit: HabitId, r: number): void {
   const w = 1.7 * u;
   const stroke = (points: readonly number[], ink: string = INK, width = w) => line(pen, points.map((p) => p * u), ink, width);
   switch (habit) {
+    case 'late': // Nagano: look still to come
     case 'patient':
       // A sprout: good things take time.
       stroke([0, 6, 0, -1]);
@@ -34,6 +35,7 @@ export function drawHabit(pen: Pen, habit: HabitId, r: number): void {
       drawZ(pen, -1.6 * u, 1.6 * u, 3 * u, w);
       drawZ(pen, 3.6 * u, -3.8 * u, 1.9 * u, w * 0.8);
       break;
+    case 'couple': // Nagano: look still to come
     case 'twins':
       for (const side of [-1, 1]) {
         ellipse(pen, side * 3.1 * u, u, 2.8 * u, 2.6 * u);
@@ -172,7 +174,7 @@ export function drawHabit(pen: Pen, habit: HabitId, r: number): void {
 
 const FILL: Readonly<Record<HabitId, string>> = {
   patient: '#f4fae3', hurry: '#fbd9cf', nap: '#dfe6fa', twins: '#fff1dc', encore: '#f4fae3', sweet: '#fff6e6',
-  hum: '#fdf0b9', chat: '#fbe3cf', chilly: '#e2f3fb', dreamy: '#cfe3f5', gourmet: '#fbe1e4', cheer: '#fdf0b9', giving: '#d8f1e6', grumpy: '#dcdde8', impatient: '#d9ecfb', rain: '#cfe0ea', bow: '#e6efc8', exact: '#e3e6ee', two: '#eef4d6', first: '#dfe7f4', byHand: '#fbe8c4',
+  hum: '#fdf0b9', chat: '#fbe3cf', chilly: '#e2f3fb', dreamy: '#cfe3f5', gourmet: '#fbe1e4', cheer: '#fdf0b9', giving: '#d8f1e6', grumpy: '#dcdde8', impatient: '#d9ecfb', rain: '#cfe0ea', bow: '#e6efc8', exact: '#e3e6ee', two: '#eef4d6', first: '#dfe7f4', byHand: '#fbe8c4', late: '#e2f3fb', couple: '#fbe1e4', // Nagano: look still to come
 };
 
 export function drawZ(pen: Pen, x: number, y: number, size: number, width: number, ink: string = PAINT.indigo): void {

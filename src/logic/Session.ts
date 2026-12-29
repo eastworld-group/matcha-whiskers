@@ -21,6 +21,10 @@ export interface KeptBowl extends Pick<GameSnapshot, 'phase' | 'powder' | 'water
   readonly taps: number;
   /** Where the milk went: x, y, x, y... */
   readonly dabs: readonly number[];
+  /** A drawing stays, even with some cream still in the bag. */
+  readonly chestnut?: boolean;
+  readonly cream?: readonly number[];
+  readonly drawn?: number;
 }
 
 /**
@@ -52,6 +56,7 @@ export class Session {
     sesame: false,
     cracked: 0,
     lemon: false,
+    chestnut: false,
     helped: false,
     pour: 0,
     band: 0,
@@ -60,6 +65,7 @@ export class Session {
   /** Where the last dab of milk landed. */
   private readonly dab = { x: 0, y: 0 };
   private readonly dabs: number[] = [];
+  private readonly cream: number[] = [];
   private clock: number | null = null;
   /** Time of the last finger reading. Kept apart from frames, so frame timing never changes a stroke. */
   private reading = 0;
@@ -125,7 +131,7 @@ export class Session {
     this.held = false;
     this.readTracker();
     this.state.whisking = false;
-    this.state.mix = null;
+    this.undoMix();
     this.state.phase = 'milk';
     return true;
   }
@@ -136,7 +142,7 @@ export class Session {
     if (state.phase !== 'whisk' && state.phase !== 'milk') return false;
     const undone = state.mix !== null;
     if (undone) {
-      state.mix = null;
+      this.undoMix();
       this.held = false;
     }
     if (state.ice >= TUNING.ice.most) return undone;
@@ -151,9 +157,12 @@ export class Session {
     const { state } = this;
     if (!this.takes(what)) return false;
     if (state.mix?.what === what) {
-      this.mixOn(1 / TUNING.mix.buttonTaps);
+      const share = 1 / TUNING.mix.buttonTaps;
+      if (what === 'chestnut') this.spiral(state.mix.progress + share);
+      this.mixOn(share);
       return true;
     }
+    this.undoMix();
     this.tracker.reset();
     this.held = false;
     this.readTracker();
@@ -170,10 +179,18 @@ export class Session {
   add(what: MixId, timeMs: number): boolean {
     this.step(timeMs);
     if (!this.takes(what)) return false;
+    if (what === 'chestnut') this.spiral(1);
+    else this.undoMix();
     this.bus.emit('mix', { what, progress: 1 });
     this.state.helped = true;
     this.putIn(what);
     return true;
+  }
+
+  /** Changing tools takes an unfinished drawing off the tea. */
+  private undoMix(): void {
+    if (this.state.mix?.what === 'chestnut') this.cream.length = 0;
+    this.state.mix = null;
   }
 
   private takes(what: MixId): boolean {
@@ -212,6 +229,7 @@ export class Session {
     const { mix, whisk } = this.state;
     const { x, y } = whisk;
     this.placeWhisk(at);
+    if (mix!.what === 'chestnut') return this.pipe(x, y);
     if (mix!.what === 'sesame') return this.crack({ x, y }, whisk);
     if (mix!.what === 'lemon') return this.turnLemon(whisk.x - x);
     const dx = Math.abs(whisk.x - x);
@@ -223,6 +241,38 @@ export class Session {
     if (mix!.what !== 'honey' || Math.min(Math.hypot(x, y), Math.hypot(whisk.x, whisk.y)) < honey.inner) return;
     const turn = Math.abs(Math.atan2(x * whisk.y - y * whisk.x, x * whisk.x + y * whisk.y));
     this.mixOn(turn / (honey.turns * Math.PI * 2));
+  }
+
+  /** Dabs at equal distances along the stroke, even if the finger was read very often or hardly at all. */
+  private pipe(x: number, y: number): void {
+    const { mix, whisk } = this.state;
+    const { way, dabs } = TUNING.mix.chestnut;
+    const dx = whisk.x - x;
+    const dy = whisk.y - y;
+    const share = Math.hypot(dx, dy) / way;
+    if (!share) return;
+    const from = mix!.progress;
+    const end = Math.min(1, from + share);
+    for (let i = this.cream.length / 2 + 1; i <= end * dabs + NEARLY; i++) {
+      const t = Math.min(1, (i / dabs - from) / share);
+      this.dabCream(x + dx * t, y + dy * t);
+    }
+    this.mixOn(share);
+  }
+
+  /** The button and Sumi draw the same spiral, a little at a time or all at once. */
+  private spiral(to: number): void {
+    const { dabs, reach, turns } = TUNING.mix.chestnut;
+    for (let i = this.cream.length / 2 + 1; i <= Math.min(1, to) * dabs + NEARLY; i++) {
+      const radius = reach * i / dabs;
+      const turn = turns * Math.PI * 2 * i / dabs;
+      this.dabCream(Math.cos(turn) * radius, Math.sin(turn) * radius);
+    }
+  }
+
+  private dabCream(x: number, y: number): void {
+    this.cream.push(x, y);
+    this.bus.emit('cream', { at: { x, y } });
   }
 
   /** One long stroke is one stripe, however long it gets. The next one needs a new touch. */
@@ -287,23 +337,29 @@ export class Session {
 
   /** The bowl as it is now, for saving. A bowl that is on its way out is not kept. */
   get kept(): KeptBowl | null {
-    // A hand move that was not finished starts over: it takes a moment only.
-    const { phase, powder, water, foam, foamStage, milk, ice, fizz, berries, honey, roast, ube, sugar, sesame, lemon, helped, pour } = this.state;
+    // Other unfinished hand moves start over. A drawing belongs to its player.
+    const { phase, powder, water, foam, foamStage, milk, ice, fizz, berries, honey, roast, ube, sugar, sesame, lemon, chestnut, mix, helped, pour } = this.state;
     if (phase === 'served') return null;
-    return { phase, powder, water, foam, foamStage, milk, ice, fizz, berries, honey, roast, ube, sugar, sesame, lemon, helped, pour, taps: this.taps, dabs: [...this.dabs] };
+    return {
+      phase, powder, water, foam, foamStage, milk, ice, fizz, berries, honey, roast, ube, sugar, sesame, lemon, helped, pour, taps: this.taps, dabs: [...this.dabs],
+      chestnut, cream: [...this.cream], ...(mix?.what === 'chestnut' && { drawn: mix.progress }),
+    };
   }
 
   /** Puts a saved bowl back on the counter. */
-  bringBack({ taps, dabs, ...bowl }: KeptBowl): void {
+  bringBack({ taps, dabs, cream = [], drawn, ...bowl }: KeptBowl): void {
     this.fresh();
     Object.assign(this.state, bowl);
     this.taps = taps;
     this.dabs.push(...dabs);
+    this.cream.push(...cream);
+    if (drawn !== undefined) this.state.mix = { what: 'chestnut', progress: drawn, held: false };
   }
 
-  /** Tells about the milk that is already on the tea, for a view that was not here before. */
+  /** Tells about the milk and cream already on the tea, for a view that was not here before. */
   retellMilk(): void {
     for (let i = 0; i + 1 < this.dabs.length; i += 2) this.bus.emit('milk', { at: { x: this.dabs[i]!, y: this.dabs[i + 1]! } });
+    for (let i = 0; i + 1 < this.cream.length; i += 2) this.bus.emit('cream', { at: { x: this.cream[i]!, y: this.cream[i + 1]! } });
   }
 
   /** A helping cat whisks until the tea is done. The silky part is left to the player. */
@@ -424,7 +480,7 @@ export class Session {
     if (state.phase !== 'whisk' && state.phase !== 'milk') return false;
     this.tracker.reset();
     state.phase = 'served';
-    state.mix = null;
+    this.undoMix();
     state.pouringMilk = false;
     state.whisking = false;
     this.readTracker();
@@ -474,11 +530,13 @@ export class Session {
     state.sesame = false;
     state.cracked = 0;
     state.lemon = false;
+    state.chestnut = false;
     state.helped = false;
     state.pour = 0;
     state.band = TUNING.pour.band[this.boost.kettle]!;
     state.mix = null;
     this.dabs.length = 0;
+    this.cream.length = 0;
     this.readTracker();
   }
 

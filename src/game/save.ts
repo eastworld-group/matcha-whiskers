@@ -1,11 +1,12 @@
 import { DAYS, EXTRAS, PARTS } from '../config/content';
+import { GARDEN, HOUSE } from '../config/garden';
 import type { Progress } from '../logic/DayRun';
 import type { ItemId, UpgradeId } from '../shared/types';
 
 const KEY = 'matcha-whiskers-progress-2';
 
 /** The number of days on the road when this was saved. Lets a longer road move old days. */
-const ROAD = 49;
+const ROAD = 56;
 /** Which telling of the story this was. The second one has Hana on the trip. */
 const TALE = 2;
 
@@ -28,7 +29,8 @@ export function loadProgress(): Progress | undefined {
     const progress = withLadders(withUbe(withTaiyaki(withFuji(withOldWhisk(withCakeDay(kept as Progress))))));
     const lit = 'road' in kept ? progress : withFireworks(progress);
     const along = 'tale' in kept ? lit : withHana(lit);
-    return withCounts(withNara(along, Number((kept as { road?: number }).road ?? 0)));
+    const counted = withCounts(withNara(along, Number((kept as { road?: number }).road ?? 0)));
+    return withHouse(counted);
   } catch {
     putAside();
     return undefined;
@@ -136,6 +138,13 @@ function withNara(kept: Progress, road: number): Progress {
     ...(untold !== undefined && { untold: [untold].flat().map((one) => moved(Number(one))) }),
     ...(upgrades && farthestOf(kept) >= 19 && { upgrades: { ...upgrades, kiku: 1 } }),
   };
+}
+
+/** The road grew at its end. The old garden and the house now share one list. */
+function withHouse(kept: Progress): Progress {
+  if (!kept.garden) return kept;
+  const pieces = new Set([...GARDEN, ...HOUSE].map(({ id }) => id));
+  return { ...kept, garden: kept.garden.filter((id) => pieces.has(id)) };
 }
 
 /** Before there was a board with tasks, nobody counted. Every finished day tells what was served on it at least, so nobody starts from nothing. */
