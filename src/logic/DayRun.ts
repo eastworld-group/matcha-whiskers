@@ -901,11 +901,26 @@ export class DayRun {
     return this.purse - this.aside >= cost;
   }
 
-  /** Coins for the part that the first new day needs, also while the player is back on an old one. */
+  /**
+   * Coins for the part that the first new day needs, also while the player is back on an old one.
+   * From Nagano on also for a part that is due one day later: only what a careful day until then would not bring.
+   */
   private get aside(): number {
-    const blocked = this.days.find(({ needs }) => needs && this.state.upgrades[needs] === 0);
+    const { drink, from } = TUNING.saving;
     const reached = Math.max(this.plan.day, this.farthest) + 1;
-    return blocked && blocked.day <= reached ? this.costOf(blocked.needs!)! : 0;
+    const last = reached < from ? reached : reached + 1;
+    let cost = 0;
+    let pay = 0;
+    let most = 0;
+    for (const { day, needs, guests } of this.days) {
+      if (day > last) break;
+      if (needs && this.state.upgrades[needs] === 0) {
+        cost += this.costOf(needs)!;
+        most = Math.max(most, cost - pay);
+      }
+      if (day >= reached) pay += guests.reduce((sum, { second }) => sum + (second ? 2 : 1), 0) * drink;
+    }
+    return most;
   }
 
   canPlant(piece: GardenId): boolean {

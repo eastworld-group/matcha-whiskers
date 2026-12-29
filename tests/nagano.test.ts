@@ -412,6 +412,28 @@ describe('the longer road and the tea house', () => {
   });
 });
 
+describe('saving for two parts in a row', () => {
+  const evening = (day: number, coins: number, have: number) => new Robot({ day, evening: true, coins, best: { [day]: 3 }, upgrades: parts(have) });
+  const careful = (day: number) => DAYS[day - 1]!.guests.reduce((sum, { second }) => sum + (second ? 2 : 1), 0) * TUNING.saving.drink;
+  const [lamps, couple, extra] = [TUNING.upgrades.lamps.costs[0]!, TUNING.upgrades.couple.costs[0]!, TUNING.upgrades.footbath.costs[0]!];
+
+  it('keeps enough for the lamps on the evening two days before', () => {
+    const least = lamps - careful(54) + extra;
+    expect(evening(53, least - 1, 54).run.canBuy('footbath')).toBe(false);
+    expect(evening(53, least, 54).run.canBuy('footbath')).toBe(true);
+  });
+
+  it('keeps enough for the couple too, before and after the lamps are bought', () => {
+    const least = lamps + couple - careful(55) + extra;
+    expect(evening(54, least - 1, 54).run.canBuy('footbath')).toBe(false);
+    const { run } = evening(54, least, 54);
+    expect(run.buy('lamps')).toBe(true);
+    expect(run.buy('footbath')).toBe(true);
+    expect(run.canBuy('cushions')).toBe(false);
+    expect(run.progress.coins + careful(55)).toBeGreaterThanOrEqual(couple);
+  });
+});
+
 describe('hiring the couple', () => {
   const evening = (kept: object) => new Robot({ day: 55, evening: true, coins: 720, best: { 55: 3 }, upgrades: { ...parts(55), couple: 0 }, ...kept });
 

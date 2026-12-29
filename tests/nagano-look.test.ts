@@ -92,6 +92,7 @@ describe('Haru and Natsu', () => {
       const { u } = watchSpot(boardSpot([a, b], count, home), count, home);
       const half = (tableSpot(1, count).u - tableSpot(0, count).u) / 2;
       for (let i = 0; i < count; i++) expect(Math.abs(u - tableSpot(i, count).u)).toBeGreaterThan(half - 0.001);
+      expect(u).toBeLessThanOrEqual(TUNING.gameView.edge);
     }
   });
 

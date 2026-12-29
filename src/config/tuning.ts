@@ -212,6 +212,8 @@ export const TUNING = {
     /** Orders finished during the party pay this many times as much. */
     party: 2,
   },
+  /** Coins kept for the next parts of the truck: what a drink brings on a careful day, and the day from which the part after the next counts too. */
+  saving: { drink: 24, from: 50 },
   /** What the guests are like. Hearts are earned by meeting a habit. */
   habits: {
     /** Extra coins for a heart, and hearts until a guest is a friend. */
@@ -590,8 +592,8 @@ export const TUNING = {
   /** Haru and Natsu: fraction of a round to walk each way, then seconds to fetch the board. */
   gameView: {
     trip: 0.16, fetch: 1.25, pop: 0.32, grow: 0.16, carried: 0.7, lift: 0.24, size: 0.66, apart: 0.245, steps: 3.1, hop: 0.043,
-    /** Leave room for the last guest. Walking paw centre measured from the bottom middle. */
-    maxHeight: 0.085, crowded: 0.06, before: 0.06, maxApart: 0.43, phase: 0.43, pawX: 0.15, pawY: 0.36, tableY: 0.32, ease: 0.1,
+    /** Leave room for the last guest, and stand no farther right than `edge`. Walking paw centre measured from the bottom middle. */
+    maxHeight: 0.085, crowded: 0.06, before: 0.06, edge: 0.93, maxApart: 0.43, phase: 0.43, pawX: 0.15, pawY: 0.36, tableY: 0.32, ease: 0.1,
     /** Board size beside a guest, largest gap it can bridge, and the two players' turns. */
     width: 0.55, height: 0.38, gap: 0.26, turn: 1.05, hopSeconds: 0.42, bounce: 0.055, lean: 0.065,
   },
