@@ -1,6 +1,6 @@
 import { drawPaw } from './ArtSheet';
 import type * as Phaser from 'phaser';
-import { ART, type ArtName } from '../config/art';
+import { ART, UJI_ART, type ArtName } from '../config/art';
 import { DAYS, EXTRAS } from '../config/content';
 import { castFor, isFilm, isGarden, isScene, NAMES, SWEETS } from '../config/cast';
 import { TUNING } from '../config/tuning';
@@ -13,6 +13,20 @@ export const PICTURE_FILES: readonly string[] = NAMES.flatMap((name) => FILES[`.
 
 /** Where the picture with this name is. */
 export const fileOf = (name: ArtName): string | undefined => FILES[`../../assets/web/${name}.webp`];
+
+/** The last stop of chapter nine is the first time we need tomorrow's Uji art.
+ * Already seen optional assets can stay on disk across visits. */
+export const beforeUji = 63;
+const later = (name: ArtName, reached: number) =>
+  reached < beforeUji && (name in UJI_ART || name === 'place-uji');
+export function offlinePictures(day: number) {
+  const files: string[] = [], optional: string[] = [];
+  for (const name of NAMES) {
+    const url = fileOf(name);
+    if (url) (isFilm(name) || later(name,day) ? optional : files).push(url);
+  }
+  return { files, optional };
+}
 
 const SCENES = NAMES.filter(name => isScene(name) && !isFilm(name));
 const GARDEN = NAMES.filter((name) => isGarden(name) || name.startsWith('house-'));
@@ -28,12 +42,12 @@ export function missingPictures(scene: Phaser.Scene, names: Iterable<ArtName> = 
 
 /** Build just one day's list at a time, away from Start and the frame that opens a day.
  * Wrap around for old saves. Yield even on an empty day to bound the work per idle turn. */
-function* roadAfter(day: number): Generator<ArtName | null> {
+function* roadAfter(day: number, reached: number): Generator<ArtName | null> {
   const seen = new Set<ArtName>();
   const start = DAYS.findIndex((plan) => plan.day === day);
   for (let i = 1; i <= DAYS.length; i++) {
     for (const name of castFor(DAYS[(start + i) % DAYS.length]!)) {
-      if (isFilm(name) || seen.has(name)) continue;
+      if (isFilm(name) || later(name,reached) || seen.has(name)) continue;
       seen.add(name);
       yield name;
     }
@@ -54,8 +68,8 @@ export class PictureQueue {
 
   constructor(private readonly scene: Phaser.Scene, private readonly filmFile = fileOf) {}
 
-  after(day: number): void {
-    this.road = roadAfter(day);
+  after(day: number, reached = day): void {
+    this.road = roadAfter(day, reached);
     this.tomorrow = true;
     this.paintings = [];
     this.page = [];
@@ -67,7 +81,7 @@ export class PictureQueue {
 
   /** Decode outside the day loader. A skipped picture can never block a day
    * or enter the texture manager after its last user has detached. */
-  film(names: Set<ArtName>, standIn?: (scene: Phaser.Scene, name: ArtName) => void): void {
+  film(names: Set<ArtName>): void {
     const { scene, filmSet, requests } = this;
     this.filmSet = names;
     for (const name of filmSet) {
@@ -83,10 +97,7 @@ export class PictureQueue {
     for (const name of names) {
       if (scene.textures.exists(name) || requests.has(name)) continue;
       const url = this.filmFile(name);
-      if (!url) {
-        if (isFilm(name)) standIn?.(scene, name);
-        continue;
-      }
+      if (!url) continue;
       if (!isFilm(name)) {
         // Existing cast pictures are shared with the day, book and garden.
         this.shared.add(name);
@@ -216,16 +227,8 @@ export function loadGarden(scene: Phaser.Scene): boolean {
 const GARDEN_TRIES = 3;
 const gardenTries = new Map<ArtName, number>();
 
-const STORY_BACKUP: Partial<Record<ArtName, ArtName>> = {
-  'story-hilltop': 'story-rows', 'story-rolling': 'story-basket10', 'story-clothagain': 'story-bush',
-  'story-shed10': 'story-night88', 'story-wetagain': 'story-rain', 'story-gate10': 'story-basket10',
-  'story-porch10': 'story-teahouse',
-};
-
 function queue(scene: Phaser.Scene, name: ArtName): boolean {
-  // Keep the requested texture key so a finished painting replaces its stand-in automatically.
-  const alternate = STORY_BACKUP[name];
-  const url = fileOf(name) ?? (alternate && fileOf(alternate));
+  const url = fileOf(name);
   if (url) scene.load.image(name, url, { responseType: 'blob', timeout: 30000 });
   else console.warn(`Missing picture: ${name}`);
   return !!url;

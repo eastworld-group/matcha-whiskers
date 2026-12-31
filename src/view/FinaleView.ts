@@ -8,8 +8,7 @@ import { TUNING } from '../config/tuning';
 import type { DaySnapshot } from '../shared/types';
 import { ArtSheet, box, ellipse, finish, line, type Pen } from './ArtSheet';
 import { drawGlint, drawPetal } from './falling';
-import { FilmClock, framing, look, offsetX, offsetY, value, type Camera, type Frame } from './finaleLayout';
-import { standIn } from './filmStandIns';
+import { cuffOffset, tie, FilmClock, framing, look, offsetX, offsetY, value, type Camera, type Frame } from './finaleLayout';
 import { CALM, clamp01, smooth } from './motion';
 import { COLOUR, INK, PAINT } from './palette';
 import type { PictureQueue } from './pictures';
@@ -61,7 +60,7 @@ export class FilmWindow {
   private keep(a: number, b: number): void {
     const names = new Set(FILM_ART[a]);
     if (FILM_ART[b]) for (const name of FILM_ART[b]) names.add(name);
-    this.pictures.film(names, standIn);
+    this.pictures.film(names);
   }
 
   update(index: number, dt: number): void {
@@ -107,7 +106,7 @@ export class FinaleView implements DayView {
   private elapsed = 0;
 
   constructor(scene: Phaser.Scene, pictures: PictureQueue, private readonly run: FilmDirector, private readonly sound: Score,
-    private readonly trip: () => Trip, calm = CALM, private readonly seek?: number) {
+    private readonly trip: () => Trip, calm = CALM) {
     this.clock = new FilmClock(run, calm);
     this.duration = calm ? FILM.calmDissolve : FILM.dissolve;
     this.front = new Reel(scene);
@@ -123,10 +122,9 @@ export class FinaleView implements DayView {
       this.root.moveAbove(this.front.body, this.back.body);
       this.front.show(index, this.frame, this.state, index === END ? this.trip() : null);
       if (index !== END) {
-        this.clock.start(index, this.seek);
-        if (index === PAW && this.seek !== undefined && this.seek >= FILM.press) this.clock.pressed = FILM.press;
+        this.stamped = index === PAW && !!this.state.film?.pressed;
+        this.clock.start(index, this.stamped);
         this.cue = this.elapsed = 0;
-        this.stamped = false;
       }
     }, () => {
       this.back.clear();
@@ -163,21 +161,20 @@ export class FinaleView implements DayView {
     const index = clock.closing && day.film.shot === END-1 ? END : day.film.shot;
     const dt = Math.min(MOVE.maxFrame, dtMs/1000);
     window.update(index, dt);
+    this.skip.setVisible(window.shown !== END);
+    this.skipBack.setVisible(window.shown !== END);
     if (window.shown !== index) return;
-    this.skip.setVisible(index !== END);
-    this.skipBack.setVisible(index !== END);
     this.front.body.setAlpha(smooth(1-window.fade/this.duration));
     if (index === END) {
       this.front.roll(clock.calm, dt);
       this.sound.film(END, 0);
       return;
     }
-    if (this.seek === undefined) clock.tick(dt);
+    clock.tick(dt);
     if (!this.root.visible) return;
     const t = clock.time;
     const stamp = clock.pressed < 0 ? -1 : clock.calm ? MOVE.stamp : t-clock.pressed;
-    this.front.draw(this.frame, t, stamp, clock.calm || this.seek !== undefined ? 0 : dt);
-    if (this.seek !== undefined) return;
+    this.front.draw(this.frame, t, stamp, clock.calm ? 0 : dt);
     this.elapsed += dt;
     this.sound.film(index, this.elapsed);
     const sounds = FINALE[index].sounds;
@@ -249,7 +246,7 @@ interface Walker {
   at: number; x: number; y: number; height: number; phase: number;
 }
 type Sprite = Image | Text | Phaser.GameObjects.Rectangle;
-interface Element { spec: Layer; sprite: Sprite; base: number; shadow?: Image }
+interface Element { spec: Layer; sprite: Sprite; base: number; shadow?: Image; next?: Image }
 
 /** Two permanent mounts. Images for small generated effects return to their
  * pool on detach. No tweens, timers or particles survive a change of shot. */
@@ -349,6 +346,7 @@ class Reel {
     if (picture.startsWith('end-') || picture === 'tetsu-happy') {
       if (!scene.textures.exists(picture)) return;
       sprite = scene.add.image(0,0,picture);
+      if (spec.tint) sprite.setTint(spec.tint);
     } else if (picture === 'string') sprite = scene.add.rectangle(0,0,6,660,COLOUR.ink).setOrigin(.5,0);
     else if (picture === 'sign') sprite = label(scene,68).setText('Back for tea at four.');
     else if (picture === 'flash') {
@@ -367,12 +365,16 @@ class Reel {
     }
     const shadow = spec.motion === 'walk' ? this.effect('shadow') : undefined;
     if (!sprite.parentContainer) this.world.add(sprite);
-    this.layers.push({ spec, sprite, base, shadow });
+    if (picture === 'fish') sprite.setOrigin(.14,.5);
+    const next = spec.changes ? scene.add.image(0,0,picture).setVisible(false) : undefined;
+    if (next) this.world.add(next);
+    this.layers.push({ spec, sprite, base, shadow, next });
     if (picture !== 'end-house') return;
     const crop = END_HOUSE, w = sprite.width / crop.width, h = sprite.height / crop.height;
     for (const piece of HOUSE) {
       if (!scene.textures.exists(piece.picture)) continue;
       const part = scene.add.image(0,0,piece.picture).setOrigin(.5,1);
+      if (spec.tint) part.setTint(spec.tint);
       this.world.add(part);
       this.layers.push({ sprite: part, base: w*piece.w/part.width, spec: {
         ...spec, x: spec.x + ((piece.x-crop.left)*w-sprite.width/2)*spec.scale,
@@ -412,22 +414,35 @@ class Reel {
     this.title.setPosition(width/2,height*MOVE.titleY).setScale(ui);
     this.go.setPosition(width/2,height*MOVE.goY).setScale(ui);
     this.tally.setPosition(width/2,height*MOVE.tallyY).setScale(Math.min(ui,(width-32)/this.tally.width));
-    if (this.page < END) this.world.setPosition(width/2,height/2).setAngle(this.camera.tilt).setScale(frame.scale*this.camera.zoom);
+    if (this.page < END) this.world.setPosition(width/2,height/2).setAngle(this.camera.tilt).setScale(frame.scale*this.camera.zoom*(this.page === 6 ? frame.photo : 1));
   }
+
+  private readonly knot = { x: 0, y: 0 };
 
   draw(frame: Frame, t: number, stamp: number, dt: number): void {
     const shot = FINALE[this.page], c = this.camera;
     look(c,shot,t);
-    this.world.setAngle(c.tilt).setScale(frame.scale*c.zoom);
+    this.world.setAngle(c.tilt).setScale(frame.scale*c.zoom*(this.page === 6 ? frame.photo : 1));
     for (let i=0;i<this.layers.length;i++) {
-      const { spec, sprite, base, shadow } = this.layers[i];
+      const { spec, sprite, base, shadow, next } = this.layers[i];
       const { picture, keys, changes, motion } = spec;
       const age = spec.pressing ? Math.max(0,stamp) : t;
-      if (changes) {
+      let blend = 0;
+      if (changes && next) {
         let name = picture;
-        for (let j=0;j<changes.length && changes[j][0]<=age;j++) name=changes[j][1];
+        for (let j=0;j<changes.length;j++) {
+          const at = changes[j][0], into = changes[j][1];
+          if (age < at-FILM.melt) break;
+          if (!this.scene.textures.exists(into)) continue;
+          if (age < at) {
+            if (next.texture.key !== into) next.setTexture(into);
+            blend = smooth(1+(age-at)/FILM.melt);
+            break;
+          }
+          name = into;
+        }
         const image = sprite as Image;
-        if (image.texture.key!==name && this.scene.textures.exists(name)) image.setTexture(name);
+        if (image.texture.key !== name) image.setTexture(name);
       }
       let alpha = value(keys?.opacity, age, 1);
       let x = offsetX(spec,c,age), y = offsetY(spec,c,age);
@@ -463,7 +478,18 @@ class Reel {
         if (stamp >= 0) alpha = 0;
         y += wave*MOVE.tip;
       }
-      if (picture === 'fish') { x += MOVE.fishX*size; y += MOVE.fishY*size; angle += MOVE.swing*Math.sin(t*MOVE.wave); }
+      if (picture === 'end-paw-5' || picture === 'end-paw-6') x = cuffOffset(frame,x);
+      if (picture === 'fish') {
+        tie(this.knot,angle,size);
+        x += this.knot.x;
+        y += this.knot.y;
+        angle += MOVE.swing*Math.sin(t*MOVE.wave);
+      }
+      if (next) {
+        next.setVisible(blend > 0);
+        if (blend) next.setPosition(x,y).setScale(size,size*sy).setAngle(angle).setAlpha(alpha*blend);
+        alpha *= 1-blend;
+      }
       sprite.setPosition(x,y).setScale(size,size*sy).setAngle(angle).setAlpha(alpha);
     }
     if (this.page === 2) this.walk(t,dt);

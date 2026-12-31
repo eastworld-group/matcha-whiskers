@@ -233,6 +233,7 @@ it('keeps the finished evening through both halves of the bowl, every shot, and 
       if (shot === TUNING.film.paw && !attempt) {
         expect(r.run.pressPaw()).toBe(true);
         r = back(r);
+        expect(r.now.film?.pressed).toBe(true);
         r.bus.on('pawPrint', () => prints++);
       }
       if (!attempt || shot !== TUNING.film.paw) expect(r.run.pressPaw()).toBe(false);
@@ -277,14 +278,14 @@ it.each([false, true])('watches again over a live day 12, with home open %s', ho
 
 afterEach(() => vi.unstubAllGlobals());
 
-it('migrates a finished Sendai trip, then protects the new paint beside the stars', async () => {
+it.each([3,4])('migrates a finished Sendai trip from tale %i, then protects the new paint beside the stars', async tale => {
   const key = 'matcha-whiskers-progress-2';
   const db = new Map<string, string>();
   vi.stubGlobal('location', { search: '' });
   vi.stubGlobal('localStorage', { getItem: (k: string) => db.get(k) ?? null, setItem: (k: string, v: string) => db.set(k, v) });
   const save = await import('../src/game/save');
   const old = { ...start(63), learned: MENU.filter(item => item !== 'spring' && item !== 'teadumpling'),
-    road: 63, tale: 3, evening: true, best: { 63: 3 }, friends: { sasa: 9 }, garden: ['tea'], gold: [63] };
+    road: 63, tale, reserved: true, evening: true, best: { ...start(63).best, 63: 3 }, friends: { sasa: 9 }, garden: ['tea'], gold: [63] };
   db.set(key, JSON.stringify(old));
   const r = new Robot(save.loadProgress());
   expect(r.now).toMatchObject({ day: 63, screen: 'dayEnd', painted: false, board: null });
@@ -387,4 +388,31 @@ it('freezes even a cup on its way out and the helpers under a repeat viewing', (
   }
   expect(next.now.bowl.phase).not.toBe('served');
   expect(copy(next.now)).toEqual(copy(r.now));
+});
+
+it('leaves a playable story moment untouched behind a film replay', () => {
+  const r = new Robot({ ...start(14), painted:true, evening:true, best:{14:3}, unread:true, line:2, lines:3 });
+  r.run.tellMore();
+  const before = copy(r.now.act);
+  expect(before).toBeTruthy();
+  expect(r.run.watchFilm()).toBe(true);
+  expect(r.now.act).toBeNull();
+  r.run.press({ x:0,y:0 },r.ms);
+  r.run.release(r.ms);
+  r.run.skipFilm();
+  expect(r.now.act).toEqual(before);
+});
+
+it('skips from every saved shot to the same finished day without another award', () => {
+  const r = new Robot(start(70));
+  r.playService();
+  r.run.skipStory();
+  const { coins, earned, stars, record } = r.now;
+  for (let shot=0;shot<TUNING.film.shots;shot++) {
+    const again = back(r);
+    expect(again.now.film?.shot).toBe(shot);
+    expect(again.run.skipFilm()).toBe(true);
+    expect(back(again).now).toMatchObject({ screen:'dayEnd', painted:true, coins, earned, stars, record });
+    r.run.nextShot();
+  }
 });

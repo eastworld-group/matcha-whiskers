@@ -80,6 +80,7 @@ const FESTIVAL: Partial<Record<Shot, number>> = {
 
 /** Which part of a painting is seen: 0 shows its top, 1 its bottom. Chosen by looking at the crop of every one of them. */
 export const FOCUS: Readonly<Partial<Record<Shot, number>>> = {
+  hilltop: .55, rolling: .54, clothagain: .5, shed10: .58, wetagain: .55, gate10: .55, porch10: .57,
   photo: 0, rain: 0.18, spill: 0.5, goodbye: 0.4, tokyo: 0.2, stall: 0.3, letter: 0.3, reunion: 0.35, map: 0.3, snow: 0.25, snowcheese: 0.51, lodge: 0.35, carver: 0.2,
   festival: 0.36, together: 0.7, note: 0.27, ferry: 0.25, storm: 0.45, warm: 0.32, friends: 0.4, song: 0.4, newphoto: 0.14, fog: 0.5, sunrise: 0.4, teahouse: 0.4,
   dance: 0.46, under: 0.2, ceiling: 0.2, crossedout: 0.3, kitchendance: 0.55, wave: 0.5,
@@ -122,6 +123,9 @@ function catBounds(shot: Shot) {
   return { top: Math.min(...cats.map(cat => cat.top)), foot: Math.max(...cats.map(cat => cat.foot)) };
 }
 const bounds: Partial<Record<Shot, { top: number; foot: number }>> = {
+  hilltop: catBounds('hilltop'), rolling: { top: .22, foot: .89 }, clothagain: { top: .11, foot: .83 },
+  shed10: catBounds('shed10'), wetagain: catBounds('wetagain'), gate10: catBounds('gate10'),
+  porch10: { top: .26, foot: .91 },
   rows: catBounds('rows'), bush: catBounds('bush'), night88: catBounds('night88'), basket10: catBounds('basket10'),
   shoulders: catBounds('shoulders'), paste: catBounds('paste'), shed: catBounds('shed'),
   // Leave room above the lamp, the cloth and the ears of the big lantern too.

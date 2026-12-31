@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { PICTURE_FILES } from '../src/view/pictures';
-import { ART } from '../src/config/art';
+import { PICTURE_FILES, offlinePictures, fileOf } from '../src/view/pictures';
+import { ART, UJI_ART } from '../src/config/art';
 
 const HOME = 'https://play.test/game/';
 const page = (script) => `<script src="./assets/${script}"></script>`;
@@ -37,9 +37,9 @@ function start({ net, windows = 1, broken = false }) {
     on.fetch({ request: { url: HOME + path, method: 'GET', cache: 'default', ...more }, respondWith: (one) => (answer = one) });
     return (await answer).text().then((text) => text.replace(/<!--files.*-->$/, ''));
   };
-  const tell = async (script, names, id = 0) => {
+  const tell = async (script, names, id = 0, optional = []) => {
     let done;
-    on.message({ source: { id }, data: { script: `${HOME}assets/${script}`, files: [script, ...names].map((name) => `${HOME}assets/${name}`) }, waitUntil: (one) => (done = one) });
+    on.message({ source: { id }, data: { optional, script: `${HOME}assets/${script}`, files: [script, ...names].map((name) => `${HOME}assets/${name}`) }, waitUntil: (one) => (done = one) });
     await done;
   };
   return { kept, asked, get, tell, open, cache };
@@ -182,4 +182,27 @@ it('caches the entire picture manifest, including cast and scenes never opened o
   net.offline = true;
   expect(await get('')).toBe(page('a.js'));
   for (const name of names) expect(await get('assets/' + name)).toBe(name);
+});
+
+
+it('defers Uji until Sendai and keeps watched layers without requesting any for offline installation', async () => {
+  const firstDay = offlinePictures(1), sendai = offlinePictures(63);
+  for (const name of Object.keys(UJI_ART)) {
+    expect(firstDay.files).not.toContain(fileOf(name));
+    expect(sendai.files).toContain(fileOf(name));
+  }
+  for (const name of Object.keys(ART).filter(key => key.startsWith('end-'))) {
+    expect(sendai.optional).toContain(fileOf(name));
+    expect(firstDay.files).not.toContain(fileOf(name));
+    expect(sendai.files).not.toContain(fileOf(name));
+  }
+  const net = first(), layer = 'assets/end-sky.webp';
+  net.set(HOME+layer,'sky');
+  const { get, tell, asked } = start({ net });
+  await tell('a.js', ['cat.webp'], 0, [HOME+layer]);
+  expect(asked).not.toContain(HOME+layer);
+  expect(await get(layer)).toBe('sky');
+  await tell('a.js', ['cat.webp'], 0, [HOME+layer]);
+  net.offline = true;
+  expect(await get(layer)).toBe('sky');
 });

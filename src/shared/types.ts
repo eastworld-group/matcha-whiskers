@@ -421,7 +421,7 @@ export interface DaySnapshot {
   /** The menu board, only on the screen of that name. `chosen` in the order in which they were hung up, at most `most`. `goal` is the third star with this choice. */
   readonly board: { readonly choices: readonly StationId[]; readonly chosen: readonly StationId[]; readonly most: number; readonly goal: { readonly feat: Feat; readonly count: number } } | null;
   /** The film at the end, only on the screen of that name. `again`: it is watched once more, from the map. */
-  readonly film: { readonly shot: number; readonly again: boolean } | null;
+  readonly film: { readonly shot: number; readonly again: boolean; readonly pressed?: boolean } | null;
   /** The film was seen or skipped once. From then on the truck wears its new paint, with three paw prints. */
   readonly painted: boolean;
   readonly paint: 0 | 1 | 2;

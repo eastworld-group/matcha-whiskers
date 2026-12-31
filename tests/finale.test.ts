@@ -7,7 +7,7 @@ import { type Box, computeLayout } from '../src/config/layout';
 import { FILM_SCORE } from '../src/config/music';
 import { TUNING } from '../src/config/tuning';
 import { FilmWindow } from '../src/view/FinaleView';
-import { FilmClock, framing, look, offsetX, offsetY, project, value } from '../src/view/finaleLayout';
+import { tie, cuffOffset, FilmClock, framing, look, offsetX, offsetY, project, value } from '../src/view/finaleLayout';
 import { PictureQueue } from '../src/view/pictures';
 import type { ArtName } from '../src/config/art';
 
@@ -142,7 +142,10 @@ it.each([.02,1])('keeps only the visible pair through taps every %ss and a skip 
     const queue = new PictureQueue(scene, () => undefined);
     const original = queue.film.bind(queue);
     const window = new FilmWindow(queue,FILM.dissolve,()=>{},()=>{});
-    vi.spyOn(queue,'film').mockImplementation(names=> original(names,(_,name)=>{memory.add(name);}));
+    vi.spyOn(queue,'film').mockImplementation(names=> {
+      original(names);
+      for (const name of names) if (isFilm(name)) memory.add(name);
+    });
     for (let i=0;i<=last;i++) {
       const old = window.shown;
       window.update(i,dt);
@@ -199,6 +202,78 @@ it('drops an already dispatched load after Skip, including when a replay asks fo
     pictures.stop();
     arrivals[2]();
     expect(resident.size).toBe(0);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+
+it.each([true,false])('restores the visible print without asking again, calm %s', calm => {
+  const run = director(), clock = new FilmClock(run, calm);
+  clock.start(TUNING.film.paw, true);
+  expect(clock.time-clock.pressed).toBeGreaterThanOrEqual(FILM.contact);
+  clock.tap();
+  expect(run.nextShot).toHaveBeenCalledOnce();
+  expect(run.pressPaw).not.toHaveBeenCalled();
+});
+
+it('aligns the pressed mitten, hides the truck through both tugs, and rotates the tie with the roof', () => {
+  const at = (index: number, name: string) => FINALE[index].layers.find(l=>l.picture===name)!;
+  const paw = at(5,'end-press-1'), print = at(5,'end-print');
+  expect(value(paw.keys?.x,FILM.contact,paw.x)+(139-450)*paw.scale).toBeCloseTo(print.x);
+  expect(paw.y+(315-450)*paw.scale).toBeCloseTo(print.y);
+  expect([print.x,print.y]).toEqual([1280,409]);
+  expect(value(at(4,'end-low-truck').keys?.opacity,4,1)).toBe(0);
+  const knot = { x:0,y:0 };
+  tie(knot,0,1);
+  expect(knot).toEqual({x:243-160,y:52-130});
+  tie(knot,90,.5);
+  expect(knot.x).toBeCloseTo(39);
+  expect(knot.y).toBeCloseTo(41.5);
+});
+
+it.each(screens)('keeps both rows and the open ends of the cuffs on the correct sides of the edges at %i × %i', (w,h) => {
+  const frame = framing(computeLayout(w,h,{top:0,left:0,right:0,bottom:0},2));
+  const camera = { x:0,y:0,zoom:0,tilt:0 };
+  for (const index of [3,6]) {
+    const shot = FINALE[index];
+    look(camera,shot,shot.seconds);
+    for (const l of shot.layers) {
+      const x = offsetX(l,camera,shot.seconds);
+      const edge = w/(2*frame.scale*camera.zoom);
+      if (l.picture.startsWith('end-crowd')) expect((Math.abs(x)+900*l.scale)*frame.photo).toBeLessThan(edge);
+      if (l.picture==='end-paw-5'||l.picture==='end-paw-6') {
+        const center = Math.abs(cuffOffset(frame,x));
+        expect(center+210*l.scale).toBeGreaterThan(edge);
+        expect(center-190*l.scale).toBeLessThan(edge);
+      }
+    }
+  }
+});
+
+it('continues through every shot with a failed download and releases all surviving layers', () => {
+  const memory = new Set<ArtName>();
+  const scene = { textures: {
+    exists: (name: ArtName) => !isFilm(name) || memory.has(name),
+    remove: (name: ArtName) => memory.delete(name),
+    addImage: (name: ArtName) => memory.add(name),
+  } } as unknown as Phaser.Scene;
+  class Download {
+    onload!: () => void;
+    onerror!: () => void;
+    set src(url: string) { if (url === 'end-paint') this.onerror(); else this.onload(); }
+  }
+  vi.stubGlobal('Image', Download);
+  try {
+    const queue = new PictureQueue(scene, name => name);
+    const window = new FilmWindow(queue, FILM.dissolve, () => {}, () => {});
+    for (let shot=0;shot<=FINALE.length;shot++) {
+      window.update(shot,FILM.dissolve);
+      expect(window.shown).toBe(shot);
+      expect(memory.has('end-paint')).toBe(false);
+    }
+    window.clear();
+    expect(memory.size).toBe(0);
   } finally {
     vi.unstubAllGlobals();
   }

@@ -1,4 +1,4 @@
-import { FINALE, FILM, type FilmShot, type Layer, type Track } from '../config/finale';
+import { FINALE, FILM, MOVE, type FilmShot, type Layer, type Track } from '../config/finale';
 import type { Box, Layout } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { FilmDirector } from './FinaleView';
@@ -9,7 +9,8 @@ export function framing(place: Layout) {
   const { width, height, stage, ui } = place;
   const scale = Math.max(width / FILM.width, height / FILM.height);
   const words = { x: stage.x + stage.w/2, y: stage.y + stage.h - 40*ui, w: Math.min(stage.w-24, 540*ui), h: 66*ui };
-  return { width, height, scale, words, skip: storyPlace(place, 'right').skip, ui };
+  const photo = Math.min(1, width / (FILM.photoWidth * scale));
+  return { width, height, scale, photo, words, skip: storyPlace(place, 'right').skip, ui };
 }
 
 export type Frame = ReturnType<typeof framing>;
@@ -46,6 +47,18 @@ export function offsetY(layer: Layer, camera: Camera, t: number): number {
   return value(layer.keys?.y, t, layer.y) - 500 - (camera.y-500)*layer.depth;
 }
 
+/** Keep side cuffs just beyond the edge on both tablet and phone. */
+export function cuffOffset(frame: Frame, x: number): number {
+  return x + Math.sign(x)*(frame.width/frame.scale - FILM.width)/2;
+}
+
+/** Rotate the roof attachment with the truck before swinging the fish around its tail. */
+export function tie(out: { x: number; y: number }, degrees: number, size: number): void {
+  const a = degrees*Math.PI/180;
+  out.x = size*(MOVE.fishX*Math.cos(a) - MOVE.fishY*Math.sin(a));
+  out.y = size*(MOVE.fishX*Math.sin(a) + MOVE.fishY*Math.cos(a));
+}
+
 export function project(frame: Frame, camera: Camera, x: number, y: number, w: number, h: number): Box {
   const r = camera.tilt*Math.PI/180, z = frame.scale*camera.zoom;
   const c = z*Math.cos(r), s = z*Math.sin(r);
@@ -63,10 +76,10 @@ export class FilmClock {
   asked = false;
   constructor(private readonly run: FilmDirector, readonly calm: boolean) {}
 
-  start(index: number, seek?: number): void {
+  start(index: number, stamped = false): void {
     this.shot = index;
-    this.time = seek ?? (this.calm ? FINALE[index].still : 0);
-    this.pressed = -1;
+    this.time = this.calm ? FINALE[index].still : stamped ? FILM.press + FILM.lifted : 0;
+    this.pressed = stamped ? this.time - FILM.lifted : -1;
     this.asked = this.closing = false;
   }
 

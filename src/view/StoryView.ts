@@ -350,7 +350,7 @@ export class StoryView implements DayView {
     }
     if (!this.open) {
       // Grandma's first bowl is in the middle of the story: its pictures are needed again soon.
-      if (!this.space.visible) return tasting ? undefined : this.tidy(day, true, joins);
+      if (!this.space.visible) return tasting || snapshot.film?.again ? undefined : this.tidy(day, true, joins);
       this.space.setAlpha(this.space.alpha - dt * story.fade);
       this.cat.mesh.setAlpha(Math.min(this.cat.mesh.alpha, solid(this.space.alpha)));
       this.paws.setAlpha(Math.min(this.paws.alpha, solid(this.space.alpha)));

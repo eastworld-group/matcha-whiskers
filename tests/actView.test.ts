@@ -189,3 +189,20 @@ it('plays soft working sounds only when allowed and leaves the fog wordless', ()
   expect(speak).toHaveBeenCalledWith('chasen');
   speaker.destroy();
 });
+
+it('keeps the film score and every film cue quiet with sound off', () => {
+  vi.stubGlobal('window', new EventTarget());
+  vi.stubGlobal('document', new EventTarget());
+  const mute = { muted: true };
+  const speaker = new SoundPresenter(evening(14,2,3).bus, mute as MuteSwitch);
+  const music = { film: vi.fn(), holdFilm: vi.fn() };
+  const tap = vi.fn(), air = vi.fn(), bells = vi.fn();
+  Object.assign(speaker, { tap, air, bells, voices: { context: { state: 'running' }, music } });
+  speaker.film(2,1);
+  for (const cue of ['cloth','paw','shutter','cup','bell'] as const) speaker.cue(cue);
+  expect(music.holdFilm).toHaveBeenCalledOnce();
+  for (const sound of [tap, air, bells, music.film]) expect(sound).not.toHaveBeenCalled();
+  mute.muted = false;
+  speaker.cue('bell');
+  expect(bells).toHaveBeenCalledOnce();
+});

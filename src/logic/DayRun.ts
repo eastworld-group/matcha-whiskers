@@ -231,7 +231,6 @@ export class DayRun {
   /** Which of today's guests come together. */
   private groups: Group[] = [];
   private board?: BoardChoice;
-  private pressed = false;
   private behindFilm?: Pick<State, 'screen' | 'home' | 'paused' | 'recipe' | 'board' | 'tasting'>;
   private eveningCounter?: Pick<State, 'stations' | 'tables' | 'trays' | 'grill' | 'iron' | 'cake' | 'lanterns' | 'target'>;
   private lastDrink?: DrinkId;
@@ -296,7 +295,7 @@ export class DayRun {
       rush: null,
       wishes: null,
       tasting: null,
-      get act() { return run.action?.snapshot ?? null; },
+      get act() { return run.state.film ? null : run.action?.snapshot ?? null; },
       get picked() { return run.chosen >= 0 && run.chosen === run.state.target; },
       flow: 0,
       flowLeft: 0,
@@ -390,7 +389,7 @@ export class DayRun {
       ...(this.board && { board: this.board }),
       ...(painted && { painted, paint: this.state.paint }),
       ...(film && { film: {
-        ...film, pressed: this.pressed, ...(film.again && { home, paused, recipe }),
+        ...film, pressed: !!film.pressed, ...(film.again && { home, paused, recipe }),
         ...(film.again && screen === 'service' && !tasting && { service: {
           ready: { ...this.ready }, game: copy(this.state.game), confirmPour: this.state.confirmPour, bowlAway: this.bowlAway,
         } }),
@@ -697,15 +696,14 @@ export class DayRun {
       state.home = state.paused = false;
       state.recipe = state.board = state.tasting = null;
     }
-    this.pressed = pressed && shot === TUNING.film.paw;
-    state.film = { shot, again };
+    state.film = { shot, again, ...(pressed && shot === TUNING.film.paw && { pressed: true }) };
     this.show('film');
     this.bus.emit('film', { shot });
   }
 
   pressPaw(): boolean {
-    if (this.state.film?.shot !== TUNING.film.paw || this.pressed) return false;
-    this.pressed = true;
+    if (this.state.film?.shot !== TUNING.film.paw || this.state.film.pressed) return false;
+    this.state.film = { ...this.state.film, pressed: true };
     this.bus.emit('pawPrint', undefined);
     return true;
   }
@@ -715,8 +713,7 @@ export class DayRun {
     if (!film) return false;
     this.pressPaw();
     if (film.shot + 1 >= TUNING.film.shots) return this.skipFilm();
-    this.pressed = false;
-    this.state.film = { ...film, shot: film.shot + 1 };
+    this.state.film = { again: film.again, shot: film.shot + 1 };
     this.bus.emit('film', { shot: this.state.film.shot });
     return true;
   }
@@ -979,7 +976,7 @@ export class DayRun {
   /** Finger down on the bowl. */
   press(at: BowlPoint, timeMs: number): void {
     this.step(timeMs);
-    if (this.action && !this.state.home && !this.state.paused) return this.action.press(at, timeMs);
+    if (this.action && !this.state.film && !this.state.home && !this.state.paused) return this.action.press(at, timeMs);
     if (this.canWork) {
       this.state.confirmPour = 0;
       this.session.press(at, timeMs);
@@ -987,6 +984,7 @@ export class DayRun {
   }
 
   move(at: BowlPoint, timeMs: number): void {
+    if (this.state.film) return;
     if (this.action) return this.action.move(at, timeMs);
     if (this.canWork) this.session.move(at, timeMs);
   }

@@ -319,7 +319,7 @@ export class SoundPresenter implements Presenter {
     if (!now.act) this.actShot = undefined;
     else this.actShot ??= linesOf(now)[now.storyLine]?.shot;
     const still = now.home || now.paused;
-    this.covered = still || now.recipe !== null;
+    this.covered = still || now.recipe !== null || now.screen === 'film';
     // Also after opening a day that was left in the middle of a party.
     this.lamps = lanternCount(now.upgrades.bigLight);
     this.cursor = now.lanterns ?? 0;
@@ -369,12 +369,14 @@ export class SoundPresenter implements Presenter {
   film(shot: number, seconds: number): void {
     const v = this.voices;
     if (!v || v.context.state !== 'running') return;
+    if (this.mute.muted) return v.music.holdFilm();
     v.music.listen(this.mute.music);
     v.music.film(shot, seconds);
     glide(v.context, v.place.gain, 0, FILM.fadeAudio);
   }
 
   cue(cue: FilmCue): void {
+    if (this.mute.muted) return;
     const fx = FILM.sound;
     switch (cue) {
       case 'bell': return this.bells(sound.door);

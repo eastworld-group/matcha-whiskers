@@ -31,7 +31,7 @@ import { PartyView } from '../view/PartyView';
 import { PlantView } from '../view/PlantView';
 import { TalkView } from '../view/TalkView';
 import { type RecipeButton, RecipeView } from '../view/RecipeView';
-import { rigPaint, swap, fileOf, loadPictures, missingPictures, PICTURE_FILES, PictureQueue } from '../view/pictures';
+import { rigPaint, swap, fileOf, loadPictures, missingPictures, beforeUji, offlinePictures, PictureQueue } from '../view/pictures';
 import { SettingsView } from '../view/SettingsView';
 import { SaveView } from '../view/SaveView';
 import { StationsView } from '../view/StationsView';
@@ -187,9 +187,13 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     return this.day.snapshot;
   }
 
+  private get reached(): number {
+    return Math.max(this.snapshot.day, ...Object.keys(this.snapshot.record).map(Number));
+  }
+
   private get morningOver(): boolean {
     const { screen, ending, tasting } = this.snapshot;
-    return !tasting && (screen !== 'story' || ending);
+    return !this.snapshot.film?.again && !tasting && (screen !== 'story' || ending);
   }
 
   preload(): void {
@@ -274,6 +278,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     bus.on('act', ({ progress, what }) => {
       if (progress === 0 || progress === 1 || (what !== 'whisk' && progress === 0.5)) dropBowl();
     });
+    bus.on('pawPrint', () => this.save());
     bus.on('film', () => {
       this.pointers.dropAll();
       this.sinceSave = Infinity;
@@ -353,12 +358,12 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     });
     // Home comes first, every time.
     day.goHome();
-    this.pictures.after(this.snapshot.day);
+    this.pictures.after(this.snapshot.day, this.reached);
     this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.background, this);
     this.loading = false;
     hideLoading();
     this.tellLoaded();
-    keepOffline(PICTURE_FILES);
+    keepOffline(offlinePictures(this.reached));
   }
 
   /** Natsu's poses are measured in the constructor. Wait until the pair are hired. */
@@ -388,7 +393,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       start();
       this.addGame();
       if (before !== this.snapshot.day) {
-        this.pictures.after(this.snapshot.day);
+        this.pictures.after(this.snapshot.day, this.reached);
+        if (before < beforeUji && this.snapshot.day >= beforeUji) keepOffline(offlinePictures(this.snapshot.day));
         // The terrace measures hanging decorations only at layout.
         if (this.place) this.terrace.layout(this.place);
       }
