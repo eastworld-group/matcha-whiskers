@@ -16,7 +16,7 @@ import { drawHeart } from './hearts';
 import { CALM, follow, lerp, pop, smooth } from './motion';
 import { earnedSeal, farewellAge, lastGuest, sealAt, TruckParts } from './moments';
 import { COLOUR, INK, PAINT } from './palette';
-import { Crisp, fit, picture, scaleFor, swap } from './pictures';
+import { Crisp, fit, picture, scaleFor, rigPaint, swap } from './pictures';
 import { label, sharpen } from './text';
 import { DEPTH, type DayView } from './View';
 
@@ -143,6 +143,7 @@ export class DayEndView implements DayView {
   private wroteOwned = -1;
   private clock = 0;
   /** Only a part for sale can be touched. */
+  private painted = false;
   private partId: PartId | null | undefined;
   private preview: PartId | null = null;
   private leaving = 0;
@@ -440,9 +441,11 @@ export class DayEndView implements DayView {
     this.stale = true;
   }
 
-  private showTruck({ upgrades }: DaySnapshot, dt: number): void {
+  private showTruck(day: DaySnapshot, dt: number): void {
+    const { upgrades } = day;
     let rig = RIGS[0]!.picture;
     for (const { part, picture: next } of RIGS) if (part && upgrades[part] > 0) rig = next;
+    rig = rigPaint(day, rig);
     if (rig !== this.rig) swap(this.truck, (this.rig = rig));
     for (let i = 0; i < this.crew.length; i++) {
       const { part, x, before } = CREW[i]!;
@@ -543,7 +546,8 @@ export class DayEndView implements DayView {
     const { part } = this;
     const later = day.nextPart ? null : day.laterPart;
     const preview = later?.id ?? null;
-    if ((day.nextPart !== this.partId || preview !== this.preview) && part.hop < 0.4) {
+    if ((day.nextPart !== this.partId || preview !== this.preview || this.painted !== day.painted) && part.hop < 0.4) {
+      this.painted = day.painted;
       this.preview = preview;
       this.partId = day.nextPart;
       part.button = `buy-${this.partId}`;
@@ -555,14 +559,17 @@ export class DayEndView implements DayView {
       const pair = next?.id === 'couple';
       const width = pair ? PART_ICON.w / 2 : PART_ICON.w;
       part.partner.setVisible(pair);
-      swap(part.icon, next?.icon ?? RIGS[RIGS.length - 1]!.picture).setOrigin(0.5)
+      swap(part.icon, next?.icon ?? rigPaint(day, RIGS[RIGS.length - 1]!.picture)).setOrigin(0.5)
         .setX(PART_ICON.x - (pair ? width / 2 : 0)).setScale(fit(part.icon, width, PART_ICON.h));
       if (next) {
         for (const image of part.fittings.images) image.setVisible(false);
         part.cost.setText(String(TUNING.upgrades[next.id].costs[0]));
       } else part.fittings.follow(part.icon, day.upgrades, true);
       this.put(part.name, PART_NAME, next?.name ?? 'The truck is ready!');
-      this.effect(part.effect, PART_EFFECT, later ? `Comes on day ${later.day}` : next?.effect ?? 'The road goes on soon');
+      this.effect(part.effect, PART_EFFECT, later ? `Comes on day ${later.day}` : next?.effect ?? (day.painted ? 'Choose a colour in the garden' : 'The road goes on soon'));
+    }
+    if (day.painted && !day.nextPart && !preview) {
+      swap(part.icon, rigPaint(day, 'rig-8')).setOrigin(0.5);
     }
     this.bounce(part, dt);
   }

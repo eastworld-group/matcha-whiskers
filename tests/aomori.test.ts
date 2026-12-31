@@ -702,9 +702,9 @@ describe('festival evenings', () => {
     r.bus.on('guestServed', ({ item }) => { if (isDrink(item)) cups++; });
     r.playDay();
     expect(cups).toBe(today.guests.length + group);
-    expect(DAYS.slice(56).map(day => day.day)).toEqual([57, 58, 59, 60, 61, 62, 63]);
-    expect(DAYS.slice(56).filter(day => NIGHT.has(day.day)).map(day => day.day)).toEqual([61, 63]);
-    for (const day of DAYS.slice(56)) {
+    expect(DAYS.slice(56, 63).map(day => day.day)).toEqual([57, 58, 59, 60, 61, 62, 63]);
+    expect(DAYS.slice(56, 63).filter(day => NIGHT.has(day.day)).map(day => day.day)).toEqual([61, 63]);
+    for (const day of DAYS.slice(56, 63)) {
       expect(day.guests.length).toBeGreaterThanOrEqual(13);
       expect(day.guests.length).toBeLessThanOrEqual(16);
       expect(day.stations).toHaveLength(day.stop === 'sendai' ? 7 : 8);

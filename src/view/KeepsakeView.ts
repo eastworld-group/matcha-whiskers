@@ -53,7 +53,7 @@ export class KeepsakeView implements DayView {
 
   update(day: DaySnapshot, dtMs: number): void {
     const { place, whisk } = this;
-    whisk.setVisible(day.screen === 'service' && day.day >= keepsake.from);
+    whisk.setVisible(day.screen === 'service' && day.day >= keepsake.from && !day.tasting);
     if (!place || !whisk.visible) return;
     const pairDay = day.goal.feat === 'pair';
     if (!this.spot || this.count !== day.trays.length || this.pairDay !== pairDay) {

@@ -152,7 +152,7 @@ describe('a game that never gets lost', () => {
     const progress = tab.loadProgress()!;
     expect(progress).toMatchObject(sparse);
     tab.saveProgress(progress);
-    expect((await reload()).loadProgress()).toMatchObject({ ...sparse, road: 63, tale: 4 });
+    expect((await reload()).loadProgress()).toMatchObject({ ...sparse, road: 70, tale: 4 });
   });
 
   it.each([[13, 3], [14, 3], [13, 2], [14, 2], [13, 1], [14, 1]])('continues day %i from tale %i with every old slip and tray', async (day, tale) => {
@@ -317,7 +317,7 @@ describe('a game that never gets lost', () => {
     expect(back.run.openNext()).toBe(true);
     expect(back.now.day).toBe(dayNumber + 1);
     save.saveProgress(back.run.progress);
-    expect(JSON.parse(db.get(key)!)).toMatchObject({ road: 63, day: dayNumber + 1 });
+    expect(JSON.parse(db.get(key)!)).toMatchObject({ road: 70, day: dayNumber + 1 });
   });
 
   it('is never touched by an older copy of the game from now on', async () => {
@@ -343,7 +343,7 @@ describe('a game that never gets lost', () => {
 
   it('keeps a newer second copy, even when an old version has spoiled the save', async () => {
     const db = storage();
-    const newer = JSON.stringify({ ...evening(63), day: 64, road: 70 });
+    const newer = JSON.stringify({ ...evening(63), day: 71, road: 77 });
     db.set(safe, newer);
     db.set(key, JSON.stringify({ ...evening(4), day: 5, road: 42 }));
     const save = await reload();
@@ -450,7 +450,7 @@ describe('the copy kept on this phone', () => {
     tab.rememberCopy(progress.day, progress.best);
     expect(progress).toEqual(original);
     expect(db.get(key)).toBe(before);
-    expect(fromCode(text)).toEqual({ ...progress, road: 63, tale: 4, reserved: true });
+    expect(fromCode(text)).toEqual({ ...progress, road: 70, tale: 4, reserved: true });
     const again = await reload();
     expect(again.lastCopy()).toEqual({ day: 3, through: 12 });
     expect(copyDue(progress.best, again.lastCopy()?.through)).toBe(false);
@@ -898,4 +898,19 @@ describe('the phone card', () => {
     expect(home.copied).toHaveBeenCalledOnce();
     expect(db.get(key)).toBe(original);
   });
+});
+
+it.each([
+  {painted:true}, {painted:true,paint:2}, {board:{day:70,open:false,chosen:['milk']}},
+  {line:3}, {unread:true}, {film:{again:false,shot:5,pressed:false}}, {film:{again:false,shot:5,pressed:true}},
+])('renews the restore slot for ending progress %j',async change=>{
+  const db=storage(), save=await reload();
+  db.set(key,JSON.stringify(game));
+  const base={road:70,tale:4,day:70,coins:90,upgrades:{},best:{70:3},evening:true,
+    ...('paint' in change && {painted:true,paint:0}),
+    ...('film' in change && {film:{again:false,shot:change.film?.pressed?5:4,pressed:false}})};
+  expect(save.replaceGame(base)).toBe(true);
+  db.set(key,JSON.stringify({...base,...change}));
+  expect(save.replaceGame({...base,day:69})).toBe(true);
+  expect(JSON.parse(db.get(key+'-before')!)).toMatchObject(change);
 });

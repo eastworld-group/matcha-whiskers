@@ -20,6 +20,8 @@ import { Crisp } from '../src/view/pictures';
 import { RecipeView } from '../src/view/RecipeView';
 import { bubblePlace } from '../src/view/TalkView';
 import { DEPTH } from '../src/view/View';
+import { SpringView } from '../src/view/SpringView';
+import { StationsView } from '../src/view/StationsView';
 import { Robot } from './robot';
 
 const phone = computeLayout(568, 320, { left: 0, top: 0, right: 0, bottom: 0 }, 2);
@@ -37,6 +39,7 @@ function drawings(snapshot: DaySnapshot) {
     height = 48;
     text = '';
     texture = { key: '' };
+    add() { return this; }
     setPosition(x: number, y: number) { this.x = x; this.y = y; return this; }
     setScale(scale: number) { this.scaleX = scale; return this; }
     setRotation(turn: number) { this.rotation = turn; return this; }
@@ -378,4 +381,54 @@ it('opens the affordable page, refreshes dots without moving it, and emphasizes 
   expect(view['tabs'].some(t => t.news.visible)).toBe(false);
   expect(view['tab']).toBe('kitchen');
   expect(view['page']).toBe(1);
+});
+
+it('adds four raised stitches only when the gold lap closes', () => {
+  const { now, bus } = new Robot();
+  const view = new BowlView(drawings(now).scene, bus);
+  const paint = vi.spyOn(ArtSheet.prototype,'paint').mockImplementationOnce(() => {});
+  view.layout(phone);
+  paint.mockRestore();
+  const strokes = vi.spyOn(view['ring'],'strokePath');
+  const whisk = { ...now.bowl, phase: 'whisk', water: 1, foamStage: 2, foam: 0.8 } as const;
+  view.update(whisk,16);
+  const before = strokes.mock.calls.length;
+  expect(before).toBeGreaterThan(0);
+  strokes.mockClear();
+  view.update({ ...whisk, foamStage: 3, foam: 1 },16);
+  expect(strokes).toHaveBeenCalledTimes(before + 8);
+});
+
+it('shows the next shoot and its hint, then clears the cross without touching the foam', () => {
+  const r = new Robot({ day:64, best:{}, evening:false, coins:0,
+    upgrades:Object.fromEntries(DAYS.slice(0,64).filter(d => d.needs).map(d => [d.needs!,1])) });
+  r.playDay(() => r.now.bowl.mix?.what === 'spring');
+  const { scene } = drawings(r.now);
+  const tree = new SpringView(scene);
+  const counter = new StationsView(scene,r.bus);
+  const hand = new HandHint(scene);
+  tree.layout(phone);
+  counter.layout(phone);
+  const painting = vi.spyOn(ArtSheet.prototype,'paint').mockImplementation(() => {});
+  try {
+    counter.update(r.now,16);
+    hand.layout(phone);
+    hand.update(r.now,16);
+    expect(hand['lesson']).toBe('mix-spring');
+    const cross = counter['cross'];
+    expect(counter.cancelAt(cross.x,cross.y)).toBe(true);
+    r.run.pressStation('spring',r.ms);
+    tree.update(r.now,500);
+    expect(tree['buds'].map(b => b.shoot.visible)).toEqual([false,true,true]);
+    expect(tree['buds'].map(b => b.leaf.visible)).toEqual([true,false,false]);
+    const foam = r.now.bowl.foam;
+    expect(r.run.cancelMix()).toBe(true);
+    tree.update(r.now,16);
+    counter.update(r.now,16);
+    expect(counter.cancelAt(cross.x,cross.y)).toBe(false);
+    expect(tree['root'].visible).toBe(false);
+    expect(r.now.bowl.foam).toBe(foam);
+  } finally {
+    painting.mockRestore();
+  }
 });

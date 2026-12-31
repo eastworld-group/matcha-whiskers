@@ -20,6 +20,7 @@ type Lesson = StationId | 'clear' | 'whisk' | 'pour' | 'paw' | 'pair' | 'cake' |
 const MIX_HINT: Readonly<Record<MixId, Lesson>> = {
   apple: 'mix-apple', honey: 'mix-honey', ube: 'mix-ube', soda: 'mix-soda', berry: 'mix-berry',
   cheese: 'mix-cheese', sugar: 'mix-sugar', sesame: 'mix-sesame', lemon: 'mix-lemon', chestnut: 'mix-chestnut',
+  spring: 'mix-spring',
 };
 const COOKS: readonly (readonly [CookerId, ItemId])[] = [['grill', 'dango'], ['iron', 'taiyaki']];
 
@@ -132,7 +133,7 @@ export class HandHint implements DayView {
     if (this.shown === 0 || !lesson || !this.screen) return;
     this.clock += dt;
     this.point(lesson, this.screen, day);
-    this.animate(lesson);
+    this.animate(lesson, day.bowl.mix?.progress ?? 0);
     if (lesson === 'mix-apple' && this.clock >= TUNING.applePeel.hint.seconds) this.circle = false;
     if (tray && this.clock >= TUNING.hint.tapLoop) this.learned.add(lesson);
   }
@@ -226,6 +227,7 @@ export class HandHint implements DayView {
       case 'mix-berry':
       case 'mix-sugar':
       case 'mix-sesame':
+      case 'mix-spring':
       case 'mix-cheese':
       case 'mix-chestnut':
       case 'mix-lemon':
@@ -264,12 +266,18 @@ export class HandHint implements DayView {
     }
   }
 
-  private animate(lesson: Lesson): void {
+  private animate(lesson: Lesson, progress: number): void {
     const { tapLoop, holdLoop, zigzagLoop } = TUNING.hint;
     if (lesson === 'kettle' || lesson === 'hold') {
       const t = (this.clock / holdLoop) % 1;
       const press = Math.min(smooth(t / 0.12), 1 - smooth((t - 0.85) / 0.12));
       this.press(0, 0, press, press, 0.7 + t * 0.9);
+    } else if (lesson === 'mix-spring') {
+      const { shoots } = TUNING.mix.spring;
+      const { foot, tip } = shoots[Math.round(progress * shoots.length)]!;
+      const t = (this.clock / holdLoop) % 1;
+      const { rx, ry } = this.screen!.bowl;
+      this.press(lerp(foot.x, tip.x, t) * rx / this.scale, lerp(foot.y, tip.y, t) * ry / this.scale, 1, 1 - t, t);
     } else if (lesson === 'mix-ube') {
       const t = (this.clock / holdLoop) % 1;
       const press = Math.min(smooth(t / 0.12), 1 - smooth((t - 0.85) / 0.12));

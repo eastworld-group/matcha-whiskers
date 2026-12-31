@@ -1,5 +1,6 @@
 import { beforeCheese, DAYS, EXTRAS, PARTS } from '../config/content';
 import { GARDEN, HOUSE } from '../config/garden';
+import { validBoard } from '../logic/board';
 import type { Progress } from '../logic/DayRun';
 import type { ItemId, UpgradeId } from '../shared/types';
 
@@ -25,12 +26,15 @@ export function loadProgress(): Progress | undefined {
   by = writerOf(kept);
   const safe = readSafe();
   safeStars = starsIn(safe?.best);
+  safePainted = safe?.painted === true;
   if (kept && isNewer(kept)) outdated = closed = true;
   if (outdated) return undefined;
   if (!kept) return recovered(safe);
   try {
-    const now = upToDate(kept);
-    if (!safe || !lostSomething(now, safe)) return now;
+    const current = upToDate(kept);
+    // A lost print alone should never cost an unfinished day.
+    const now = safePainted && !current.painted ? { ...current, painted: true, paint: safe?.paint } : current;
+    if (!safe || !lostSomething(now, safe)) return now === current ? now : recovered(now);
     // The replaced one stays at hand. Somebody may have started over in that older copy.
     try {
       localStorage.setItem(`${KEY}-before`, localStorage.getItem(KEY) ?? '');
@@ -41,7 +45,7 @@ export function loadProgress(): Progress | undefined {
     if ((kept as { road?: number }).road !== ROAD) return recovered(safe);
     const best = { ...safe.best };
     for (const [day, stars] of Object.entries(now.best ?? {})) best[Number(day)] = Math.max(stars, best[Number(day)] ?? 0);
-    return recovered({ ...safe, best });
+    return recovered({ ...safe, best, painted: now.painted || safe.painted });
   } catch {
     putAside();
     return recovered(safe);
@@ -57,6 +61,7 @@ function recovered(safe: Progress | undefined): Progress | undefined {
 /** The furthest state of this game, beside the save. Older versions know nothing of it, so they cannot spoil it. */
 const SAFE = `${KEY}-safe`;
 let safeStars = 0;
+let safePainted = false;
 const starsIn = (best: Progress['best'] = {}): number => Object.values(best).reduce((sum, stars) => sum + stars, 0);
 
 function readSafe(): Progress | undefined {
@@ -101,12 +106,17 @@ function upToDate(kept: object): Progress {
   const learned = Array.isArray(now.learned) ? now.learned.filter((lesson): boolean => typeof lesson === 'string') : undefined;
   // Only a game opened from an older save needs coins set aside on its first visit.
   // An older save or code has no first bowl waiting, even if it owns a better whisk.
-  const { oldFoam, ...rest } = now;
-  // The north road only adds days at the end. Keep the current evening or
+  const { oldFoam, board, film, painted, paint, ...rest } = now;
+  const porch = DAYS.find(plan => plan.day === now.day)?.board;
+  const uji = road >= 70;
+  // Uji only adds days at the end. Keep the current evening or
   // unfinished service exactly where it was, including all earlier purchases.
   return { ...rest, learned, reserved: now.reserved === true,
+    ...(uji && porch && validBoard(board, now.day) && { board }),
+    ...(uji && painted === true && { painted, paint: paint === 1 || paint === 2 ? paint : 0 }),
+    ...(uji && film && { film }),
     ...(oldFoam !== undefined && Number.isFinite(oldFoam) && oldFoam >= 0 && oldFoam <= 1 && { oldFoam }),
-    upgrades: { bigLight: 0, branch: 0, oven: 0, brush: 0, street: 0, ...now.upgrades },
+    upgrades: { board: 0, basket: 0, doorbell: 0, ladder: 0, bigLight: 0, branch: 0, oven: 0, brush: 0, street: 0, ...now.upgrades },
     // Older bowls know only the player's explicit choice. Let aim choose afresh.
     ...(moment && { now: { ...moment, target: moment.target ?? -1,
       ...(moment.bowl && { bowl: { ...moment.bowl, cheese: moment.bowl.cheese === true } }),
@@ -302,9 +312,12 @@ export function saveProgress(progress: Progress): 'saved' | 'old' | 'blocked' {
 /** Every evening, and whenever a day brought more stars. In between, the save itself is enough. */
 function keepSafe(progress: Progress): void {
   const stars = starsIn(progress.best);
-  if (!stars || (stars <= safeStars && !progress.evening)) return;
+  const newPaint = progress.painted && !safePainted;
+  if (!newPaint && (!stars || (stars <= safeStars && !progress.evening))) return;
   try {
-    localStorage.setItem(SAFE, JSON.stringify(portableGame(progress)));
+    const painted = safePainted || progress.painted === true;
+    localStorage.setItem(SAFE, JSON.stringify(portableGame(painted ? { ...progress, painted: true } : progress)));
+    safePainted = painted;
     safeStars = stars;
   } catch {
     // The save itself is there. This was only the second one.
@@ -361,8 +374,12 @@ export function rememberCopy(day: number, best: Progress['best']): void {
 const LOADED = `${KEY}-loaded`;
 function markOf(text: string): string {
   try {
-    const { day, coins, best, now } = JSON.parse(text) as Progress;
-    return [day, coins, starsIn(best), now?.earned ?? 0].join(' ');
+    const p = JSON.parse(text) as Progress;
+    const { day, coins, best, now, board, film } = p;
+    return JSON.stringify([day, coins, starsIn(best), now?.earned ?? 0,
+      !!p.painted, p.paint ?? 0, board?.day, board?.open, board?.chosen,
+      !!p.evening, p.told ?? 0, !!p.unread, !!p.retell, p.line ?? 0, p.lines, p.untold, !!p.joins,
+      film?.again, film?.shot, film?.pressed, film?.tasting?.stage]);
   } catch {
     return '';
   }

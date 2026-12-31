@@ -32,9 +32,9 @@ describe('taking a game along', () => {
     day: 47, road: 49, tale: 2, evening: true, told: 47, coins: 3417,
     tonight: { earned: 150, seals: 3, have: 3, foam: 12, hearts: 4 },
     best: Object.fromEntries(Array.from({ length: 47 }, (_, i) => [i + 1, 3])),
-    upgrades: { ...Object.fromEntries(PARTS.map(({ id }) => [id, 1])), sieve: 2, whisk: 3 },
+    upgrades: { ...Object.fromEntries(PARTS.slice(0, 27).map(({ id }) => [id, 1])), sieve: 2, whisk: 3 },
     gold: [5, 11, 47], friends: { kasa: 8, mochi: 3 }, garden: ['stones', 'bath'], plant: 35,
-    learned: MENU, made: { lemon: 17, dango: 120 }, feats: { silky: 89 }, guests: 402, rewards: ['guests-10', 'dango-15'],
+    learned: MENU.filter(item => item !== 'spring' && item !== 'teadumpling'), made: { lemon: 17, dango: 120 }, feats: { silky: 89 }, guests: 402, rewards: ['guests-10', 'dango-15'],
   };
   const code = toCode({ ...rich, saves: 30, by: 'old tab' });
 

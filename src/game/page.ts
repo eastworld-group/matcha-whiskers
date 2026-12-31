@@ -97,13 +97,13 @@ export function keepSave(): void {
 }
 
 /** Keeps the files of this version on the phone, so the game also opens on a train. */
-export function keepOffline(files: readonly string[]): void {
+export function keepOffline({ files, optional }: { files: readonly string[]; optional: readonly string[] }): void {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return;
   const own = [...document.querySelectorAll<HTMLScriptElement>('script[src]')].map(({ src }) => src);
   const urls = [...own, ...[...files, './icon-192.png', './manifest.webmanifest'].map((file) => new URL(file, document.baseURI).href)];
   navigator.serviceWorker
     .register('./sw.js')
     .then(() => navigator.serviceWorker.ready)
-    .then(({ active }) => active?.postMessage({ files: urls, script: own[0] }))
+    .then(({ active }) => active?.postMessage({ files: urls, optional: optional.map(file => new URL(file, document.baseURI).href), script: own[0] }))
     .catch(() => undefined);
 }

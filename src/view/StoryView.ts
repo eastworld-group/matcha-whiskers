@@ -1,6 +1,8 @@
+import { CHOICES } from '../logic/board';
 import type * as Phaser from 'phaser';
 import { ART, type ArtName } from '../config/art';
-import { castFor, isScene } from '../config/cast';
+import { FINALE, filmPaintings } from '../config/finale';
+import { castFor, isFilm, isScene } from '../config/cast';
 import { DAYS, RIGS } from '../config/content';
 import { type Layout, onButton } from '../config/layout';
 import { SCENES, speaksThere } from '../config/scenes';
@@ -14,7 +16,7 @@ import { Fireworks } from './Fireworks';
 import { LivePainting } from './LivePainting';
 import { CALM, follow, lerp, pop, smooth } from './motion';
 import { COLOUR, INK, PAINT } from './palette';
-import { blink, type PictureQueue, picture, swap } from './pictures';
+import { blink, type PictureQueue, picture, rigPaint, swap } from './pictures';
 import { SoftCat, Spring } from './SoftCat';
 import { drawFlake, drawMaple, drawPetal } from './falling';
 import { CANVAS, coverScale, focusOf, HALF, layersMiddle, layersScale, layersTop, LOOKS, paintingHeight, paintingLeft, paintingScaleX, paintingSway, paintingTop, SHEET, type Side, sideOf, type StoryPlace, storyPlace } from './storyLayout';
@@ -29,6 +31,17 @@ type Text = Phaser.GameObjects.Text;
 
 /** Shots that are one painting. */
 const PAINTED: Partial<Record<Shot, ArtName>> = {
+  rows: 'story-rows',
+  basket10: 'story-basket10',
+  bush: 'story-bush',
+  night88: 'story-night88',
+  hilltop: 'story-hilltop',
+  rolling: 'story-rolling',
+  clothagain: 'story-clothagain',
+  shed10: 'story-shed10',
+  wetagain: 'story-wetagain',
+  gate10: 'story-gate10',
+  porch10: 'story-porch10',
   photo: 'story-photo', rain: 'story-rain', spill: 'story-spill', promise: 'story-promise', goodbye: 'story-goodbye',
   tokyo: 'story-tokyo', stall: 'story-stall', letter: 'story-letter', reunion: 'story-reunion', bowls: 'story-bowls',
   map: 'story-map', snow: 'story-snow', snowcheese: 'story-snowcheese', lodge: 'story-lodge', carver: 'story-carver', whisk: 'story-whisk', festival: 'story-festival',
@@ -54,6 +67,8 @@ const LAYERS: Partial<Record<Shot, readonly ArtName[]>> = {
   home: ['intro-back'], open: ['intro-back', 'intro-inside', 'intro-shutter', 'intro-nose'],
 };
 
+const closingPictures = filmPaintings(FINALE.flatMap(shot => shot.layers));
+
 /** Every painting that this day shows. Once its morning is told, only the place and the ending are left. */
 export function scenesFor(day: number, told = false, joins = false): Set<ArtName> {
   const scenes = new Set<ArtName>(backdropsFor(day));
@@ -63,14 +78,17 @@ export function scenesFor(day: number, told = false, joins = false): Set<ArtName
     if (painted) scenes.add(painted);
     for (const layer of LAYERS[shot] ?? []) scenes.add(layer);
   }
+  if (DAYS[day - 1]?.finale) for (const name of closingPictures) scenes.add(name);
   return scenes;
 }
 
 /** Opening and travel use the same list. A resumed service has already told its morning. */
-export function picturesFor(day: number, { upgrades, friends, record, joins }: DaySnapshot, told = false): Set<ArtName> {
-  const reached = Math.max(day, ...Object.keys(record).map(Number));
-  const names = castFor(DAYS.find((plan) => plan.day === day)!, upgrades, friends, reached);
-  for (const name of scenesFor(day, told, joins)) names.add(name);
+export function picturesFor(day: number, { upgrades, friends, record, joins, painted }: DaySnapshot, told = false): Set<ArtName> {
+  const reached = Math.max(day, painted ? 70 : 0, ...Object.keys(record).map(Number));
+  const plan = DAYS.find(p => p.day === day)!;
+  // Preload the whole board so the first stroke after Start never waits for a picture.
+  const names = castFor(plan.board ? { ...plan, stations: CHOICES } : plan, upgrades, friends, reached);
+  for (const name of scenesFor(day, told, joins)) if (!isFilm(name)) names.add(name);
   return names;
 }
 
@@ -86,6 +104,7 @@ const PAWS = { apart: 98, wide: 112, high: 84, line: 10, ink: 0x5b2c1a, colour: 
 
 type Air = 'petal' | 'drop' | 'light' | 'wisp' | 'snow' | 'maple';
 const AIR: Partial<Record<Shot, Air>> = {
+  wetagain: 'drop', night88: 'light', porch10: 'petal',
   open: 'petal', photo: 'light', spill: 'light', promise: 'light', nighttrain: 'light',
   map: 'light', lodge: 'snow', note: 'wisp', sunrise: 'light',
   title: 'petal', cloth: 'petal', gust: 'petal', asleep: 'petal', awake: 'petal', home: 'petal', goodbye: 'petal', reunion: 'petal',
@@ -316,7 +335,8 @@ export class StoryView implements DayView {
     return true;
   }
 
-  update({ screen, storyLine, ending, joins, day, upgrades, tasting, act }: DaySnapshot, dtMs: number): void {
+  update(snapshot: DaySnapshot, dtMs: number): void {
+    const { screen, storyLine, ending, joins, day, upgrades, tasting, act } = snapshot;
     const dt = dtMs / 1000;
     // From the map another story can open in the same moment.
     const scene = day * 2 + Number(ending);
@@ -326,10 +346,11 @@ export class StoryView implements DayView {
       this.tale = scene;
       this.tidy(day, ending, joins);
       this.start(upgrades, ending);
+      if (snapshot.painted) swap(this.rig, rigPaint(snapshot, 'rig-8')).setScale(story.rigWidth / this.rig.width);
     }
     if (!this.open) {
       // Grandma's first bowl is in the middle of the story: its pictures are needed again soon.
-      if (!this.space.visible) return tasting ? undefined : this.tidy(day, true, joins);
+      if (!this.space.visible) return tasting || snapshot.film?.again ? undefined : this.tidy(day, true, joins);
       this.space.setAlpha(this.space.alpha - dt * story.fade);
       this.cat.mesh.setAlpha(Math.min(this.cat.mesh.alpha, solid(this.space.alpha)));
       this.paws.setAlpha(Math.min(this.paws.alpha, solid(this.space.alpha)));
@@ -614,7 +635,7 @@ export class StoryView implements DayView {
     if (full && !this.waits && alive.name !== name) {
       alive.rest();
       const scene = SCENES[shot];
-      if (name && scene && painting.texture.key === name) {
+      if (name && scene && (scene.cats.length || scene.swings) && painting.texture.key === name) {
         alive.wake(painting, name, scene, sideOf(shot));
         this.space.moveAbove(alive.mesh as never, painting as never);
       }
@@ -873,7 +894,8 @@ export class StoryView implements DayView {
     this.dressed = who;
     const { x, y } = PAWS.colour;
     const { apart, wide, high, line } = PAWS;
-    this.paws.clear().fillStyle(this.scene.textures.getPixel(x, y, face)?.color ?? COLOUR.paper).lineStyle(line, PAWS.ink);
+    const colour = this.scene.textures.getPixel(Math.round(x * this.cat.width / 640), Math.round(y * this.cat.height / 760), face);
+    this.paws.clear().fillStyle(colour?.color ?? COLOUR.paper).lineStyle(line, PAWS.ink);
     for (const side of [-1, 1]) this.paws.fillEllipse(side * apart, 0, wide, high).strokeEllipse(side * apart, 0, wide, high);
   }
 
@@ -902,9 +924,11 @@ const FACES: Partial<Record<Speaker, Partial<Record<Mood, Faces>>>> = {};
 
 function namesOf(who: Speaker, mood: Mood): Faces {
   const cat = `${who}-chat-idle` in ART ? `${who}-chat` : who;
-  const calm = `${cat}-idle` as ArtName;
+  // Postie and the twins have seated expressions but no separate chat sheet.
+  const calm = (`${cat}-idle` in ART ? `${cat}-idle` : `${cat}-wait`) as ArtName;
   const wish = `${cat}-${mood}`;
-  return [wish in ART ? (wish as ArtName) : calm, calm, `${calm}-blink` as ArtName];
+  const closed = `${calm}-blink`;
+  return [wish in ART ? (wish as ArtName) : calm, calm, closed in ART ? closed as ArtName : calm];
 }
 
 /** Seconds until the words of a line begin. The wind blows first. */

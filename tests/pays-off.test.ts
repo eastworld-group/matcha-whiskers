@@ -39,6 +39,7 @@ describe('the evening shop on the whole road', () => {
       expect(now.day).toBe(day);
       if (needs) expect(now.upgrades[needs]).toBe(1);
       if (day > 56) robot.usePairs = true;
+      if (day === 70) robot.aimForSilkyGoal = true;
       robot.playDay();
       expect(now.served, `day ${day}`).toBe(now.totalGuests);
       if (day <= 56 && now.stars === 3) three++;

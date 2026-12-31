@@ -1,6 +1,6 @@
 import type * as Phaser from 'phaser';
 import { expect, it, vi } from 'vitest';
-import { ART, isTalking, type ArtName } from '../src/config/art';
+import { ART, UJI_ART, isTalking, type ArtName } from '../src/config/art';
 import { castFor, isGarden, NAMES } from '../src/config/cast';
 import { CHAPTERS, CONTEST, DAYS, EXTRAS, FEATS, menuOf, PARTS, RAIN, isOnStand, recipeFor, RIGS, STAND_ART } from '../src/config/content';
 import { GUESTS, REGULARS } from '../src/config/guests';
@@ -19,6 +19,7 @@ const props: Record<StationId, ArtName[]> = {
   roast: ['hojicha-jar', 'hojicha-open', 'hojicha-sifter', 'hojicha-sifter-1', 'hojicha-sifter-2', 'hojicha-sifter-3', 'hojicha'], sugar: ['sugar-jar', 'sugar-spoon', 'sugar'],
   ube: ['ube-yam', 'ube-jug', 'ube'], sesame: ['sesame-jar', 'pestle', 'sesame'],
   lemon: ['lemon-crate', 'lemon-half', 'squeezer', 'lemon'], chestnut: ['chestnut-basket', 'piping-bag', 'chestnut'],
+  spring: ['spring', 'spring-twig', 'spring-shoot', 'spring-branch', 'spring-leaf'],
   apple: ['apple-crate', 'apple', 'apple-whole', 'apple-bare', 'apple-flower', 'apple-peel'],
   sifter: ['sifter'], kettle: ['kettle'],
 };
@@ -232,10 +233,13 @@ it('keeps late sprites transparent, measures portraits on arrival and ignores a 
   expect(small.paint(1)).toBe(false);
 });
 
-it('loads one background file per idle turn in first-use order and leaves cast textures installed', () => {
+it.each([1,70])('loads one background file per idle turn in first-use order and leaves cast textures installed, reached %i', reached => {
   const here = castFor(DAYS[0]!);
   const order = new Set<ArtName>();
-  for (const plan of DAYS.slice(1)) for (const name of castFor(plan)) if (!here.has(name)) order.add(name);
+  for (const plan of DAYS.slice(1)) for (const name of castFor(plan)) {
+    if (reached === 1 && (name in UJI_ART || name === 'place-uji')) continue;
+    if (!here.has(name)) order.add(name);
+  }
   const requests: ArtName[] = [];
   const scene = {
     textures: { exists: (name: ArtName) => here.has(name), remove: (name: ArtName) => here.delete(name) },
@@ -248,12 +252,13 @@ it('loads one background file per idle turn in first-use order and leaves cast t
   const queue = new PictureQueue(scene);
   vi.stubGlobal('requestIdleCallback', (idle: () => void) => idle());
   try {
-    queue.after(1);
+    queue.after(1, reached);
     for (let i = 0; i < NAMES.length + DAYS.length; i++) {
       const before = requests.length;
       queue.schedule();
       expect(requests.length - before).toBeLessThanOrEqual(1);
     }
+    if (reached === 1) expect(requests.filter(name => name in UJI_ART || name === 'place-uji')).toEqual([]);
     expect(requests.slice(0, order.size)).toEqual([...order]);
     queue.keep(new Set());
     for (const name of order) expect(here.has(name), name).toBe(true);

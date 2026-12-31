@@ -175,7 +175,7 @@ it('selects the right part of the road from either pin and lets each ticket chan
 
 it('opens the last leaf, fits every line and shows each new friend’s favourite', () => {
   const book = new BookView(scene());
-  const guests = REGULARS.slice(-3);
+  const guests = REGULARS.slice(-5, -2);
   expect(guests).toEqual(['yama', 'ringo', 'sasa']);
   const friends = Object.fromEntries(guests.map(guest => [guest, 3]));
   const now = { home: true, friends } as DaySnapshot;

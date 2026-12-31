@@ -141,6 +141,14 @@ export const GUESTS: Readonly<Record<GuestId, Regular>> = {
     name: 'Sasa', habit: 'other', from: 62, likes: 'chime', about: 'Makes paper from old wishes', wish: 'Not the same as the last one',
     trait: 'Curious', says: { hello: ['And your wish?', 'And yours?'], waits: ['What did they get?'], glad: ['Oh, a new one!'], fine: ['One for me, too!'] },
   },
+  chiyo: {
+    name: 'Chiyo', habit: 'exact', from: 64, size: 0.9, likes: 'tea', about: 'Counts the nights in song', wish: 'To the line, and silky foam',
+    trait: 'Musical', says: { hello: ['Two leaves and a bud!', 'Eighty-six, eighty…'], waits: ['Was that eighty-seven?'], glad: ['Eighty-eight! Just right!'], fine: ['Let us count again.'] },
+  },
+  mugi: {
+    name: 'Mugi', habit: 'same', from: 65, likes: 'bench', about: 'Has eyes only for the grill', wish: 'The same as the last one',
+    trait: 'Smitten', says: { hello: ['The same, please!', 'Is Kiku here?'], waits: ['That is my basket!'], glad: ['Just like hers!'], fine: ['Mm. Very… good.'] },
+  },
 };
 
 /** The order of the pages: as you meet them on the road. */
@@ -184,5 +192,7 @@ export const MANNERS: Readonly<Record<GuestId, Manner>> = {
   yama:    { move: 'nod',    strength: 0.38, beats: 1, seconds: 1.95, sip: 0.54 },
   ringo:   { move: 'spring', strength: 0.88, beats: 3, seconds: 1.14, sip: 0.05 },
   sasa:    { move: 'peek',   strength: 0.84, beats: 2, seconds: 1.26, sip: 0.19 },
+  chiyo:   { move: 'sway',   strength: 0.46, beats: 3, seconds: 1.85, sip: 0.38 },
+  mugi:    { move: 'peek',   strength: -0.95, beats: 2, seconds: 1.25, sip: 0.24 },
   natsu:   { move: 'tilt',   strength: 0.92, beats: 1, seconds: 1.06, sip: 0.28 },
 };

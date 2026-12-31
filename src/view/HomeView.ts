@@ -13,7 +13,7 @@ import {
 import { CALM, follow, smooth } from './motion';
 import { lampsLit, TruckParts } from './moments';
 import { COLOUR, INK, PAINT } from './palette';
-import { blink, Crisp, picture, swap } from './pictures';
+import { blink, Crisp, picture, rigPaint, swap } from './pictures';
 import { SoftCat } from './SoftCat';
 import { label, sharpen } from './text';
 import { backdropsFor } from './TruckView';
@@ -229,8 +229,15 @@ export class HomeView implements DayView {
     return made;
   }
 
-  private arrive({ fresh, gardenOpen, stop, day, screen, record, upgrades }: DaySnapshot): void {
-    this.places = homeButtons(fresh, gardenOpen);
+  private arrive({ fresh, gardenOpen, painted, stop, day, screen, record, upgrades }: DaySnapshot): void {
+    this.places = homeButtons(fresh, gardenOpen, painted);
+    if (painted && !this.buttons.some(b => b.id === 'watch')) {
+      const body = this.scene.add.container(0,0,[
+        this.art.image('tile'), this.art.image('play').setY(-12), this.write(18,0,16,'Film'),
+      ]);
+      this.front.add(body);
+      this.buttons.push({ id:'watch', body });
+    }
     this.saveWord.setText(fresh ? 'Load' : 'Save');
     this.saveDot.setVisible(!fresh && copyDue(record, this.copiedThrough()));
     for (const { id, body } of this.buttons) {
@@ -260,7 +267,11 @@ export class HomeView implements DayView {
     this.backdrop.setScale(scale).setPosition(width / 2, floor - h * 0.45 * scale);
   }
 
-  private idle(dt: number, { upgrades }: DaySnapshot, lit: boolean): void {
+  private idle(dt: number, day: DaySnapshot, lit: boolean): void {
+    const { upgrades } = day;
+    if (day.painted) {
+      swap(this.truck, rigPaint(day, 'rig-8')).setScale(TRUCK.h / this.truck.height);
+    }
     const { clock, truck, chasen, hana } = this;
     truck.scaleY = truck.scaleX * (1 + (CALM ? 0 : feel.idle * Math.sin(clock * TAU / feel.idleSeconds)));
     this.fittings.follow(truck, upgrades, lit);

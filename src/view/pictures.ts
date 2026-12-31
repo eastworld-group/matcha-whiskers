@@ -1,7 +1,8 @@
+import { drawPaw } from './ArtSheet';
 import type * as Phaser from 'phaser';
-import { ART, type ArtName } from '../config/art';
+import { ART, UJI_ART, type ArtName } from '../config/art';
 import { DAYS, EXTRAS } from '../config/content';
-import { castFor, isGarden, isScene, NAMES, SWEETS } from '../config/cast';
+import { castFor, isFilm, isGarden, isScene, NAMES, SWEETS } from '../config/cast';
 import { TUNING } from '../config/tuning';
 import type { DaySnapshot, DrinkId, ItemId, ToolId } from '../shared/types';
 
@@ -13,26 +14,40 @@ export const PICTURE_FILES: readonly string[] = NAMES.flatMap((name) => FILES[`.
 /** Where the picture with this name is. */
 export const fileOf = (name: ArtName): string | undefined => FILES[`../../assets/web/${name}.webp`];
 
-const SCENES = NAMES.filter(isScene);
+/** The last stop of chapter nine is the first time we need tomorrow's Uji art.
+ * Already seen optional assets can stay on disk across visits. */
+export const beforeUji = 63;
+const later = (name: ArtName, reached: number) =>
+  reached < beforeUji && (name in UJI_ART || name === 'place-uji');
+export function offlinePictures(day: number) {
+  const files: string[] = [], optional: string[] = [];
+  for (const name of NAMES) {
+    const url = fileOf(name);
+    if (url) (isFilm(name) || later(name,day) ? optional : files).push(url);
+  }
+  return { files, optional };
+}
+
+const SCENES = NAMES.filter(name => isScene(name) && !isFilm(name));
 const GARDEN = NAMES.filter((name) => isGarden(name) || name.startsWith('house-'));
 
 /** Queue the opening pictures in preload, or the missing ones for a later day. */
 export function loadPictures(scene: Phaser.Scene, names: Iterable<ArtName>): void {
-  for (const name of names) queue(scene, name);
+  for (const name of names) if (!isFilm(name)) queue(scene, name);
 }
 
-export function missingPictures(scene: Phaser.Scene, names: Iterable<ArtName> = NAMES.filter((name) => !isScene(name) && !isGarden(name))): ArtName[] {
-  return Array.from(names).filter((name) => !scene.textures.exists(name));
+export function missingPictures(scene: Phaser.Scene, names: Iterable<ArtName> = NAMES.filter((name) => !isScene(name) && !isGarden(name) && !isFilm(name))): ArtName[] {
+  return Array.from(names).filter((name) => !isFilm(name) && !scene.textures.exists(name));
 }
 
 /** Build just one day's list at a time, away from Start and the frame that opens a day.
  * Wrap around for old saves. Yield even on an empty day to bound the work per idle turn. */
-function* roadAfter(day: number): Generator<ArtName | null> {
+function* roadAfter(day: number, reached: number): Generator<ArtName | null> {
   const seen = new Set<ArtName>();
   const start = DAYS.findIndex((plan) => plan.day === day);
   for (let i = 1; i <= DAYS.length; i++) {
     for (const name of castFor(DAYS[(start + i) % DAYS.length]!)) {
-      if (seen.has(name)) continue;
+      if (isFilm(name) || later(name,reached) || seen.has(name)) continue;
       seen.add(name);
       yield name;
     }
@@ -51,13 +66,78 @@ export class PictureQueue {
   private scheduled = false;
   private stopped = false;
 
-  constructor(private readonly scene: Phaser.Scene) {}
+  constructor(private readonly scene: Phaser.Scene, private readonly filmFile = fileOf) {}
 
-  after(day: number): void {
-    this.road = roadAfter(day);
+  after(day: number, reached = day): void {
+    this.road = roadAfter(day, reached);
     this.tomorrow = true;
     this.paintings = [];
     this.page = [];
+  }
+
+  private filmSet = new Set<ArtName>();
+  private readonly requests = new Map<ArtName, HTMLImageElement>();
+  private readonly shared = new Set<ArtName>();
+
+  /** Decode outside the day loader. A skipped picture can never block a day
+   * or enter the texture manager after its last user has detached. */
+  film(names: Set<ArtName>): void {
+    const { scene, filmSet, requests } = this;
+    this.filmSet = names;
+    for (const name of filmSet) {
+      if (names.has(name) || !isFilm(name)) continue;
+      const pending = requests.get(name);
+      if (pending) {
+        pending.onload = pending.onerror = null;
+        pending.removeAttribute('src');
+        requests.delete(name);
+      }
+      if (scene.textures.exists(name)) scene.textures.remove(name);
+    }
+    for (const name of names) {
+      if (scene.textures.exists(name) || requests.has(name)) continue;
+      const url = this.filmFile(name);
+      if (!url) continue;
+      if (!isFilm(name)) {
+        // Existing cast pictures are shared with the day, book and garden.
+        this.shared.add(name);
+        continue;
+      }
+      const image = new Image();
+      requests.set(name, image);
+      image.onload = () => {
+        if (requests.get(name) !== image) return;
+        requests.delete(name);
+        if (!this.stopped && this.filmSet.has(name)) scene.textures.addImage(name, image);
+      };
+      image.onerror = () => { if (requests.get(name) === image) requests.delete(name); };
+      image.src = url;
+    }
+    this.loadShared();
+  }
+
+  private readonly loadShared = (): void => {
+    const { scene, shared } = this;
+    if (!this.filmSet.size && shared.size) shared.clear();
+    if (this.stopped || !shared.size) return;
+    if (scene.load.isLoading()) {
+      scene.load.off('complete', this.loadShared);
+      scene.load.once('complete', this.loadShared);
+      return;
+    }
+    let queued = false;
+    for (const name of shared) {
+      if (this.filmSet.has(name) && !scene.textures.exists(name) && queue(scene, name)) queued = true;
+    }
+    shared.clear();
+    if (queued) scene.load.start();
+  };
+
+  filmReady(names: ReadonlySet<ArtName>): boolean {
+    for (const name of names) {
+      if (!this.scene.textures.exists(name) && (this.requests.has(name) || (!isFilm(name) && this.filmFile(name)))) return false;
+    }
+    return true;
   }
 
   /** An open page should not have to wait for the last stop of the road. */
@@ -68,13 +148,13 @@ export class PictureQueue {
   /** Called after StoryView has detached the paintings that are leaving. */
   keep(scenes: ReadonlySet<ArtName>): void {
     const { textures } = this.scene;
-    for (const name of SCENES) if (!scenes.has(name) && textures.exists(name)) textures.remove(name);
+    for (const name of SCENES) if (!this.filmSet.has(name) && !scenes.has(name) && textures.exists(name)) textures.remove(name);
     this.paintings = missingPictures(this.scene, scenes);
   }
 
   /** Safari without idle callbacks gets the same one-file limit. */
   schedule(): void {
-    if (this.stopped || this.scheduled || this.pending || (!this.road && !this.paintings.length && !this.page.length) || this.scene.load.isLoading()) return;
+    if (this.filmSet.size || this.stopped || this.scheduled || this.pending || (!this.road && !this.paintings.length && !this.page.length) || this.scene.load.isLoading()) return;
     this.scheduled = true;
     if (typeof requestIdleCallback === 'function') requestIdleCallback(this.idle);
     else requestAnimationFrame(this.idle);
@@ -82,11 +162,12 @@ export class PictureQueue {
 
   stop(): void {
     this.stopped = true;
+    this.film(new Set());
   }
 
   private readonly idle = (): void => {
     this.scheduled = false;
-    if (this.stopped || this.pending || this.scene.load.isLoading()) return;
+    if (this.filmSet.size || this.stopped || this.pending || this.scene.load.isLoading()) return;
     let name = this.page.shift() ?? (this.tomorrow ? undefined : this.paintings.shift());
     while (!name && this.road) {
       const next = this.road.next();
@@ -179,8 +260,33 @@ export function picture(scene: Phaser.Scene, name: ArtName, width?: number): Ima
   return image;
 }
 
+export const PAINTED_RIGS = ['rig-new', 'rig-new-blue', 'rig-new-cherry'] as const;
+export const rigPaint = (day: Pick<DaySnapshot, 'painted' | 'paint'>, old: ArtName): ArtName =>
+  day.painted ? PAINTED_RIGS[day.paint] : old;
+
+// Only compose once per colour. The tiny indigo patch travels with the truck, even when it bounces.
+function printed(image: Image, name: ArtName): Image {
+  const textures = image.scene.textures;
+  const key = name + '-prints';
+  if (image.texture.key === key) return image;
+  if (!textures.exists(key)) {
+    const canvas = textures.createCanvas(key, 900, 620)!;
+    const pen = canvas.getContext();
+    pen.drawImage(textures.get(name).getSourceImage() as HTMLImageElement, 0, 0, 900, 620);
+    for (const [x,y,size] of [[391,476,0.94],[424,478,0.72],[457,476,0.9]] as const) {
+      pen.save();
+      pen.translate(x,y);
+      drawPaw(pen,size,x === 457 ? '#fff8d8' : '#ced0c0');
+      pen.restore();
+    }
+    canvas.refresh();
+  }
+  return image.setTexture(key).setOrigin(0.5,1);
+}
+
 /** Shows another picture on the same image, with its own anchor. */
 export function swap(image: Image, name: ArtName): Image {
+  if (name.startsWith('rig-new') && image.scene?.textures.exists(name)) return printed(image, name);
   if (image.texture.key === name || waiting.get(image)?.name === name) return image;
   waiting.delete(image);
   const { x, y } = ART[name];

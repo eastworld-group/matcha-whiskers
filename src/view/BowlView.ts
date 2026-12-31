@@ -26,7 +26,7 @@ const flourish = TUNING.whisk.flourish;
 /** The rim that fills up, in drawing units, and its two colours. */
 const RIM = { rx: 111, ry: 76, y: -4, width: 8, steps: 120, done: 0x8cc06a, silky: 0xfbd868, water: 0x8fcfe6, near: 0xd6ecb8, right: 0x8cc06a, mark: 0x4f7f3a };
 /** Its colour while something is worked in. */
-const MIXES: Readonly<Record<MixId, number>> = { cheese: 0xbbe1ed, apple: 0xe76a58, honey: 0xf6b13c, ube: 0xa978d4, soda: 0x8fd3d6, berry: 0xf2808e, sugar: 0x8a5230, sesame: 0x6d625c, lemon: 0xf2cc3e, chestnut: 0xcda271 };
+const MIXES: Readonly<Record<MixId, number>> = { spring: 0xa3cd72, cheese: 0xbbe1ed, apple: 0xe76a58, honey: 0xf6b13c, ube: 0xa978d4, soda: 0x8fd3d6, berry: 0xf2808e, sugar: 0x8a5230, sesame: 0x6d625c, lemon: 0xf2cc3e, chestnut: 0xcda271 };
 const BUBBLES = 14;
 /** Stripes of brown sugar, side by side on the tea. */
 const STRIPES = [-34, 0, 34];
@@ -557,6 +557,14 @@ export class BowlView implements View {
     const gold = clamp01((foam - fine) / (silky - fine));
     arc(ring, green, RIM.width, RIM.done);
     arc(ring, gold, RIM.width, RIM.silky);
+    // Two pairs of raised stitches on either side of the crown once the gold lap closes.
+    if (foamStage === 3) {
+      for (let i = -2; i <= 2; i++) if (i) {
+        const tick = i * 0.04;
+        arc(ring, tick + 0.006, RIM.width + 5, COLOUR.ink, tick - 0.006);
+        arc(ring, tick + 0.004, RIM.width + 2, COLOUR.paper, tick - 0.004);
+      }
+    }
     if (oldFoam === null || oldFoam >= silky) return;
     // On the second lap the old whisk can still be finishing its first.
     const tick = oldFoam < fine ? oldFoam / fine : (oldFoam - fine) / (silky - fine);

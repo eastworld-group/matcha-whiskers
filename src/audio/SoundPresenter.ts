@@ -1,3 +1,4 @@
+import { FILM, type Cue as FilmCue } from '../config/finale';
 import { DAY_SOUND as day, PARTY_LOOK as look, SURROUNDINGS, coinCount, lanternCount, lanternTarget, stagger } from '../config/partyTuning';
 import { linesOf } from '../config/story';
 import { TUNING } from '../config/tuning';
@@ -318,7 +319,7 @@ export class SoundPresenter implements Presenter {
     if (!now.act) this.actShot = undefined;
     else this.actShot ??= linesOf(now)[now.storyLine]?.shot;
     const still = now.home || now.paused;
-    this.covered = still || now.recipe !== null;
+    this.covered = still || now.recipe !== null || now.screen === 'film';
     // Also after opening a day that was left in the middle of a party.
     this.lamps = lanternCount(now.upgrades.bigLight);
     this.cursor = now.lanterns ?? 0;
@@ -340,6 +341,10 @@ export class SoundPresenter implements Presenter {
     this.stepIn = serving && now.waiter.walking ? this.stepIn - dt : day.stepGap / 2;
     this.callIn -= dt;
     voices?.music.listen(this.mute.music);
+    if (now.screen === 'film' && !now.home) {
+      if (now.paused) voices?.music.holdFilm();
+      return;
+    }
     if (!voices || this.mute.muted || voices.context.state !== 'running') return;
     const works = !still && (now.bowl.whisking || this.pouring || now.bowl.mix?.held === true);
     const tune = now.home ? 'hills' : tuneFor(now);
@@ -360,6 +365,28 @@ export class SoundPresenter implements Presenter {
     for (const [wait, tone] of around.calls[Math.floor(Math.random() * around.calls.length)]!) this.tap(tone, wait);
   }
 
+  /** Start only once the picture is on screen. All effects share master gain. */
+  film(shot: number, seconds: number): void {
+    const v = this.voices;
+    if (!v || v.context.state !== 'running') return;
+    if (this.mute.muted) return v.music.holdFilm();
+    v.music.listen(this.mute.music);
+    v.music.film(shot, seconds);
+    glide(v.context, v.place.gain, 0, FILM.fadeAudio);
+  }
+
+  cue(cue: FilmCue): void {
+    if (this.mute.muted) return;
+    const fx = FILM.sound;
+    switch (cue) {
+      case 'bell': return this.bells(sound.door);
+      case 'cloth': this.air(fx.wind); return this.air(fx.flap, fx.wind[3]);
+      case 'cup': this.tap(fx.cup); return this.tap(fx.piece, fx.delay);
+      case 'shutter': this.air(fx.shutter); return this.tap(fx.click, fx.delay);
+      case 'paw': this.air(fx.paint); return this.tap(fx.paw);
+    }
+  }
+
   /** A button on a page. The ones that do something heard have a sound of their own. */
   button(): void {
     this.tap(day.button);
@@ -377,7 +404,7 @@ export class SoundPresenter implements Presenter {
 
   private hum(id: number, cue: { readonly volume: number; readonly attack: number; readonly decay: number; readonly up: number }, wait = 0): void {
     const who = this.guests.find((guest) => guest.id === id);
-    const hz = who ? sound.guests[who.guest] : sound.voices.cat[1];
+    const hz = who && who.guest in sound.guests ? sound.guests[who.guest as keyof typeof sound.guests] : sound.voices.cat[1];
     this.tap([hz, hz * cue.up, cue.volume, cue.attack, cue.decay], wait);
   }
 

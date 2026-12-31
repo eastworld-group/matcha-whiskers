@@ -39,6 +39,7 @@ const HELD: Readonly<Record<MixId, { readonly art: ArtName; readonly height: num
   sugar: { art: 'sugar-spoon', height: 98, x: 0.5, y: 1, lean: 0.1, up: 2, goes: { x: 0.85, y: 0.85 } },
   sesame: { art: 'pestle', height: 104, x: 0.5, y: 0.98, lean: 0.14, up: 2, goes: { x: 1, y: 1 } },
   apple: { art: 'peeler-1', height: 0, x: 0.5, y: 0.5, lean: 0, up: 0, goes: { x: 0, y: 0 } },
+  spring: { art: 'spring-twig', height: 0, x: 0.5, y: 1, lean: 0, up: 0, goes: { x: 0, y: 0 } },
   chestnut: { art: 'piping-bag', height: 94, x: 0.5, y: 333 / 340, lean: 0, up: 0, goes: { x: 1, y: 1 } },
   // Turned on the press, see `moveLemon`.
   lemon: { art: 'lemon-half', height: 0, x: 0.5, y: 0.5, lean: 0, up: 0, goes: { x: 0, y: 0 } },
@@ -141,8 +142,28 @@ export class ToolsView implements View {
     this.brush = brush;
     const sieve = this.scene.snapshot.bowl.roast ? BROWN[toolArt('sieve', upgrades)] ?? 'hojicha-sifter' : toolArt('sieve', upgrades);
     if (this.sifter.texture.key !== sieve) swap(this.sifter, sieve).setScale(SIFTER_WIDTH / this.sifter.width);
-    swap(this.whisk, toolArt('whisk', upgrades));
+    const { day, tasting } = this.scene.snapshot;
+    if (day === 70 && tasting) this.smallWhisk();
+    else swap(this.whisk, toolArt('whisk', upgrades)).setScale(scaleFor(this.whisk, WHISK_HEIGHT));
     if (this.kettle.texture.key !== toolArt('kettle', upgrades)) swap(this.kettle, toolArt('kettle', upgrades)).setOrigin(SPOUT_TIP.x, SPOUT_TIP.y);
+  }
+
+  /** Lift the keepsake off its folded cloth, pivoting at the middle of the bristles. */
+  private smallWhisk(): void {
+    const key = 'keepsake-in-use';
+    if (this.whisk.texture.key === key) return;
+    const { textures } = this.scene;
+    if (!textures.exists(key)) {
+      const canvas = textures.createCanvas(key, 300, 300)!;
+      const pen = canvas.getContext();
+      pen.translate(150, 239);
+      pen.rotate(-Math.PI / 5);
+      pen.translate(-110, -201);
+      pen.clip(new Path2D('M 51 158 Q 50 141 76 135 L 133 94 L 145 88 L 190 17 L 240 44 L 193 119 L 177 137 L 161 220 Q 151 234 126 229 Q 67 218 51 158 Z'));
+      pen.drawImage(textures.get('small-whisk').getSourceImage() as HTMLImageElement, 0, 0);
+      canvas.refresh();
+    }
+    this.whisk.setTexture(key).setOrigin(0.5,239/300).setScale(WHISK_HEIGHT / 300);
   }
 
   update(snapshot: GameSnapshot, dtMs: number): void {
@@ -269,7 +290,7 @@ export class ToolsView implements View {
   }
 
   /** The whisk itself never lags behind the finger. Only its lean does. */
-  private moveWhisk({ phase, whisk, whiskLevel, whisking, ice, fizz, berries, honey, ube, sugar, sesame, lemon, chestnut, cheese }: GameSnapshot, dt: number): void {
+  private moveWhisk({ phase, whisk, whiskLevel, whisking, ice, fizz, berries, honey, ube, sugar, sesame, lemon, chestnut, cheese, spring, mix }: GameSnapshot, dt: number): void {
     const { leanPerSpeed, leanLimit, leanLag, quickerPerLevel } = TUNING.whisk;
     const lean = whisking ? TUNING.whisk.lean : TUNING.whisk.restLean;
     this.whisk.setVisible(phase === 'whisk');
@@ -280,7 +301,7 @@ export class ToolsView implements View {
     }
     // At once under the finger, softly when it first arrives by itself.
     // Once something is in, the drink is shown without a whisk on top of it.
-    const topped = ice > 0 || fizz || berries > 0 || honey || ube || sugar || sesame || lemon || chestnut || cheese;
+    const topped = ice > 0 || fizz || berries > 0 || honey || ube || sugar || sesame || lemon || chestnut || cheese || spring || mix?.what === 'spring';
     this.whisk.setAlpha(whisking ? 1 : follow(this.whisk.alpha, topped ? 0 : 1, ui.whiskFade, dt));
     this.whisk.setPosition(whisk.x * BOWL_UNITS, whisk.y * BOWL_UNITS * BOWL_TILT);
     // Nobody holds it: it leans on the rim, out of the way.

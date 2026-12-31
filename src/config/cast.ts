@@ -3,6 +3,7 @@ import { ART, isTalking, type ArtName } from './art';
 import { CHAPTERS, COMING, CONTEST, DAYS, EXTRAS, FEATS, menuOf, PARTS, RAIN, recipeFor, RIGS, isOnStand, STAND_ART, type DayPlan } from './content';
 import { GUESTS, REGULARS } from './guests';
 import { hanaOn } from './hana';
+import { DRINKS, resolveBoard } from '../logic/board';
 import { TASKS } from './tasks';
 import { TUNING } from './tuning';
 
@@ -10,13 +11,16 @@ export const NAMES = Object.keys(ART) as ArtName[];
 export const isScene = (name: ArtName): boolean =>
   /^(story|intro|bg|wide)-/.test(name) || (isTalking(name) && !/^(grandma|chasen)-/.test(name));
 
+/** Layers of the film at the end. They come and go shot by shot. */
+export const isFilm = (name: ArtName): boolean => name.startsWith('end-');
+
 /** Two house pieces also appear on the task board, before a first garden visit. */
 const icons = new Set(TASKS.map(({ icon }) => icon));
 export const isGarden = (name: ArtName): boolean => !icons.has(name) && /^(garden|house|rest)-/.test(name);
 
 export const SWEETS: Readonly<Partial<Record<ItemId, readonly ArtName[]>>> = {
   ricecake: [STAND_ART.ricecake.piece], takoyaki: [STAND_ART.takoyaki.piece], maplecake: [STAND_ART.maplecake.piece],
-  pie: [STAND_ART.pie.piece], zunda: [STAND_ART.zunda.piece],
+  teadumpling: [STAND_ART.teadumpling.piece], pie: [STAND_ART.pie.piece], zunda: [STAND_ART.zunda.piece],
   dango: ['dango-golden', 'dango-2', 'dango-3'],
   cake: ['cake-slice', 'cake-slice-2', 'cake-slice-3'],
   taiyaki: ['taiyaki-golden', 'taiyaki-2', 'taiyaki-3'],
@@ -24,11 +28,11 @@ export const SWEETS: Readonly<Partial<Record<ItemId, readonly ArtName[]>>> = {
 
 /** A drink can be made, parked or poured away even if nobody ordered it. */
 const drinks: Record<Exclude<StationId, 'sifter' | 'kettle' | 'apple'>, ItemId> = {
-  milk: 'latte', ice: 'iced', soda: 'float', berry: 'strawberry', roast: 'hojicha',
-  cheese: 'snowcheese', honey: 'honey', ube: 'ube', sugar: 'sugar', sesame: 'sesame', lemon: 'lemon', chestnut: 'chestnut',
+  ...DRINKS, cheese: 'snowcheese',
 };
 /** Things in the paw or bowl in addition to the recipe illustrations. */
 const props: Partial<Record<StationId, readonly ArtName[]>> = {
+  spring: ['spring-leaf', 'spring-branch', 'spring-shoot'],
   apple: ['peeler-1', 'apple-crate', 'apple-peel', 'apple', 'apple-whole', 'apple-bare', 'apple-flower'], ice: ['ice-cube'], berry: ['masher'], roast: ['hojicha-open', 'hojicha-sifter-1', 'hojicha-sifter-2', 'hojicha-sifter-3'], ube: ['ube-jug'], lemon: ['lemon-half'],
 };
 
@@ -57,9 +61,11 @@ const firstUse = new Map(DAYS.map(({ needs, day }) => [needs, day]));
 
 /** Permanent art for service and the evening, including what can be bought before leaving.
  * On a replay the shelves still follow the furthest day. The story paintings are evicted separately. */
-export function castFor(plan: DayPlan, upgrades: Levels = {}, friends: DaySnapshot['friends'] = {}, reached = plan.day): Set<ArtName> {
+export function castFor(plan: DayPlan, upgrades: Levels = {}, friends: DaySnapshot['friends'] = {}, reached = plan.day, chosen?: readonly StationId[]): Set<ArtName> {
+  if (plan.board && chosen) plan = resolveBoard(plan, chosen);
   const { day, stop, stations } = plan;
   const cast = new Set(common);
+  if (reached >= 70) for (const rig of ['rig-new', 'rig-new-blue', 'rig-new-cherry'] as const) cast.add(rig);
   for (const { icon, from } of TASKS) if (from <= reached + 1) cast.add(icon);
   const add = (names?: readonly ArtName[]) => { if (names) for (const name of names) cast.add(name); };
   const cat = (name: string) => add(poses.get(name));

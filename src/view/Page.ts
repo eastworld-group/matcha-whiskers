@@ -21,6 +21,7 @@ export abstract class Page implements DayView {
   protected held: string | null = null;
   protected shown = 0;
   protected open = false;
+  private suspended = false;
   /** Canvas pixels per unit of the page. */
   protected sharpness = 1;
   protected readonly shade: Phaser.GameObjects.Graphics;
@@ -42,7 +43,7 @@ export abstract class Page implements DayView {
 
   /** Lies over the evening, even if it is just closing. */
   get visible(): boolean {
-    return this.open || this.shown > 0;
+    return !this.suspended && (this.open || this.shown > 0);
   }
 
   show(): void {
@@ -71,13 +72,20 @@ export abstract class Page implements DayView {
 
   /** The button under the finger, or 'none' for the page itself: nothing below it may be touched. */
   buttonAt(x: number, y: number): string | null {
-    if (!this.open || this.shown < 1) return null;
+    if (!this.open || this.shown < 1 || this.suspended) return null;
     const px = (x - this.centreX) / this.scale;
     const py = (y - this.centreY) / this.scale;
     return onButton(BACK, px, py, this.scale) ? 'page-close' : this.touch(px, py);
   }
 
   update(day: DaySnapshot, dtMs: number): void {
+    // A replay is a temporary cover. Keep the selected chapter and ticket.
+    this.suspended = !!day.film?.again && this.open;
+    if (this.suspended) {
+      this.shade.setVisible(false);
+      this.panel.setVisible(false);
+      return;
+    }
     const dt = dtMs / 1000;
     if (day.screen !== 'dayEnd' && !day.home && !day.paused) this.open = false;
     this.shown = this.open ? Math.min(1, this.shown + dt * ui.panelIn * 1.6) : Math.max(0, this.shown - dt * ui.panelOut);
