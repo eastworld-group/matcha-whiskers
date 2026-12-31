@@ -10,8 +10,8 @@ export const EYES: Readonly<Record<GuestId, { left: Point; right: Point; size: n
   yama: { left: { x: 0.3403, y: 0.3518 }, right: { x: 0.6597, y: 0.3518 }, size: 0.0529 },
   ringo: { left: { x: 0.3403, y: 0.3607 }, right: { x: 0.6597, y: 0.3607 }, size: 0.0870 },
   sasa: { left: { x: 0.3403, y: 0.3464 }, right: { x: 0.6597, y: 0.3464 }, size: 0.0870 },
-  chiyo: { left: { x: 0.3403, y: 0.3464 }, right: { x: 0.6597, y: 0.3464 }, size: 0.0870 }, // Chapter 10: provisional
-  mugi: { left: { x: 0.3403, y: 0.3464 }, right: { x: 0.6597, y: 0.3464 }, size: 0.0870 }, // Chapter 10: provisional
+  chiyo: { left: { x: 0.3403, y: 0.3464 }, right: { x: 0.6597, y: 0.3464 }, size: 0.0529 },
+  mugi: { left: { x: 0.3403, y: 0.3464 }, right: { x: 0.6597, y: 0.3464 }, size: 0.0832 },
   anko: { left: { x: 0.3383, y: 0.5205 }, right: { x: 0.6558, y: 0.5205 }, size: 0.1282 },
   fuku: { left: { x: 0.3403, y: 0.3411 }, right: { x: 0.6597, y: 0.3411 }, size: 0.1172 },
   gen: { left: { x: 0.3403, y: 0.3500 }, right: { x: 0.6597, y: 0.3500 }, size: 0.1021 },

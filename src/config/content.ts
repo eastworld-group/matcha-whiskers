@@ -73,6 +73,7 @@ const MILK: readonly StationId[] = ['sifter', 'kettle', 'milk'];
 const ICE: readonly StationId[] = ['sifter', 'kettle', 'milk', 'ice'];
 /** Soba sifts by himself, and later Sumi pours by herself. Then their tools leave the counter, see `stationsFor`. */
 const SODA: readonly StationId[] = ['sifter', 'kettle', 'milk', 'ice', 'soda'];
+const HOKKAIDO: readonly StationId[] = [...SODA, 'cheese'];
 const BERRY: readonly StationId[] = ['sifter', 'kettle', 'milk', 'ice', 'soda', 'berry'];
 /** Never more than six kinds of taste on the counter, so every button stays big enough for a thumb. */
 const ROAST: readonly StationId[] = ['sifter', 'kettle', 'milk', 'ice', 'soda', 'berry', 'roast'];
@@ -286,17 +287,17 @@ export const DAYS: readonly DayPlan[] = [
     goodnight: 'Two warm bowls, and a long road ahead.',
   },
   {
-    day: 13, stop: 'hokkaido', title: 'First snow', tables: 3, needs: 'stove', stations: SODA, lanterns: true, kitten: 1,
+    day: 13, stop: 'hokkaido', title: 'First snow', tables: 3, needs: 'stove', stations: HOKKAIDO, lanterns: true, kitten: 1,
     guests: [
-      { guest: 'yuki', drink: 'latte' },
-      { guest: 'kasa', drink: 'usucha', sweet: 'taiyaki', after: 3 },
+      { guest: 'yuki', drink: 'snowcheese' },
+      { guest: 'kasa', drink: 'snowcheese', sweet: 'taiyaki', after: 3 },
       { guest: 'postie', drink: 'latte', sweet: 'cake', after: 3 },
-      { guest: 'mochi', drink: 'usucha', after: 10 },
+      { guest: 'mochi', drink: 'latte', after: 10 },
       { guest: 'anko', drink: 'latte', sweet: 'dango', after: 1 },
-      { guest: 'yuki', drink: 'usucha', sweet: 'cake', after: 6 },
+      { guest: 'yuki', drink: 'latte', sweet: 'cake', after: 6 },
       { guest: 'ohagi', drink: 'float', after: 6 },
       { guest: 'kabocha', drink: 'latte', sweet: 'taiyaki', after: 2 },
-      { guest: 'goma', drink: 'usucha', after: 5 },
+      { guest: 'goma', drink: 'snowcheese', after: 5 },
       { guest: 'kuri', drink: 'usucha', sweet: 'cake', after: 1 },
       { guest: 'yuzu', drink: 'latte', after: 6 },
     ],
@@ -304,17 +305,17 @@ export const DAYS: readonly DayPlan[] = [
     goodnight: 'Snow on the roof, snow on the whisk, snow on Chasen.',
   },
   {
-    day: 14, stop: 'hokkaido', title: 'The warm window', tables: 3, stations: SODA, lanterns: true, kitten: 1,
+    day: 14, stop: 'hokkaido', title: 'The warm window', tables: 3, stations: HOKKAIDO, lanterns: true, kitten: 1,
     guests: [
-      { guest: 'postie', drink: 'usucha', sweet: 'cake' },
+      { guest: 'postie', drink: 'snowcheese', sweet: 'cake' },
       { guest: 'yuki', drink: 'latte', sweet: 'taiyaki', after: 2 },
-      { guest: 'kabocha', drink: 'usucha', after: 3 },
+      { guest: 'kabocha', drink: 'snowcheese', after: 3 },
       { guest: 'anko', drink: 'iced', sweet: 'dango', after: 9 },
       { guest: 'kasa', drink: 'latte', after: 1 },
       { guest: 'goma', drink: 'latte', sweet: 'cake', after: 5 },
       { guest: 'kuri', drink: 'latte', sweet: 'taiyaki', after: 1 },
       { guest: 'mochi', drink: 'float', after: 9 },
-      { guest: 'yuki', drink: 'usucha', sweet: 'cake', after: 2 },
+      { guest: 'yuki', drink: 'snowcheese', sweet: 'cake', after: 2 },
       { guest: 'ohagi', drink: 'latte', sweet: 'cake', after: 4 },
       { guest: 'yuzu', drink: 'usucha', sweet: 'taiyaki', after: 2 },
     ],
@@ -1637,6 +1638,16 @@ export const SHELVES: readonly { readonly id: ShelfId; readonly name: string }[]
   { id: 'kitchen', name: 'Kitchen' }, { id: 'food', name: 'Food' }, { id: 'room', name: 'Room' }, { id: 'crew', name: 'Crew' },
 ];
 
+/** The slips on unfinished Hokkaido visits from before Yuki lent us her crock. */
+const BEFORE_CHEESE: Partial<Record<number, readonly DrinkId[]>> = {
+  13: ['latte', 'usucha', 'latte', 'usucha', 'latte', 'usucha', 'float', 'latte', 'usucha', 'usucha', 'latte'],
+  14: ['usucha', 'latte', 'usucha', 'iced', 'latte', 'latte', 'latte', 'float', 'usucha', 'latte', 'usucha'],
+};
+export function beforeCheese({ day, guests, stop }: DayPlan): readonly Visitor[] {
+  const drinks = stop === 'hokkaido' && BEFORE_CHEESE[day];
+  return drinks && guests.length === drinks.length ? guests.map((guest, i) => ({ ...guest, drink: drinks[i]! })) : guests;
+}
+
 /** The tools that are left on the counter: whoever was hired brings their own. */
 export function stationsFor({ stations }: DayPlan, upgrades: Readonly<Record<string, number>>): readonly StationId[] {
   return stations.filter((one) => !(one === 'sifter' && upgrades.soba) && !(one === 'kettle' && upgrades.sumi));
@@ -1647,7 +1658,7 @@ export function menuOf({ guests, stations, board }: DayPlan): readonly ItemId[] 
   const items = new Set(guests.flatMap(({ drink, sweet, second }): ItemId[] => [drink, ...(sweet ? [sweet] : []), ...(second ? [second] : [])]));
   if (board) {
     items.add('usucha');
-    for (const station of stations) if (isTaste(station)) items.add(DRINKS[station]);
+    for (const station of stations) if (isTaste(station) && (station !== 'roast' || stations.includes('milk'))) items.add(DRINKS[station]);
     if (stations.includes('honey') && stations.includes('lemon')) items.add('honeylemon');
   }
   return [...items];
@@ -1672,9 +1683,10 @@ export const RECIPES: Readonly<Record<ItemId, Recipe>> = {
   latte: { name: 'Matcha latte', picture: 'latte', steps: [TEA, { icon: 'milk', text: 'Tap the milk' }, { icon: 'latte', text: 'Pour a milk cat' }, SEND] },
   iced: { name: 'Iced matcha', picture: 'iced', steps: [TEA, { icon: 'ice', text: 'Tap to drop in ice' }, SEND] },
   float: { name: 'Matcha soda', picture: 'float', steps: [TEA, { icon: 'soda', text: 'Tap the soda' }, { icon: 'float', text: 'Pump it up and down' }, SEND] },
+  snowcheese: { name: 'Snow cheese matcha', picture: 'snowcheese', steps: [TEA, { icon: 'cheese-crock', text: 'Tap the cheese crock' }, { icon: 'cheese-spatula', text: 'Spread it like snow' }, SEND] },
   strawberry: { name: 'Strawberry matcha', picture: 'strawberry', steps: [TEA, { icon: 'berry', text: 'Tap the berries' }, { icon: 'berry-one', text: 'Tap the bowl to squash' }, SEND] },
   honey: { name: 'Honey matcha', picture: 'honey', steps: [TEA, { icon: 'honey-pot', text: 'Tap the honey' }, { icon: 'honey-dipper', text: 'Swirl it round and round' }, SEND] },
-  hojicha: { name: 'Hojicha latte', picture: 'hojicha', steps: [TEA, { icon: 'roast', text: 'Tap the roasted tea' }, { icon: 'hojicha', text: 'Shake it side to side' }, SEND] },
+  hojicha: { name: 'Hojicha latte', picture: 'hojicha', steps: [{ icon: 'hojicha-jar', text: 'Tap the brown jar' }, { icon: 'hojicha-sifter', text: 'Whisk the brown powder' }, { icon: 'milk', text: 'Pour the milk' }, SEND] },
   ube: { name: 'Ube matcha', picture: 'ube', steps: [TEA, { icon: 'ube-yam', text: 'Tap the purple yam' }, { icon: 'ube', text: 'Hold to pour the cream' }, SEND] },
   sugar: { name: 'Brown sugar matcha', picture: 'sugar', steps: [TEA, { icon: 'sugar-jar', text: 'Tap the syrup' }, { icon: 'sugar-spoon', text: 'Draw three stripes' }, SEND] },
   sesame: { name: 'Black sesame matcha', picture: 'sesame', steps: [TEA, { icon: 'sesame-jar', text: 'Tap the sesame' }, { icon: 'pestle', text: 'Crack every seed' }, SEND] },
@@ -1723,12 +1735,15 @@ const readyPie: Recipe = {
   steps: [{ icon: STAND_ART.pie.stand[3], text: 'Tap the stand' }, { icon: STAND_ART.pie.piece, text: 'One pie goes out' }],
 };
 
-/** What a player learns from a page. A pie that is ready says nothing about the pie one peels the apples for. */
-export type Lesson = ItemId | 'readyPie';
-export const lessonOf = (item: ItemId, stop: StopId): Lesson => (item === 'pie' && SPECIALS[stop]?.made === 'ready' ? 'readyPie' : item);
+/** A ready pie and a hand-peeled pie have different pages. Old 'hojicha' lessons taught the pan. */
+export type Lesson = ItemId | 'readyPie' | 'jar';
+export const lessonOf = (item: ItemId, stop: StopId): Lesson => {
+  if (item === 'hojicha') return 'jar';
+  return item === 'pie' && SPECIALS[stop]?.made === 'ready' ? 'readyPie' : item;
+};
 export function recipeFor(item: ItemId, stop: StopId): Recipe {
   const lesson = lessonOf(item, stop);
-  return lesson === 'readyPie' ? readyPie : RECIPES[lesson];
+  return lesson === 'readyPie' ? readyPie : RECIPES[item];
 }
 
 /** The truck's picture for the parts it has: the last one that is fitted counts. */
@@ -1799,7 +1814,7 @@ export const FEATS: Readonly<Record<Feat, { readonly icon: ArtName; readonly tex
   fizz: { icon: 'float', text: 'Add soda by hand' },
   berry: { icon: 'strawberry', text: 'Add strawberries by hand' },
   honey: { icon: 'honey', text: 'Add honey by hand' },
-  roast: { icon: 'hojicha', text: 'Add hojicha by hand' },
+  roast: { icon: 'hojicha', text: 'Pour milk for hojicha by hand' },
   ube: { icon: 'ube', text: 'Add purple yam by hand' },
   sugar: { icon: 'sugar', text: 'Draw syrup by hand' },
   sesame: { icon: 'sesame', text: 'Crack sesame by hand' },
@@ -1807,6 +1822,7 @@ export const FEATS: Readonly<Record<Feat, { readonly icon: ArtName; readonly tex
   special: { icon: STAND_ART.pie.piece, text: 'Serve the food of the place' },
   peel: { icon: 'apple-peel', text: 'Peel an apple in one go' },
   drawing: { icon: 'piping-bag', text: 'Draw what guests wish for' },
+  cheese: { icon: 'snowcheese', text: 'Spread a roof of snow' },
   chestnut: { icon: 'chestnut', text: 'Draw with chestnut cream' },
   paws: { icon: 'ribbon-first', text: 'As many paw prints as Gen' },
   pour: { icon: 'kettle', text: 'Pour just to the line' },

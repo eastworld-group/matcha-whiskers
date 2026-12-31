@@ -243,8 +243,8 @@ describe('the last sip', () => {
     expect(hand['space'].visible).toBe(true);
   });
 
-  // Baseline frames at 60 Hz, recorded before the view changes with the same equipment.
-  it.each([[1, 3348], [5, 6365], [11, 9240], [17, 10318], [51, 11707], [56, 14865]])(
+  // Baseline frames at 60 Hz, with the same equipment and the brown jar from Kyoto on.
+  it.each([[1, 3348], [5, 6365], [11, 9240], [17, 9741], [51, 11552], [56, 14788]])(
     'bows and stamps once on day %i without adding a frame', (day, frames) => {
       const robot = play(day);
       const waiter = new WaiterView(scene(), robot.bus);

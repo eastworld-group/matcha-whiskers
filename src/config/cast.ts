@@ -5,6 +5,7 @@ import { GUESTS, REGULARS } from './guests';
 import { hanaOn } from './hana';
 import { DRINKS, resolveBoard } from '../logic/board';
 import { TASKS } from './tasks';
+import { TUNING } from './tuning';
 
 export const NAMES = Object.keys(ART) as ArtName[];
 export const isScene = (name: ArtName): boolean =>
@@ -25,10 +26,14 @@ export const SWEETS: Readonly<Partial<Record<ItemId, readonly ArtName[]>>> = {
   taiyaki: ['taiyaki-golden', 'taiyaki-2', 'taiyaki-3'],
 };
 
+/** A drink can be made, parked or poured away even if nobody ordered it. */
+const drinks: Record<Exclude<StationId, 'sifter' | 'kettle' | 'apple'>, ItemId> = {
+  ...DRINKS, cheese: 'snowcheese',
+};
 /** Things in the paw or bowl in addition to the recipe illustrations. */
 const props: Partial<Record<StationId, readonly ArtName[]>> = {
   spring: ['spring-leaf', 'spring-branch', 'spring-shoot'],
-  apple: ['peeler-1', 'apple-crate', 'apple-peel', 'apple', 'apple-whole', 'apple-bare', 'apple-flower'], ice: ['ice-cube'], berry: ['masher'], roast: ['roast-pan'], ube: ['ube-jug'], lemon: ['lemon-half'],
+  apple: ['peeler-1', 'apple-crate', 'apple-peel', 'apple', 'apple-whole', 'apple-bare', 'apple-flower'], ice: ['ice-cube'], berry: ['masher'], roast: ['hojicha-open', 'hojicha-sifter-1', 'hojicha-sifter-2', 'hojicha-sifter-3'], ube: ['ube-jug'], lemon: ['lemon-half'],
 };
 
 /** Local keepsakes that have no recipe or upgrade of their own. */
@@ -60,6 +65,7 @@ export function castFor(plan: DayPlan, upgrades: Levels = {}, friends: DaySnapsh
   if (plan.board && chosen) plan = resolveBoard(plan, chosen);
   const { day, stop, stations } = plan;
   const cast = new Set(common);
+  if (reached >= 70) for (const rig of ['rig-new', 'rig-new-blue', 'rig-new-cherry'] as const) cast.add(rig);
   for (const { icon, from } of TASKS) if (from <= reached + 1) cast.add(icon);
   const add = (names?: readonly ArtName[]) => { if (names) for (const name of names) cast.add(name); };
   const cat = (name: string) => add(poses.get(name));
@@ -74,6 +80,7 @@ export function castFor(plan: DayPlan, upgrades: Levels = {}, friends: DaySnapsh
   if (plan.kitten) add(['kitten-sneak', 'kitten-caught', 'kitten-run']);
   if (RAIN.has(day)) add(['umbrella', 'puddle']);
   add(local[stop]);
+  if (day >= TUNING.keepsake.from) cast.add('small-whisk');
   cast.add(CHAPTERS.find(({ stops }) => stops.includes(stop))!.sign);
   if (day === DAYS.at(-1)?.day) for (const { sign } of COMING) cast.add(sign);
   cast.add(FEATS[plan.goal.feat].icon);
@@ -81,7 +88,7 @@ export function castFor(plan: DayPlan, upgrades: Levels = {}, friends: DaySnapsh
   const menu = new Set(menuOf(plan));
   menu.add('usucha');
   for (const station of stations) {
-    if (station !== 'sifter' && station !== 'kettle' && station !== 'apple') menu.add(DRINKS[station]);
+    if (station !== 'sifter' && station !== 'kettle' && station !== 'apple') menu.add(drinks[station]);
     add(props[station]);
   }
   if (stations.includes('honey') && stations.includes('lemon')) menu.add('honeylemon');

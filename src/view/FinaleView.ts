@@ -1,6 +1,6 @@
 import type * as Phaser from 'phaser';
 import type { ArtName } from '../config/art';
-import { END_HOUSE, FILM, FINALE, MOVE, PARADE, type Cue, type Layer } from '../config/finale';
+import { END_HOUSE, FILM, FINALE, filmPaintings, MOVE, PARADE, type Cue, type Layer } from '../config/finale';
 import { HOUSE } from '../config/garden';
 import { GUESTS, REGULARS } from '../config/guests';
 import { onButton, type Layout } from '../config/layout';
@@ -35,11 +35,10 @@ type Text = Phaser.GameObjects.Text;
 const END = FINALE.length;
 const PAW = TUNING.film.paw;
 const FILM_ART = FINALE.map(({ layers }, index) => {
-  const names = new Set<ArtName>();
-  for (const { picture, changes } of layers) {
-    if (picture.startsWith('end-') || picture === 'tetsu-happy') names.add(picture as ArtName);
+  const names = filmPaintings(layers);
+  for (const { picture } of layers) {
+    if (picture === 'tetsu-happy') names.add(picture);
     if (picture === 'end-house') for (const part of HOUSE) names.add(part.picture);
-    if (changes) for (const change of changes) names.add(change[1]);
   }
   if (index === 2) for (const [, ...friends] of PARADE) for (const cat of friends) {
     names.add(`${cat}-walk`);
@@ -62,7 +61,7 @@ export class FilmWindow {
   private keep(a: number, b: number): void {
     const names = new Set(FILM_ART[a]);
     if (FILM_ART[b]) for (const name of FILM_ART[b]) names.add(name);
-    this.pictures.film(names, import.meta.env.DEV ? standIn : undefined);
+    this.pictures.film(names, standIn);
   }
 
   update(index: number, dt: number): void {

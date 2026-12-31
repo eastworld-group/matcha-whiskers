@@ -14,20 +14,23 @@ import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 
 const BACKDROP: Readonly<Record<StopId, ArtName>> = { hills: 'wide-hills', tokyo: 'wide-tokyo', hokkaido: 'wide-hokkaido', fuji: 'wide-fuji', kyoto: 'wide-kyoto', nara: 'wide-nara', osaka: 'wide-osaka', okinawa: 'wide-okinawa', yame: 'wide-yame', hiroshima: 'wide-harbour', miyajima: 'wide-gate', nagano: 'wide-inn', aomori: 'wide-aomori', sendai: 'wide-sendai',
-  uji: 'wide-uji', hilltop: 'wide-hill', teahouse: 'wide-porch', // Chapter 10: provisional
+  uji: 'wide-uji', hilltop: 'wide-hill', teahouse: 'wide-porch',
 };
 const FOGGY: Partial<Record<StopId, ArtName>> = { fuji: 'wide-fuji-fog' };
 /** Painted in the rain. Every other place only gets a cooler light. */
-const RAINY: Partial<Record<StopId, ArtName>> = { okinawa: 'wide-okinawa-rain', yame: 'wide-yame-rain', miyajima: 'wide-gate-rain' };
+const RAINY: Partial<Record<StopId, ArtName>> = { teahouse: 'wide-porch-rain', okinawa: 'wide-okinawa-rain', yame: 'wide-yame-rain', miyajima: 'wide-gate-rain' };
 /** The same place when the sea has gone away. */
 const LOW: Partial<Record<StopId, ArtName>> = { miyajima: 'wide-gate-low' };
 function outside(stop: StopId, day: number): ArtName {
   // The inn already has its own light. Queue only the painting for this day.
+  if (stop === 'uji' && NIGHT.has(day)) return 'wide-uji-night';
   if (NIGHT.has(day)) return stop === 'aomori' ? 'wide-aomori-night' : stop === 'sendai' ? 'wide-sendai-night' : 'wide-inn-night';
   if (stop === 'nagano' && SNOW[day] === 'heavy') return 'wide-inn-snow';
   return (TIDE[day] === 'low' && LOW[stop]) || (RAIN.has(day) && RAINY[stop]) || BACKDROP[stop];
 }
 /** Phaser's own clear picture. */
+const lamps = [[463,344],[582,301],[700,270],[817,252],[1194,251],[1318,277],[1434,297],[1546,320]] as const;
+const windows = [[519,281],[551,281],[735,266],[767,266],[1549,262],[1517,262],[1330,281],[1298,281],[1042,296],[1122,296]] as const;
 const NOTHING = '__DEFAULT';
 
 /** What can lie outside the truck on this day. */
@@ -36,7 +39,7 @@ export function backdropsFor(day: number): readonly ArtName[] {
   if (!stop) return [];
   const foggy = FOG[day] ? FOGGY[stop] : undefined;
   const low = TIDE[day] === 'falls' ? LOW[stop] : undefined;
-  return [outside(stop, day), ...(foggy ? [foggy] : []), ...(low ? [low] : [])];
+  return [outside(stop, day), ...(day === 70 ? ['wide-porch-night' as const] : []), ...(foggy ? [foggy] : []), ...(low ? [low] : [])];
 }
 
 /** Where the terrace floor starts in the painted backdrops, from the top. */
@@ -51,6 +54,8 @@ const EDGE = 9;
 
 /** The truck around the player: what lies outside, the short curtain along the top, and the counter. */
 export class TruckView implements DayView {
+  private readonly lights;
+  private lastCount = -1;
   private readonly street;
   private readonly branch;
   private readonly backdrop: Phaser.GameObjects.Image;
@@ -68,6 +73,7 @@ export class TruckView implements DayView {
   private shown: ArtName | null = null;
 
   constructor(private readonly scene: Phaser.Scene, bus: EventBus<GameEvents>) {
+    this.lights = scene.add.graphics().setDepth(DEPTH.scenery + 0.1);
     this.street = new StreetView(scene);
     this.branch = new BranchView(scene, bus);
     this.backdrop = scene.add.image(0, 0, NOTHING).setDepth(DEPTH.scenery).setVisible(false);
@@ -117,7 +123,8 @@ export class TruckView implements DayView {
     const hidden = fog === 'stays' || (fog === 'lifts' && !clear);
     const light = FIREWORKS.has(day) ? COLOUR.night : RAIN.has(day) && !RAINY[stop] ? COLOUR.rain : 0xffffff;
     if (light !== this.light) this.backdrop.setTint((this.light = light));
-    const wish = (hidden && FOGGY[stop]) || outside(stop, day);
+    const wish = day === 70 && ending ? 'wide-porch-night' : (hidden && FOGGY[stop]) || outside(stop, day);
+    this.lightHill(day, snapshot.goal.have);
     if (wish === this.shown) return;
     // It may still be on its way, and the one before is about to go.
     const here = this.scene.textures.exists(wish);
@@ -129,6 +136,7 @@ export class TruckView implements DayView {
   }
 
   destroy(): void {
+    this.lights.destroy();
     this.street.destroy();
     this.branch.destroy();
     this.backdrop.destroy();
@@ -136,6 +144,27 @@ export class TruckView implements DayView {
     for (const off of this.offs) off();
     for (const piece of this.curtain) piece.destroy();
     this.counter.destroy();
+  }
+
+  private lightHill(day: number, count: number): void {
+    const points = day === 66 ? lamps : day === 67 ? windows : null;
+    const key = points ? day * 100 + Math.min(points.length, count) : -1;
+    if (key === this.lastCount) return;
+    this.lastCount = key;
+    const g = this.lights.clear();
+    if (!points) return;
+    for (let i = 0; i < points.length; i++) {
+      const [x,y] = points[i]!;
+      if (i < count) g.fillStyle(0xffdc76,0.24).fillCircle(x,y,day === 66 ? 48 : 22);
+      if (day === 66) {
+        g.lineStyle(5,0x503447).lineBetween(x,y,x,y+45);
+        g.fillStyle(i < count ? 0xffdc78 : 0x765463).fillRoundedRect(x-17,y-20,34,40,10);
+        g.lineStyle(4,0x503447).strokeRoundedRect(x-17,y-20,34,40,10);
+      } else if (i < count) {
+        const w = i < 8 ? 14 : 20, h = i < 8 ? 12 : 16;
+        g.fillStyle(0xffea91).fillRect(x-w/2,y-h/2,w,h);
+      }
+    }
   }
 
   /** The sea goes away a little with every guest, slower than anybody can see. */
@@ -156,6 +185,7 @@ export class TruckView implements DayView {
     const floor = view.y + view.h * FLOOR;
     const { width: w, height: h } = this.backdrop;
     const scale = Math.max(width / w, floor / (h * HORIZON), (tall - floor) / (h * (1 - HORIZON)));
+    this.lights.setPosition(width / 2 - w * scale / 2, floor - h * HORIZON * scale).setScale(scale * w / 2000);
     this.backdrop.setScale(scale).setPosition(width / 2, floor - h * HORIZON * scale);
   }
 }

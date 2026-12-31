@@ -1,3 +1,4 @@
+import { drawPaw } from './ArtSheet';
 import type * as Phaser from 'phaser';
 import { ART, type ArtName } from '../config/art';
 import { DAYS, EXTRAS } from '../config/content';
@@ -215,8 +216,16 @@ export function loadGarden(scene: Phaser.Scene): boolean {
 const GARDEN_TRIES = 3;
 const gardenTries = new Map<ArtName, number>();
 
+const STORY_BACKUP: Partial<Record<ArtName, ArtName>> = {
+  'story-hilltop': 'story-rows', 'story-rolling': 'story-basket10', 'story-clothagain': 'story-bush',
+  'story-shed10': 'story-night88', 'story-wetagain': 'story-rain', 'story-gate10': 'story-basket10',
+  'story-porch10': 'story-teahouse',
+};
+
 function queue(scene: Phaser.Scene, name: ArtName): boolean {
-  const url = fileOf(name);
+  // Keep the requested texture key so a finished painting replaces its stand-in automatically.
+  const alternate = STORY_BACKUP[name];
+  const url = fileOf(name) ?? (alternate && fileOf(alternate));
   if (url) scene.load.image(name, url, { responseType: 'blob', timeout: 30000 });
   else console.warn(`Missing picture: ${name}`);
   return !!url;
@@ -248,8 +257,33 @@ export function picture(scene: Phaser.Scene, name: ArtName, width?: number): Ima
   return image;
 }
 
+export const PAINTED_RIGS = ['rig-new', 'rig-new-blue', 'rig-new-cherry'] as const;
+export const rigPaint = (day: Pick<DaySnapshot, 'painted' | 'paint'>, old: ArtName): ArtName =>
+  day.painted ? PAINTED_RIGS[day.paint] : old;
+
+// Only compose once per colour. The tiny indigo patch travels with the truck, even when it bounces.
+function printed(image: Image, name: ArtName): Image {
+  const textures = image.scene.textures;
+  const key = name + '-prints';
+  if (image.texture.key === key) return image;
+  if (!textures.exists(key)) {
+    const canvas = textures.createCanvas(key, 900, 620)!;
+    const pen = canvas.getContext();
+    pen.drawImage(textures.get(name).getSourceImage() as HTMLImageElement, 0, 0, 900, 620);
+    for (const [x,y,size] of [[391,476,0.94],[424,478,0.72],[457,476,0.9]] as const) {
+      pen.save();
+      pen.translate(x,y);
+      drawPaw(pen,size,x === 457 ? '#fff8d8' : '#ced0c0');
+      pen.restore();
+    }
+    canvas.refresh();
+  }
+  return image.setTexture(key).setOrigin(0.5,1);
+}
+
 /** Shows another picture on the same image, with its own anchor. */
 export function swap(image: Image, name: ArtName): Image {
+  if (name.startsWith('rig-new') && image.scene?.textures.exists(name)) return printed(image, name);
   if (image.texture.key === name || waiting.get(image)?.name === name) return image;
   waiting.delete(image);
   const { x, y } = ART[name];

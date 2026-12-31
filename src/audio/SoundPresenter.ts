@@ -1,8 +1,9 @@
 import { FILM, type Cue as FilmCue } from '../config/finale';
 import { DAY_SOUND as day, PARTY_LOOK as look, SURROUNDINGS, coinCount, lanternCount, lanternTarget, stagger } from '../config/partyTuning';
+import { linesOf } from '../config/story';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
-import type { DaySnapshot, GameEvents, GameSnapshot, MixId, Presenter, Speaker } from '../shared/types';
+import type { DaySnapshot, GameEvents, GameSnapshot, MixId, Presenter, Shot, Speaker } from '../shared/types';
 import { NIGHT, RAIN, SNOW } from '../config/content';
 import { splashLimit } from '../logic/foam';
 import { tuneFor } from '../logic/Score';
@@ -42,6 +43,7 @@ interface Voices {
 export class SoundPresenter implements Presenter {
   private resting = false;
   private paused = false;
+  private actShot?: Shot;
   /** Behind the pause, a recipe or the home page. */
   private covered = false;
   private lamps: number = look.lamps.count;
@@ -63,6 +65,7 @@ export class SoundPresenter implements Presenter {
   private squeezeAfter = 0;
   private sparkWait = 0;
   private pouring = false;
+  private pausedWater: number | null = null;
   private foam = 0;
   private speed = 0;
   private whiskLevel = 0;
@@ -75,7 +78,10 @@ export class SoundPresenter implements Presenter {
   constructor(bus: EventBus<GameEvents>, private readonly mute: MuteSwitch) {
     this.offs = [
       bus.on('sift', () => this.puff()),
-      bus.on('pourStart', () => (this.pouring = true)),
+      bus.on('pourStart', () => {
+        this.pausedWater = null;
+        this.pouring = true;
+      }),
       bus.on('pourEnd', ({ pour }) => {
         this.pouring = false;
         if (pour === 2) this.chime([1, 2, 3], 0.09, 0.8);
@@ -94,7 +100,10 @@ export class SoundPresenter implements Presenter {
       bus.on('served', ({ paws }) => this.chime([0, 1, 2, 3].slice(0, paws + 1), TUNING.effects.pawGap, 1.2, TUNING.effects.pawGap)),
       bus.on('replay', () => this.plip(520, 0.05, 0.09)),
       bus.on('guestArrived', () => this.bells(sound.door)),
-      bus.on('recipe', () => this.air(day.page)),
+      bus.on('recipe', ({ item }) => {
+        if (item) this.quietBowl();
+        this.air(day.page);
+      }),
       bus.on('pickedUp', () => this.tap(day.lift)),
       bus.on('screen', ({ screen }) => {
         if (screen === 'dayEnd') this.sequence(day.dayDone, day.dayDone.gap);
@@ -104,6 +113,18 @@ export class SoundPresenter implements Presenter {
         this.cursor = this.sparkWait = 0;
       }),
       bus.on('storyLine', ({ who }) => (who ? this.speak(who) : this.air(day.page))),
+      bus.on('act', ({ what, progress }) => {
+        if (this.paused || this.mute.muted || !progress) return;
+        const cue = TUNING.act.sound;
+        if (progress === 1) {
+          this.air(day.cream);
+          this.chime([1, 2], cue.gap, cue.decay);
+          if (this.actShot !== 'fog') this.speak('chasen');
+        } else if (what === 'wash') this.plip(cue.water * (1 + progress), cue.gain, cue.length);
+        else if (what === 'whisk') this.accent(cue.speed);
+        else if (progress === 0.5) this.tap(day.cup);
+        else this.air(day.cream);
+      }),
       bus.on('seated', () => this.tap(day.seat)),
       bus.on('ordered', () => this.tap(day.order)),
       bus.on('sent', () => {
@@ -169,7 +190,11 @@ export class SoundPresenter implements Presenter {
         this.tap(day.cup);
         this.tap(day.reply, day.mewGap);
       }),
-      bus.on('paused', ({ on }) => void (this.paused = on)),
+      bus.on('paused', ({ on }) => {
+        this.paused = on;
+        if (on) this.quietBowl();
+      }),
+      bus.on('home', ({ open }) => { if (open) this.quietBowl(); }),
       bus.on('peeled', ({ whole }) => {
         if (this.paused) return;
         if (whole) this.sequence(peel.whole, peel.whole.gap);
@@ -185,6 +210,7 @@ export class SoundPresenter implements Presenter {
         else if (!this.paused) this.tap(peel.baked);
       }),
       bus.on('ice', () => this.sequence(day.ice, day.ice.gap)),
+      bus.on('roast', () => this.tap(day.wood)),
       bus.on('mix', ({ what, progress }) => this.work(what, progress)),
       bus.on('cream', () => {
         if (this.clock < this.squeezeAfter) return;
@@ -217,14 +243,32 @@ export class SoundPresenter implements Presenter {
     document.addEventListener('visibilitychange', this.onVisibility);
   }
 
+  /** The page can open between audio refreshes. Stop even the scheduled stroke accent. */
+  private quietBowl(): void {
+    this.covered = true;
+    this.pausedWater = this.pouring ? 0 : null;
+    const v = this.voices;
+    if (!v) return;
+    for (const voice of [v.pour, v.milk, v.swish, v.stroke]) {
+      if (!voice) continue;
+      voice.gain.cancelScheduledValues(0);
+      voice.gain.setValueAtTime(0, v.context.currentTime);
+    }
+  }
+
   update(snapshot: GameSnapshot, dtMs: number): void {
     const clock = this.voices?.context.state === 'running' ? this.voices.context.currentTime : -1;
     this.stuck = clock >= 0 && clock === this.heardAt ? this.stuck + dtMs / 1000 : 0;
     this.heardAt = clock;
     this.sparkWait = Math.max(0, this.sparkWait - dtMs / 1000);
+    // A helper can keep the kettle through a pause without a second pourStart.
+    if (this.pausedWater !== null) {
+      if (this.covered) this.pausedWater = snapshot.water;
+      else if (snapshot.water > this.pausedWater) this.pausedWater = null;
+    }
     this.foam = snapshot.foam;
     this.whiskLevel = snapshot.whiskLevel;
-    this.speed = snapshot.peel ? 0 : snapshot.strokeSpeed;
+    this.speed = this.covered || snapshot.peel ? 0 : snapshot.strokeSpeed;
     this.sinceRefresh += dtMs / 1000;
     if (this.sinceRefresh < REFRESH) return;
     const passed = this.sinceRefresh;
@@ -235,11 +279,11 @@ export class SoundPresenter implements Presenter {
     this.lastTurn = turn;
     if (!voices || voices.context.state !== 'running') return;
 
-    glide(voices.context, voices.master.gain, this.mute.muted ? 0 : sound.volume, 0.03);
+    glide(voices.context, voices.master.gain, this.mute.muted || (this.paused && this.actShot) ? 0 : sound.volume, 0.03);
     if (snapshot.peel) {
       // The tea is at rest. Reuse the whisk's noise bed, with a narrower,
       // dry tone and no stroke accents or gurgles.
-      const strength = !this.mute.muted && !this.paused && snapshot.mix?.held ? Math.min(1, rate / peel.speed) : 0;
+      const strength = !this.mute.muted && !this.covered && snapshot.mix?.held ? Math.min(1, rate / peel.speed) : 0;
       const { context, swish, swishTone, swishTop, milk, pour } = voices;
       glide(context, swish.gain, peel.gain * strength, peel.lag);
       glide(context, swishTone.frequency, peel.low + (peel.high - peel.low) * strength, peel.lag);
@@ -248,7 +292,7 @@ export class SoundPresenter implements Presenter {
       glide(context, pour.gain, 0, peel.lag);
       return;
     }
-    glide(voices.context, voices.milk.gain, snapshot.pouringMilk ? day.milk.gain : 0, day.milk.lag);
+    glide(voices.context, voices.milk.gain, !this.covered && snapshot.pouringMilk ? day.milk.gain : 0, day.milk.lag);
     this.shapeSwish(voices);
     this.shapePour(voices, snapshot.water, passed);
     const bubbly = Math.min(1, this.foam * 6) * (1 - this.foam);
@@ -272,6 +316,8 @@ export class SoundPresenter implements Presenter {
     this.clock += dt;
     this.stand = now.cake?.item ?? null;
     this.paused = now.paused;
+    if (!now.act) this.actShot = undefined;
+    else this.actShot ??= linesOf(now)[now.storyLine]?.shot;
     const still = now.home || now.paused;
     this.covered = still || now.recipe !== null;
     // Also after opening a day that was left in the middle of a party.
@@ -374,8 +420,12 @@ export class SoundPresenter implements Presenter {
       return;
     }
     if (what === 'chestnut') return;
+    if (what === 'cheese') {
+      this.air(day.cream);
+      if (progress >= 1) this.tap(day.cup);
+      return;
+    }
     if (what === 'soda') this.air(day.pump);
-    else if (what === 'roast') this.air(day.shake);
     else if (what === 'lemon') this.tap(day.squash);
     else this.tap(what === 'berry' ? day.squash : day.syrup);
     if (progress > 0) this.note(day.scale[Math.round(progress * TUNING.mix.steps)]!, day.mix);
@@ -449,8 +499,7 @@ export class SoundPresenter implements Presenter {
   }
 
   private shapePour({ context, pour, pourTone }: Voices, water: number, passed: number): void {
-    // Behind a page the kettle waits, and so does its sound.
-    const pouring = this.pouring && !this.covered;
+    const pouring = this.pouring && !this.covered && this.pausedWater === null;
     glide(context, pour.gain, pouring ? sound.pour : 0, 0.05);
     if (!pouring) return;
     const [empty, full] = sound.pourTone;

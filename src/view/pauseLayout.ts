@@ -34,5 +34,5 @@ export type PauseButton = typeof GO | typeof HOME | typeof AGAIN | typeof RECIPE
 
 /** The buttons for what was stopped. The first bowl for Grandma has nothing to start again. */
 export function buttonsFor({ screen, tasting }: Pick<DaySnapshot, 'screen' | 'tasting'>): readonly PauseButton[] {
-  return screen === 'story' ? [GO, HOME, SKIP] : tasting ? [GO, HOME] : [GO, HOME, AGAIN, RECIPES];
+  return screen === 'story' ? [GO, HOME, SKIP] : tasting || screen === 'board' ? [GO, HOME] : [GO, HOME, AGAIN, RECIPES];
 }

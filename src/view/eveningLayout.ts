@@ -100,6 +100,7 @@ export const AOMORI_START = DAYS.find(plan => plan.stop === 'aomori')!.day;
 
 export const AGAIN: Box = { x: -292, y: 140, w: 96, h: 41 };
 export const DRIVE: Box = { x: 223, y: 140, w: 234, h: 42 };
+export const DRIVE_LABEL = { x: -10, y: 0, w: DRIVE.w - 46, size: 20, lines: 1 };
 /** Guest book and garden: a round button with its word beside it. */
 export const PAGES: readonly { readonly id: 'book' | 'garden'; readonly name: string; readonly place: Box }[] = [
   { id: 'book', name: 'Guests', place: { x: -188, y: 140, w: 98, h: 42 } },

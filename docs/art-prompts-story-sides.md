@@ -4,6 +4,8 @@ I drew the extensions as SVG paths and rendered them with Sharp. No image genera
 
 ## Open right
 
+- **story-snowcheese.png** shows Yuki, Hana and Chasen at the left of the lodge. The words go on the right.
+
 - **Photo and Newphoto** share a cab window, dashboard and daruma. The view changes from green hills to the sea at sunset.
 - **Spill and Promise** share the shoji, blossom scroll and shelves. Each uses its own palette and table height.
 - **Tokyo** continues the shop, tiled roof and kerb. The paving mottle tapers off over the first 100 new columns.

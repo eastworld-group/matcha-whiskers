@@ -56,6 +56,16 @@ export interface Layer {
   /** A separate clock starts on contact with the screen. */
   pressing?: boolean;
 }
+// The same painted frames belong to the story inventory and to the film's two-shot queue.
+export function filmPaintings(layers: readonly Layer[]): Set<ArtName> {
+  const names = new Set<ArtName>();
+  for (const { picture, changes } of layers) {
+    if (picture.startsWith('end-')) names.add(picture as Painting);
+    if (changes) for (const [, name] of changes) names.add(name);
+  }
+  return names;
+}
+
 export type Cue = 'bell' | 'cloth' | 'shutter' | 'cup' | 'paw';
 export type CameraKey = readonly [time: number, x: number, y: number, zoom: number, tilt: number];
 export interface FilmShot {

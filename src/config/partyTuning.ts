@@ -71,9 +71,9 @@ interface Surroundings {
 /** What can be heard around the truck, always softer than the tea. */
 export const SURROUNDINGS: Readonly<Record<StopId | 'evening' | 'rain' | 'snow', Surroundings>> = {
   hills: { air: [0.012, 520, 0.6, 7], calls: [CALLS.sparrow, CALLS.sparrow, CALLS.warbler], every: [5, 8] },
-  uji: { air: [0.012, 520, 0.6, 7], calls: [CALLS.sparrow, CALLS.sparrow, CALLS.warbler], every: [5, 8] }, // Chapter 10: provisional
-  hilltop: { air: [0.012, 520, 0.6, 7], calls: [CALLS.sparrow, CALLS.sparrow, CALLS.warbler], every: [5, 8] }, // Chapter 10: provisional
-  teahouse: { air: [0.012, 520, 0.6, 7], calls: [CALLS.sparrow, CALLS.sparrow, CALLS.warbler], every: [5, 8] }, // Chapter 10: provisional
+  uji: { air: [0.012, 520, 0.6, 7], calls: [CALLS.sparrow, CALLS.sparrow, CALLS.warbler], every: [5, 8] },
+  hilltop: { air: [0.016, 420, 0.5, 6], calls: [CALLS.warbler], every: [8, 14] },
+  teahouse: { air: [0.008, 480, 0.5, 5], calls: [CALLS.sparrow], every: [7, 12] },
   tokyo: { air: [0.018, 230, 0.3, 9], calls: [CALLS.bicycle, CALLS.sparrow], every: [9, 12] },
   hokkaido: { air: [0.03, 430, 0.75, 6], calls: [CALLS.glass], every: [12, 14] },
   fuji: { air: [0.018, 480, 0.6, 9], calls: [CALLS.warbler, CALLS.glass], every: [8, 10] },
@@ -115,7 +115,6 @@ export const DAY_SOUND = {
   // Hand moves: a soft sound of the thing itself, with a note that climbs as it gets done.
   squash: [240, 120, 0.12, 0.006, 0.13],
   pump: [1200, 3000, 0.1, 0.03, 0.2, 0.8],
-  shake: [2600, 1900, 0.075, 0.015, 0.13, 0.7],
   syrup: [300, 420, 0.05, 0.05, 0.2],
   /** A soft breath of air from the bag. Several dabs share a squeeze. */
   cream: [490, 725, 0.033, 0.065, 0.28, 1.2],

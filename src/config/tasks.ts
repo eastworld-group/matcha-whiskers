@@ -41,6 +41,7 @@ const BOARD: readonly Task[] = [
   { id: 'garden-3', text: 'Put 3 things into the garden', icon: 'plant-3', count: 3, coins: 50, from: 8, of: { all: 'garden' } },
   { id: 'taiyaki-20', text: 'Serve 20 taiyaki', icon: 'taiyaki-golden', count: 20, coins: 45, from: 10, of: { made: 'taiyaki' } },
   { id: 'guests-150', text: 'Look after 150 guests', icon: 'tray', count: 150, coins: 60, from: 12, of: { all: 'guests' } },
+  { id: 'snowcheese-5', text: 'Serve 5 snow cheese matcha', icon: 'yuki-happy', count: 5, coins: 40, from: 13, of: { made: 'snowcheese' } },
   { id: 'friends-10', text: 'Make 10 friends', icon: 'friends', count: 10, coins: 80, from: 14, of: { all: 'friends' } },
   { id: 'strawberry-15', text: 'Serve 15 strawberry matcha', icon: 'strawberry', count: 15, coins: 45, from: 15, of: { made: 'strawberry' } },
   { id: 'silky-100', text: 'Whisk 100 silky bowls', icon: 'gold-brush', count: 100, coins: 80, from: 16, of: { feat: 'silky' } },

@@ -1,5 +1,7 @@
 import type * as Phaser from 'phaser';
 import { describe, expect, it, vi } from 'vitest';
+import { MuteSwitch } from '../src/audio/MuteSwitch';
+import { HudView } from '../src/view/HudView';
 import { DAYS, EXTRAS } from '../src/config/content';
 import { kittySpot } from '../src/config/floor';
 import { HOUSE } from '../src/config/garden';
@@ -14,9 +16,12 @@ import { isNew, nameOf, PART, waitsUntil } from '../src/view/eveningLayout';
 import { HandHint, twinTray } from '../src/view/HandHint';
 import { pairPlace } from '../src/view/KitchenView';
 import { houseOpen, UNDER_PURSE } from '../src/view/pageLayout';
+import { Crisp } from '../src/view/pictures';
 import { RecipeView } from '../src/view/RecipeView';
 import { bubblePlace } from '../src/view/TalkView';
 import { DEPTH } from '../src/view/View';
+import { SpringView } from '../src/view/SpringView';
+import { StationsView } from '../src/view/StationsView';
 import { Robot } from './robot';
 
 const phone = computeLayout(568, 320, { left: 0, top: 0, right: 0, bottom: 0 }, 2);
@@ -34,6 +39,7 @@ function drawings(snapshot: DaySnapshot) {
     height = 48;
     text = '';
     texture = { key: '' };
+    add() { return this; }
     setPosition(x: number, y: number) { this.x = x; this.y = y; return this; }
     setScale(scale: number) { this.scaleX = scale; return this; }
     setRotation(turn: number) { this.rotation = turn; return this; }
@@ -44,6 +50,8 @@ function drawings(snapshot: DaySnapshot) {
     setX(x: number) { this.x = x; return this; }
     setY(y: number) { this.y = y; return this; }
     setOrigin() { return this; }
+    setCrop() { return this; }
+    setResolution() { return this; }
     setDepth() { return this; }
     setFlipX() { return this; }
     setFontSize() { return this; }
@@ -218,6 +226,32 @@ it('shows both rings only on the plain matcha whisk step', () => {
   expect(steps.some(({ rings }) => rings.visible)).toBe(false);
 });
 
+it('spreads from the first touch, centres the full cap and reuses the sparkle and three flakes', () => {
+  const { now, bus } = new Robot();
+  const view = new BowlView(drawings(now).scene, bus);
+  vi.spyOn(ArtSheet.prototype, 'paint').mockImplementationOnce(() => {});
+  view.layout(phone);
+  vi.restoreAllMocks();
+  const gold = { ...now.bowl, phase: 'whisk', foamStage: 3, foam: 1, water: 1 } as const;
+  const mix = { what: 'cheese', held: true, progress: 0.25, origin: { x: -0.7, y: 0.2 } } as const;
+  view.update({ ...gold, mix }, 50);
+  const cap = view['cap'];
+  const crystals = [...view['crystals']];
+  expect(cap.x).toBeLessThan(0);
+  expect(cap.scaleX).toBeCloseTo(0.5);
+  expect(view['crown'].visible).toBe(false);
+  bus.emit('cheese', undefined);
+  view.update({ ...gold, cheese: true }, 100);
+  expect(cap).toMatchObject({ x: 0, y: 0, scaleX: 1, visible: true });
+  expect(view['crown'].visible).toBe(true);
+  expect(crystals.filter(s => s.visible)).toHaveLength(4);
+  view.update({ ...gold, cheese: true }, 1000);
+  expect(crystals.some(s => s.visible)).toBe(false);
+  view.update(gold, 16);
+  expect(cap.visible).toBe(false);
+  expect(view['cap']).toBe(cap);
+});
+
 it('glides once at gold, then wiggles the active tool and pulses the rim on a refused mix', () => {
   const { now, bus } = new Robot();
   const { scene, tools } = drawings(now);
@@ -283,4 +317,118 @@ describe.each([[568, 320], [852, 393], [1024, 768]])('speech at %i by %i', (widt
       }
     }
   });
+});
+
+it('keeps the first bowl, recipe and hand together during Grandma’s story', () => {
+  const r = new Robot();
+  while (r.now.screen === 'story') r.run.tellMore();
+  const { now, run, bus } = r;
+  expect(now.tasting).toBe('make');
+  const { scene } = drawings(now);
+  const hud = new HudView(scene, bus, new MuteSwitch(), DAYS);
+  const hand = new HandHint(scene);
+  vi.spyOn(ArtSheet.prototype, 'paint').mockImplementation(() => {});
+  vi.spyOn(Crisp.prototype, 'paint').mockReturnValue(false);
+  try {
+    hud.layout(phone);
+    hand.layout(phone);
+  } finally {
+    vi.restoreAllMocks();
+  }
+  hud.update(now, 16);
+  expect(hud['help'].visible && hud.onHelp(phone.help.x, phone.help.y)).toBe(true);
+  expect(hud['purse'].visible || hud['goal'].visible).toBe(false);
+  run.pressStation('sifter', r.ms);
+  run.release(r.ms);
+  hand.update(now, 10000);
+  expect(hand['space'].visible).toBe(true);
+  const powder = now.bowl.powder;
+  expect(powder).toBeGreaterThan(0);
+  expect(run.openRecipes(r.ms)).toBe(true);
+  expect(now.recipe).toEqual({ item: 'usucha', more: false, fresh: false });
+  hand.update(now, 1000);
+  expect(hand['space'].visible).toBe(false);
+  r.wait(5);
+  run.closeRecipe();
+  expect(now).toMatchObject({ recipe: null, tasting: 'make', bowl: { powder } });
+  hand.update(now, 10000);
+  expect(hand['space'].visible).toBe(true);
+  expect(hand['lesson']).toBe('sifter');
+});
+
+it('opens the affordable page, refreshes dots without moving it, and emphasizes driving once equipped', () => {
+  const { now, bus } = new Robot();
+  const funds = new Set(['brush']);
+  const view = new DayEndView(drawings(now).scene, bus, DAYS, id => funds.has(id), () => false, () => false);
+  const evening = { ...now, screen: 'dayEnd', day: 60, nextDay: true, nextPart: 'bigLight',
+    upgrades: { ...now.upgrades, grill: 1, tyres: 1, iron: 1 } } as const;
+  view.update(evening, 1000);
+  expect(view['tab']).toBe('truck');
+  expect(view['part'].body.alpha).toBe(1);
+  expect(view['driveFace'].texture.key).toMatch(/driveLater$/);
+  expect(view['tabs'].filter(t => t.news.visible).map(t => t.id)).toEqual(['kitchen']);
+  const ready = { ...evening, nextPart: null, laterPart: { id: 'branch', day: 61 },
+    upgrades: { ...evening.upgrades, bigLight: 1 } } as const;
+  view.update(now, 1000);
+  view.update(ready, 1000);
+  expect(view['tab']).toBe('kitchen');
+  expect(view['page']).toBe(1);
+  expect(view['extras'].find(card => card.extra.id === 'brush')!.body.visible).toBe(true);
+  expect(view['part'].body.alpha).toBeLessThan(1);
+  expect(view['driveFace'].texture.key).toMatch(/-drive$/);
+  funds.clear();
+  view.update({ ...ready, coins: 1 }, 16);
+  expect(view['tabs'].some(t => t.news.visible)).toBe(false);
+  expect(view['tab']).toBe('kitchen');
+  expect(view['page']).toBe(1);
+});
+
+it('adds four raised stitches only when the gold lap closes', () => {
+  const { now, bus } = new Robot();
+  const view = new BowlView(drawings(now).scene, bus);
+  const paint = vi.spyOn(ArtSheet.prototype,'paint').mockImplementationOnce(() => {});
+  view.layout(phone);
+  paint.mockRestore();
+  const strokes = vi.spyOn(view['ring'],'strokePath');
+  const whisk = { ...now.bowl, phase: 'whisk', water: 1, foamStage: 2, foam: 0.8 } as const;
+  view.update(whisk,16);
+  const before = strokes.mock.calls.length;
+  expect(before).toBeGreaterThan(0);
+  strokes.mockClear();
+  view.update({ ...whisk, foamStage: 3, foam: 1 },16);
+  expect(strokes).toHaveBeenCalledTimes(before + 8);
+});
+
+it('shows the next shoot and its hint, then clears the cross without touching the foam', () => {
+  const r = new Robot({ day:64, best:{}, evening:false, coins:0,
+    upgrades:Object.fromEntries(DAYS.slice(0,64).filter(d => d.needs).map(d => [d.needs!,1])) });
+  r.playDay(() => r.now.bowl.mix?.what === 'spring');
+  const { scene } = drawings(r.now);
+  const tree = new SpringView(scene);
+  const counter = new StationsView(scene,r.bus);
+  const hand = new HandHint(scene);
+  tree.layout(phone);
+  counter.layout(phone);
+  const painting = vi.spyOn(ArtSheet.prototype,'paint').mockImplementation(() => {});
+  try {
+    counter.update(r.now,16);
+    hand.layout(phone);
+    hand.update(r.now,16);
+    expect(hand['lesson']).toBe('mix-spring');
+    const cross = counter['cross'];
+    expect(counter.cancelAt(cross.x,cross.y)).toBe(true);
+    r.run.pressStation('spring',r.ms);
+    tree.update(r.now,500);
+    expect(tree['buds'].map(b => b.shoot.visible)).toEqual([false,true,true]);
+    expect(tree['buds'].map(b => b.leaf.visible)).toEqual([true,false,false]);
+    const foam = r.now.bowl.foam;
+    expect(r.run.cancelMix()).toBe(true);
+    tree.update(r.now,16);
+    counter.update(r.now,16);
+    expect(counter.cancelAt(cross.x,cross.y)).toBe(false);
+    expect(tree['root'].visible).toBe(false);
+    expect(r.now.bowl.foam).toBe(foam);
+  } finally {
+    painting.mockRestore();
+  }
 });

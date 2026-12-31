@@ -75,6 +75,7 @@ export class TalkView implements DayView {
   private guests: readonly GuestSnapshot[] = [];
   /** Who speaks, or 0. */
   private speaker = 0;
+  private countLamp = false;
   private calling = false;
   private left = 0;
   private quiet = 0;
@@ -99,6 +100,7 @@ export class TalkView implements DayView {
     this.bubble = scene.add.container(0, 0, [this.back, this.words]).setDepth(DEPTH.ui - 1).setVisible(false);
     this.offs = [
       bus.on('rush', () => (this.ribbon = TUNING.banner.friends)),
+      bus.on('spark', ({ why }) => { if (why === 'spring') this.countLamp = true; }),
       bus.on('ordered', ({ id }) => this.say(id, 'hello')),
       bus.on('heart', ({ table }) => {
         this.because('heart');
@@ -141,6 +143,14 @@ export class TalkView implements DayView {
     const dt = dtMs / 1000;
     const { bubble, place } = this;
     if (!place) return;
+    if (this.countLamp) {
+      this.countLamp = false;
+      if (day.day === 66 && day.goal.have <= day.goal.count) {
+        this.speak(STREET, `Chiyo  ·  ${day.goal.have}!`);
+        this.left = TUNING.street9.call.seconds;
+        this.calling = false;
+      }
+    }
     if (this.calling) {
       this.calling = false;
       if (day.day >= LIGHT_FROM && day.upgrades.bigLight && screen === 'service') {

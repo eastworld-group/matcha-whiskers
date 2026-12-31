@@ -3,25 +3,23 @@
 Uji and home, days 64 to 70, the next spring. The last chapter. With it the road is whole, and the version is 1.0. Nothing that is already told changes. This page holds the story, the cats, the finale, the pictures and the rules.
 
 
-> **Paused on 30 December 2026.** The game ends with Chapter 9 for now, to save usage. Everything below is kept on the branch `task/90-uji`, not on main and not live. The version stays 0.9.x; 1.0.0 comes with this chapter.
-
 ## Where it stands
-**Done**
-- Story, plan and the contract between the parts: this page and `docs/uji-build.md`.
-- Rules for days 64 to 70, reviewed: spring matcha by hand, the menu board, Mugi's wish, three groups, the last bowl, the film state, safe saves. The robot plays all 70 days.
-- The film: camera, timing, words, sounds, music and the closing page. It runs with paper stand-ins (`src/view/filmStandIns.ts`). To watch: `npx vite`, then `/film.html`, with `?shot=6` or `?shot=6&t=3`.
-- Music for Uji, the hill and the tea house.
-- 54 pictures: Chiyo, Mugi, spring matcha, tea dumplings, shop pieces, six places, the truck in three new colours. Notes in `docs/art-prompts-uji.md`.
-- 4 of 11 story paintings: `story-rows`, `story-basket10`, `story-bush`, `story-night88`.
 
-**Next, in this order**
-1. Merge main (0.9.2 or later). Hojicha is a powder of its own there and needs milk: `resolveBoard` in `src/logic/board.ts` must only offer it with milk on the board. Test all choices of six again. Snow cheese stays off the board. Keep `TALE` at the higher number.
-2. Seven story paintings: `story-hilltop`, `story-rolling`, `story-clothagain`, `story-shed10`, `story-wetagain`, `story-gate10`, `story-porch10`. What they show stands in "The words" and "Pictures".
-3. How the days look. Nothing of this exists yet: the page of the menu board, the branch over the bowl, the cross that cancels a hand move, lamps on the hills (day 66) and windows in the valley (day 67), rain and night on the porch, the last bowl by moonlight with the smallest whisk, the new paint with three paw prints, the button that shows the film again, the sign for `same`, sides and names of the story paintings, their entries in `scenes.ts`. Without the page of the board, days 68 to 70 cannot be played by hand. Places marked `Chapter 10: provisional` need the real thing.
-4. All 51 layers of the film (`end-*`), most important first: shots 6, 8, 7, 5, 9, 10, 1, 2, 4, 3. Then delete the stand-ins, `film.html` and `src/filmPreview.ts`.
-5. Play all seven days and the film, old saves, offline, small phones, a real phone. Review by the other model. Then 1.0.0.
+**31 December 2026.** Chapter 10 is playable in the working files of `task/90-uji`. Main is still live at 0.9.2. The conflict markers are resolved, but the merge is still open in Git. The release number has not changed.
 
-**Expected until the paintings are there:** four tests fail, all because of missing pictures: one in `tests/cast.test.ts`, two in `tests/pictures.test.mjs`, one in `tests/worker.test.mjs`.
+- The road now has 70 days and keeps tale 4. The 0.9.2 orders, story actions, snow cheese and separate hojicha powder are in place. Tests resume interrupted road 63 services on days 13, 14, 17 and 63.
+- The menu board opens after the morning story on days 68–70. It saves the selection in order. If the player chooses the roast jar without milk, the jar stays shut and nobody orders hojicha. Snow cheese stays in Hokkaido.
+- The spring branch, hand hint, cancel cross, hill lamps, valley windows, rainy porch, moonlit last bowl, Mugi’s sign and silky ring stitches are in place. The smallest whisk comes from the keepsake picture, lifted off its cloth in code.
+- After the film, the truck has three prints. The garden saves a choice of green, blue or cherry. The Chapter 10 map offers the film again once the truck is painted.
+- Music, 54 other pictures and the first four story paintings are here. All eleven scenes have names and sides. The seven missing paintings borrow existing scenes until their WebPs arrive. Postie, Kuri and Goma use seated expressions. Day 69’s long shed direction spans two taps with every word intact.
+- The film uses paper stand-ins for missing layers, including in a production build. Preview it with `npx vite` and `/film.html`, optionally with `?shot=6&t=3`. The day loader leaves the film layers to the two-shot queue.
+
+**Verification.** TypeScript and the build passed. All six robot profiles played the full road. Tests also ran 54 porch services on three menus and checked all 924 selections on each porch day. Layout tests cover 568 × 320 and 1133 × 744. Vitest passed 2,251 of 2,254 tests. The two picture tests and one offline manifest test still need the painters’ 58 files. The cast test passes.
+
+**Before release**
+1. Bring in the seven paintings for `hilltop`, `rolling`, `clothagain`, `shed10`, `wetagain`, `gate10` and `porch10`. Measure the cats in `scenes.ts` for movement and speech, check the crops and retire the borrowed scenes.
+2. Bring in the 51 `end-*` layers. Check all ten shots before retiring the stand-ins and preview.
+3. Finish the merge, run the complete checks with the paintings, play on a real phone and tablet, verify offline play, and get an independent review before 1.0.0.
 
 ## What it is about
 Whoever plants a tea bush waits five years for the first bowl. One plants it for next year, and for whoever comes after. Grandpa always said "next year". Here one finds out that he meant it.

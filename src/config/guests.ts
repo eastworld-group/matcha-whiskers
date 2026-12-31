@@ -66,7 +66,7 @@ export const GUESTS: Readonly<Record<GuestId, Regular>> = {
     trait: 'Chatty', says: { hello: ['Have you heard?', 'So, last Tuesday…'], waits: ['Where was I? Ah!'], glad: ['What a crowd! Lovely.'], fine: ['That reminds me…'] },
   },
   yuki: {
-    name: 'Yuki', habit: 'chilly', from: 13, likes: 'bath', about: 'Feels the cold. A sweet warms her up', wish: 'Serve while it steams',
+    name: 'Yuki', habit: 'chilly', from: 13, likes: 'bath', about: 'Loves snow cheese. Sweets warm her up', wish: 'Serve while it steams',
     trait: 'Gentle', says: { hello: ['Are your paws warm?', 'Brr. Hello, dear.'], waits: ['A bit chilly…'], glad: ['Warm to the tail.'], fine: ['You are kind.'] },
   },
   kumo: {

@@ -1,4 +1,4 @@
-import { DAYS, EXTRAS, PARTS } from '../config/content';
+import { beforeCheese, DAYS, EXTRAS, PARTS } from '../config/content';
 import { GARDEN, HOUSE } from '../config/garden';
 import { validBoard } from '../logic/board';
 import type { Progress } from '../logic/DayRun';
@@ -8,8 +8,8 @@ const KEY = 'matcha-whiskers-progress-2';
 
 /** The number of days on the road when this was saved. Lets a longer road move old days. */
 const ROAD = DAYS.length;
-/** Which telling of the story this was. The second one has Hana on the trip, the third one the food of every place. */
-const TALE = 3;
+/** Which telling of the story this was. The second one has Hana on the trip, the third local food, the fourth Yuki’s tea. */
+const TALE = 4;
 
 /** How many times this progress was saved, as far as this page knows, and which page did it last. */
 let saves = 0;
@@ -33,7 +33,7 @@ export function loadProgress(): Progress | undefined {
   try {
     const current = upToDate(kept);
     // A lost print alone should never cost an unfinished day.
-    const now = safePainted && !current.painted ? { ...current, painted: true } : current;
+    const now = safePainted && !current.painted ? { ...current, painted: true, paint: safe?.paint } : current;
     if (!safe || !lostSomething(now, safe)) return now === current ? now : recovered(now);
     // The replaced one stays at hand. Somebody may have started over in that older copy.
     try {
@@ -102,21 +102,24 @@ function upToDate(kept: object): Progress {
   // Earlier trips have no reserved pairs. Missing cream stays absent (stock art).
   const moment = now.now;
   const oldRail = moment?.waiter && !Array.isArray(moment.waiter.pairs);
+  // Old lesson names stay distinct from newer pages for the same drink.
+  const learned = Array.isArray(now.learned) ? now.learned.filter((lesson): boolean => typeof lesson === 'string') : undefined;
   // Only a game opened from an older save needs coins set aside on its first visit.
   // An older save or code has no first bowl waiting, even if it owns a better whisk.
-  const { oldFoam, board, film, painted, ...rest } = now;
+  const { oldFoam, board, film, painted, paint, ...rest } = now;
   const porch = DAYS.find(plan => plan.day === now.day)?.board;
   const uji = road >= 70;
   // Uji only adds days at the end. Keep the current evening or
   // unfinished service exactly where it was, including all earlier purchases.
-  return { ...rest, reserved: now.reserved === true,
+  return { ...rest, learned, reserved: now.reserved === true,
     ...(uji && porch && validBoard(board, now.day) && { board }),
-    ...(uji && painted === true && { painted }),
+    ...(uji && painted === true && { painted, paint: paint === 1 || paint === 2 ? paint : 0 }),
     ...(uji && film && { film }),
     ...(oldFoam !== undefined && Number.isFinite(oldFoam) && oldFoam >= 0 && oldFoam <= 1 && { oldFoam }),
     upgrades: { board: 0, basket: 0, doorbell: 0, ladder: 0, bigLight: 0, branch: 0, oven: 0, brush: 0, street: 0, ...now.upgrades },
     // Older bowls know only the player's explicit choice. Let aim choose afresh.
     ...(moment && { now: { ...moment, target: moment.target ?? -1,
+      ...(moment.bowl && { bowl: { ...moment.bowl, cheese: moment.bowl.cheese === true } }),
       // Older stands held only matcha cake.
       ...(moment.cake && { cake: { ...moment.cake, item: moment.cake.item ?? 'cake', flowers: moment.cake.flowers ?? 0 } }),
       ...(oldRail && { waiter: { ...moment.waiter, pairs: [] } }),
@@ -244,7 +247,7 @@ function withCounts(kept: Progress): Progress {
     const stars = kept.best?.[plan.day] ?? 0;
     if (!stars) continue;
     guests += plan.guests.length;
-    for (const { drink, sweet, second } of plan.guests) for (const item of [drink, sweet, second]) if (item) made[item] = (made[item] ?? 0) + 1;
+    for (const { drink, sweet, second } of beforeCheese(plan)) for (const item of [drink, sweet, second]) if (item) made[item] = (made[item] ?? 0) + 1;
     // Only a day with all its stars was surely one with good foam.
     if (stars === 3) silky += Math.ceil(plan.guests.length / 2);
   }

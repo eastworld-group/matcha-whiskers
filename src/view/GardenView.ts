@@ -10,9 +10,12 @@ import { drawHeart } from './hearts';
 import { CALM, pop } from './motion';
 import { CARD_PURSE, CHOSEN, CHOSEN_TEXT, GARDEN_TABS, GARDEN_TITLE, houseOpen, lovedBy, PLANT, PURSE, SHOP, sitting, slot, UNDER_PURSE, VIEW } from './pageLayout';
 import { PAINT } from './palette';
-import { Crisp, loadGarden, type Paint, picture } from './pictures';
+import { rigPaint, swap, Crisp, loadGarden, type Paint, picture } from './pictures';
 import { Page } from './Page';
 
+const paints = [0x70b47d, 0x5e90c2, 0xdd7d90].map((colour,i) => ({
+  x: VIEW.x + 34 + (i - 1) * 62, y: -124, w: 56, h: 54, colour,
+}));
 const { garden: feel, ui } = TUNING;
 const TAU = Math.PI * 2;
 /** The painting by its top left corner, for `inBox`. */
@@ -49,6 +52,9 @@ interface Friend {
 
 /** The garden at home. It fills up with what the player buys, and friends come to sit in it. */
 export class GardenView extends Page {
+  private readonly swatches = this.scene.add.graphics().setVisible(false);
+  private colour = -1;
+  private previewRig?: Image;
   private readonly pieces: Standing[] = [];
   private readonly friends: Friend[] = [];
   private readonly flies: { readonly image: Image; readonly x: number; readonly y: number; readonly phase: number }[] = [];
@@ -63,6 +69,7 @@ export class GardenView extends Page {
   private readonly about: Phaser.GameObjects.Text;
   private readonly tonight: Phaser.GameObjects.Text;
   private readonly plant: Phaser.GameObjects.Container;
+  private readonly buy: Phaser.GameObjects.Text;
   private readonly priceCoin: Image;
   private readonly cost: Phaser.GameObjects.Text;
   private readonly offs: (() => void)[];
@@ -136,9 +143,10 @@ export class GardenView extends Page {
     this.name = this.write(18, CHOSEN_TEXT.x, CHOSEN.y - 21, '', 'left');
     this.about = this.write(13, CHOSEN_TEXT.x, CHOSEN.y - 2, '', 'left').setOrigin(0).setWordWrapWidth(CHOSEN_TEXT.w).setLineSpacing(3);
     this.tonight = this.write(13, CHOSEN_TEXT.x, CHOSEN.y + 48, 'You can buy this tonight', 'left').setVisible(false);
-    this.cost = this.write(17, 12, 0, '');
-    this.priceCoin = this.coin(-24, 0, 21);
-    this.plant = scene.add.container(PLANT.x, PLANT.y, [art.image('plant'), this.priceCoin, this.cost]);
+    this.buy = this.write(16, 0, -10, 'Buy');
+    this.cost = this.write(17, 12, 10, '');
+    this.priceCoin = this.coin(-24, 10, 19);
+    this.plant = scene.add.container(PLANT.x, PLANT.y, [art.image('plant'), this.buy, this.priceCoin, this.cost]);
     this.panel.add([art.image('chosen').setPosition(CHOSEN.x, CHOSEN.y), this.purse, this.name, this.about, this.tonight, this.plant.setVisible(false)]);
     this.offs = [
       bus.on('planted', ({ piece }) => {
@@ -185,6 +193,10 @@ export class GardenView extends Page {
 
   protected touch(x: number, y: number): string | null {
     if (!this.built) return null;
+    if (this.swatches.visible) {
+      const i = paints.findIndex(at => onButton(at,x,y,this.scale));
+      if (i >= 0) return `paint-${i}`;
+    }
     for (const { body, at, button } of this.tabs) if (body.visible && onButton(at, x, y, this.scale)) return button;
     if (this.plant.visible && onButton(this.unlocked ? UNDER_PURSE : PLANT, x, y, this.scale)) return 'plant';
     // The closest friend first: it covers the others.
@@ -207,6 +219,21 @@ export class GardenView extends Page {
     if (!this.built) {
       if (!loadGarden(this.scene)) return;
       this.build(day);
+    }
+    this.swatches.setVisible(day.painted);
+    if (day.painted && this.colour !== day.paint) {
+      this.colour = day.paint;
+      const g = this.swatches.clear();
+      if (!this.previewRig) {
+        this.previewRig = picture(this.scene, 'rig-new').setPosition(VIEW.x - 92, -101);
+        this.panel.add([g, this.previewRig]);
+      }
+      swap(this.previewRig, rigPaint(day, 'rig-8')).setScale(65 / this.previewRig.width);
+      g.fillStyle(0xfff7de).fillRoundedRect(VIEW.x - 130,-151,260,54,25);
+      paints.forEach(({x,y,colour},i) => {
+        g.fillStyle(colour).fillCircle(x,y,20).lineStyle(2,0x553724).strokeCircle(x,y,20);
+        if (i === day.paint) g.lineStyle(4,0xffffff).lineBetween(x-10,y,x-2,y+8).lineBetween(x-2,y+8,x+11,y-9);
+      });
     }
     if (this.small.paint(this.sharpness)) this.settle();
     if (this.changed) this.tell(day);
@@ -323,8 +350,9 @@ export class GardenView extends Page {
     this.about.setText(house ? chosen.about : lovedBy(chosen, friends));
     const waits = !has && house && !houseOpen(day.record, chosen.from);
     this.tonight.setVisible(!has && !waits && screen === 'service' && !this.canPlant(chosen.id) && this.canPlant(chosen.id, true));
+    this.buy.setVisible(!waits);
     this.priceCoin.setVisible(!waits);
-    this.cost.setPosition(waits ? 0 : 12, 0).setText(waits ? `Day ${chosen.from}` : String(cost));
+    this.cost.setPosition(waits ? 0 : 12, waits ? 0 : 10).setText(waits ? `Day ${chosen.from}` : String(cost));
     this.plant.setY(unlocked ? UNDER_PURSE.y : PLANT.y);
     this.plant.setVisible(!has && this.shop.some(({ piece }) => piece === chosen)).setAlpha(!waits && this.canPlant(chosen.id) ? 1 : 0.5);
   }

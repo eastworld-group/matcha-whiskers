@@ -22,6 +22,7 @@ import { HandHint } from '../view/HandHint';
 import { type HomeButton, HomeView } from '../view/HomeView';
 import { PLACES_ON_MAP } from '../view/homeLayout';
 import { HudView } from '../view/HudView';
+import { KeepsakeView } from '../view/KeepsakeView';
 import { type KitchenButton, KitchenView } from '../view/KitchenView';
 import { MapView } from '../view/MapView';
 import type { Page } from '../view/Page';
@@ -30,7 +31,7 @@ import { PartyView } from '../view/PartyView';
 import { PlantView } from '../view/PlantView';
 import { TalkView } from '../view/TalkView';
 import { type RecipeButton, RecipeView } from '../view/RecipeView';
-import { fileOf, loadPictures, missingPictures, PICTURE_FILES, PictureQueue } from '../view/pictures';
+import { rigPaint, swap, fileOf, loadPictures, missingPictures, PICTURE_FILES, PictureQueue } from '../view/pictures';
 import { SettingsView } from '../view/SettingsView';
 import { SaveView } from '../view/SaveView';
 import { StationsView } from '../view/StationsView';
@@ -45,6 +46,8 @@ import { HanaView } from '../view/HanaView';
 import { PonView } from '../view/PonView';
 import { RainView } from '../view/RainView';
 import { TruckView } from '../view/TruckView';
+import { MenuBoard, type MenuButton } from '../view/MenuBoard';
+import { SpringView } from '../view/SpringView';
 import type { DayView, View } from '../view/View';
 import { WaiterView } from '../view/WaiterView';
 import { askCode, askRestore, openFile, saveFile, showCode } from './codePage';
@@ -59,13 +62,13 @@ const LONGEST_FRAME_MS = 100;
 
 type MapButton = `place-${number}` | `day-${number}` | `open-${number}`;
 type SettingsButton = `set-${'sound' | 'music' | 'shake' | 'save' | 'code' | 'file' | 'load' | 'open' | 'restore' | 'over' | 'sure' | 'no'}`;
-type PageButton = 'watch' | MapButton | SettingsButton | `task-${string}` | 'leaf--1' | 'leaf-1' | 'page-close' | 'page-turn' | 'plant' | `piece-${string}` | `cat-${string}` | `friend-${string}`;
+type PageButton = `paint-${number}` | 'watch' | MapButton | SettingsButton | `task-${string}` | 'leaf--1' | 'leaf-1' | 'page-close' | 'page-turn' | 'plant' | `piece-${string}` | `cat-${string}` | `friend-${string}`;
 type StopButton = `stop-${'go' | 'home' | 'again' | 'recipe' | 'skip' | 'sure' | 'no'}`;
-type ButtonName = 'film' | 'film-skip' | 'mute' | 'help' | 'pause' | StopButton | 'out' | RecipeButton | 'next' | 'skip' | `table-${number}` | KitchenButton | EveningButton | HomeButton | PageButton;
+type ButtonName = MenuButton | 'cancelMix' | 'film' | 'film-skip' | 'mute' | 'help' | 'pause' | StopButton | 'out' | RecipeButton | 'next' | 'skip' | `table-${number}` | KitchenButton | EveningButton | HomeButton | PageButton;
 
 /** Connects fingers to the day, and the day to everything that shows or plays it. */
 /** Buttons that only turn a page or choose something. */
-const QUIET_BUTTONS: ReadonlySet<string> = new Set(['mute', 'help', 'pause', 'stop', 'recipe', 'skip', 'shelf', 'flip', 'again', 'visit', 'page', 'piece', 'cat', 'home', 'house', 'place', 'day', 'leaf', 'set']);
+const QUIET_BUTTONS: ReadonlySet<string> = new Set(['taste', 'suggest', 'startBoard', 'cancelMix', 'paint', 'watch', 'mute', 'help', 'pause', 'stop', 'recipe', 'skip', 'shelf', 'flip', 'again', 'visit', 'page', 'piece', 'cat', 'home', 'house', 'place', 'day', 'leaf', 'set']);
 
 /** Left for the page that loads next: another game was just put in the place of the old one. */
 const LOADED = 'matcha-whiskers-loaded';
@@ -73,11 +76,13 @@ const LOADED = 'matcha-whiskers-loaded';
 /** Keep replay in the map's own coordinate system and hit testing. */
 class FilmMap extends MapView {
   private atHome = false;
-  private readonly watch = this.scene.add.container(FILM.watch.x, FILM.watch.y, [
+  private truck?: Phaser.GameObjects.Image;
+  private watch?: Phaser.GameObjects.Container;
+  private makeWatch() { return this.scene.add.container(FILM.watch.x, FILM.watch.y, [
     this.scene.add.graphics().fillStyle(0xdcedbd).fillRoundedRect(-73,-21,146,42,21)
       .lineStyle(2.5,0x5b3a26).strokeRoundedRect(-73,-21,146,42,21),
     this.write(17,0,0,'Watch film'),
-  ]).setVisible(false);
+  ]).setVisible(false); }
 
   override choose(chapter: number): void {
     super.choose(chapter);
@@ -86,13 +91,22 @@ class FilmMap extends MapView {
 
   protected override animate(day: DaySnapshot, dt: number): void {
     super.animate(day,dt);
+    if (day.painted) {
+      if (!this.truck) {
+        this.truck = this.scene.add.image(-260,-5,'rig-new');
+        this.panel.add(this.truck);
+      }
+      swap(this.truck, rigPaint(day, 'rig-8')).setScale(76 / this.truck.width);
+    }
+    if (!day.painted || !this.atHome) { this.watch?.setVisible(false); return; }
+    this.watch ??= this.makeWatch();
     if (!this.watch.parentContainer) this.panel.add(this.watch);
-    this.watch.setVisible(day.painted && this.atHome);
-    if (this.watch.visible) this.press(this.watch,'watch',dt);
+    this.watch.setVisible(true);
+    this.press(this.watch, 'watch', dt);
   }
 
   protected override touch(x: number, y: number): string | null {
-    return this.watch.visible && onButton(FILM.watch,x,y,this.scale) ? 'watch' : super.touch(x,y);
+    return this.watch?.visible && onButton(FILM.watch,x,y,this.scale) ? 'watch' : super.touch(x,y);
   }
 }
 
@@ -130,6 +144,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   private evening!: DayEndView;
   private garden!: GardenView;
   private book!: BookView;
+  private board!: MenuBoard;
   private home!: HomeView;
   private map!: MapView;
   private tasks!: TasksView;
@@ -139,6 +154,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   private stop!: PauseView;
   /** Everything that can lie over the evening or the home page, one at a time. */
   private pages: readonly Page[] = [];
+  private keepsake!: KeepsakeView;
   private kitchen!: KitchenView;
   private tea!: PlantView;
   private terrace!: TerraceView;
@@ -224,12 +240,15 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       (this.terrace = new TerraceView(this, bus, drawings)),
       new WaiterView(this, bus, drawings),
       this.kitchen,
+      (this.keepsake = new KeepsakeView(this)),
       this.tea,
       new TalkView(this, bus),
       new PartyView(this, bus),
       this.stations,
       this.hud,
+      new SpringView(this),
       new HandHint(this),
+      (this.board = new MenuBoard(this)),
       this.recipe,
       this.story,
       this.finale,
@@ -250,6 +269,11 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       this.letGo();
     };
     bus.on('replay', dropBowl);
+    bus.on('recipe', ({ item }) => { if (item) dropBowl(); });
+    // A held paw cannot carry over to the other cup, or into the next line.
+    bus.on('act', ({ progress, what }) => {
+      if (progress === 0 || progress === 1 || (what !== 'whisk' && progress === 0.5)) dropBowl();
+    });
     bus.on('film', () => {
       this.pointers.dropAll();
       this.sinceSave = Infinity;
@@ -263,6 +287,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     // Everything that happens is kept, and in between the running day every moment or two.
     for (const event of ['storyLine', 'recipe', 'seated', 'sent', 'parked', 'guestDone', 'collected', 'pouredOut'] as const) bus.on(event, () => (this.sinceSave = Infinity));
     bus.on('upgraded', () => this.save());
+    bus.on('board', () => this.save());
     bus.on('planted', () => this.save());
     bus.on('rewarded', () => this.save());
     bus.on('home', ({ open }) => {
@@ -282,6 +307,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     // Only take note here. Resizing the canvas between frames would show a blank one.
     const onResize = () => {
       this.resized = true;
+      if (this.snapshot.act) return this.pointers.letGo();
       const { whisking, pouringMilk, mix } = this.snapshot.bowl;
       if (!whisking && !pouringMilk && !mix?.held) return;
       // The bowl is about to move under the finger. That must not count as a stroke.
@@ -413,6 +439,13 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     if (this.loading) return false;
     this.greet();
     if (this.resized) this.fitScreen();
+    const { act, home, paused } = this.snapshot;
+    if (act && !home && !paused && !this.home.visible && !this.stop.visible) {
+      const at = this.story.action.point(act, x, y);
+      if (!at || Math.hypot(at.x, at.y) > TUNING.act.reach) return false;
+      this.day.press(at, timeMs);
+      return true;
+    }
     if (!this.place || this.snapshot.screen !== 'service' || this.covered) return false;
     const station = this.stations.stationAt(x, y);
     if (station) {
@@ -422,13 +455,22 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       this.station = station;
       return true;
     }
-    if (!inBox(this.place.touchArea, x, y)) return false;
+    if (!inBox(this.place.touchArea, x, y)) {
+      // Only spare counter space, after every button, station and bowl has had first choice.
+      if (this.keepsake.tap(x, y)) this.speaker.button();
+      return false;
+    }
     this.day.press(this.toBowl(x, y), timeMs);
     return true;
   }
 
   move(x: number, y: number, timeMs: number): void {
     if (this.resized) return;
+    if (this.snapshot.act) {
+      const at = this.story.action.point(this.snapshot.act, x, y);
+      if (at) this.day.move(at, timeMs);
+      return;
+    }
     if (this.station) {
       // Once the water is in, a finger can slide from the kettle straight into the bowl.
       if (this.station !== 'kettle' || this.snapshot.bowl.phase !== 'whisk' || !inBox(this.place!.touchArea, x, y)) return;
@@ -467,15 +509,17 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     // The evening may still be closing. A second tap must not skip the next story.
     if (screen === 'story' && this.evening.visible) return null;
     if (canPause(snapshot) && this.hud.onPause(x, y)) return 'pause';
+    if (screen === 'board') return this.story.visible ? null : this.board.buttonAt(x, y);
     if (screen === 'film') return this.finale.onSkip(x,y) ? 'film-skip' : 'film';
-    if (screen === 'story') return this.story.onSkip(x, y) ? 'skip' : 'next';
+    if (screen === 'story') return this.story.onSkip(x, y) ? 'skip' : snapshot.act ? null : 'next';
     if (screen === 'dayEnd') {
       const page = this.pages.find((one) => one.visible);
       return page ? (page.buttonAt(x, y) as PageButton | null) : this.evening.buttonAt(x, y);
     }
     if (this.recipe.visible) return this.recipe.buttonAt(x, y);
     if (!place || this.covered) return null;
-    if (!snapshot.tasting && this.hud.onHelp(x, y)) return 'help';
+    if (snapshot.tasting !== 'sip' && this.hud.onHelp(x, y)) return 'help';
+    if (this.stations.cancelAt(x, y)) return 'cancelMix';
     if (this.tea.at(x, y)) return 'out';
     const kitchen = this.kitchen.buttonAt(x, y, snapshot);
     if (kitchen) return kitchen;
@@ -522,6 +566,10 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       case 'set': return this.change(what!);
       case 'help': return void day.openRecipes(timeMs);
       case 'recipe': return what === 'close' ? day.closeRecipe() : what === 'page' ? undefined : day.turnRecipe(what === 'on' ? 1 : -1);
+      case 'suggest': return void day.chasensChoice();
+      case 'taste': return void day.hangTaste(what as StationId);
+      case 'startBoard': return void day.openBoard();
+      case 'cancelMix': if (day.cancelMix()) this.save(); return;
       case 'watch':
         if (this.snapshot.painted) {
           this.map.close();
@@ -564,6 +612,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       case 'friend':
         if (day.cuddle(what as GuestId)) this.garden.cuddle(what!);
         return;
+      case 'paint': if (day.repaint(Number(what))) this.save(); return;
       case 'plant': return void day.plant(this.garden.piece);
     }
   }

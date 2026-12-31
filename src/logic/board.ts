@@ -2,7 +2,7 @@ import type { DayPlan, Visitor } from '../config/content';
 import { TUNING } from '../config/tuning';
 import type { DrinkId, StationId } from '../shared/types';
 
-export type TasteStation = Exclude<StationId, 'sifter' | 'kettle' | 'apple'>;
+export type TasteStation = Exclude<StationId, 'sifter' | 'kettle' | 'apple' | 'cheese'>;
 export const DRINKS: Readonly<Record<TasteStation, DrinkId>> = {
   milk: 'latte', ice: 'iced', soda: 'float', berry: 'strawberry', roast: 'hojicha',
   honey: 'honey', ube: 'ube', sugar: 'sugar', sesame: 'sesame', lemon: 'lemon', chestnut: 'chestnut', spring: 'spring',
@@ -26,10 +26,11 @@ export function validBoard(board: BoardChoice | undefined, day: number): board i
 export function resolveBoard(plan: DayPlan, chosen: readonly StationId[]): DayPlan {
   const tastes = chosen.filter(isTaste);
   if (tastes.length !== TUNING.menuBoard.most || new Set(tastes).size !== chosen.length) throw new Error('Choose six different tastes');
-  const drinks = tastes.map(station => DRINKS[station]);
+  const offered = tastes.filter(taste => taste !== 'roast' || tastes.includes('milk'));
+  const drinks = offered.map(station => DRINKS[station]);
   const available = new Set<DrinkId>(['usucha', ...drinks]);
   if (chosen.includes('honey') && chosen.includes('lemon')) available.add('honeylemon');
-  const fresh = tastes.filter(station => !plan.stations.includes(station)).map(station => DRINKS[station]);
+  const fresh = offered.filter(station => !plan.stations.includes(station)).map(station => DRINKS[station]);
   const replacements = new Map<DrinkId, DrinkId>();
   function serve(drink: DrinkId): DrinkId {
     if (available.has(drink)) return drink;

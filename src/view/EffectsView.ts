@@ -5,7 +5,7 @@ import type { EventBus } from '../shared/events';
 import type { BowlPoint, DaySnapshot, GameEvents, GameSnapshot } from '../shared/types';
 import { ArtSheet, box, ellipse, finish, type Pen } from './ArtSheet';
 import { CALM, clamp01, lerp, pop } from './motion';
-import { FONT, INK, PAINT } from './palette';
+import { FONT, HOJICHA, INK, MATCHA, PAINT, type TeaPaint } from './palette';
 import { DEPTH, type View } from './View';
 
 const fx = TUNING.effects;
@@ -44,8 +44,10 @@ export class EffectsView implements View {
   constructor(private readonly scene: Phaser.Scene & { readonly snapshot: DaySnapshot }, bus: EventBus<GameEvents>) {
     const art = (this.art = new ArtSheet(scene));
     this.space = scene.add.container(0, 0).setDepth(DEPTH.effects);
-    art.add('puff', box(26), drawPuff);
-    art.add('drop', box(8, 10), drawDrop);
+    art.add('puff', box(26), pen => drawPuff(pen, MATCHA));
+    art.add('drop', box(8, 10), pen => drawDrop(pen, MATCHA));
+    art.add('brown-puff', box(26), pen => drawPuff(pen, HOJICHA));
+    art.add('brown-drop', box(8, 10), pen => drawDrop(pen, HOJICHA));
     art.add('sparkle', box(12), drawSparkle);
     for (const word of WORDS) art.add(word, box(word === 'Just right!' ? 84 : 46, 20), (pen) => drawWord(pen, word));
     this.fill('puff', fx.puffsPerSift * TUNING.sift.taps[0]);
@@ -109,6 +111,7 @@ export class EffectsView implements View {
     const pool = this.pools.get(name)!;
     const bit = pool.bits[pool.next]!;
     pool.next = (pool.next + 1) % pool.bits.length;
+    if (name === 'puff' || name === 'drop') this.art.use(bit.image, this.scene.snapshot.bowl.roast ? 'brown-' + name : name);
     bit.age = -delay;
     bit.life = life;
     bit.x = x;
@@ -200,25 +203,25 @@ function between(range: readonly [number, number]): number {
   return lerp(range[0], range[1], Math.random());
 }
 
-function drawPuff(pen: Pen): void {
+function drawPuff(pen: Pen, paint: TeaPaint): void {
   pen.beginPath();
   pen.arc(-9, 2, 10, Math.PI * 0.5, Math.PI * 1.5);
   pen.arc(1, -6, 11, Math.PI, 0);
   pen.arc(11, 3, 9, -Math.PI * 0.5, Math.PI * 0.5);
   pen.closePath();
   pen.globalAlpha = 0.55;
-  finish(pen, PAINT.foam, PAINT.matcha, 1.6);
+  finish(pen, paint.foam, paint.powder, 1.6);
   ellipse(pen, -16, 18, 3, 3);
-  finish(pen, PAINT.matcha, null);
+  finish(pen, paint.powder, null);
   ellipse(pen, 17, -14, 2, 2);
-  finish(pen, PAINT.matchaDark, null);
+  finish(pen, paint.shade, null);
 }
 
-function drawDrop(pen: Pen): void {
+function drawDrop(pen: Pen, paint: TeaPaint): void {
   ellipse(pen, 0, 0, 5.5, 6.5);
-  finish(pen, PAINT.matcha, INK, 1.6);
+  finish(pen, paint.powder, INK, 1.6);
   ellipse(pen, -1.6, -2, 1.4, 1.8);
-  finish(pen, PAINT.foamLight, null);
+  finish(pen, paint.light, null);
 }
 
 function drawSparkle(pen: Pen): void {

@@ -173,7 +173,7 @@ it('keeps Kaede’s wish within the length of the other guest book wishes', () =
   expect(GUESTS.kaede.wish.length).toBeLessThanOrEqual(GUESTS.mochi.wish.length);
 });
 
-const mixes: MixId[] = ['soda', 'berry', 'roast', 'honey', 'ube', 'sugar', 'sesame', 'lemon', 'chestnut'];
+const mixes: MixId[] = ['soda', 'berry', 'honey', 'ube', 'sugar', 'sesame', 'lemon', 'chestnut', 'cheese'];
 const counter = (what: MixId): DayPlan[] => [{
   ...DAYS[0], stations: ['sifter', 'kettle', 'ice', 'milk', what],
   guests: [{ guest: 'kasa', drink: 'usucha' }, { guest: 'mochi', drink: 'chestnut', after: 1 }],

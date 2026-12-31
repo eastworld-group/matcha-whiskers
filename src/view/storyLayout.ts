@@ -12,6 +12,8 @@ export const SHEET = { w: 2324, h: 1300, part: 1024 };
 export type Side = 'left' | 'right';
 /** Most scenes open to the right. These open to the left, some because a truck or a house drives out of them on the right. */
 const LEFTWARD: ReadonlySet<Shot> = new Set<Shot>([
+  // Uji names the side with the cats. LEFTWARD names the opposite side, for the words.
+  'rows', 'bush', 'hilltop', 'clothagain', 'wetagain', 'porch10',
   'goodbye', 'rain', 'warm', 'crossedout', 'wave', 'fog', 'sunrise', 'teahouse', 'under', 'sparkler', 'reunion', 'snow', 'storm', 'river', 'beach', 'boat', 'cross', 'towel', 'aboard', 'shopping', 'mend', 'plank', 'coin', 'gold', 'maples', 'goldcup', 'shade', 'drizzle', 'sheet', 'farewell', 'contest', 'swap', 'harbour', 'lemonface', 'workshop', 'mrrp', 'late', 'stand', 'inn', 'slippers', 'basket', 'guestbook', 'woodgame', 'carried', 'nightstop', 'wetslippers',
   'shed', 'peel', 'paste', 'colours', 'covered', 'walk', 'streamers', 'draw',
 ]);
@@ -78,7 +80,7 @@ const FESTIVAL: Partial<Record<Shot, number>> = {
 
 /** Which part of a painting is seen: 0 shows its top, 1 its bottom. Chosen by looking at the crop of every one of them. */
 export const FOCUS: Readonly<Partial<Record<Shot, number>>> = {
-  photo: 0, rain: 0.18, spill: 0.5, goodbye: 0.4, tokyo: 0.2, stall: 0.3, letter: 0.3, reunion: 0.35, map: 0.3, snow: 0.25, lodge: 0.35, carver: 0.2,
+  photo: 0, rain: 0.18, spill: 0.5, goodbye: 0.4, tokyo: 0.2, stall: 0.3, letter: 0.3, reunion: 0.35, map: 0.3, snow: 0.25, snowcheese: 0.51, lodge: 0.35, carver: 0.2,
   festival: 0.36, together: 0.7, note: 0.27, ferry: 0.25, storm: 0.45, warm: 0.32, friends: 0.4, song: 0.4, newphoto: 0.14, fog: 0.5, sunrise: 0.4, teahouse: 0.4,
   dance: 0.46, under: 0.2, ceiling: 0.2, crossedout: 0.3, kitchendance: 0.55, wave: 0.5,
   aboard: 0.35, over: 0.5, along: 0.2, shopping: 0.5, shelter: 0.4, wheel: 0.55, mend: 0.5, plank: 0.55, button: 0.7,
@@ -87,6 +89,7 @@ export const FOCUS: Readonly<Partial<Record<Shot, number>>> = {
   shade: 0.75, drizzle: 0.75, towelback: 0.45, sheet: 0.6, alone: 0.5, contest: 0.5, lend: 0.45, swap: 0.5, ribbon: 0.55, farewell: 0.5,
   harbour: 0.62, bag: 0.5, lemonface: 0.5, ferrygate: 0.45, workshop: 0.65, paddles: 0.5, mrrp: 0.55, pier: 0.45, late: 0.5, lantern: 0.5, stand: 0.7, kept: 0.5,
   inn: 0.6, footbath: 0.3, slippers: 0.8, stove: 0.75, basket: 0.85, guestbook: 0.5, coldpaws: 0.3, woodgame: 0.5, deepsnow: 0.95, carried: 0.5, forty: 0.5, nightstop: 0.6, wetslippers: 0.8, blank: 0.6,
+  rows: 0.51, bush: 0.48, night88: 0.48, basket10: 0.47,
   ...FESTIVAL,
 };
 /** For all others: everything that matters is in the upper three quarters. */
@@ -119,6 +122,7 @@ function catBounds(shot: Shot) {
   return { top: Math.min(...cats.map(cat => cat.top)), foot: Math.max(...cats.map(cat => cat.foot)) };
 }
 const bounds: Partial<Record<Shot, { top: number; foot: number }>> = {
+  rows: catBounds('rows'), bush: catBounds('bush'), night88: catBounds('night88'), basket10: catBounds('basket10'),
   shoulders: catBounds('shoulders'), paste: catBounds('paste'), shed: catBounds('shed'),
   // Leave room above the lamp, the cloth and the ears of the big lantern too.
   bones: { top: 0.04, foot: 0.91 }, covered: { top: 0.048, foot: 0.9 },

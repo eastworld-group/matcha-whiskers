@@ -1,4 +1,4 @@
-/** Development only. Temporary blocking at the painter's exact canvas sizes. */
+/** Temporary fallback for missing layers at the painter’s exact canvas sizes. */
 import type * as Phaser from 'phaser';
 import type { ArtName } from '../config/art';
 import { SIZES, type Painting } from '../config/finale';

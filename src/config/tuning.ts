@@ -3,6 +3,14 @@
  * Speeds are in bowl widths per second, so they match on any screen size.
  */
 export const TUNING = {
+  /** The bowls inside the story. Turns per bowl, travel in radii, times in seconds except tapMs. */
+  act: {
+    seconds: 9, rest: 1.2, turns: 3, travel: 21, taps: 24, beats: 24,
+    reach: 1.14, inner: 0.14, reserve: 0.36, slop: 0.24, tapMs: 340,
+    rise: 0.36, lift: 14, hint: 2.8, circle: 1.45, stroke: 1.05, pulse: 1.6,
+    steam: 1.9, bubble: 1.4, shine: 0.85, lean: 0.22,
+    sound: { speed: 1.8, water: 460, gain: 0.044, length: 0.12, gap: 0.12, decay: 0.55 },
+  },
   story9: {
     call: { type: 21, rest: 0.5 },
     // Positions on the full 2324 × 1300 sheets. In the reverse shot the light falls on the crowd.
@@ -39,6 +47,8 @@ export const TUNING = {
       baked: [659, 659, 0.038, 0.022, 0.42],
     },
   },
+  /** Take's little whisk. Sideways movement keeps the cloth between the two rows. */
+  keepsake: { from: 19, phone: 27, tablet: 44, wiggle: 0.08 },
   board: {
     /** A little lift for Collect, then a check and the coins in the purse. */
     hopSeconds: 2.6,
@@ -119,17 +129,23 @@ export const TUNING = {
   save: { every: 1.5, remindAfter: 7, /** The word about an older copy stays. */ outdatedSeconds: 600,
     /** A word about a game that was just loaded, or one that waits in Safari. */ noteSeconds: 9,
     /** Taps on the last question count from here on. */ answerAfterMs: 350 },
-  menuBoard: { most: 6 },
+  menuBoard: { most: 6, cancelRadius: 16 },
   /** The hand move for each thing that goes into the tea. Generous on purpose: nearly any movement helps. */
   mix: {
     /** In bowl radii. Take the shoots from left to right, from foot towards tip. */
     spring: {
-      reach: 0.3, travel: 0.55,
+      reach: 0.34, travel: 0.55, fallSeconds: 0.32, bend: 0.08,
       shoots: [
-        { foot: { x: -0.48, y: 0.26 }, tip: { x: -0.66, y: -0.34 } },
-        { foot: { x: 0, y: 0.08 }, tip: { x: 0, y: -0.62 } },
-        { foot: { x: 0.48, y: 0.2 }, tip: { x: 0.68, y: -0.4 } },
+        { foot: { x: -0.48, y: 0.29 }, tip: { x: -0.46, y: -0.37 } },
+        { foot: { x: 0, y: 0.09 }, tip: { x: 0.02, y: -0.57 } },
+        { foot: { x: 0.48, y: 0.22 }, tip: { x: 0.50, y: -0.44 } },
       ],
+    },
+    cheese: {
+      /** Travel in bowl radii, capped per second so a quick flick only spreads a little. */
+      way: 5.4, speed: 2, gap: 0.25,
+      tool: { height: 100, x: 0.42, y: 0.89, lean: 0.32, up: 2, goes: { x: 1, y: 1 } },
+      hint: { seconds: 1.6, across: 68, high: 20 },
     },
     /** Circles until the honey has melted. Closer to the middle than `inner` no circle can be told. */
     honey: { turns: 2, inner: 0.12 },
@@ -142,8 +158,7 @@ export const TUNING = {
       slip: 0.14, arcs: 3, around: 0.7, wobble: 0.27,
       helperRadius: 0.72, helpFrom: 2,
     },
-    /** Way of the finger, in half bowls: the pan is rocked sideways, the bottle shaken up and down. */
-    roast: { way: 7 },
+    /** Way of the finger, in half bowls: the soda bottle is shaken up and down. */
     soda: { way: 7 },
     /** How much a movement across the wanted way still counts. */
     across: 0.5,
@@ -267,6 +282,8 @@ export const TUNING = {
     warmTip: [2, 1, 0],
     /** For milk, ice, soda or strawberries added by hand. */
     handmade: 3,
+    /** One extra coin for Hokkaido cream cheese. */
+    snowcheese: 1,
     kitten: 3,
     /** On top for taiyaki. Cake and dango pay `sweet`. */
     taiyaki: 7,
@@ -523,6 +540,12 @@ export const TUNING = {
   /** Screens, panels and buttons. Speeds are shares per second, sways in radians. */
   /** The animated story. Speeds are per second. */
   story: {
+    /** On the 2324 × 1300 sheet. Snow stays between the curtains, steam above the tea. */
+    lodge: {
+      stove: { x: 102, y: 408, radius: 188 },
+      flakes: [404, 472, 606, 680, 442, 575], top: 111, fall: 143, drift: 11, seconds: 4.8,
+      steam: [432, 493], tea: 795, rise: 119, curl: 13, scale: 2.4, alpha: 0.68,
+    },
     fade: 2.2,
     /** How fast one scene melts into the next, and how fast a chat box opens. */
     cutSpeed: 2.2,
@@ -1004,6 +1027,13 @@ export const TUNING = {
   banner: { seconds: 3, speed: 3, friends: 2.6 },
   bowl: {
     /** Cream width in bowl units, then the fall and one small bounce of the garnish. */
+    cheese: {
+      reach: 0.91, seconds: 0.86, rise: 25, drift: 9, turn: 0.55,
+      crystals: [
+        { x: -23, y: -21, scale: 1.26 }, { x: 44, y: -12, scale: 1.05 },
+        { x: -61, y: 4, scale: 0.83 }, { x: 10, y: 29, scale: 0.78 },
+      ],
+    },
     chestnut: { width: 10, drop: 76, fall: 0.28, bounce: 6, settle: 0.19 },
     /** Travel in tea radii. Lift uses serve.clearSeconds, settle starts on replay. */
     lift: 1.32,

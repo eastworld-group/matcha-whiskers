@@ -103,7 +103,7 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('ceiling', 'tetsu', 'I never wiped it off. When he was gone, it was so quiet here.', 'sad'),
     say('letter', 'tetsu', 'He left this here. “For the day we come back together,” he said. So I kept it safe.'),
     tell('letter', '“Hana, if you read this, we made it past the hill. One bowl is yours, and one is mine.”'),
-    tell('letter', 'Chasen knows what to do. He washes both bowls. Now she only has to come back.'),
+    { ...tell('letter', 'Chasen knows what to do. He washes both bowls. Now she only has to come back.'), act: 'wash' },
   ],
   12: [
     say('tokyo', 'tetsu', 'Her train comes tonight, the very last one! I swept the whole street. Twice.', 'happy'),
@@ -118,9 +118,15 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('kitchendance', 'grandma', 'He stepped on both my paws. More than once. I never danced better.', 'happy'),
     say('snow', 'grandma', 'Look, my dear. Now it is snowing.', 'sad'),
     say('snow', 'chasen', 'Mrrp?!', 'happy'),
+    tell('snowcheese', 'A cat with a blue scarf waves them in from the cold. There is a stove, and something white in a crock.'),
+    say('snowcheese', 'yuki', 'Cheese from the cows down the road. Up here, our tea wears it in winter. Like a hat.', 'happy'),
+    say('snowcheese', 'grandma', 'Cheese? On tea? ... Look, Chasen. Now the bowl has a roof with snow on it, like every house here.', 'happy'),
+    say('snowcheese', 'yuki', 'Take the crock along. It only tastes like this up here.'),
   ],
   14: [
     say('lodge', 'yuki', 'So you are Hana. He sat by this stove and told me you have the coldest paws in Japan.', 'happy'),
+    say('lodge', 'yuki', 'He wanted snow on his tea, every time. “I am practising,” he said.'),
+    say('lodge', 'yuki', '“I still owe somebody some snow.”', 'happy'),
     say('lodge', 'yuki', 'He left you a note. Finish your day first. It is a note for a quiet evening.'),
   ],
   15: [
@@ -641,7 +647,7 @@ export const ENDINGS: Readonly<Record<number, readonly StoryLine[]>> = {
     tell('reunion', 'He takes her paw. This time she does not ask if he is hungry.'),
     say('bowls', 'grandma', 'Two bowls. You silly old cat. You waited here for me all this time.', 'sad'),
     say('bowls', 'grandma', 'I looked for him everywhere, my boy. And you found him first.', 'happy'),
-    say('bowls', 'grandma', 'Come, Chasen. His bowl is yours now.', 'happy'),
+    { ...say('bowls', 'grandma', 'Come, Chasen. His bowl is yours now.', 'happy'), act: 'whisk' },
     { ...tell('bowls', 'The tea is warm. And on the map, three more crosses are waiting.'), answer: 'Let us find them!' },
   ],
   13: [
@@ -653,11 +659,11 @@ export const ENDINGS: Readonly<Record<number, readonly StoryLine[]>> = {
   14: [
     tell('note', '“Hana. Make it warm, so nobody has to walk home cold.”'),
     say('lodge', 'grandma', 'And he himself never wore his mittens. Not once.', 'sad'),
-    say('lodge', 'yuki', 'He warmed both cups. Always both. Even though he came alone.', 'happy'),
+    { ...say('lodge', 'yuki', 'He warmed both cups. Always both. Even though he came alone.', 'happy'), act: 'warm' },
   ],
   16: [
-    tell('fog', 'One last bowl, early in the cold morning. Nobody says a word.'),
-    tell('fog', 'And then, very softly, the clouds let go.'),
+    { ...tell('fog', 'One last bowl, early in the cold morning. Nobody says a word.'), act: 'whisk' },
+    tell('sunrise', 'And then, very softly, the clouds let go.'),
     say('sunrise', 'chasen', 'Mrrp…'),
     say('sunrise', 'grandma', 'There she is. And she was there the whole time.', 'sad'),
     say('sunrise', 'kumo', 'What we love does not go away. Sometimes there are only clouds in front of it.'),

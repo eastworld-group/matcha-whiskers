@@ -19,7 +19,7 @@ function* selections(left: number, from = 0): Generator<TasteStation[]> {
 }
 
 const needs: Record<DrinkId, StationId[]> = {
-  usucha: [], latte: ['milk'], iced: ['ice'], float: ['soda'], honey: ['honey'], hojicha: ['roast'],
+  usucha: [], latte: ['milk'], iced: ['ice'], float: ['soda'], honey: ['honey'], hojicha: ['roast', 'milk'], snowcheese: ['cheese'],
   strawberry: ['berry'], ube: ['ube'], sugar: ['sugar'], sesame: ['sesame'], lemon: ['lemon'],
   honeylemon: ['honey', 'lemon'], chestnut: ['chestnut'], spring: ['spring'],
 };
@@ -34,6 +34,8 @@ describe('the six pictures on the porch', () => {
       expect(today).toEqual(resolveBoard(plan, six));
       expect(today.stations).toEqual(['sifter', 'kettle', ...six]);
       const menu = menuOf(today);
+      expect(menu.includes('hojicha')).toBe(six.includes('milk') && six.includes('roast'));
+      expect(menu).not.toContain('snowcheese');
       expect(menu.includes('usucha')).toBe(true);
       expect(menu.includes('honeylemon')).toBe(six.includes('honey') && six.includes('lemon'));
       const r = new Robot({ ...start(day), told: day, upgrades: { ...parts, tables: 2, sumiSkill: 3, street: 3 },
@@ -131,8 +133,9 @@ describe('the six pictures on the porch', () => {
     const r = new Robot({ ...start(68), told: 68, board: { day: 68, chosen: noMilk, open: true } });
     r.playDay(() => r.now.bowl.foamStage >= 2);
     r.run.release(r.ms);
-    r.run.pressStation('roast', r.ms);
-    expect(r.now.bowl.mix?.what).toBe('roast');
+    expect(r.run.pressStation('roast', r.ms)).toBe(false);
+    r.run.pressStation('spring', r.ms);
+    expect(r.now.bowl.mix?.what).toBe('spring');
     expect(r.run.cancelMix()).toBe(true);
     expect(r.now.bowl.mix).toBeNull();
     expect(r.now.bowl.foamStage).toBeGreaterThanOrEqual(2);

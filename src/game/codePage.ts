@@ -5,7 +5,7 @@ import { isHomeScreenApp, isTurned } from './page';
 import { isNewer } from './save';
 import { CODE_LIMIT, fromCode } from './saveCode';
 
-type Phone = Pick<DaySnapshot, 'day' | 'stop' | 'coins' | 'record'>;
+type Phone = Pick<DaySnapshot, 'day' | 'stop' | 'coins' | 'record'> & Partial<Pick<DaySnapshot, 'screen' | 'tasting' | 'served' | 'ending'>>;
 type Card = ReturnType<typeof card>;
 
 /** A sibling of the game. Fingers never pass through the game's pointer listeners. */
@@ -133,14 +133,23 @@ const place = (stop: Phone['stop']) => PLACES[stop][0]!.toUpperCase() + PLACES[s
 /** All ways in have the same last step. The green button is what the player came for, and the old game stays at hand. */
 function compare(dialog: Card, phone: Phone, game: object, restore = false): void {
   const { heading, field, message, actions, use, back, close } = dialog;
-  const { day, coins = 0, best = {}, now } = game as { day: number; coins?: number; best?: Record<number, number>; now?: { earned?: number } };
+  const { day, coins = 0, best = {}, now, evening } = game as {
+    day: number; coins?: number; best?: Record<number, number>; evening?: boolean; now?: { earned?: number; served?: number };
+  };
+  const stage = (during: boolean, served?: number, finished = false) => {
+    if (!during) return finished ? ' · Evening' : ' · Before service';
+    const guests = served !== undefined && Number.isSafeInteger(served) && served >= 0 ? `, ${served} ${served === 1 ? 'guest' : 'guests'} served` : '';
+    return ` · In the middle of the day${guests}`;
+  };
   const stop = DAYS.find((plan) => plan.day === day)?.stop;
   const say = (at: Phone['stop'] | undefined, on: number, purse: number, stars: Phone['record']) =>
     `${at ? place(at) + ' · ' : ''}Day ${on} · ${purse} coins · ${DAYS.reduce((sum, plan) => sum + (stars[plan.day] ?? 0), 0)} stars`;
   field.hidden = true;
   heading.textContent = restore ? 'Bring back this game?' : 'Load this copy?';
-  message.textContent = `Your game now: ${say(phone.stop, phone.day, phone.coins, phone.record)}\n`
-    + `${restore ? 'Before' : 'This copy'}: ${say(stop, day, coins + (now?.earned ?? 0), best)}\n`
+  message.textContent = `Your game now: ${say(phone.stop, phone.day, phone.coins, phone.record)}`
+    + stage(phone.screen === 'service' && !phone.tasting, phone.served, phone.screen === 'dayEnd' || phone.ending) + '\n'
+    + `${restore ? 'Before' : 'This copy'}: ${say(stop, day, coins + (now?.earned ?? 0), best)}`
+    + stage(!!now, now?.served, evening) + '\n'
     + 'You can still go back to the other one later.';
   back.textContent = 'No, go back';
   use.textContent = 'Yes, load it';

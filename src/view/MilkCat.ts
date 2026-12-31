@@ -38,18 +38,18 @@ export class MilkCat {
     art.add('catEar', { left: -17, top: -30, right: 17, bottom: 6 }, drawEar);
     art.add('catDot', box(8, 7), (pen) => {
       ellipse(pen, 0, 0, 6, 4.8);
-      finish(pen, TEA, null);
+      finish(pen, '#ffffff', null);
     });
     art.add('catArc', box(10, 8), (pen) => {
       pen.beginPath();
       pen.ellipse(0, 3, 7, 6, 0, Math.PI, Math.PI * 2);
-      finish(pen, null, TEA, 3.4);
+      finish(pen, null, '#ffffff', 3.4);
     });
     art.add('catMouth', box(14, 9), (pen) => {
       for (const x of [-5.5, 5.5]) {
         pen.beginPath();
         pen.ellipse(x, -2, 5.5, 5.5, 0, 0, Math.PI);
-        finish(pen, null, TEA, 3.2);
+        finish(pen, null, '#ffffff', 3.2);
       }
     });
     art.add('catCheeks', box(48, 8), (pen) => {
@@ -97,6 +97,11 @@ export class MilkCat {
       this.grown = this.age = 0;
       this.drawn = this.grumpy = false;
       return void this.cat.setVisible(false);
+    }
+    if (!this.grown) {
+      const tea = day?.bowl.roast ? 0xa9704a : 0x8fb757;
+      for (const pair of this.eyes) for (const eye of pair) eye.setTint(tea);
+      this.mouth.setTint(tea);
     }
     // Keep this face even when the paw button points to the next guest.
     if (day && full === 1 && !this.drawn) {

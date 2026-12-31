@@ -3,7 +3,7 @@ import { drawPaw, ellipse, finish, line, type Pen } from './ArtSheet';
 import { drawHeart } from './hearts';
 import { INK, PAINT } from './palette';
 
-export const HABITS = ['patient', 'hurry', 'nap', 'twins', 'encore', 'sweet', 'hum', 'chat', 'chilly', 'dreamy', 'gourmet', 'cheer', 'giving', 'grumpy', 'impatient', 'rain', 'bow', 'exact', 'two', 'first', 'byHand', 'late', 'couple', 'room', 'atOnce', 'other'] as const satisfies readonly HabitId[];
+export const HABITS = ['same', 'patient', 'hurry', 'nap', 'twins', 'encore', 'sweet', 'hum', 'chat', 'chilly', 'dreamy', 'gourmet', 'cheer', 'giving', 'grumpy', 'impatient', 'rain', 'bow', 'exact', 'two', 'first', 'byHand', 'late', 'couple', 'room', 'atOnce', 'other'] as const satisfies readonly HabitId[];
 
 /** The small round sign that tells what a guest is like. `r` is its radius. */
 export function drawHabit(pen: Pen, habit: HabitId, r: number): void {
@@ -13,6 +13,10 @@ export function drawHabit(pen: Pen, habit: HabitId, r: number): void {
   const w = 1.7 * u;
   const stroke = (points: readonly number[], ink: string = INK, width = w) => line(pen, points.map((p) => p * u), ink, width);
   switch (habit) {
+    case 'same':
+      stroke([-5, -2.5, 5, -2.5], PAINT.indigo, 2.5 * u);
+      stroke([-5, 2.5, 5, 2.5], PAINT.indigo, 2.5 * u);
+      break;
     case 'room':
       // Empty space between each post and the low table.
       for (const side of [-1, 1]) {
@@ -227,7 +231,7 @@ export function drawHabit(pen: Pen, habit: HabitId, r: number): void {
 
 const FILL: Readonly<Record<HabitId, string>> = {
   room: '#e2f3fb', atOnce: '#fbe1e4', other: '#e6efc8',
-  same: '#e6efc8', // Chapter 10: provisional
+  same: '#e6efc8',
   patient: '#f4fae3', hurry: '#fbd9cf', nap: '#dfe6fa', twins: '#fff1dc', encore: '#f4fae3', sweet: '#fff6e6',
   hum: '#fdf0b9', chat: '#fbe3cf', chilly: '#e2f3fb', dreamy: '#cfe3f5', gourmet: '#fbe1e4', cheer: '#fdf0b9', giving: '#d8f1e6', grumpy: '#dcdde8', impatient: '#d9ecfb', rain: '#cfe0ea', bow: '#e6efc8', exact: '#e3e6ee', two: '#eef4d6', first: '#dfe7f4', byHand: '#fbe8c4', late: '#e2f3fb', couple: '#fbe1e4',
 };

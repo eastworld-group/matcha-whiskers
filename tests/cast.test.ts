@@ -13,9 +13,10 @@ import { Crisp, fit, picture, PictureQueue, served, swap } from '../src/view/pic
 import { picturesFor, scenesFor } from '../src/view/StoryView';
 
 const props: Record<StationId, ArtName[]> = {
+  cheese: ['cheese-crock', 'cheese-spatula', 'snowcheese'],
   milk: ['milk', 'latte'], ice: ['ice', 'ice-cube', 'iced'], soda: ['soda', 'float'],
   honey: ['honey-pot', 'honey-dipper', 'honey'], berry: ['berry', 'berry-one', 'masher', 'strawberry'],
-  roast: ['roast', 'roast-pan', 'hojicha'], sugar: ['sugar-jar', 'sugar-spoon', 'sugar'],
+  roast: ['hojicha-jar', 'hojicha-open', 'hojicha-sifter', 'hojicha-sifter-1', 'hojicha-sifter-2', 'hojicha-sifter-3', 'hojicha'], sugar: ['sugar-jar', 'sugar-spoon', 'sugar'],
   ube: ['ube-yam', 'ube-jug', 'ube'], sesame: ['sesame-jar', 'pestle', 'sesame'],
   lemon: ['lemon-crate', 'lemon-half', 'squeezer', 'lemon'], chestnut: ['chestnut-basket', 'piping-bag', 'chestnut'],
   spring: ['spring', 'spring-twig', 'spring-shoot', 'spring-branch', 'spring-leaf'],
@@ -76,6 +77,9 @@ it('first loads the northern tools, props and wishes where they are used', () =>
     const from = (day: number, ...pictures: ArtName[]) => {
       for (const name of pictures) expect(names.has(name), `day ${plan.day}, ${name}`).toBe(plan.day >= day);
     };
+    for (const name of ['hojicha-jar', 'hojicha-open', 'hojicha-sifter'] as const) {
+      expect(names.has(name)).toBe(plan.stations.includes('roast'));
+    }
     for (const name of ['apple-whole', 'apple-bare', 'apple-flower'] as const) {
       expect(names.has(name)).toBe(plan.stations.includes('apple'));
     }
