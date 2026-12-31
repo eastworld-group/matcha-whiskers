@@ -135,6 +135,11 @@ function staffWidth(left: Box): number {
   return Math.min(left.w * 0.27, left.h * 0.52);
 }
 
+/** Between the two helpers, clear of both station rows and the bowl. */
+export function cancelPlace({ left }: Layout): { x: number; y: number } {
+  return { x: left.x + left.w - staffWidth(left)/2, y: left.y + left.h/2 };
+}
+
 /** A spot on the terrace, in pixels. */
 export function spotPlace({ view }: Layout, { u, v }: Spot): { x: number; y: number } {
   return { x: view.x + u * view.w, y: view.y + v * view.h };

@@ -374,8 +374,12 @@ export function rememberCopy(day: number, best: Progress['best']): void {
 const LOADED = `${KEY}-loaded`;
 function markOf(text: string): string {
   try {
-    const { day, coins, best, now } = JSON.parse(text) as Progress;
-    return [day, coins, starsIn(best), now?.earned ?? 0].join(' ');
+    const p = JSON.parse(text) as Progress;
+    const { day, coins, best, now, board, film } = p;
+    return JSON.stringify([day, coins, starsIn(best), now?.earned ?? 0,
+      !!p.painted, p.paint ?? 0, board?.day, board?.open, board?.chosen,
+      !!p.evening, p.told ?? 0, !!p.unread, !!p.retell, p.line ?? 0, p.lines, p.untold, !!p.joins,
+      film?.again, film?.shot, film?.pressed, film?.tasting?.stage]);
   } catch {
     return '';
   }

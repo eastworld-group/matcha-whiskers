@@ -5,7 +5,7 @@ Uji and home, days 64 to 70, the next spring. The last chapter. With it the road
 
 ## Where it stands
 
-**31 December 2026.** The Chapter 10 merge and the 58 paintings are in this worktree. The game uses the real illustrations throughout. No release or version change was made here.
+**31 December 2026.** The Chapter 10 merge and the 58 paintings are in this worktree. The game uses the real illustrations throughout. Released as 1.0.0.
 
 - The road now has 70 days and keeps tale 4. The 0.9.2 orders, story actions, snow cheese and separate hojicha powder are in place. Tests resume interrupted road 63 services on days 13, 14, 17 and 63.
 - The menu board opens after the morning story on days 68–70. It saves the selection in order. If the player chooses the roast jar without milk, the jar stays shut and nobody orders hojicha. Snow cheese stays in Hokkaido.
@@ -13,12 +13,14 @@ Uji and home, days 64 to 70, the next spring. The last chapter. With it the road
 - After the film, the truck has three prints. The garden saves a choice of green, blue or cherry. The Chapter 10 map offers the film again once the truck is painted.
 - All eleven story paintings have their own crops and cat positions. Day 69’s long shed direction spans two taps with every word intact.
 - The ten shots use all 51 film layers, the garden pieces, the parade and the film score. The temporary preview and stand-ins are gone. The camera, keyframes and two-shot loading window are exercised in `tests/finale.test.ts`.
-- The background download waits until day 63 for Uji pictures. A specific day or page can request its own pictures sooner. Film layers load only during the film. The offline worker keeps layers already visited. A first viewing without a connection can miss layers. A failed layer does not stop the film or undo the evening.
+- The first offline download includes every picture required through day 63, including the menu board, spring matcha and tea dumplings. The remaining Uji pictures join the background download on day 63. A specific day or page can request its own pictures sooner. Film layers load only during the film. The offline worker keeps layers already visited. A first viewing without a connection can miss layers. A failed layer does not stop the film or undo the evening.
 - The last bowl restarts at its story line. A saved film restarts at its shot, with an existing print preserved. Closing during credits returns to shot ten. Go on or Skip keeps the finished evening, or returns to the screen behind a replay.
 
-**Verification.** TypeScript and the build passed. All 2,267 tests passed across 62 files. Six robot profiles played the full road. The tests also cover 54 porch services on three menus, all 924 selections per porch day, finished Sendai saves from tales 3 and 4, interrupted endings, film replay, Skip, reduced motion, mute and load failure. Three PNG composites per shot were inspected at phone proportions, with additional tablet crops. These checks do not replace live playback on a device.
+**After independent review.** The replacement cloth and six paws are in the film. The restore slot now tracks the painted truck, colour, board, story and film when swapping save codes. Late film layers fade into their own place without restarting the shot. Skip stays under the finger across cuts. A replay from the map returns to the same chapter and ticket. The home Film button appears after the first ending. The cancel cross has a separate 44 × 44 touch area between the helpers. Reduced motion shows five friends per credit page. The evening truck card updates when the paint unlocks.
 
-**Before release.** Check the replacement cloth and six paws when the painter delivers them. Play through on a physical phone and tablet, including offline playback and sound, and get an independent review before 1.0.0.
+**Verification.** TypeScript and the build passed. All 2,285 tests passed across 63 files. Six robot profiles played the full road. The tests also cover 54 porch services on three menus, all 924 selections per porch day, finished Sendai saves from tales 3 and 4, interrupted endings, film replay, Skip, reduced motion, mute and load failure. Three PNG composites per shot were inspected at phone proportions, with additional tablet crops. These checks do not replace live playback on a device.
+
+**Before release.** Play through on a physical phone and tablet, including offline playback and sound.
 
 ## What it is about
 Whoever plants a tea bush waits five years for the first bowl. One plants it for next year, and for whoever comes after. Grandpa always said "next year". Here one finds out that he meant it.

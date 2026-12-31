@@ -1,6 +1,6 @@
 import type * as Phaser from 'phaser';
 import type { ArtName } from '../config/art';
-import { type Layout, onButton, stationPlace } from '../config/layout';
+import { type Layout, cancelPlace, onButton, stationPlace } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import { freshPowder, nextDrink, nextTaste, type Taste } from '../logic/DayRun';
 import type { EventBus } from '../shared/events';
@@ -80,13 +80,15 @@ export class StationsView implements DayView {
 
   layout(layout: Layout): void {
     this.screen = layout;
+    const at = cancelPlace(layout);
+    this.cross.setPosition(at.x, at.y);
     const { stations } = this;
     this.stations = [];
     if (stations.length > 0) this.place(stations);
   }
 
   cancelAt(x: number, y: number): boolean {
-    return this.cross.visible && Math.hypot(x - this.cross.x, y - this.cross.y) <= TUNING.menuBoard.cancelRadius * this.cross.scaleX / this.art.unit;
+    return this.cross.visible && Math.max(Math.abs(x - this.cross.x), Math.abs(y - this.cross.y)) <= TUNING.menuBoard.cancelSize / 2;
   }
 
   stationAt(x: number, y: number): StationId | null {
@@ -113,8 +115,7 @@ export class StationsView implements DayView {
         if (button.icon.texture.key !== jar) button.icon.setScale(fit(swap(button.icon, jar), 74, 66));
       }
       if (day.day >= 64 && day.bowl.mix?.what === station && station !== 'apple') {
-        const edge = 34 * this.scale;
-        this.cross.setPosition(button.body.x + edge, button.body.y - edge).setScale(this.screen!.ui * this.art.unit).setVisible(true);
+        this.cross.setScale(this.screen!.ui * this.art.unit).setVisible(true);
       }
       button.body.setAlpha(station === 'roast' && !this.stations.includes('milk') ? 0.45 : 1);
       const wanted = station === needed;

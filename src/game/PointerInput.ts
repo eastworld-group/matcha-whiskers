@@ -54,9 +54,9 @@ export class PointerInput<Button extends string> {
   }
 
   /** Another screen came up. Every finger has to land again. */
-  dropAll(): void {
+  dropAll(keep?: Button): void {
     this.bowlFinger = null;
-    this.holdButton(null, null);
+    if (this.button !== keep) this.holdButton(null, null);
   }
 
   destroy(): void {

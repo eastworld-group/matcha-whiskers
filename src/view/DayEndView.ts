@@ -143,6 +143,7 @@ export class DayEndView implements DayView {
   private wroteOwned = -1;
   private clock = 0;
   /** Only a part for sale can be touched. */
+  private painted = false;
   private partId: PartId | null | undefined;
   private preview: PartId | null = null;
   private leaving = 0;
@@ -545,7 +546,8 @@ export class DayEndView implements DayView {
     const { part } = this;
     const later = day.nextPart ? null : day.laterPart;
     const preview = later?.id ?? null;
-    if ((day.nextPart !== this.partId || preview !== this.preview) && part.hop < 0.4) {
+    if ((day.nextPart !== this.partId || preview !== this.preview || this.painted !== day.painted) && part.hop < 0.4) {
+      this.painted = day.painted;
       this.preview = preview;
       this.partId = day.nextPart;
       part.button = `buy-${this.partId}`;

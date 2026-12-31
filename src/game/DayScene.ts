@@ -280,7 +280,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     });
     bus.on('pawPrint', () => this.save());
     bus.on('film', () => {
-      this.pointers.dropAll();
+      this.pointers.dropAll('film-skip');
       this.sinceSave = Infinity;
     });
     bus.on('screen', ({ screen }) => {
@@ -577,10 +577,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       case 'startBoard': return void day.openBoard();
       case 'cancelMix': if (day.cancelMix()) this.save(); return;
       case 'watch':
-        if (this.snapshot.painted) {
-          this.map.close();
-          this.director.watchFilm();
-        }
+        if (this.snapshot.painted) this.director.watchFilm();
         return;
       case 'film': return this.finale.tap(what === 'skip');
       case 'next': return this.story.finishLine(this.snapshot.storyLine) ? undefined : day.tellMore();

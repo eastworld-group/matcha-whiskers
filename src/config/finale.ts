@@ -11,7 +11,7 @@ export const FILM = {
   step: 2.2, hop: 10, lean: .036, nod: .15, stride: 270, company: 2, gap: 231,
   feet: 735, heightCat: 235, lampX: 91, lampY: 94, lampSize: 1, secret: .75,
   pale: .68, petals: 16, fall: 7, drift: 290, curl: 96, rise: 2.8, steam: 185,
-  credits: { speed: 37, gap: 108, size: 74, columns: 10, rows: 3, rowGap: 125, rowRoom: 238 },
+  credits: { speed: 37, gap: 108, size: 74, perPage: 5 },
   watch: { x: -246, y: -80, w: 146, h: 46 },
   flash: 8.6, sun: 10, fadeAudio: .08, beat: .625,
   sound: {

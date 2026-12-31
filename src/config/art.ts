@@ -1,5 +1,5 @@
 export const UJI_ART = {
-  // Chapter 10: Uji, and home.
+  // Only required after Sendai. The board and task pictures are shared.
   'chiyo-chat-happy': { x: 0.5, y: 1 },
   'chiyo-chat-idle-blink': { x: 0.5, y: 1 },
   'chiyo-chat-idle': { x: 0.5, y: 1 },
@@ -39,8 +39,6 @@ export const UJI_ART = {
   'story-wetagain': { x: 0.5, y: 0.5 },
   'story-gate10': { x: 0.5, y: 0.5 },
   'story-porch10': { x: 0.5, y: 0.5 },
-  'spring': { x: 0.5, y: 1 },
-  'teadumpling': { x: 0.5, y: 1 },
   'teadumpling-0': { x: 0.5, y: 1 },
   'teadumpling-1': { x: 0.5, y: 1 },
   'teadumpling-2': { x: 0.5, y: 1 },
@@ -48,7 +46,6 @@ export const UJI_ART = {
   'spring-branch': { x: 0.5, y: 0.5 },
   'spring-leaf': { x: 0.5, y: 0.5 },
   'spring-twig': { x: 0.5, y: 0.5 },
-  'menu-board': { x: 0.5, y: 0.5 },
   'spring-shoot': { x: 0.5, y: 1 },
   'basket-1': { x: 0.5, y: 0.5 },
   'basket-2': { x: 0.5, y: 0.5 },
@@ -862,6 +859,9 @@ export const ART = {
   star: { x: 0.5, y: 0.5 },
   'star-gold': { x: 0.5, y: 0.5 },
   'star-empty': { x: 0.5, y: 0.5 },
+  'menu-board': { x: 0.5, y: 0.5 },
+  'spring': { x: 0.5, y: 1 },
+  'teadumpling': { x: 0.5, y: 1 },
   ...UJI_ART,
   // The film at the end, see docs/uji-build.md. Never loaded with a day.
   'end-sky': { x: 0.5, y: 0.5 },

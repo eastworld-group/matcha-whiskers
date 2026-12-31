@@ -1,6 +1,6 @@
 import type * as Phaser from 'phaser';
 import type { ArtName } from '../config/art';
-import { END_HOUSE, FILM, FINALE, filmPaintings, MOVE, PARADE, type Cue, type Layer } from '../config/finale';
+import { END_HOUSE, FILM, FINALE, filmPaintings, MOVE, PARADE, SIZES, type Cue, type Layer } from '../config/finale';
 import { HOUSE } from '../config/garden';
 import { GUESTS, REGULARS } from '../config/guests';
 import { onButton, type Layout } from '../config/layout';
@@ -149,6 +149,7 @@ export class FinaleView implements DayView {
 
   tap(skip = false): void {
     if (skip) this.run.skipFilm();
+    else if (this.clock.calm && this.window.shown === END && this.front.moreCredits()) return;
     else if (this.window.shown === this.window.wanted && (!this.clock.closing || this.window.shown === END)) this.clock.tap();
   }
 
@@ -174,7 +175,7 @@ export class FinaleView implements DayView {
     if (!this.root.visible) return;
     const t = clock.time;
     const stamp = clock.pressed < 0 ? -1 : clock.calm ? MOVE.stamp : t-clock.pressed;
-    this.front.draw(this.frame, t, stamp, clock.calm ? 0 : dt);
+    this.front.draw(this.frame, t, stamp, clock.calm ? 0 : dt, dt);
     this.elapsed += dt;
     this.sound.film(index, this.elapsed);
     const sounds = FINALE[index].sounds;
@@ -246,11 +247,11 @@ interface Walker {
   at: number; x: number; y: number; height: number; phase: number;
 }
 type Sprite = Image | Text | Phaser.GameObjects.Rectangle;
-interface Element { spec: Layer; sprite: Sprite; base: number; shadow?: Image; next?: Image }
+interface Element { spec: Layer; sprite: Sprite; base: number; shadow?: Image; next?: Image; waiting?: ArtName; latePose?: ArtName; poseFade?: number; fade?: number; width?: number }
 
 /** Two permanent mounts. Images for small generated effects return to their
  * pool on detach. No tweens, timers or particles survive a change of shot. */
-class Reel {
+export class Reel {
   readonly body: Container;
   readonly art: ArtSheet;
   private readonly world: Container;
@@ -271,6 +272,8 @@ class Reel {
   private readonly wash: Phaser.GameObjects.Rectangle;
   private page = -1;
   private rollTime = 0;
+  private creditPage = 0;
+  private readonly goLabel: Text;
   private frame!: Frame;
 
   constructor(private readonly scene: Phaser.Scene) {
@@ -284,7 +287,8 @@ class Reel {
     this.tally = label(scene, 16).setResolution(2);
     const button = scene.add.graphics().fillStyle(COLOUR.teaSilky).fillRoundedRect(-72,-22,144,44,22)
       .lineStyle(2.5,COLOUR.ink).strokeRoundedRect(-72,-22,144,44,22);
-    this.go = scene.add.container(0,0,[button,label(scene,19).setResolution(2).setText('Go on')]);
+    this.goLabel = label(scene,19).setResolution(2);
+    this.go = scene.add.container(0,0,[button,this.goLabel]);
     this.wash = scene.add.rectangle(0,0,1,1,COLOUR.paper).setOrigin(0);
     this.closing = scene.add.container(0,0,[this.wash,this.title,this.tally,this.go]);
     this.body = scene.add.container(0,0,[this.world,this.panel,this.closing]).setVisible(false);
@@ -343,9 +347,11 @@ class Reel {
     const { scene } = this;
     let sprite: Sprite;
     let base = 1;
+    let waiting: ArtName | undefined;
     if (picture.startsWith('end-') || picture === 'tetsu-happy') {
-      if (!scene.textures.exists(picture)) return;
-      sprite = scene.add.image(0,0,picture);
+      if (!scene.textures.exists(picture)) waiting = picture as ArtName;
+      // Reserve the depth even on timeout. Never reorder the painting on arrival.
+      sprite = scene.add.image(0,0,waiting ? '__DEFAULT' : picture).setVisible(!waiting);
       if (spec.tint) sprite.setTint(spec.tint);
     } else if (picture === 'string') sprite = scene.add.rectangle(0,0,6,660,COLOUR.ink).setOrigin(.5,0);
     else if (picture === 'sign') sprite = label(scene,68).setText('Back for tea at four.');
@@ -366,19 +372,20 @@ class Reel {
     const shadow = spec.motion === 'walk' ? this.effect('shadow') : undefined;
     if (!sprite.parentContainer) this.world.add(sprite);
     if (picture === 'fish') sprite.setOrigin(.14,.5);
-    const next = spec.changes ? scene.add.image(0,0,picture).setVisible(false) : undefined;
+    const next = spec.changes ? scene.add.image(0,0,'__DEFAULT').setVisible(false) : undefined;
     if (next) this.world.add(next);
-    this.layers.push({ spec, sprite, base, shadow, next });
+    this.layers.push({ spec, sprite, base, shadow, next, waiting });
     if (picture !== 'end-house') return;
-    const crop = END_HOUSE, w = sprite.width / crop.width, h = sprite.height / crop.height;
+    const [width,height] = SIZES[picture];
+    const crop = END_HOUSE, w = width / crop.width, h = height / crop.height;
     for (const piece of HOUSE) {
-      if (!scene.textures.exists(piece.picture)) continue;
-      const part = scene.add.image(0,0,piece.picture).setOrigin(.5,1);
+      const ready = scene.textures.exists(piece.picture);
+      const part = scene.add.image(0,0,ready ? piece.picture : '__DEFAULT').setOrigin(.5,1).setVisible(ready);
       if (spec.tint) part.setTint(spec.tint);
       this.world.add(part);
-      this.layers.push({ sprite: part, base: w*piece.w/part.width, spec: {
-        ...spec, x: spec.x + ((piece.x-crop.left)*w-sprite.width/2)*spec.scale,
-        y: spec.y + ((piece.y-crop.top)*h-sprite.height/2)*spec.scale,
+      this.layers.push({ sprite: part, waiting: ready ? undefined : piece.picture, width: w*piece.w, base: w*piece.w/part.width, spec: {
+        ...spec, x: spec.x + ((piece.x-crop.left)*w-width/2)*spec.scale,
+        y: spec.y + ((piece.y-crop.top)*h-height/2)*spec.scale,
         keys: { opacity: [[0, garden[piece.id] ? 1 : FILM.pale]] },
       } });
     }
@@ -419,12 +426,24 @@ class Reel {
 
   private readonly knot = { x: 0, y: 0 };
 
-  draw(frame: Frame, t: number, stamp: number, dt: number): void {
+  draw(frame: Frame, t: number, stamp: number, dt: number, fadeDt = dt): void {
     const shot = FINALE[this.page], c = this.camera;
     look(c,shot,t);
     this.world.setAngle(c.tilt).setScale(frame.scale*c.zoom*(this.page === 6 ? frame.photo : 1));
     for (let i=0;i<this.layers.length;i++) {
-      const { spec, sprite, base, shadow, next } = this.layers[i];
+      const element = this.layers[i];
+      if (element.waiting) {
+        if (!this.scene.textures.exists(element.waiting)) {
+          element.shadow?.setVisible(false);
+          continue;
+        }
+        const image = element.sprite as Image;
+        image.setTexture(element.waiting).setVisible(true);
+        if (element.width) element.base = element.width/image.width;
+        element.waiting = undefined;
+        element.fade = 0;
+      }
+      const { spec, sprite, base, shadow, next } = element;
       const { picture, keys, changes, motion } = spec;
       const age = spec.pressing ? Math.max(0,stamp) : t;
       let blend = 0;
@@ -433,7 +452,24 @@ class Reel {
         for (let j=0;j<changes.length;j++) {
           const at = changes[j][0], into = changes[j][1];
           if (age < at-FILM.melt) break;
-          if (!this.scene.textures.exists(into)) continue;
+          if (!this.scene.textures.exists(into)) {
+            element.latePose = into;
+            continue;
+          }
+          if (element.latePose === into) {
+            // Only catch up if this pose is still due, including on a still frame.
+            if (j+1 < changes.length && age >= changes[j+1][0]-FILM.melt) {
+              element.latePose = element.poseFade = undefined;
+              continue;
+            }
+            element.poseFade = Math.min(1,(element.poseFade ?? 0) + fadeDt/FILM.melt);
+            if (element.poseFade < 1) {
+              if (next.texture.key !== into) next.setTexture(into);
+              blend = smooth(element.poseFade);
+              break;
+            }
+            element.latePose = element.poseFade = undefined;
+          }
           if (age < at) {
             if (next.texture.key !== into) next.setTexture(into);
             blend = smooth(1+(age-at)/FILM.melt);
@@ -445,6 +481,12 @@ class Reel {
         if (image.texture.key !== name) image.setTexture(name);
       }
       let alpha = value(keys?.opacity, age, 1);
+      if (element.fade !== undefined) {
+        element.fade = Math.min(1,element.fade + fadeDt/FILM.dissolve);
+        alpha *= smooth(element.fade);
+        shadow?.setVisible(true).setAlpha(alpha);
+        if (element.fade === 1) element.fade = undefined;
+      }
       let x = offsetX(spec,c,age), y = offsetY(spec,c,age);
       let angle = value(keys?.angle,age,0);
       const size = base*value(keys?.scale,age,spec.scale);
@@ -553,7 +595,8 @@ class Reel {
   }
 
   private credits(hearts: State['friends'], { bowls, peels, golden }: Trip): void {
-    this.rollTime = 0;
+    this.rollTime = this.creditPage = 0;
+    this.goLabel.setText('Go on');
     this.tally.setText(`${bowls} bowls   ·   ${peels === undefined ? '' : peels+' whole peels   ·   '}${golden} golden days`);
     for (const id of REGULARS) {
       const group = this.scene.add.container();
@@ -569,15 +612,28 @@ class Reel {
     }
   }
 
+  moreCredits(): boolean {
+    if ((this.creditPage+1)*FILM.credits.perPage >= this.friends.length) return false;
+    this.creditPage++;
+    this.roll(true,0);
+    return true;
+  }
+
   roll(calm: boolean, dt: number): void {
-    const { width, height, ui } = this.frame, { columns, rows, speed, gap, rowGap, rowRoom } = FILM.credits;
-    const scale = calm ? Math.min(width/(gap*columns),height/(rows*rowRoom)) : ui;
-    if (!calm) this.rollTime += dt;
+    const { width, height, ui } = this.frame, { perPage, speed, gap } = FILM.credits;
     const span = this.friends.length*gap;
+    const first = this.creditPage*perPage;
+    const count = Math.min(perPage,this.friends.length-first);
+    const scale = calm ? Math.min(ui,width/(gap*perPage)) : ui;
+    if (!calm) this.rollTime += dt;
+    else this.goLabel.setText(first+count < this.friends.length ? 'Next' : 'Go on');
     for (let i=0;i<this.friends.length;i++) {
-      const x = calm ? (i%columns+.5-columns/2)*gap : ((i+1)*gap+span-(this.rollTime*speed)%span)%span-gap/2;
-      const y = calm ? (Math.floor(i/columns)-1)*rowGap*scale : 0;
-      this.friends[i].setScale(scale).setPosition((calm ? width/2 : 0)+x*scale,height*MOVE.creditsY+y);
+      const group = this.friends[i];
+      group.setVisible(!calm || (i>=first && i<first+count));
+      if (!group.visible) continue;
+      const x = calm ? width/2 + (i-first+.5-count/2)*gap*scale :
+        (((i+1)*gap+span-(this.rollTime*speed)%span)%span-gap/2)*scale;
+      group.setScale(scale).setPosition(x,height*MOVE.creditsY);
     }
   }
 }

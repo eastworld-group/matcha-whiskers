@@ -229,8 +229,15 @@ export class HomeView implements DayView {
     return made;
   }
 
-  private arrive({ fresh, gardenOpen, stop, day, screen, record, upgrades }: DaySnapshot): void {
-    this.places = homeButtons(fresh, gardenOpen);
+  private arrive({ fresh, gardenOpen, painted, stop, day, screen, record, upgrades }: DaySnapshot): void {
+    this.places = homeButtons(fresh, gardenOpen, painted);
+    if (painted && !this.buttons.some(b => b.id === 'watch')) {
+      const body = this.scene.add.container(0,0,[
+        this.art.image('tile'), this.art.image('play').setY(-12), this.write(18,0,16,'Film'),
+      ]);
+      this.front.add(body);
+      this.buttons.push({ id:'watch', body });
+    }
     this.saveWord.setText(fresh ? 'Load' : 'Save');
     this.saveDot.setVisible(!fresh && copyDue(record, this.copiedThrough()));
     for (const { id, body } of this.buttons) {

@@ -899,3 +899,18 @@ describe('the phone card', () => {
     expect(db.get(key)).toBe(original);
   });
 });
+
+it.each([
+  {painted:true}, {painted:true,paint:2}, {board:{day:70,open:false,chosen:['milk']}},
+  {line:3}, {unread:true}, {film:{again:false,shot:5,pressed:false}}, {film:{again:false,shot:5,pressed:true}},
+])('renews the restore slot for ending progress %j',async change=>{
+  const db=storage(), save=await reload();
+  db.set(key,JSON.stringify(game));
+  const base={road:70,tale:4,day:70,coins:90,upgrades:{},best:{70:3},evening:true,
+    ...('paint' in change && {painted:true,paint:0}),
+    ...('film' in change && {film:{again:false,shot:change.film?.pressed?5:4,pressed:false}})};
+  expect(save.replaceGame(base)).toBe(true);
+  db.set(key,JSON.stringify({...base,...change}));
+  expect(save.replaceGame({...base,day:69})).toBe(true);
+  expect(JSON.parse(db.get(key+'-before')!)).toMatchObject(change);
+});

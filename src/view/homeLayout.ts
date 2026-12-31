@@ -13,7 +13,7 @@ export const MENU = [
   { id: 'home-save', name: 'Save', icon: 'tin' },
   { id: 'home-settings', name: 'Settings', icon: 'icon-settings' },
 ] as const;
-export type HomeButton = 'home-go' | typeof MENU[number]['id'];
+export type HomeButton = 'watch' | 'home-go' | typeof MENU[number]['id'];
 
 export const SIGN = { x: -146, y: -135, w: 362, h: 69 };
 export const TRUCK = { x: -176, y: 120, h: 209 };
@@ -33,7 +33,7 @@ export function homePlace({ stage, ui }: Layout) {
 }
 
 /** Centre the pair under Start or under the first three tiles until the garden opens. */
-export function homeButtons(fresh: boolean, garden: boolean): ReadonlyMap<HomeButton, Box> {
+export function homeButtons(fresh: boolean, garden: boolean, painted = false): ReadonlyMap<HomeButton, Box> {
   const places = new Map<HomeButton, Box>();
   places.set('home-go', fresh ? { ...GO, y: -6 } : GO);
   let n = 0;
@@ -44,6 +44,7 @@ export function homeButtons(fresh: boolean, garden: boolean): ReadonlyMap<HomeBu
     places.set(id, { ...TILE, x: GO.x + column * 88, y: fresh ? 94 : n < 3 ? 38 : 120 });
     n++;
   }
+  if (painted) places.set('watch', { ...TILE, x: 27, y: -48 });
   return places;
 }
 
