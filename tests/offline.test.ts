@@ -44,3 +44,22 @@ it('throws away a page that was kept as a script by an earlier version', async (
   expect(await (await get('assets/new.js')).text()).toBe('new');
   expect(await saved.get(`${scope}assets/new.js`)!.clone().text()).toBe('new');
 });
+
+it('opens the saved game when a hotspot returns a sign-in page instead of the game', async () => {
+  const { scope, saved, net, get } = worker();
+  saved.set(scope, page('old'));
+  net.set(scope, new Response('<html>Sign in first</html>', { headers: { 'Content-Type': 'text/html' } }));
+  expect(await (await get()).text()).toContain('old.js');
+});
+
+it('does not cache an HTML login screen as artwork and repairs old copies', async () => {
+  const { scope, saved, net, get } = worker();
+  const key = scope + 'assets/cat.webp';
+  net.set(key, page('sign in'));
+  await get('assets/cat.webp');
+  expect(saved.has(key)).toBe(false);
+  saved.set(key, page('sign in'));
+  net.set(key, new Response('cat', { headers: { 'Content-Type': 'image/webp' } }));
+  expect(await (await get('assets/cat.webp')).text()).toBe('cat');
+  expect(await saved.get(key)!.clone().text()).toBe('cat');
+});

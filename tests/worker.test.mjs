@@ -29,7 +29,7 @@ function start({ net, windows = 1, broken = false }) {
     asked.push(url(request));
     const body = net.get(url(request));
     if (net.offline) throw new TypeError('offline');
-    return new Response(body ?? '', { status: body === undefined ? 404 : 200 });
+    return new Response(body ?? '', { status: body === undefined ? 404 : 200, headers: body?.startsWith('<html>') ? { 'Content-Type': 'text/html' } : {} });
   };
   new Function('self', 'caches', 'fetch', readFileSync('public/sw.js', 'utf8'))(self, caches, fetch);
   const get = async (path, more = {}) => {
@@ -205,4 +205,17 @@ it('defers Uji until Sendai and keeps watched layers without requesting any for 
   await tell('a.js', ['cat.webp'], 0, [HOME+layer]);
   net.offline = true;
   expect(await get(layer)).toBe('sky');
+});
+
+it('keeps the previous offline game when new artwork arrives as HTML', async () => {
+  const net = first();
+  const { tell, get, kept } = start({ net });
+  await tell('a.js', ['cat.webp']);
+  net.set(HOME, page('b.js'));
+  net.set(HOME + 'assets/b.js', 'B');
+  net.set(HOME + 'assets/dog.webp', '<html>sign in</html>');
+  await tell('b.js', ['dog.webp']);
+  expect(kept.has(HOME + 'assets/dog.webp')).toBe(false);
+  net.offline = true;
+  expect(await get('')).toBe(page('a.js'));
 });

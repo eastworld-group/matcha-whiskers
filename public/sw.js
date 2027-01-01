@@ -22,8 +22,8 @@ const open = () => caches.open(KEPT).catch(() => null);
 const find = (files, key) => (files ? files.match(key).catch(() => undefined) : undefined);
 const keep = (files, key, answer) => (files ? files.put(key, answer).catch(() => {}) : undefined);
 
-/** Some connections answer with a page of their own where a script should be. That one must never be kept. */
-const isRight = (url, { status, headers }) => status === 200 && !(/\.js$/.test(url) && /html/.test(headers?.get('content-type') ?? ''));
+/** Some connections answer with a page of their own in place of game files. That one must never be kept. */
+const isRight = ({ status, headers }) => status === 200 && !/html/i.test(headers?.get('content-type') ?? '');
 const src = (script) => new URL(script, self.registration.scope).href;
 
 async function keptFirst(request) {
@@ -31,9 +31,9 @@ async function keptFirst(request) {
   // 'reload' is how the page asks for a picture again that arrived damaged.
   if (request.cache === 'reload') await files?.delete(request.url).catch(() => {});
   const kept = await find(files, request.url);
-  if (kept && isRight(request.url, kept)) return kept;
+  if (kept && isRight(kept)) return kept;
   const fresh = await fetch(request);
-  if (isRight(request.url, fresh)) await keep(files, request.url, fresh.clone());
+  if (isRight(fresh)) await keep(files, request.url, fresh.clone());
   return fresh;
 }
 
@@ -55,9 +55,9 @@ async function networkFirst(request, key) {
 
 async function hasScript(html) {
   const [script] = html.match(/assets\/[^"]+\.js/) ?? [];
-  if (!script) return true;
+  if (!script) return false;
   const answer = await keptFirst(new Request(src(script))).catch(() => null);
-  return !!answer && isRight(src(script), answer);
+  return !!answer && isRight(answer);
 }
 
 // The page sends the files of its version: `script` is what makes it this version and no other.
@@ -98,9 +98,9 @@ async function keepVersion(wanted, script, asker, optional) {
   // One after another, so this never slows down the game's own pictures.
   for (const url of wanted) {
     const there = url.includes('/assets/') && (await files.match(url));
-    if (there && isRight(url, there)) continue;
+    if (there && isRight(there)) continue;
     const fresh = await ask(url);
-    if (!isRight(url, fresh)) return;
+    if (!isRight(fresh)) return;
     await files.put(url, fresh);
   }
   await files.put(scope, new Response(`${html}<!--files ${JSON.stringify(wanted)}-->`, { headers: { 'content-type': 'text/html; charset=utf-8' } }));
