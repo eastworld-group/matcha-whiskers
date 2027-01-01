@@ -8,6 +8,7 @@ import {
   STAY, TRAVEL, travelQuestion, actionFor, BADGE, CARD, CHAPTER_DAYS, CHAPTER_NO, CHASEN, COINS, continueAt, crossing, DAY_TITLE, dayPlace, GO, HANA, homeButtons, homePlace, MAP, MENU,
   NAME, OPEN, PLACES_ON_MAP, ready, rigOf, SCORE, SIGN, SIGNS, STARS, starsOf, SUBTITLE, TILE, VERSION_AT, WARNING, warningFor,
 } from '../src/view/homeLayout';
+import { CARDS, HINT } from '../src/view/PairsView';
 import { BACK } from '../src/view/pageLayout';
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -37,6 +38,16 @@ describe.each(SCREENS)('at %i × %i', (width, height, safe) => {
       expect(buttons.filter((b) => within(b, at.x, at.y))).toEqual([at]);
     }
   }
+
+  it('leaves room for Pairs, the film and every card on the smallest phones', () => {
+    for (const film of [false, true]) {
+      const buttons = [...homeButtons(false, true, film, true).values(), HANA, CHASEN];
+      check(buttons.map(b => screenBox(homePlace(layout), b)), 6, buttons.length);
+    }
+    const page = pagePlace(layout);
+    const boxes = [...CARDS, HINT, { ...BACK, h: Math.max(BACK.h, 44 / page.scale) }];
+    check(boxes.map(b => screenBox(page, b)), 4, boxes.length);
+  });
 
   it('keeps room around every home button, the cats and mute', () => {
     const real = (b: Box) => screenBox(homePlace(layout), b);

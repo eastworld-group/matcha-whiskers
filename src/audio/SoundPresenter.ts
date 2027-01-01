@@ -392,6 +392,11 @@ export class SoundPresenter implements Presenter {
     this.tap(day.button);
   }
 
+  pairChime(won: boolean): void {
+    const { chord, winChord, gap, ring } = TUNING.pairs;
+    this.chime(won ? winChord : chord, gap, ring);
+  }
+
   /** The truck sets off. */
   drive(): void {
     let at = 0;

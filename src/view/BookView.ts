@@ -2,14 +2,14 @@ import type * as Phaser from 'phaser';
 import type { ArtName } from '../config/art';
 import { evenHead } from '../config/art';
 import { GARDEN } from '../config/garden';
-import { GUESTS, REGULARS } from '../config/guests';
+import { GUESTS, MANNERS, REGULARS } from '../config/guests';
 import { onButton } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { DaySnapshot, GuestId } from '../shared/types';
-import { box } from './ArtSheet';
+import { box, drawPaw } from './ArtSheet';
 import { drawHabit } from './habitSigns';
 import { drawHeart } from './hearts';
-import { AOMORI_START } from './eveningLayout';
+import { CALM } from './motion';
 import { BACK_DRAWN, bookCard, GRID, LEAF, leafOf, leaves, NOTE, TURN } from './pageLayout';
 import { PAINT } from './palette';
 import { Crisp } from './pictures';
@@ -18,8 +18,6 @@ import { Page } from './Page';
 const { friend } = TUNING.habits;
 /** How tall a guest is painted, on its card and in the note. */
 const FACE = { small: 44, large: 106 };
-/** A guest nobody met yet is only a shadow. */
-const UNKNOWN = 0.13;
 /** Down the note card, from its middle. The wish follows the words above it, after `gap`. */
 const DOWN = { sign: -106, feet: -12, name: 5, about: 19, gap: 6, hearts: 114 };
 const NOTE_TEXT = NOTE.w - 30;
@@ -42,6 +40,7 @@ export class BookView extends Page {
     readonly body: Phaser.GameObjects.Container;
     readonly on: Image;
     readonly face: Image;
+    readonly unknown: Image;
     readonly name: Text;
     readonly sign: Image;
     readonly hearts: readonly Image[];
@@ -50,10 +49,12 @@ export class BookView extends Page {
   }[] = [];
   private readonly sign: Image;
   private readonly name: Text;
+  private readonly unmet: Image;
   private readonly about: Text;
   private readonly wish: Text;
   private readonly favourite: Text;
   private saying = 0;
+  private reaction = 0;
   private readonly hearts: readonly Image[];
   /** The hearts of the note, the empty ones too. */
   private readonly tally: readonly Image[];
@@ -68,6 +69,7 @@ export class BookView extends Page {
   constructor(scene: Phaser.Scene) {
     super(scene, 'Guest book');
     const { art, panel } = this;
+    panel.add(this.write(15, -65, -146, 'Tap a friend to chat'));
     this.small = new Crisp(scene);
     this.card('entry', GRID.cardW, GRID.cardH, 13, '#fffdf6', 2.2);
     this.card('entryOn', GRID.cardW, GRID.cardH, 13, PAINT.foam, 3);
@@ -80,6 +82,7 @@ export class BookView extends Page {
       art.add(name, box(r * 1.4), (pen) => drawHeart(pen, r, PAINT.heart));
       art.add(`${name}-off`, box(r * 1.4), (pen) => drawHeart(pen, r, PAINT.creamShade));
     }
+    art.add('mystery', box(23), p => drawPaw(p, 1.6, PAINT.creamShade));
     panel.add(art.image('note').setPosition(NOTE.x, NOTE.y));
     REGULARS.forEach((guest, i) => {
       const { x, y } = bookCard(i);
@@ -90,15 +93,18 @@ export class BookView extends Page {
       const name = this.write(12, 0, 18, '').setPadding(0, 0, 0, 2);
       const sign = art.image(GUESTS[guest].habit).setPosition(11 - GRID.cardW / 2 + 1, -33);
       const hearts = this.row('heart', 15, 0, 35);
-      const body = scene.add.container(x, y, [art.image('entry'), on, face, name, sign, ...hearts.off, ...hearts.on]);
+      const unknown = art.image('mystery').setY(-12);
+      const body = scene.add.container(x, y, [art.image('entry'), on, unknown, face, name, sign, ...hearts.off, ...hearts.on]);
       panel.add([body, large]);
-      this.entries.push({ guest, button: `cat-${guest}`, body, on, face, name, sign, hearts: hearts.on, large });
+      this.entries.push({ guest, button: `cat-${guest}`, body, on, unknown, face, name, sign, hearts: hearts.on, large });
     });
     this.card('turn', TURN.w, BACK_DRAWN.h, BACK_DRAWN.h / 2, PAINT.foam, 3);
     this.number = this.write(16, 0, 0, '');
     this.turn = scene.add.container(TURN.x, TURN.y, [art.image('turn'), this.number]).setVisible(leaves() > 1);
     panel.add(this.turn);
     this.sign = art.image(`${GUESTS[REGULARS[0]!].habit}-large`).setPosition(NOTE.x - NOTE.w / 2 + 25, NOTE.y + DOWN.sign);
+    this.unmet = art.image('mystery').setPosition(NOTE.x, NOTE.y - 60);
+    panel.add(this.unmet);
     this.name = this.write(18, NOTE.x, NOTE.y + DOWN.name, '');
     this.about = this.words(14, DOWN.about);
     this.wish = this.words(13, DOWN.about);
@@ -117,25 +123,27 @@ export class BookView extends Page {
   override show(): void {
     super.show();
     this.chosen = null;
-    this.saying = 0;
+    this.reaction = this.saying = 0;
     this.changed = true;
   }
 
   choose(guest: string): void {
     this.saying = guest === this.chosen ? this.saying + 1 : 0;
     this.chosen = guest as GuestId;
+    this.reaction = CALM ? 0 : 1;
     this.changed = true;
   }
 
   /** The next page, and after the last one the first again. */
   turnPage(): void {
-    this.saying = 0;
+    this.reaction = this.saying = 0;
     this.leaf = (this.leaf + 1) % leaves();
     this.chosen = REGULARS[this.leaf * LEAF]!;
     this.changed = true;
   }
 
   protected touch(x: number, y: number): string | null {
+    if (this.chosen && this.sign.visible && onButton(NOTE, x, y)) return `cat-${this.chosen}`;
     if (leaves() > 1 && onButton(TURN, x, y, this.scale)) return 'page-turn';
     for (const [i, guest] of REGULARS.entries()) if (leafOf(i) === this.leaf && onButton(bookCard(i), x, y)) return `cat-${guest}`;
     return null;
@@ -145,7 +153,16 @@ export class BookView extends Page {
     this.small.paint(this.sharpness);
     if (this.changed) this.fill(friends);
     this.press(this.turn, 'page-turn', dt);
-    for (const { body, button } of this.entries) if (body.visible) this.press(body, button, dt);
+    const { bookSeconds, bookHop, tilt } = TUNING.pairs;
+    this.reaction = Math.max(0, this.reaction - dt / bookSeconds);
+    for (const { body, button, large, guest } of this.entries) {
+      if (body.visible) this.press(body, button, dt);
+      if (!large.visible || friends[guest] === undefined) continue;
+      const { strength, beats } = MANNERS[guest];
+      const wave = Math.sin(Math.PI * this.reaction);
+      large.setY(NOTE.y + DOWN.feet - bookHop * wave);
+      large.setRotation(tilt * strength * wave * Math.sin(2 * Math.PI * this.reaction * beats));
+    }
   }
 
   private fill(friends: DaySnapshot['friends']): void {
@@ -159,13 +176,14 @@ export class BookView extends Page {
     const page = `${this.leaf + 1}/${leaves()}  ›`;
     if (this.number.text !== page) this.number.setText(page);
     const { chosen } = this;
-    for (const [i, { guest, body, on, face, name, sign, hearts, large }] of this.entries.entries()) {
+    for (const [i, { guest, body, on, unknown, face, name, sign, hearts, large }] of this.entries.entries()) {
       body.setVisible(leafOf(i) === this.leaf);
       const count = friends[guest];
       const met = count !== undefined;
       on.setVisible(guest === chosen);
-      large.setVisible(guest === chosen).setAlpha(met ? 1 : UNKNOWN);
-      face.setAlpha(met ? 1 : UNKNOWN);
+      large.setVisible(guest === chosen && met);
+      unknown.setVisible(!met);
+      face.setVisible(met);
       sign.setVisible(met);
       const text = met ? GUESTS[guest].name : '?';
       if (name.text !== text) name.setText(text);
@@ -177,17 +195,17 @@ export class BookView extends Page {
   /** Fills the note. `count` is missing for somebody nobody met yet. */
   private tell(chosen: GuestId | null, count: number | undefined): void {
     const met = chosen !== null && count !== undefined;
+    this.unmet.setVisible(!met);
     this.sign.setVisible(met);
     for (const heart of this.tally) heart.setVisible(met);
     this.hearts.forEach((heart, i) => heart.setVisible((count ?? 0) > i));
     if (met) this.art.use(this.sign, `${GUESTS[chosen].habit}-large`);
     this.name.setText(met ? `${GUESTS[chosen].name} · ${GUESTS[chosen].trait}` : '?');
-    const northern = met && GUESTS[chosen].from >= AOMORI_START;
-    this.favourite.setVisible(northern);
-    if (!northern) {
+    this.favourite.setVisible(met);
+    if (!met) {
       this.name.setScale(1);
-      this.about.setScale(1).setText(met ? GUESTS[chosen].about : 'You have not met yet');
-      this.wish.setScale(1).setText(met ? `♥ ${GUESTS[chosen].wish}` : 'Somewhere along the road').setY(this.about.y + this.about.height + DOWN.gap);
+      this.about.setScale(1).setText('You have not met yet');
+      this.wish.setScale(1).setText('Somewhere along the road').setY(this.about.y + this.about.height + DOWN.gap);
       return;
     }
     this.name.setScale(Math.min(1, NOTE_TEXT / this.name.width), 1);

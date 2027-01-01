@@ -3,6 +3,11 @@
  * Speeds are in bowl widths per second, so they match on any screen size.
  */
 export const TUNING = {
+  pairs: {
+    miss: 1.15, peek: 2.6, match: 0.52, flip: 0.21, cheer: 0.85, win: 2.4,
+    hop: 7, tilt: 0.095, blink: 0.15, blinkEvery: 3.3, breathe: 2.7, rise: 1.4,
+    bookHop: 5, bookSeconds: 0.58, chord: [1, 2], winChord: [0, 1, 2, 3], gap: 0.1, ring: 0.29,
+  },
   /** The bowls inside the story. Turns per bowl, travel in radii, times in seconds except tapMs. */
   act: {
     seconds: 9, rest: 1.2, turns: 3, travel: 21, taps: 24, beats: 24,

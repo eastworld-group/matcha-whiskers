@@ -26,6 +26,7 @@ import { KeepsakeView } from '../view/KeepsakeView';
 import { type KitchenButton, KitchenView } from '../view/KitchenView';
 import { MapView } from '../view/MapView';
 import type { Page } from '../view/Page';
+import { PairsView } from '../view/PairsView';
 import { PauseView } from '../view/PauseView';
 import { PartyView } from '../view/PartyView';
 import { PlantView } from '../view/PlantView';
@@ -62,7 +63,7 @@ const LONGEST_FRAME_MS = 100;
 
 type MapButton = 'travel' | 'stay' | `place-${number}` | `day-${number}` | `open-${number}`;
 type SettingsButton = `set-${'sound' | 'music' | 'shake' | 'save' | 'code' | 'file' | 'load' | 'open' | 'restore' | 'over' | 'sure' | 'no'}`;
-type PageButton = `paint-${number}` | 'watch' | MapButton | SettingsButton | `task-${string}` | 'leaf--1' | 'leaf-1' | 'page-close' | 'page-turn' | 'plant' | `piece-${string}` | `cat-${string}` | `friend-${string}`;
+type PageButton = `card-${string}` | `paint-${number}` | 'watch' | MapButton | SettingsButton | `task-${string}` | 'leaf--1' | 'leaf-1' | 'page-close' | 'page-turn' | 'plant' | `piece-${string}` | `cat-${string}` | `friend-${string}`;
 type StopButton = `stop-${'goals' | 'back' | 'go' | 'home' | 'again' | 'recipe' | 'skip' | 'sure' | 'no'}`;
 type ButtonName = MenuButton | 'cancelMix' | 'film' | 'film-skip' | 'mute' | 'help' | 'goal' | 'pause' | StopButton | 'out' | RecipeButton | 'next' | 'skip' | `table-${number}` | KitchenButton | EveningButton | HomeButton | PageButton;
 
@@ -144,6 +145,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   private evening!: DayEndView;
   private garden!: GardenView;
   private book!: BookView;
+  private pairs!: PairsView;
   private board!: MenuBoard;
   private home!: HomeView;
   private map!: MapView;
@@ -224,12 +226,13 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     this.evening = new DayEndView(this, bus, DAYS, (upgrade) => day.canBuy(upgrade), (one) => day.canVisit(one), (one) => day.wasGold(one));
     this.garden = new GardenView(this, bus, (piece, tonight) => day.canPlant(piece, tonight));
     this.book = new BookView(this);
+    this.pairs = new PairsView(this);
     this.home = new HomeView(this, bus, () => lastCopy()?.through);
     this.map = new FilmMap(this, { canOpen: (one) => day.canOpen(one), wasGold: (one) => day.wasGold(one), openDay: () => day.openDayNumber, fare: (one) => day.fareOf(one) });
     this.tasks = new TasksView(this);
     this.settings = new SettingsView(this, mute);
     this.savePage = new SaveView(this);
-    this.pages = [this.garden, this.book, this.map, this.tasks, this.settings, this.savePage];
+    this.pages = [this.garden, this.book, this.pairs, this.map, this.tasks, this.settings, this.savePage];
     this.stop = new FilmPause(this, mute);
     this.recipe = new RecipeView(this);
     this.dayViews = [
@@ -662,6 +665,12 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
         return;
       case 'page': return this.turnTo(what!);
       case 'piece': return this.garden.choose(what!);
+      case 'card': {
+        const result = this.pairs.play(what!);
+        if (result === 'tap') this.speaker.button();
+        if (result === 'match' || result === 'win') this.speaker.pairChime(result === 'win');
+        return;
+      }
       case 'cat': return this.book.choose(what!);
       case 'friend':
         if (day.cuddle(what as GuestId)) this.garden.cuddle(what!);
@@ -678,8 +687,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     if (page === 'close' && this.savePage.visible) return this.savePage.close();
     if (page === 'turn') return this.book.turnPage();
     if (page === 'close') return this.pages.forEach((one) => one.close());
-    if (page !== 'garden' && page !== 'book' && page !== 'map' && page !== 'tasks' && page !== 'settings') return;
-    if (page === 'book') this.pictures.preview(REGULARS.map((guest) => `${guest}-happy` as const));
+    if (page !== 'pairs' && page !== 'garden' && page !== 'book' && page !== 'map' && page !== 'tasks' && page !== 'settings') return;
+    if (page === 'book') this.pictures.preview(REGULARS.filter(guest => this.snapshot.friends[guest] !== undefined).map((guest) => `${guest}-happy` as const));
     if (page === 'map') this.pictures.preview(PLACES_ON_MAP.map(({ sign }) => sign));
     this[page].show();
     if (page === 'garden' || page === 'book') this.day.seen(page);
