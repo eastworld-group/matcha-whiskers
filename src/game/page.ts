@@ -97,14 +97,52 @@ export function keepSave(): void {
   void navigator.storage?.persist?.().catch(() => undefined);
 }
 
+let offline = '';
+let current: MessagePort | undefined;
+let workerChanged: (() => void) | undefined;
+let retryOffline: (() => void) | undefined;
+export const offlineStatus = (): string => offline;
+
 /** Keeps the files of this version on the phone, so the game also opens on a train. */
 export function keepOffline({ files, optional }: { files: readonly string[]; optional: readonly string[] }): void {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return;
   const own = [...document.querySelectorAll<HTMLScriptElement>('script[src]')].map(({ src }) => src);
   const urls = [...own, ...[...files, './icon-192.png', './manifest.webmanifest'].map((file) => new URL(file, document.baseURI).href)];
+  if (retryOffline) window.removeEventListener('online', retryOffline);
+  if (workerChanged) navigator.serviceWorker.removeEventListener('controllerchange', workerChanged);
+  current?.close();
+  const channel = new MessageChannel();
+  current = channel.port1;
+  const paused = () => {
+    if (current !== channel.port1) return;
+    offline = 'Offline download paused';
+    current.close();
+    retryOffline = () => keepOffline({ files, optional });
+    window.addEventListener('online', retryOffline, { once: true });
+  };
+  channel.port1.onmessage = ({ data }) => {
+    if (current !== channel.port1) return;
+    if (data < 0) return paused();
+    if (data < urls.length) {
+      offline = `Saving for offline play · ${Math.floor(100 * data / urls.length)}%`;
+      return;
+    }
+    offline = 'Current stop ready offline';
+    current.close();
+  };
+  offline = 'Preparing offline play…';
   navigator.serviceWorker
     .register('./sw.js')
     .then(() => navigator.serviceWorker.ready)
-    .then(({ active }) => active?.postMessage({ files: urls, optional: optional.map(file => new URL(file, document.baseURI).href), script: own[0] }))
-    .catch(() => undefined);
+    .then(({ active }) => {
+      if (current !== channel.port1) return;
+      if (!active) return paused();
+      // On an upgrade the old worker may still control this tab and cannot report progress.
+      workerChanged = () => {
+        if (navigator.serviceWorker.controller !== active) keepOffline({ files, optional });
+      };
+      navigator.serviceWorker.addEventListener('controllerchange', workerChanged);
+      active.postMessage({ files: urls, optional: optional.map(file => new URL(file, document.baseURI).href), script: own[0] }, [channel.port2]);
+    })
+    .catch(paused);
 }

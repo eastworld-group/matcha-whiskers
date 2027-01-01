@@ -3,6 +3,7 @@ import type { MuteSwitch } from '../audio/MuteSwitch';
 import { onButton, PAGE } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import { VERSION_LINE } from '../config/version';
+import { offlineStatus } from '../game/page';
 import type { DaySnapshot } from '../shared/types';
 import { type ArtSheet, box, finish } from './ArtSheet';
 import { CALM, follow } from './motion';
@@ -36,6 +37,7 @@ export function drawSpeaker(art: ArtSheet): void {
 /** Sound, music and vibration, the code that moves a game to another phone, and starting over. */
 export class SettingsView extends Page {
   private readonly small: Crisp;
+  private readonly offline: Phaser.GameObjects.Text;
   private readonly switches: ReturnType<SettingsView['makeSwitch']>[];
   private readonly actions: ReturnType<SettingsView['makeButton']>[];
   private readonly answers: ReturnType<SettingsView['makeButton']>[];
@@ -46,6 +48,8 @@ export class SettingsView extends Page {
     this.back.getAt<Phaser.GameObjects.Text>(1).setFontSize(17);
     const { panel, art } = this;
     this.small = new Crisp(scene);
+    this.offline = this.write(15, -28, TITLE.y, '');
+    panel.add(this.offline);
     this.card('row', ROWS[0].w, ROWS[0].h, 18, '#fffdf6', 2.2);
     this.card('off', TRACK.w, TRACK.h, TRACK.h / 2, PAINT.creamShade, 2.5);
     this.card('on', TRACK.w, TRACK.h, TRACK.h / 2, PAINT.matcha, 2.5);
@@ -106,6 +110,7 @@ export class SettingsView extends Page {
 
   protected animate(_day: DaySnapshot, dt: number): void {
     if (!this.open) this.ask(false);
+    if (this.offline.text !== offlineStatus()) this.offline.setText(offlineStatus());
     this.small.paint(this.sharpness);
     for (const one of this.switches) {
       const { row, body, available, face, knob, word } = one;

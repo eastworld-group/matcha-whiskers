@@ -65,7 +65,9 @@ let work = Promise.resolve();
 self.addEventListener('message', (event) => {
   const { files: wanted, optional = [], script } = event.data ?? {};
   if (!Array.isArray(wanted) || !script) return;
-  work = work.then(() => keepVersion(wanted, script, event.source?.id, optional)).catch(() => {});
+  const progress = count => event.ports?.[0]?.postMessage(count);
+  work = work.then(() => keepVersion(wanted, script, event.source?.id, optional, progress))
+    .then(ok => progress(ok ? wanted.length : -1), () => progress(-1));
   event.waitUntil(work);
 });
 
@@ -83,7 +85,7 @@ async function tidy(files, names, asker) {
 // The kept page carries the list of its files, so the two can never disagree.
 const LIST = /<!--files (.*)-->$/;
 
-async function keepVersion(wanted, script, asker, optional) {
+async function keepVersion(wanted, script, asker, optional, progress) {
   const files = await open();
   if (!files) return;
   const { scope } = self.registration;
@@ -95,14 +97,25 @@ async function keepVersion(wanted, script, asker, optional) {
   const before = await files.match(scope).then((kept) => kept?.text());
   const list = before?.match(LIST)?.[1];
   if (list || !before) await tidy(files, [...JSON.parse(list ?? '[]'), ...wanted, ...optional, scope], asker);
-  // One after another, so this never slows down the game's own pictures.
-  for (const url of wanted) {
-    const there = url.includes('/assets/') && (await files.match(url));
-    if (there && isRight(there)) continue;
-    const fresh = await ask(url);
-    if (!isRight(fresh)) return;
-    await files.put(url, fresh);
+  // Limit background traffic and wait for outstanding writes even when one download fails.
+  let next = 0, done = 0, failed = false;
+  async function download() {
+    try {
+      while (!failed && next < wanted.length) {
+        const url = wanted[next++];
+        const there = url.includes('/assets/') && (await files.match(url));
+        if (!there || !isRight(there)) {
+          const fresh = await ask(url, { priority: 'low' });
+          if (!isRight(fresh)) { failed = true; return; }
+          await files.put(url, fresh);
+        }
+        if (++done % 20 === 0 && done < wanted.length) progress(done);
+      }
+    } catch { failed = true; }
   }
+  await Promise.all([download(), download(), download()]);
+  if (failed) return;
   await files.put(scope, new Response(`${html}<!--files ${JSON.stringify(wanted)}-->`, { headers: { 'content-type': 'text/html; charset=utf-8' } }));
   await tidy(files, [...wanted, ...optional, scope], asker);
+  return true;
 }

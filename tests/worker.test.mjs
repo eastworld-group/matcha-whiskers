@@ -39,8 +39,10 @@ function start({ net, windows = 1, broken = false }) {
   };
   const tell = async (script, names, id = 0, optional = []) => {
     let done;
-    on.message({ source: { id }, data: { optional, script: `${HOME}assets/${script}`, files: [script, ...names].map((name) => `${HOME}assets/${name}`) }, waitUntil: (one) => (done = one) });
+    const reports = [];
+    on.message({ ports: [{ postMessage: n => reports.push(n) }], source: { id }, data: { optional, script: `${HOME}assets/${script}`, files: [script, ...names].map((name) => `${HOME}assets/${name}`) }, waitUntil: (one) => (done = one) });
     await done;
+    return reports;
   };
   return { kept, asked, get, tell, open, cache };
 }
@@ -218,4 +220,15 @@ it('keeps the previous offline game when new artwork arrives as HTML', async () 
   expect(kept.has(HOME + 'assets/dog.webp')).toBe(false);
   net.offline = true;
   expect(await get('')).toBe(page('a.js'));
+});
+
+it('reports completion only when the offline page and all required files are kept', async () => {
+  const net = first();
+  const { tell, kept } = start({ net });
+  const files = Array.from({ length: 40 }, (_, i) => i + '.webp');
+  for (const file of files) net.set(HOME + 'assets/' + file, 'picture');
+  expect((await tell('a.js', [...files, 'lost.webp'])).at(-1)).toBe(-1);
+  expect(kept.has(HOME)).toBe(false);
+  expect(await tell('a.js', files)).toEqual([20, 40, 41]);
+  expect(kept.has(HOME)).toBe(true);
 });
