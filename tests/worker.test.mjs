@@ -232,3 +232,21 @@ it('reports completion only when the offline page and all required files are kep
   expect(await tell('a.js', files)).toEqual([20, 40, 41]);
   expect(kept.has(HOME)).toBe(true);
 });
+
+it('keeps working files across a failed reload and checks the whole offline manifest on restart', async () => {
+  const net = first();
+  const { get, tell, kept } = start({ net });
+  await tell('a.js', ['cat.webp']);
+  net.offline = true;
+  await expect(get('assets/a.js', { cache: 'reload' })).rejects.toThrow('offline');
+  expect(await get('assets/a.js')).toBe('A');
+  expect(await tell('a.js', ['cat.webp'])).toEqual([2]);
+  expect(await tell('b.js', ['cat.webp'])).toEqual([-1]);
+  kept.delete(HOME + 'assets/cat.webp');
+  expect(await tell('a.js', ['cat.webp'])).toEqual([-1]);
+});
+
+it('preserves practice mode when recovering without JavaScript', () => {
+  const href = readFileSync('index.html','utf8').match(/id="reload" href="([^"]*)"/)[1];
+  expect(new URL(href, HOME + '?new').search).toBe('?new');
+});

@@ -29,11 +29,15 @@ const src = (script) => new URL(script, self.registration.scope).href;
 async function keptFirst(request) {
   const files = await open();
   // 'reload' is how the page asks for a picture again that arrived damaged.
-  if (request.cache === 'reload') await files?.delete(request.url).catch(() => {});
-  const kept = await find(files, request.url);
+  const reload = request.cache === 'reload';
+  const kept = !reload && await find(files, request.url);
   if (kept && isRight(kept)) return kept;
   const fresh = await fetch(request);
-  if (isRight(fresh)) await keep(files, request.url, fresh.clone());
+  if (isRight(fresh) && files) {
+    // A failed download leaves a usable copy intact. Once repaired, never serve the damaged one again.
+    if (reload) await files.put(request.url, fresh.clone()).catch(() => files.delete(request.url).catch(() => {}));
+    else await keep(files, request.url, fresh.clone());
+  }
   return fresh;
 }
 
@@ -90,7 +94,16 @@ async function keepVersion(wanted, script, asker, optional, progress) {
   if (!files) return;
   const { scope } = self.registration;
   // An old tab may still be open after an update. Its version is not the one to keep.
-  const page = await ask(scope, { cache: 'no-store' });
+  const page = await ask(scope, { cache: 'no-store' }).catch(() => null);
+  if (!page) {
+    // Offline boot. Only report ready if this exact version and every requested file are present.
+    const kept = await files.match(scope).then(answer => answer?.text());
+    const manifest = kept?.match(LIST)?.[1];
+    if (!manifest || !kept.includes(script.split('/').pop())) return false;
+    const ready = new Set(JSON.parse(manifest));
+    const available = new Set((await files.keys()).map(key => key.url));
+    return wanted.every(url => ready.has(url) && available.has(url));
+  }
   const html = await page.text();
   if (page.status !== 200 || !html.includes(script.split('/').pop())) return;
   // What an interrupted update left behind would only take up room.
