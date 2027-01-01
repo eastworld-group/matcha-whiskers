@@ -450,7 +450,7 @@ export function isBehind(): boolean {
 }
 
 /** With ?new in the address the game starts from zero and leaves the real save alone. */
-function testing(): boolean {
+export function testing(): boolean {
   return new URLSearchParams(location.search).has('new');
 }
 

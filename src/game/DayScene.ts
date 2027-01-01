@@ -54,7 +54,7 @@ import { askCode, askRestore, openFile, saveFile, showCode } from './codePage';
 import { PointerInput, type PointerHandler } from './PointerInput';
 import { readSafeArea } from './safeArea';
 import { hideLoading, hideSign, isCovered, isHomeScreenApp, keepOffline, keepSave, showFailure, showLoading, showNote, showProgress, showSaved, showSign } from './page';
-import { isBehind, isSave, keptGame, lastCopy, loadProgress, outdated, portableGame, previousGame, rememberCopy, replaceGame, saveProgress } from './save';
+import { isBehind, isSave, keptGame, lastCopy, loadProgress, outdated, portableGame, previousGame, rememberCopy, replaceGame, saveProgress, testing } from './save';
 import { toCode } from './saveCode';
 
 /** Longest frame the pictures play through, so nothing jumps after a pause. */
@@ -296,6 +296,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     bus.on('planted', () => this.save());
     bus.on('rewarded', () => this.save());
     bus.on('home', ({ open }) => {
+      if (!open) hideSign();
       if (open) this.finale.close();
       this.pointers.dropAll();
       this.letGo();
@@ -415,7 +416,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     const dt = Math.min(LONGEST_FRAME_MS, now - this.lastFrame);
     this.lastFrame = now;
     this.day.step(now);
-    this.sinceSave += dt / 1000;
+    if (!this.snapshot.paused && !this.snapshot.recipe) this.sinceSave += dt / 1000;
     // By the clock only while a day runs. Two open windows would otherwise take turns forever.
     const { screen, home } = this.snapshot;
     if (this.sinceSave > (screen === 'service' ? TUNING.save.every : Number.MAX_VALUE) && screen !== 'dayEnd' && !home) this.save();
@@ -695,7 +696,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     if (!this.day.pause(timeMs)) return;
     const { day, stop } = this.snapshot;
     const place = PLACES[stop];
-    this.stop.tell(`${this.save() ? 'Saved' : outdated ? 'Older copy, not saved' : 'Not saved in this browser'} · Day ${day} · ${place[0]!.toUpperCase()}${place.slice(1)}`);
+    const status = this.save() ? 'Saved' : testing() ? 'Practice · Not saved' : outdated ? 'Older copy, not saved' : 'Not saved in this browser';
+    this.stop.tell(`${status} · Day ${day} · ${place[0]!.toUpperCase()}${place.slice(1)}`);
   }
 
   /** A button on the pause page. */
@@ -720,13 +722,16 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     const { mute, settings } = this;
     // What this older copy shows is not the player's game. It must not be copied, replaced or started over.
     if (outdated && what !== 'sound' && what !== 'music' && what !== 'shake') return this.tellOutdated();
+    if (testing() && (what === 'load' || what === 'open' || what === 'restore')) {
+      return showNote('To load a copy, open the game without ?new.', TUNING.save.noteSeconds);
+    }
     switch (what) {
       case 'sound':
         mute.toggle();
         return this.speaker.obeyMute();
       case 'music':
       case 'shake': return mute.turn(what);
-      case 'save': return this.savePage.showGame(this.snapshot, lastCopy()?.day, !!previousGame(), this.warned);
+      case 'save': return this.savePage.showGame(this.snapshot, lastCopy()?.day, !!previousGame(), this.warned, testing());
       case 'code':
       case 'file': {
         const progress = portableGame(this.day.progress);
@@ -754,6 +759,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
 
   /** Another game, or a new one. Everything is loaded again, so nothing of the old one is left. */
   private changeGame(kept?: object): void {
+    // A file picker can stay open while another tab changes the game we compared against.
+    if (isBehind()) return location.reload();
     if (!replaceGame(kept)) return showNote('There is no room to load this game here. Your game now is unchanged.', TUNING.save.noteSeconds);
     try {
       if (kept) sessionStorage.setItem(LOADED, '1');
@@ -766,6 +773,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   /** The first words after the page has loaded, when there is something to say. */
   private tellLoaded(): void {
     if (outdated) return this.tellOutdated();
+    if (testing()) return showSign('Practice game · Autosave off', TUNING.save.noteSeconds);
     let loaded = false;
     try {
       loaded = sessionStorage.getItem(LOADED) !== null;
@@ -799,6 +807,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   /** Returns whether the game is safe on this phone. */
   private save(leaving = false): boolean {
     this.sinceSave = 0;
+    if (testing()) return false;
     // Another tab is further along: show that game instead of undoing it.
     const result = saveProgress(this.day.progress);
     if (result === 'old' && !leaving) location.reload();

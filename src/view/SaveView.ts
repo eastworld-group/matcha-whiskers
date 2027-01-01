@@ -33,11 +33,11 @@ export class SaveView extends Page {
     this.panel.add([this.last, this.hint, ...this.buttons.map(({ body }) => body)]);
   }
 
-  showGame(day: DaySnapshot, last: number | undefined, before: boolean, blocked: boolean): void {
+  showGame(day: DaySnapshot, last: number | undefined, before: boolean, blocked: boolean, practice = false): void {
     this.place.setText(continueAt(day.stop, day.day, 'service'));
-    this.status.setText(blocked ? 'This browser can’t save your game. Keep a copy.' : 'Your game saves by itself');
+    this.status.setText(practice ? 'Practice game · Autosave and loading are off' : blocked ? 'This browser can’t save your game. Keep a copy.' : 'Your game saves by itself');
     this.tellCopy(last);
-    this.hint.setVisible(!before);
+    this.hint.setVisible(!before && !practice);
     for (const { place, body } of this.buttons) if (place === RESTORE) body.setVisible(before);
     this.show();
   }

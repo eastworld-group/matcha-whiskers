@@ -192,6 +192,11 @@ export class MapView extends Page {
     super.destroy();
   }
 
+  override buttonAt(x: number, y: number): string | null {
+    const button = super.buttonAt(x, y);
+    return button === 'page-close' && this.asking ? 'stay' : button;
+  }
+
   protected touch(x: number, y: number): string | null {
     if (this.asking) {
       if (onButton(STAY, x, y, this.scale)) return 'stay';

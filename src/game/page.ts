@@ -3,6 +3,7 @@
 const at = (id: string): HTMLElement | null => document.getElementById(id);
 
 export function showProgress(share: number): void {
+  at('track')?.setAttribute('aria-valuenow', String(Math.round(share * 100)));
   const bar = at('bar');
   if (bar) bar.style.transform = `scaleX(${Math.max(0.03, share)})`;
 }
