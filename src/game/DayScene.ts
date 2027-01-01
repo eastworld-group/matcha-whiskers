@@ -63,12 +63,12 @@ const LONGEST_FRAME_MS = 100;
 type MapButton = 'travel' | 'stay' | `place-${number}` | `day-${number}` | `open-${number}`;
 type SettingsButton = `set-${'sound' | 'music' | 'shake' | 'save' | 'code' | 'file' | 'load' | 'open' | 'restore' | 'over' | 'sure' | 'no'}`;
 type PageButton = `paint-${number}` | 'watch' | MapButton | SettingsButton | `task-${string}` | 'leaf--1' | 'leaf-1' | 'page-close' | 'page-turn' | 'plant' | `piece-${string}` | `cat-${string}` | `friend-${string}`;
-type StopButton = `stop-${'go' | 'home' | 'again' | 'recipe' | 'skip' | 'sure' | 'no'}`;
-type ButtonName = MenuButton | 'cancelMix' | 'film' | 'film-skip' | 'mute' | 'help' | 'pause' | StopButton | 'out' | RecipeButton | 'next' | 'skip' | `table-${number}` | KitchenButton | EveningButton | HomeButton | PageButton;
+type StopButton = `stop-${'goals' | 'back' | 'go' | 'home' | 'again' | 'recipe' | 'skip' | 'sure' | 'no'}`;
+type ButtonName = MenuButton | 'cancelMix' | 'film' | 'film-skip' | 'mute' | 'help' | 'goal' | 'pause' | StopButton | 'out' | RecipeButton | 'next' | 'skip' | `table-${number}` | KitchenButton | EveningButton | HomeButton | PageButton;
 
 /** Connects fingers to the day, and the day to everything that shows or plays it. */
 /** Buttons that only turn a page or choose something. */
-const QUIET_BUTTONS: ReadonlySet<string> = new Set(['travel', 'stay', 'taste', 'suggest', 'startBoard', 'cancelMix', 'paint', 'watch', 'mute', 'help', 'pause', 'stop', 'recipe', 'skip', 'shelf', 'flip', 'again', 'visit', 'page', 'piece', 'cat', 'home', 'house', 'place', 'day', 'leaf', 'set']);
+const QUIET_BUTTONS: ReadonlySet<string> = new Set(['travel', 'stay', 'taste', 'suggest', 'startBoard', 'cancelMix', 'paint', 'watch', 'mute', 'help', 'goal', 'pause', 'stop', 'recipe', 'skip', 'shelf', 'flip', 'again', 'visit', 'page', 'piece', 'cat', 'home', 'house', 'place', 'day', 'leaf', 'set']);
 
 /** Left for the page that loads next: another game was just put in the place of the old one. */
 const LOADED = 'matcha-whiskers-loaded';
@@ -525,6 +525,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     if (this.recipe.visible) return this.recipe.buttonAt(x, y);
     if (!place || this.covered) return null;
     if (snapshot.tasting !== 'sip' && this.hud.onHelp(x, y)) return 'help';
+    if (!snapshot.tasting && this.hud.onGoal(x, y)) return 'goal';
     if (this.stations.cancelAt(x, y)) return 'cancelMix';
     if (this.tea.at(x, y)) return 'out';
     const kitchen = this.kitchen.buttonAt(x, y, snapshot);
@@ -557,6 +558,9 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
         this.mute.toggle();
         return this.speaker.obeyMute();
       case 'house': return this.leaveForHome(timeMs);
+      case 'goal':
+        this.pause(timeMs);
+        return this.stop.showGoals(this.snapshot, true);
       case 'pause': return this.pause(timeMs);
       case 'stop': return this.afterPause(what!, timeMs);
       case 'home': return what === 'go' ? this.goOn() : this.turnTo(what!);
@@ -654,6 +658,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   private afterPause(what: string, timeMs: number): void {
     const { day } = this;
     switch (what) {
+      case 'goals': return this.stop.showGoals(this.snapshot, false);
+      case 'back': return this.stop.hideGoals();
       case 'home': return this.leaveForHome(timeMs);
       case 'again':
       case 'no': return this.stop.ask(what === 'again');

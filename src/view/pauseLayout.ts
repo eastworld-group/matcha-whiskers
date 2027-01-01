@@ -1,3 +1,4 @@
+import { FEATS } from '../config/content';
 import type { Box } from '../config/layout';
 import type { DaySnapshot } from '../shared/types';
 
@@ -35,4 +36,16 @@ export type PauseButton = typeof GO | typeof HOME | typeof AGAIN | typeof RECIPE
 /** The buttons for what was stopped. The first bowl for Grandma has nothing to start again. */
 export function buttonsFor({ screen, tasting }: Pick<DaySnapshot, 'screen' | 'tasting'>): readonly PauseButton[] {
   return screen === 'story' ? [GO, HOME, SKIP] : tasting || screen === 'board' ? [GO, HOME] : [GO, HOME, AGAIN, RECIPES];
+}
+
+export const RETURN: Box = { x: 0, y: 119, w: 234, h: 56 };
+
+/** The same three stars and gold requirement as the evening, while there is still time to work on them. */
+export function goalRows({ served, totalGuests, foam, goal, hearts }: Pick<DaySnapshot, 'served' | 'totalGuests' | 'foam' | 'goal' | 'hearts'>) {
+  return [
+    { text: 'Serve every guest', have: served, count: totalGuests },
+    { text: 'Serve silky bowls', ...foam },
+    { text: FEATS[goal.feat].text, ...goal },
+    { text: 'For gold, earn hearts and all three stars', ...hearts },
+  ];
 }

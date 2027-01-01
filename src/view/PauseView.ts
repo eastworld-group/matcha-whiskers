@@ -5,7 +5,9 @@ import { TUNING } from '../config/tuning';
 import type { DaySnapshot } from '../shared/types';
 import { follow } from './motion';
 import { Page } from './Page';
-import { AGAIN, ANSWERS, buttonsFor, GO, HOME, type PauseButton, QUESTION, RECIPES, ROWS, SAVED, SKIP, TITLE, TRACK } from './pauseLayout';
+import { AGAIN, ANSWERS, buttonsFor, GO, HOME, type PauseButton, QUESTION, RECIPES, RETURN, goalRows, ROWS, SAVED, SKIP, TITLE, TRACK } from './pauseLayout';
+import { box } from './ArtSheet';
+import { drawHeart } from './hearts';
 import { PAINT } from './palette';
 import { Crisp } from './pictures';
 import { drawSpeaker } from './SettingsView';
@@ -21,13 +23,14 @@ export class PauseView extends Page {
   private readonly answers: readonly Button[];
   private readonly rows: ReturnType<PauseView['makeRow']>[];
   private readonly question: Phaser.GameObjects.Container;
+  private readonly goals: ReturnType<PauseView['makeGoals']>;
   private readonly saved: Phaser.GameObjects.Text;
   private now: readonly PauseButton[] = [];
 
   constructor(scene: Phaser.Scene, private readonly mute: MuteSwitch) {
     super(scene, 'Paused', TITLE);
     const { panel, art } = this;
-    // Continue is the way back here.
+    this.back.getAt<Phaser.GameObjects.Text>(1).setText('Goals');
     this.back.setVisible(false);
     this.small = new Crisp(scene);
     this.card('save-link', SAVE_LINK.w, 44, 22, PAINT.foamLight, 2);
@@ -51,6 +54,60 @@ export class PauseView extends Page {
       ...this.answers.map(({ body }) => body),
     ]).setVisible(false);
     panel.add(this.question);
+    this.goals = this.makeGoals();
+  }
+
+  private makeGoals() {
+    const { scene, art } = this;
+    const page = scene.add.container().setVisible(false);
+    this.panel.add(page);
+    this.card('progress', 572, 43, 18, '#fffdf6', 2);
+    this.card('reached', 572, 43, 18, PAINT.foam, 2);
+    this.card('return', RETURN.w, 48, 24, PAINT.matcha, 3);
+    art.add('heart', box(18), pen => drawHeart(pen, 14, PAINT.heart));
+    const title = this.write(23, 0, -135, '');
+    page.add([art.image('page'), title]);
+    const rows = [-85, -36, 13, 62].map((y, i) => {
+      const face = art.image('progress').setY(y);
+      const icon = i === 3 ? art.image('heart') : this.small.image('star', 32);
+      const empty = i === 3 ? null : this.small.image('star-empty', 32).setPosition(-251, y);
+      const words = this.write(18, -218, y, '', 'left');
+      const tally = this.write(19, 232, y, '');
+      page.add([face, icon.setPosition(-251, y), words, tally]);
+      if (empty) page.add(empty);
+      return { face, icon, empty, words, tally };
+    });
+    const caption = this.write(19, 0, 0, '');
+    const button = scene.add.container(RETURN.x, RETURN.y, [art.image('return'), caption]);
+    page.add(button);
+    return { page, title, rows, button, caption, direct: false };
+  }
+
+  showGoals(day: DaySnapshot, direct: boolean): void {
+    if (!day.paused || day.screen !== 'service' || day.tasting) return;
+    const goals = this.goals;
+    goals.direct = direct;
+    goals.caption.setText(direct ? 'Continue' : 'Back to pause');
+    goals.title.setText(`Day ${day.day} · Today’s goals`);
+    goalRows(day).forEach(({ text, have, count }, i) => {
+      const { face, icon, empty, words, tally } = goals.rows[i]!;
+      const done = have >= count;
+      this.art.use(face, done ? 'reached' : 'progress');
+      empty?.setVisible(!done);
+      icon.setVisible(!empty || done);
+      words.setText(text).setScale(Math.min(1, 392 / words.width), 1);
+      tally.setText(`${Math.min(have, count)}/${count}`);
+    });
+    goals.page.setVisible(true);
+  }
+
+  get backAction(): string {
+    if (this.goals.page.visible) return this.goals.direct ? 'stop-go' : 'stop-back';
+    return this.question.visible ? 'stop-no' : 'stop-go';
+  }
+
+  hideGoals(): void {
+    this.goals.page.setVisible(false);
   }
 
   ask(on: boolean): void {
@@ -59,6 +116,7 @@ export class PauseView extends Page {
 
   /** What stands beside the title. */
   tell(words: string): void {
+    this.hideGoals();
     this.saved.setText(words).setScale(1);
     this.saved.setScale(Math.min(1, (SAVE_LINK.w - 22) / this.saved.width), 1);
   }
@@ -68,13 +126,15 @@ export class PauseView extends Page {
     this.open = false;
     this.shown = 0;
     this.ask(false);
+    this.hideGoals();
     this.shade.setVisible(false);
     this.panel.setVisible(false);
   }
 
   override buttonAt(x: number, y: number): string | null {
     const button = super.buttonAt(x, y);
-    return button === 'page-close' ? null : button;
+    if (button !== 'page-close') return button;
+    return this.back.visible && !this.question.visible && !this.goals.page.visible ? 'stop-goals' : null;
   }
 
   override update(day: DaySnapshot, dtMs: number): void {
@@ -89,6 +149,7 @@ export class PauseView extends Page {
   }
 
   protected touch(x: number, y: number): string | null {
+    if (this.goals.page.visible) return onButton(RETURN, x, y, this.scale) ? this.backAction : null;
     const asks = this.question.visible;
     if (!asks && onButton(SAVE_LINK, x, y, this.scale)) return 'set-save';
     for (const { name, ...place } of asks ? ANSWERS : this.now) if (onButton(place, x, y, this.scale)) return name;
@@ -96,9 +157,14 @@ export class PauseView extends Page {
     return null;
   }
 
-  protected animate(_day: DaySnapshot, dt: number): void {
+  protected animate(day: DaySnapshot, dt: number): void {
+    this.back.setVisible(day.screen === 'service' && !day.tasting);
     if (!this.open) this.ask(false);
     this.small.paint(this.sharpness);
+    if (this.goals.page.visible) {
+      this.press(this.goals.button, this.backAction, dt);
+      return;
+    }
     for (const { place, body } of this.buttons) {
       body.setVisible(this.now.includes(place));
       this.press(body, place.name, dt);

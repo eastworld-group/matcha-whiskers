@@ -181,6 +181,13 @@ export class HudView implements DayView {
     return this.screen !== null && onButton(this.screen.help, x, y);
   }
 
+  onGoal(x: number, y: number): boolean {
+    if (!this.screen) return false;
+    const chip = goalPlace(this.screen);
+    const extra = this.goalChip.x * this.ui;
+    return onButton({ ...chip, x: chip.x + extra, w: chip.w + 2 * extra }, x, y);
+  }
+
   onPause(x: number, y: number): boolean {
     return this.screen !== null && onButton(this.screen.pause, x, y);
   }
