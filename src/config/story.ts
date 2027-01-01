@@ -645,7 +645,7 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
   77: [
     tell('porch10', 'At dusk, the little road to the tea house disappears between the bushes.'),
     say('porch10', 'grandma', 'Our guest knows every door in town. But I wonder if he knows the way here without a bag.'),
-    say('porch10', 'kumo', 'We can hang a light for every table we serve. Then he can follow the lights.'),
+    say('porch10', 'kumo', 'We can light lanterns as we serve. Then he can follow the lights.'),
     say('porch10', 'chasen', 'Mrrp!', 'happy'),
   ],
   78: [

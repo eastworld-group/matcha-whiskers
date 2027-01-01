@@ -25,7 +25,7 @@ const needs: Record<DrinkId, StationId[]> = {
 };
 
 describe('the six pictures on the porch', () => {
-  it.each([68, 69, 70])('can fill every order on all 924 boards on day %i', day => {
+  it.each([68, 69, 70, 75, 76, 77, 78])('can fill every order on all 924 boards on day %i', day => {
     const plan = DAYS[day - 1]!;
     const before = copy(plan);
     let tried = 0;

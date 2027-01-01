@@ -338,7 +338,7 @@ export class DayRun {
         this.state.ending = true;
       }
       this.countGold();
-      if (kept?.unread && ENDINGS[this.plan.day]) {
+      if ((kept?.unread || (this.plan.finale && !this.state.painted && !kept?.film)) && ENDINGS[this.plan.day]) {
         this.state.screen = 'story';
         this.state.ending = true;
       }
@@ -747,7 +747,7 @@ export class DayRun {
   /** Drives on. Chasen fits a part the new day needs, when it is paid for but still on the shelf. */
   openNext(): boolean {
     const next = this.following;
-    if (this.state.screen !== 'dayEnd' || !next || !this.state.nextDay) {
+    if (this.state.screen !== 'dayEnd' || !next || !this.state.nextDay || (this.plan.finale && !this.state.painted)) {
       this.bus.emit('notYet', { what: 'upgrade' });
       return false;
     }
@@ -834,13 +834,17 @@ export class DayRun {
   /** The first day that was never finished, if its part is there or can be paid. */
   private get newest(): DayPlan | undefined {
     const next = this.days.find(({ day }) => day > this.farthest);
+    // The last star is saved before Hana's bowl. A detour to an older day
+    // must not let the map bypass the film and its paint unlock.
+    if (next && !this.state.painted && this.days.some(plan => plan.finale && plan.day < next.day)) return undefined;
     if (!next || !next.needs || next.needs === 'board' || this.state.upgrades[next.needs] > 0) return next;
     return this.state.nextPart === next.needs && this.purse >= this.costOf(next.needs)! ? next : undefined;
   }
 
-  /** The day that is open right now, or null in the evening. */
+  /** A pending finale resumes from the map, even after the last order. */
   get openDayNumber(): number | null {
     const { screen, ending, day } = this.state;
+    if (this.plan.finale && ending && !this.state.painted) return day;
     return screen === 'dayEnd' || ending ? null : day;
   }
 
@@ -2342,7 +2346,7 @@ export class DayRun {
     if ((state.gardenOpen && !wasOpen) || (first && state.day === TUNING.garden.house)) state.news.garden = true;
     state.ending = true;
     state.storyLine = 0;
-    this.show((first || this.retell || this.untold.has(state.day)) && this.lines.length > 0 ? 'story' : 'dayEnd');
+    this.show((first || this.retell || (this.plan.finale && !state.painted) || this.untold.has(state.day)) && this.lines.length > 0 ? 'story' : 'dayEnd');
   }
 
   private resetBoard(): void {
