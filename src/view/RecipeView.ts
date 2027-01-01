@@ -112,9 +112,11 @@ export class RecipeView implements DayView {
     this.shade.clear().fillStyle(COLOUR.wallShade, 0.72).fillRect(0, 0, layout.width, layout.height);
   }
 
+  get ready(): boolean { return this.open && this.age >= LOOK; }
+
   /** The button under the finger. The page itself catches every other tap. */
   buttonAt(x: number, y: number): RecipeButton | null {
-    if (!this.open || this.age < LOOK) return null;
+    if (!this.ready) return null;
     const { scale } = this.place;
     const px = (x - this.place.x) / scale;
     const py = (y - this.place.y) / scale;

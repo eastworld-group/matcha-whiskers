@@ -340,6 +340,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     document.addEventListener('visibilitychange', onReturn);
     window.addEventListener('storage', onStorage);
     window.addEventListener('pagehide', onLeave);
+    window.addEventListener('keydown', this.onKey);
     day.wake();
     this.lastFrame = performance.now();
     this.events.once(Phaser.Scenes.Events.DESTROY, () => {
@@ -351,6 +352,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       document.removeEventListener('visibilitychange', onReturn);
       window.removeEventListener('storage', onStorage);
       window.removeEventListener('pagehide', onLeave);
+      window.removeEventListener('keydown', this.onKey);
       this.pointers.destroy();
       for (const view of this.dayViews) view.destroy();
       for (const presenter of this.bowlPresenters) presenter.destroy();
@@ -439,6 +441,48 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     if (this.loading || isCovered() || !this.place || performance.now() - this.lastFrame >= 1000 / 60) return;
     const { whisking, mix, pouringMilk } = this.snapshot.bowl;
     if (!whisking && !mix?.held && !pouringMilk && !this.station) this.pictures.schedule();
+  }
+
+  private readonly onKey = (event: KeyboardEvent): void => {
+    if (this.loading || !this.place || event.defaultPrevented || event.repeat || event.isComposing ||
+        event.altKey || event.ctrlKey || event.metaKey || document.hidden || document.querySelector('.code-page')) return;
+    const button = this.shortcut(event.key.toLowerCase());
+    if (!button) return;
+    event.preventDefault();
+    this.greet();
+    this.buttonTapped(button, performance.now());
+  };
+
+  /** Only the front page responds. No shortcut accepts a purchase, reset or change of day. */
+  private shortcut(key: string): ButtonName | null {
+    const day = this.snapshot;
+    const back = key === 'escape';
+    if (key === 'm') return 'mute';
+    if (this.savePage.visible) return back ? 'page-close' : null;
+    if (day.paused) return back ? this.stop.backAction : null;
+    if (this.stop.visible || day.film) return null;
+    const page = this.pages.find(one => one.visible);
+    if (page) {
+      if (!back) return null;
+      if (page === this.map && this.map.asking) return 'stay';
+      if (page === this.settings && this.settings.asking) return 'set-no';
+      return 'page-close';
+    }
+    if (day.home) return key === 'enter' ? 'home-go' : null;
+    if (this.home.visible || this.evening.visible) return null;
+    if (day.recipe || this.recipe.visible) {
+      if (!this.recipe.ready || !day.recipe) return null;
+      if (back || key === 'enter') return 'recipe-close';
+      if (day.recipe.more && key === 'arrowleft') return 'recipe-back';
+      if (day.recipe.more && key === 'arrowright') return 'recipe-on';
+      return null;
+    }
+    if (back && canPause(day)) return 'pause';
+    if (day.screen === 'story' && !day.act && (key === 'enter' || key === ' ')) return 'next';
+    if (day.screen !== 'service' || this.covered) return null;
+    if (!day.tasting && key === 'g') return 'goal';
+    if (day.tasting !== 'sip' && (key === 'r' || key === '?')) return 'help';
+    return null;
   }
 
   down(x: number, y: number, timeMs: number): boolean {

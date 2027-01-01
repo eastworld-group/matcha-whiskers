@@ -101,7 +101,7 @@ export class PauseView extends Page {
     goals.page.setVisible(true);
   }
 
-  get backAction(): string {
+  get backAction(): 'stop-go' | 'stop-back' | 'stop-no' {
     if (this.goals.page.visible) return this.goals.direct ? 'stop-go' : 'stop-back';
     return this.question.visible ? 'stop-no' : 'stop-go';
   }

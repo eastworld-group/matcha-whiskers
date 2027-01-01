@@ -73,3 +73,32 @@ it('frees held buttons when another screen comes up', () => {
   fire('pointerup', 1000);
   expect(calls).toEqual(['tap b1001']);
 });
+
+it('frees both captured pointers without tapping or releasing a pour twice', () => {
+  fire('pointerdown', 10);
+  fire('pointerdown', 1001, 2);
+  fire('lostpointercapture', 10);
+  fire('lostpointercapture', 1001, 2);
+  fire('pointerup', 1001, 2);
+  fire('pointerdown', 20, 3);
+  fire('pointerup', 20, 3);
+  fire('lostpointercapture', 20, 3);
+  expect(calls).toEqual(['down 10', 'cancel', 'down 20', 'up']);
+});
+
+it.each(['pointermove', 'pointerup'])('never sends the rest of a %s stroke to a replacement bowl', type => {
+  input.destroy();
+  input = new PointerInput(element as HTMLElement, {
+    down: () => true,
+    move: x => { calls.push('move ' + x); input.dropBowl(); },
+    up: () => void calls.push('up'),
+    cancel: () => {},
+    buttonAt: () => null, buttonHeld: () => {}, buttonTapped: () => {},
+  });
+  fire('pointerdown', 10);
+  element.dispatchEvent(Object.assign(new Event(type), {
+    pointerId: 1, clientX: 30, clientY: 0,
+    getCoalescedEvents: () => [20, 30].map(clientX => ({ clientX, clientY: 0 })),
+  }));
+  expect(calls).toEqual([type === 'pointerup' ? 'move 30' : 'move 20']);
+});

@@ -72,6 +72,8 @@ export class SettingsView extends Page {
     panel.add(this.question);
   }
 
+  get asking(): boolean { return this.question.visible; }
+
   ask(on: boolean): void {
     this.question.setVisible(on);
   }
