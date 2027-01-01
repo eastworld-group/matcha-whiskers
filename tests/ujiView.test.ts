@@ -40,7 +40,7 @@ it.each(profiles)('serves three different porch menus as a %s player', (_, strok
     ['soda','berry','sugar','ube','sesame','chestnut'],
     ['honey','lemon','spring','ube','roast','sugar'],
   ] as const) {
-    for (const day of [68,69,70]) {
+    for (const day of [68,69,70,75,76,77,78]) {
       const r = new Robot(start(day), foam, pause, DAYS, zigzag(0.5, strokes));
       r.usePairs = r.aimForSilkyGoal = true;
       r.run.skipStory();
@@ -83,7 +83,7 @@ it('keeps every counter ready and the words on the quiet side', () => {
   expect(backdropsFor(68)).toContain('wide-porch-rain');
   expect(backdropsFor(69)).toContain('wide-porch');
   expect(backdropsFor(70)).toContain('wide-porch-night');
-  for (const day of [68,69,70]) {
+  for (const day of [68,69,70,75,76,77,78]) {
     const pictures = picturesFor(day, new Robot(start(day)).now);
     for (const station of CHOICES) expect(pictures.has(DRINKS[station])).toBe(true);
     expect(pictures.has('snowcheese')).toBe(false);
@@ -128,7 +128,7 @@ it.each([13,14,17,63])('resumes a road 63 tale 4 service on day %i', day => {
   expect(back.now.served).toBe(r.now.totalGuests);
 });
 
-it.each([64,65,66,67,68,69,70])('can load every blocking picture for day %i before the painters finish', day => {
+it.each([64,65,66,67,68,69,70,71,72,73,74,75,76,77,78])('can load every blocking picture for day %i before the painters finish', day => {
   const queued = new Set<string>();
   const scene = { load: { image(name: string, url: string) {
     expect(url.length).toBeGreaterThan(0);

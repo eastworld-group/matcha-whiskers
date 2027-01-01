@@ -4,7 +4,7 @@ import { SWEETS } from '../config/cast';
 import { PAIR_STEP, recipeFor } from '../config/content';
 import { type Box, type Layout, onButton, pagePlace } from '../config/layout';
 import { TUNING } from '../config/tuning';
-import type { DaySnapshot, ItemId } from '../shared/types';
+import type { DaySnapshot, GuestSnapshot, ItemId } from '../shared/types';
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
 import { follow, pop, smooth } from './motion';
 import { COLOUR, INK, PAINT } from './palette';
@@ -13,6 +13,16 @@ import { label, sharpen } from './text';
 import { DEPTH, type DayView } from './View';
 
 const { ui } = TUNING;
+
+/** Only count visible slips. A cup already on its way needs no more work. */
+export function ordersFor(item: ItemId, guests: readonly Pick<GuestSnapshot, 'stage' | 'thinking' | 'order'>[]): number {
+  let count = 0;
+  for (const guest of guests) {
+    if (guest.stage !== 'waiting' || guest.thinking) continue;
+    for (const part of guest.order) if (part.item === item && !part.sent) count++;
+  }
+  return count;
+}
 /** Everything is laid out once in page units, around the middle of the screen. */
 const CARD = { w: 600, h: 292 };
 const DISH = { x: -196, y: -14, w: 150, h: 140 };
@@ -34,6 +44,7 @@ export class RecipeView implements DayView {
   private readonly texts: Text[] = [];
   private readonly name: Text;
   private readonly tag: Phaser.GameObjects.Container;
+  private readonly tagText: Text;
   private readonly dish: Image;
   private readonly pair: Phaser.GameObjects.Container;
   private readonly steps: { readonly body: Phaser.GameObjects.Container; readonly icon: Image; readonly rings: Image; readonly words: Text }[];
@@ -65,7 +76,8 @@ export class RecipeView implements DayView {
     this.pair = scene.add.container(DISH.x, GO.y, [
       art.image('link').setY(-21), tray, cup, paw, this.write(scene, 13, 0, 15, PAIR_STEP.text),
     ]).setVisible(false);
-    this.tag = scene.add.container(DISH.x, -112, [art.image('tag'), this.write(scene, 15, 0, 0, 'New!')]);
+    this.tagText = this.write(scene, 15, 0, 0, '');
+    this.tag = scene.add.container(DISH.x, -112, [art.image('tag'), this.tagText]);
     this.steps = Array.from({ length: STEPS.most }, (_, i) => {
       const icon = picture(scene, 'sifter');
       const rings = art.image('rings').setY(9).setVisible(false);
@@ -100,9 +112,11 @@ export class RecipeView implements DayView {
     this.shade.clear().fillStyle(COLOUR.wallShade, 0.72).fillRect(0, 0, layout.width, layout.height);
   }
 
+  get ready(): boolean { return this.open && this.age >= LOOK; }
+
   /** The button under the finger. The page itself catches every other tap. */
   buttonAt(x: number, y: number): RecipeButton | null {
-    if (!this.open || this.age < LOOK) return null;
+    if (!this.ready) return null;
     const { scale } = this.place;
     const px = (x - this.place.x) / scale;
     const py = (y - this.place.y) / scale;
@@ -116,7 +130,7 @@ export class RecipeView implements DayView {
     this.held = button;
   }
 
-  update({ recipe, screen, upgrades, goal, stop }: DaySnapshot, dtMs: number): void {
+  update({ recipe, screen, upgrades, goal, stop, guests }: DaySnapshot, dtMs: number): void {
     const dt = dtMs / 1000;
     const wanted = screen === 'service' ? recipe : null;
     if (wanted && (!this.open || wanted.item !== this.item)) {
@@ -124,7 +138,9 @@ export class RecipeView implements DayView {
       this.age = this.open && !wanted.fresh ? LOOK : 0;
       this.show(wanted.item, upgrades, stop);
       this.pair.setVisible(goal.feat === 'pair');
-      this.tag.setVisible(wanted.fresh);
+      const orders = wanted.fresh ? 0 : ordersFor(wanted.item, guests);
+      this.tagText.setText(wanted.fresh ? 'New!' : `Ordered ×${orders}`);
+      this.tag.setVisible(wanted.fresh || orders > 0);
       this.goText.setText(wanted.fresh ? "Let's make it!" : 'Back to work');
     }
     this.open = wanted !== null;
@@ -191,7 +207,7 @@ function drawParts(art: ArtSheet): void {
   card('dish', DISH.w, DISH.h, 20, '#eef6d8', 2.6);
   card('step', STEPS.w, STEPS.h, 14, '#fffdf6', 2.2);
   card('go', GO.w, GO.h, 24, PAINT.matcha, 3);
-  card('tag', 62, 28, 14, PAINT.gold, 2.6);
+  card('tag', 122, 28, 14, PAINT.gold, 2.6);
   card('number', 20, 20, 10, PAINT.foam, 2);
   art.add('link', box(49, 19), pen => {
     pen.beginPath();

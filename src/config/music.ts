@@ -88,6 +88,24 @@ export const TUNES: Readonly<Record<TuneId, Tune>> = {
     },
     parts: [{ phrase: 'own', lead: 'box' }, { phrase: 'answer' }, { phrase: 'theme', lead: 'keys' }],
   },
+  quay: {
+    bpm: 82, steps: 8, picks: 'kalimba', pattern: '0.12.1.2',
+    own: {
+      chords: ['C','Em','F','G','Am','F','G','C'],
+      line: `E4 G4 - . C5 - B4 G4 | E4 - G4 B4 - . G4 - | F4 A4 - C5 - A4 G4 F4 | D4 - G4 - - . . . |
+             A4 C5 - . E5 - D5 C5 | A4 - F4 G4 A4 - C5 - | B4 - A4 G4 - D4 F4 - | E4 G4 - C5 - - . .`,
+    },
+    parts: [{ phrase: 'own', lead: 'flute', beat: true }, { phrase: 'theme' }, { phrase: 'own', lead: 'box' }],
+  },
+  yard: {
+    bpm: 64, steps: 6, picks: 'koto', pattern: '0.21.2',
+    own: {
+      chords: ['F','C','G','Am','F','Em','G','C'],
+      line: `C5 - A4 - F4 - | E4 - G4 C5 - . | D5 - B4 A4 G4 - | E5 - - C5 - . |
+             A4 - C5 - F5 - | E5 - - B4 G4 - | A4 B4 D5 - G4 - | C5 - - - . .`,
+    },
+    parts: [{ phrase: 'own', lead: 'box' }, { phrase: 'answer' }, { phrase: 'theme', lead: 'flute', bass: true }],
+  },
   teahouse: {
     bpm: 68, steps: 8, picks: 'koto', pattern: '0.2...3.',
     own: {

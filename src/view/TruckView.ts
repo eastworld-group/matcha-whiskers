@@ -5,7 +5,8 @@ import { ENDINGS } from '../config/story';
 import type { Layout } from '../config/layout';
 import type { DaySnapshot, GameEvents, StopId } from '../shared/types';
 import { picture, swap } from './pictures';
-import { follow } from './motion';
+import { CALM, follow } from './motion';
+import { drawTeaLine, lineProgress } from './TeaLine';
 import { BranchView } from './BranchView';
 import { StreetView } from './StreetView';
 import { COLOUR } from './palette';
@@ -14,7 +15,7 @@ import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 
 const BACKDROP: Readonly<Record<StopId, ArtName>> = { hills: 'wide-hills', tokyo: 'wide-tokyo', hokkaido: 'wide-hokkaido', fuji: 'wide-fuji', kyoto: 'wide-kyoto', nara: 'wide-nara', osaka: 'wide-osaka', okinawa: 'wide-okinawa', yame: 'wide-yame', hiroshima: 'wide-harbour', miyajima: 'wide-gate', nagano: 'wide-inn', aomori: 'wide-aomori', sendai: 'wide-sendai',
-  uji: 'wide-uji', hilltop: 'wide-hill', teahouse: 'wide-porch',
+  uji: 'wide-uji', hilltop: 'wide-hill', teahouse: 'wide-porch', quay: 'wide-harbour', yard: 'wide-porch',
 };
 const FOGGY: Partial<Record<StopId, ArtName>> = { fuji: 'wide-fuji-fog' };
 /** Painted in the rain. Every other place only gets a cooler light. */
@@ -23,6 +24,7 @@ const RAINY: Partial<Record<StopId, ArtName>> = { teahouse: 'wide-porch-rain', o
 const LOW: Partial<Record<StopId, ArtName>> = { miyajima: 'wide-gate-low' };
 function outside(stop: StopId, day: number): ArtName {
   // The inn already has its own light. Queue only the painting for this day.
+  if (stop === 'yard' && NIGHT.has(day)) return 'wide-porch-night';
   if (stop === 'uji' && NIGHT.has(day)) return 'wide-uji-night';
   if (NIGHT.has(day)) return stop === 'aomori' ? 'wide-aomori-night' : stop === 'sendai' ? 'wide-sendai-night' : 'wide-inn-night';
   if (stop === 'nagano' && SNOW[day] === 'heavy') return 'wide-inn-snow';
@@ -56,6 +58,7 @@ const EDGE = 9;
 export class TruckView implements DayView {
   private readonly lights;
   private lastCount = -1;
+  private reveal = 1;
   private readonly street;
   private readonly branch;
   private readonly backdrop: Phaser.GameObjects.Image;
@@ -124,7 +127,17 @@ export class TruckView implements DayView {
     const light = FIREWORKS.has(day) ? COLOUR.night : RAIN.has(day) && !RAINY[stop] ? COLOUR.rain : 0xffffff;
     if (light !== this.light) this.backdrop.setTint((this.light = light));
     const wish = day === 70 && ending ? 'wide-porch-night' : (hidden && FOGGY[stop]) || outside(stop, day);
-    this.lightHill(day, snapshot.goal.have);
+    const line = lineProgress(snapshot);
+    if (line < 0) this.lightHill(day, snapshot.goal.have);
+    else if (line !== this.lastCount || this.reveal < 1) {
+      // Only animate a fresh delivery. Loading a save shows the finished line.
+      if (line !== this.lastCount) {
+        this.reveal = !CALM && line === this.lastCount + 1 ? 0 : 1;
+        this.lastCount = line;
+      }
+      this.reveal = Math.min(1, this.reveal + dtMs / (1000 * TUNING.teaLine.seconds));
+      drawTeaLine(this.lights.clear(), day, totalGuests, served, stop === 'quay', this.reveal);
+    }
     if (wish === this.shown) return;
     // It may still be on its way, and the one before is about to go.
     const here = this.scene.textures.exists(wish);

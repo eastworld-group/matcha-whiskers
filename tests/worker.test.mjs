@@ -29,7 +29,7 @@ function start({ net, windows = 1, broken = false }) {
     asked.push(url(request));
     const body = net.get(url(request));
     if (net.offline) throw new TypeError('offline');
-    return new Response(body ?? '', { status: body === undefined ? 404 : 200 });
+    return new Response(body ?? '', { status: body === undefined ? 404 : 200, headers: body?.startsWith('<html>') ? { 'Content-Type': 'text/html' } : {} });
   };
   new Function('self', 'caches', 'fetch', readFileSync('public/sw.js', 'utf8'))(self, caches, fetch);
   const get = async (path, more = {}) => {
@@ -39,8 +39,10 @@ function start({ net, windows = 1, broken = false }) {
   };
   const tell = async (script, names, id = 0, optional = []) => {
     let done;
-    on.message({ source: { id }, data: { optional, script: `${HOME}assets/${script}`, files: [script, ...names].map((name) => `${HOME}assets/${name}`) }, waitUntil: (one) => (done = one) });
+    const reports = [];
+    on.message({ ports: [{ postMessage: n => reports.push(n) }], source: { id }, data: { optional, script: `${HOME}assets/${script}`, files: [script, ...names].map((name) => `${HOME}assets/${name}`) }, waitUntil: (one) => (done = one) });
     await done;
+    return reports;
   };
   return { kept, asked, get, tell, open, cache };
 }
@@ -205,4 +207,46 @@ it('defers Uji until Sendai and keeps watched layers without requesting any for 
   await tell('a.js', ['cat.webp'], 0, [HOME+layer]);
   net.offline = true;
   expect(await get(layer)).toBe('sky');
+});
+
+it('keeps the previous offline game when new artwork arrives as HTML', async () => {
+  const net = first();
+  const { tell, get, kept } = start({ net });
+  await tell('a.js', ['cat.webp']);
+  net.set(HOME, page('b.js'));
+  net.set(HOME + 'assets/b.js', 'B');
+  net.set(HOME + 'assets/dog.webp', '<html>sign in</html>');
+  await tell('b.js', ['dog.webp']);
+  expect(kept.has(HOME + 'assets/dog.webp')).toBe(false);
+  net.offline = true;
+  expect(await get('')).toBe(page('a.js'));
+});
+
+it('reports completion only when the offline page and all required files are kept', async () => {
+  const net = first();
+  const { tell, kept } = start({ net });
+  const files = Array.from({ length: 40 }, (_, i) => i + '.webp');
+  for (const file of files) net.set(HOME + 'assets/' + file, 'picture');
+  expect((await tell('a.js', [...files, 'lost.webp'])).at(-1)).toBe(-1);
+  expect(kept.has(HOME)).toBe(false);
+  expect(await tell('a.js', files)).toEqual([20, 40, 41]);
+  expect(kept.has(HOME)).toBe(true);
+});
+
+it('keeps working files across a failed reload and checks the whole offline manifest on restart', async () => {
+  const net = first();
+  const { get, tell, kept } = start({ net });
+  await tell('a.js', ['cat.webp']);
+  net.offline = true;
+  await expect(get('assets/a.js', { cache: 'reload' })).rejects.toThrow('offline');
+  expect(await get('assets/a.js')).toBe('A');
+  expect(await tell('a.js', ['cat.webp'])).toEqual([2]);
+  expect(await tell('b.js', ['cat.webp'])).toEqual([-1]);
+  kept.delete(HOME + 'assets/cat.webp');
+  expect(await tell('a.js', ['cat.webp'])).toEqual([-1]);
+});
+
+it('preserves practice mode when recovering without JavaScript', () => {
+  const href = readFileSync('index.html','utf8').match(/id="reload" href="([^"]*)"/)[1];
+  expect(new URL(href, HOME + '?new').search).toBe('?new');
 });

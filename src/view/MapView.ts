@@ -1,12 +1,12 @@
 import type * as Phaser from 'phaser';
 import { CHAPTERS, DAYS, PLACES } from '../config/content';
-import type { Box } from '../config/layout';
+import { type Box, onButton, PAGE } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { DaySnapshot, UpgradeId } from '../shared/types';
 import { box, drawPaw, ellipse, finish } from './ArtSheet';
 import { ROAD, SMALLEST, within } from './eveningLayout';
 import {
-  actionFor, AOMORI, BADGE, CARD, CHAPTER_DAYS, CHAPTER_NO, crossing, DAY_TITLE, dayPlace, JAPAN, MAP, NAME, NORTH_ROAD, OPEN, PLACES_ON_MAP, ROAD_TITLE, SCORE, SIGNS, starsOf, stopOf, WARNING, warningFor,
+  STAY, TRAVEL, travelQuestion, actionFor, AOMORI, BADGE, CARD, CHAPTER_DAYS, CHAPTER_NO, crossing, DAY_TITLE, dayPlace, JAPAN, MAP, NAME, NORTH_ROAD, OPEN, PLACES_ON_MAP, ROAD_TITLE, SCORE, SIGNS, starsOf, stopOf, WARNING, warningFor,
 } from './homeLayout';
 import { CALM } from './motion';
 import { Page } from './Page';
@@ -67,6 +67,7 @@ export class MapView extends Page {
   private readonly button: Container;
   private readonly action: Text;
   private readonly later: Text;
+  private readonly confirmation: ReturnType<MapView['makeConfirmation']>;
   private clock = 0;
   private here = 0;
   private today = 0;
@@ -133,9 +134,33 @@ export class MapView extends Page {
       panel.add(body);
       return { body, face, number, stars, at: OPEN, enabled: false, id: '' };
     });
+    this.confirmation = this.makeConfirmation();
   }
 
+  private makeConfirmation() {
+    this.card('veil', PAGE.w, PAGE.h, 24, PAINT.paper, 0);
+    this.card('question', 480, 236, 22, '#fffdf6', 3);
+    this.card('stay', STAY.w, STAY.h, 30, PAINT.matcha, 3);
+    this.card('travel', TRAVEL.w, TRAVEL.h, 30, PAINT.cream, 3);
+    const title = this.write(23, 0, -78, '');
+    const cost = this.write(17, 0, -34, '');
+    const detail = this.write(17, 0, -6, '');
+    const go = this.write(18, 0, 0, '');
+    const stay = this.scene.add.container(STAY.x, STAY.y, [this.art.image('stay'), this.write(18, 0, 0, 'Stay here')]);
+    const travel = this.scene.add.container(TRAVEL.x, TRAVEL.y, [this.art.image('travel'), go]);
+    const panel = this.scene.add.container(0, 0, [
+      this.art.image('veil').setAlpha(TUNING.board.veil), this.art.image('question'), title, cost, detail, stay, travel,
+    ]).setVisible(false);
+    this.panel.add(panel);
+    return { panel, title, cost, detail, go, stay, travel };
+  }
+
+  get asking(): boolean { return this.confirmation.panel.visible; }
+
+  stay(): void { this.confirmation.panel.setVisible(false); }
+
   override show(): void {
+    this.stay();
     super.show();
     this.arriving = true;
   }
@@ -167,18 +192,48 @@ export class MapView extends Page {
     super.destroy();
   }
 
+  override buttonAt(x: number, y: number): string | null {
+    const button = super.buttonAt(x, y);
+    return button === 'page-close' && this.asking ? 'stay' : button;
+  }
+
   protected touch(x: number, y: number): string | null {
+    if (this.asking) {
+      if (onButton(STAY, x, y, this.scale)) return 'stay';
+      return onButton(TRAVEL, x, y, this.scale) ? this.start : null;
+    }
     if (within(AOMORI, x, y)) return this.appleId;
     for (let i = 0; i < SIGNS.length; i++) if (within(SIGNS[i]!, x, y)) return this.signs[i]!.id;
     if (this.changed || this.arriving) return null;
     for (const one of this.tickets) if (one.enabled && within(one.at, x, y)) return one.id;
-    return this.button.visible && within(OPEN, x, y) ? this.start : null;
+    if (!this.button.visible || !within(OPEN, x, y)) return null;
+    return this.needsConfirmation() ? 'travel' : this.start;
+  }
+
+  private needsConfirmation() {
+    return travelQuestion(this.selected, this.road.openDay(), this.road.fare(this.selected));
+  }
+
+  ask(): void {
+    const words = this.needsConfirmation();
+    if (!words) return;
+    const { panel, title, cost, detail, go } = this.confirmation;
+    title.setText(words.title);
+    cost.setText(words.cost);
+    detail.setText(words.detail);
+    go.setText(`Go to day ${this.selected}`);
+    this.panel.bringToTop(panel);
+    panel.setVisible(true);
   }
 
   protected animate(day: DaySnapshot, dt: number): void {
     if (this.arriving) this.arrive(day);
     if (this.small.paint(this.sharpness)) this.changed = true;
     if (this.changed) this.tell(day);
+    if (this.asking) {
+      this.press(this.confirmation.stay, 'stay', dt);
+      this.press(this.confirmation.travel, this.start, dt);
+    }
     this.clock += dt;
     const hop = CALM ? 0 : feel.hop * Math.sin(this.clock * Math.PI * 2 / feel.hopSeconds);
     const here = this.atApple ? AOMORI : SIGNS[this.here]!;

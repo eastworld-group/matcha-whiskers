@@ -230,10 +230,10 @@ export type ToolId =
   | 'whisk' | 'kettle' | 'sieve' | 'oven' | 'brush' | 'trays' | 'grillUp' | 'ironUp' | 'cakeUp'
   | 'bowls' | 'dangoTaste' | 'cakeTaste' | 'taiyakiTaste'
   | 'cushions' | 'tables' | 'lights' | 'flowers' | 'chime' | 'footbath' | 'street'
-  | 'basket' | 'doorbell' | 'ladder'
+  | 'basket' | 'doorbell' | 'ladder' | 'post' | 'glow'
   | 'shoes' | 'sobaSkill' | 'sumiSkill' | 'kikuSkill' | 'ponSkill' | 'gameSkill' | 'kitty';
 export type UpgradeId = PartId | ToolId;
-export type StopId = 'hills' | 'tokyo' | 'hokkaido' | 'fuji' | 'kyoto' | 'nara' | 'osaka' | 'okinawa' | 'yame' | 'hiroshima' | 'miyajima' | 'nagano' | 'aomori' | 'sendai' | 'uji' | 'hilltop' | 'teahouse';
+export type StopId = 'hills' | 'tokyo' | 'hokkaido' | 'fuji' | 'kyoto' | 'nara' | 'osaka' | 'okinawa' | 'yame' | 'hiroshima' | 'miyajima' | 'nagano' | 'aomori' | 'sendai' | 'uji' | 'hilltop' | 'teahouse' | 'quay' | 'yard';
 
 /**
  * line: at the gate. walking: on the way to the table. waiting: sits and shows the order.

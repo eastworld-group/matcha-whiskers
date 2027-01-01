@@ -430,7 +430,8 @@ export class DayEndView implements DayView {
     const next = this.days.find((one) => one.day === day + 1);
     this.drive.setVisible(!!next);
     this.needed = next?.needs;
-    this.put(this.driveText, DRIVE_LABEL, next && next.stop !== plan?.stop ? `Drive to ${PLACES[next.stop]}` : 'Next day');
+    const onward = next && next.stop !== plan?.stop ? `Drive to ${PLACES[next.stop]}` : 'Next day';
+    this.put(this.driveText, DRIVE_LABEL, plan?.finale ? 'Chapter 11' : next?.day === 75 ? 'Chapter 12' : onward);
     this.today = day;
     this.reached = reachedDay(day, this.days, this.canVisit);
     this.showRoad(Math.max(0, CHAPTERS.findIndex(({ stops }) => !!plan && stops.includes(plan.stop))));

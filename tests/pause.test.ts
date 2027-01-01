@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { computeLayout, onButton, PAGE, PAGE_CORNER, pagePlace } from '../src/config/layout';
 import { DAYS, PARTS } from '../src/config/content';
 import type { Progress } from '../src/logic/DayRun';
-import { ANSWERS, buttonsFor, ROWS } from '../src/view/pauseLayout';
+import { ANSWERS, buttonsFor, goalRows, ROWS } from '../src/view/pauseLayout';
 import { MENU, Robot } from './robot';
 
 const at = (day: number, more: Partial<Progress> = {}): Progress => ({
@@ -153,4 +153,21 @@ describe('the pause page', () => {
     expect(help.x + help.w / 2).toBeLessThanOrEqual(pause.x - pause.w / 2);
     expect(pause.x + pause.w / 2).toBeLessThanOrEqual(mute.x - mute.w / 2);
   });
+});
+
+it('shows current goals without changing the day and agrees with the evening', () => {
+  const r = new Robot(at(3));
+  r.run.pause(r.ms);
+  const rows = goalRows(r.now);
+  expect(rows[0]).toMatchObject({ have: 0, count: r.now.totalGuests });
+  expect(rows[1]).toMatchObject(r.now.foam);
+  expect(rows[2]).toMatchObject({ have: 0, count: 2, text: 'Send sweets while they are fresh' });
+  expect(rows[3]).toMatchObject(r.now.hearts);
+  r.wait(15);
+  expect(goalRows(r.now)).toEqual(rows);
+  r.run.resumePlay();
+  r.playDay();
+  const met = goalRows(r.now).map(row => row.have >= row.count);
+  expect(met.slice(0, 3).filter(Boolean)).toHaveLength(r.now.stars);
+  expect(met.every(Boolean)).toBe(r.now.gold);
 });

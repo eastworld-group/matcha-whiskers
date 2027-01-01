@@ -8,6 +8,15 @@ export interface Lines {
   readonly fine: readonly string[];
 }
 
+const DAY_OFF: Lines = {
+  hello: ['I saved us a seat.'], waits: ['Listen to the bell…'],
+  glad: ['Warm to my toes!'], fine: ['A little longer…'],
+};
+
+export function tableTalk(guest: GuestId, day: number): Lines {
+  return guest === 'postie' && day === 78 ? DAY_OFF : GUESTS[guest].says;
+}
+
 export interface Regular {
   readonly name: string;
   /** Its character, in a word or two. */

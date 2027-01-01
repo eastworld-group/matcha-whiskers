@@ -5,7 +5,7 @@ import { TUNING } from '../config/tuning';
 import { VERSION_LINE } from '../config/version';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents } from '../shared/types';
-import { ArtSheet, box, ellipse, finish, line, type Pen } from './ArtSheet';
+import { ArtSheet, box, drawPaw, ellipse, finish, line, type Pen } from './ArtSheet';
 import { within } from './eveningLayout';
 import {
   BOWL, CHASEN, COINS, continueAt, copyDue, GO, HANA, type HomeButton, homeButtons, homePlace, MENU, ready, rigOf, SIGN, STARS, starsOf, SUBTITLE, TILE, TRUCK, VERSION_AT,
@@ -127,6 +127,21 @@ export class HomeView implements DayView {
       if (id === 'home-save') body.add(this.saveDot);
       this.buttons.push({ id, body });
     }
+    art.add('pairs', box(26, 20), p => {
+      for (const side of [-1, 1]) {
+        p.save();
+        p.translate(side * 7, 0);
+        p.rotate(side * 0.23);
+        p.beginPath();
+        p.roundRect(-11, -14, 22, 28, 4);
+        finish(p, side === 1 ? '#a6d3ab' : PAINT.gold, INK, 2);
+        drawPaw(p, 0.75, INK);
+        p.restore();
+      }
+    });
+    this.buttons.push({ id: 'home-pairs', body: scene.add.container(0, 0, [
+      art.image('tile'), art.image('pairs').setY(-12), this.write(16, 0, 18, 'Pairs'),
+    ]) });
     for (const { body } of this.buttons) front.add(body);
   }
 
@@ -213,7 +228,8 @@ export class HomeView implements DayView {
       if (!body.visible) continue;
       if (id === 'home-garden') this.gardenDot.setVisible(day.news.garden);
       const breath = id === 'home-go' && !CALM ? Math.sin(this.clock * TAU / feel.pulseSeconds) * feel.pulse : 0;
-      body.setScale(follow(body.scaleX, this.held === id ? 1 - ui.pressDepth : 1 + breath, ui.pressLag, dt));
+      const scale = id === 'home-go' ? 1 : this.places.get(id)!.w / TILE.w;
+      body.setScale(follow(body.scaleX, scale * (this.held === id ? 1 - ui.pressDepth : 1 + breath), ui.pressLag, dt));
     }
   }
 
@@ -230,7 +246,7 @@ export class HomeView implements DayView {
   }
 
   private arrive({ fresh, gardenOpen, painted, stop, day, screen, record, upgrades }: DaySnapshot): void {
-    this.places = homeButtons(fresh, gardenOpen, painted);
+    this.places = homeButtons(fresh, gardenOpen, painted, Object.values(record).some(Boolean));
     if (painted && !this.buttons.some(b => b.id === 'watch')) {
       const body = this.scene.add.container(0,0,[
         this.art.image('tile'), this.art.image('play').setY(-12), this.write(18,0,16,'Film'),
@@ -243,7 +259,7 @@ export class HomeView implements DayView {
     for (const { id, body } of this.buttons) {
       const at = this.places.get(id);
       body.setVisible(!!at);
-      if (at) body.setPosition(at.x, at.y);
+      if (at) body.setPosition(at.x, at.y).setScale(id === 'home-go' ? 1 : at.w / TILE.w);
     }
     this.pills.setVisible(!fresh);
     this.stars.setText(starsOf(record));

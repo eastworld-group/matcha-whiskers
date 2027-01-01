@@ -33,6 +33,7 @@ export class PointerInput<Button extends string> {
     element.addEventListener('pointermove', this.onMove);
     element.addEventListener('pointerup', this.onUp);
     element.addEventListener('pointercancel', this.onCancel);
+    element.addEventListener('lostpointercapture', this.onCancel);
     // Keeps a long press from opening menus or the iOS magnifier while pouring.
     element.addEventListener('contextmenu', preventDefault);
     element.addEventListener('touchstart', preventDefault, { passive: false });
@@ -65,6 +66,7 @@ export class PointerInput<Button extends string> {
     element.removeEventListener('pointermove', this.onMove);
     element.removeEventListener('pointerup', this.onUp);
     element.removeEventListener('pointercancel', this.onCancel);
+    element.removeEventListener('lostpointercapture', this.onCancel);
     element.removeEventListener('contextmenu', preventDefault);
     element.removeEventListener('touchstart', preventDefault);
     window.removeEventListener('blur', this.letGo);
@@ -98,7 +100,10 @@ export class PointerInput<Button extends string> {
     this.lastY = event.clientY;
     // Missing on plain http and older Safari. The event itself is then all there is.
     const steps = event.getCoalescedEvents?.() ?? [];
-    for (const step of steps) this.handler.move(...toGame(step.clientX, step.clientY), timeOf(step));
+    for (const step of steps) {
+      if (this.bowlFinger !== event.pointerId) break;
+      this.handler.move(...toGame(step.clientX, step.clientY), timeOf(step));
+    }
     if (steps.length === 0) this.handler.move(...toGame(event.clientX, event.clientY), timeOf(event));
   };
 
@@ -112,10 +117,12 @@ export class PointerInput<Button extends string> {
       return;
     }
     if (event.pointerId === this.bowlFinger) {
-      this.bowlFinger = null;
       // A quick flick can end between two moves. Its last stretch still counts.
       const moved = event.clientX !== this.lastX || event.clientY !== this.lastY;
       if (moved) this.handler.move(...toGame(event.clientX, event.clientY), timeOf(event));
+      // The last stretch may itself have finished a story act or replaced the bowl.
+      if (this.bowlFinger !== event.pointerId) return;
+      this.bowlFinger = null;
       this.handler.up(timeOf(event));
     }
   };

@@ -65,6 +65,8 @@ export function castFor(plan: DayPlan, upgrades: Levels = {}, friends: DaySnapsh
   if (plan.board && chosen) plan = resolveBoard(plan, chosen);
   const { day, stop, stations } = plan;
   const cast = new Set(common);
+  if (reached >= 74) cast.add('message-bag');
+  if (reached >= 78) cast.add('up-lights');
   if (reached >= 70) for (const rig of ['rig-new', 'rig-new-blue', 'rig-new-cherry'] as const) cast.add(rig);
   for (const { icon, from } of TASKS) if (from <= reached + 1) cast.add(icon);
   const add = (names?: readonly ArtName[]) => { if (names) for (const name of names) cast.add(name); };
@@ -134,6 +136,7 @@ export function castFor(plan: DayPlan, upgrades: Levels = {}, friends: DaySnapsh
     }
     cast.add(icon);
     if (steps) for (const step of steps) cast.add(step.icon);
+    if (id === 'brush') add(['icon-dots', 'icon-stripes', 'icon-ring']);
     if (id === 'street') add(['street-lamp', 'street-fish', 'street-drum']);
     if (id === 'kitty') cat('helper');
     if (id === 'lights' || id === 'flowers' || id === 'chime') cast.add(`decor-${id}`);

@@ -13,7 +13,7 @@ export const MENU = [
   { id: 'home-save', name: 'Save', icon: 'tin' },
   { id: 'home-settings', name: 'Settings', icon: 'icon-settings' },
 ] as const;
-export type HomeButton = 'watch' | 'home-go' | typeof MENU[number]['id'];
+export type HomeButton = 'home-pairs' | 'watch' | 'home-go' | typeof MENU[number]['id'];
 
 export const SIGN = { x: -146, y: -135, w: 362, h: 69 };
 export const TRUCK = { x: -176, y: 120, h: 209 };
@@ -33,7 +33,7 @@ export function homePlace({ stage, ui }: Layout) {
 }
 
 /** Centre the pair under Start or under the first three tiles until the garden opens. */
-export function homeButtons(fresh: boolean, garden: boolean, painted = false): ReadonlyMap<HomeButton, Box> {
+export function homeButtons(fresh: boolean, garden: boolean, painted = false, pairs = false): ReadonlyMap<HomeButton, Box> {
   const places = new Map<HomeButton, Box>();
   places.set('home-go', fresh ? { ...GO, y: -6 } : GO);
   let n = 0;
@@ -44,7 +44,11 @@ export function homeButtons(fresh: boolean, garden: boolean, painted = false): R
     places.set(id, { ...TILE, x: GO.x + column * 88, y: fresh ? 94 : n < 3 ? 38 : 120 });
     n++;
   }
-  if (painted) places.set('watch', { ...TILE, x: 27, y: -48 });
+  // Stack both keepsakes in the gap above Hana so the restored truck stays in view.
+  const stacked = pairs && !fresh && painted;
+  const tile = stacked ? { w: TILE.w * 0.9, h: TILE.h * 0.9 } : TILE;
+  if (pairs && !fresh) places.set('home-pairs', { ...tile, x: 27, y: stacked ? 13 : -48 });
+  if (painted) places.set('watch', { ...tile, x: 27, y: stacked ? -59 : -48 });
   return places;
 }
 
@@ -107,7 +111,7 @@ export const stopOf = (day: number) => DAYS.find(plan => plan.day === day)?.stop
 export function crossing(i: number) {
   const a = i === NORTH_ROAD ? AOMORI : SIGNS[i - 1]!;
   const b = SIGNS[i]!;
-  const bend = [0, 0, 90, 99, 0, -84, 0, 0, 16, 0, 20][i] ?? 0;
+  const bend = [0, 0, 90, 99, 0, -84, 0, 0, 16, 0, 20, -15, -15][i] ?? 0;
   const length = Math.hypot(b.x - a.x, b.y - a.y);
   const x = (a.x + b.x) / 2 - (b.y - a.y) * bend / length;
   const y = (a.y + b.y) / 2 + (b.x - a.x) * bend / length;
@@ -141,4 +145,18 @@ export function actionFor(day: number, open: number | null, record: DaySnapshot[
 export function warningFor(day: number, open: number | null, fare: { readonly part: UpgradeId; readonly coins: number } | null = null): string {
   if (fare) return open === null ? `${PARTS.find(({ id }) => id === fare.part)!.name}: ${fare.coins} coins.` : `Costs ${fare.coins} coins. Day ${open} starts over later.`;
   return open === null || open === day ? '' : `Day ${open} starts over later. Your coins stay.`;
+}
+
+/** Away from the original Drive button so a double tap cannot accept. */
+export const STAY: Box = { x: -108, y: 64, w: 190, h: 60 };
+export const TRAVEL: Box = { x: 108, y: 64, w: 190, h: 60 };
+
+export function travelQuestion(day: number, open: number | null, fare: { readonly coins: number } | null) {
+  const leaving = open !== null && open !== day;
+  if (!leaving && !fare) return null;
+  return {
+    title: leaving ? `Leave day ${open}?` : `Travel to day ${day}?`,
+    cost: fare ? `The truck needs a new part for ${fare.coins} coins.` : 'You keep your coins and stars.',
+    detail: leaving ? `Day ${open} will start over when you return.` : 'Chasen will fit it before you go.',
+  };
 }

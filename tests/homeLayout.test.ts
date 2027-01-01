@@ -5,9 +5,10 @@ import { TUNING } from '../src/config/tuning';
 import type { DaySnapshot } from '../src/shared/types';
 import { ROAD, within } from '../src/view/eveningLayout';
 import {
-  actionFor, BADGE, CARD, CHAPTER_DAYS, CHAPTER_NO, CHASEN, COINS, continueAt, crossing, DAY_TITLE, dayPlace, GO, HANA, homeButtons, homePlace, MAP, MENU,
+  STAY, TRAVEL, travelQuestion, actionFor, BADGE, CARD, CHAPTER_DAYS, CHAPTER_NO, CHASEN, COINS, continueAt, crossing, DAY_TITLE, dayPlace, GO, HANA, homeButtons, homePlace, MAP, MENU,
   NAME, OPEN, PLACES_ON_MAP, ready, rigOf, SCORE, SIGN, SIGNS, STARS, starsOf, SUBTITLE, TILE, VERSION_AT, WARNING, warningFor,
 } from '../src/view/homeLayout';
+import { CARDS, HINT } from '../src/view/PairsView';
 import { BACK } from '../src/view/pageLayout';
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -37,6 +38,16 @@ describe.each(SCREENS)('at %i × %i', (width, height, safe) => {
       expect(buttons.filter((b) => within(b, at.x, at.y))).toEqual([at]);
     }
   }
+
+  it('leaves room for Pairs, the film and every card on the smallest phones', () => {
+    for (const film of [false, true]) {
+      const buttons = [...homeButtons(false, true, film, true).values(), HANA, CHASEN];
+      check(buttons.map(b => screenBox(homePlace(layout), b)), 6, buttons.length);
+    }
+    const page = pagePlace(layout);
+    const boxes = [...CARDS, HINT, { ...BACK, h: Math.max(BACK.h, 44 / page.scale) }];
+    check(boxes.map(b => screenBox(page, b)), 4, boxes.length);
+  });
 
   it('keeps room around every home button, the cats and mute', () => {
     const real = (b: Box) => screenBox(homePlace(layout), b);
@@ -173,4 +184,15 @@ describe('the words', () => {
       for (const other of boxes.slice(i + 1)) expect(apart(one, other)).toBe(true);
     }
   });
+});
+
+
+it('asks before abandoning a day or spending coins, never just to continue or replay from the evening', () => {
+  expect(travelQuestion(4, 4, null)).toBeNull();
+  expect(travelQuestion(4, null, null)).toBeNull();
+  expect(travelQuestion(4, 5, null)?.detail).toContain('Day 5');
+  expect(travelQuestion(4, null, { coins: 25 })?.cost).toContain('25 coins');
+  expect(travelQuestion(4, 2, { coins: 25 })).toMatchObject({ title: 'Leave day 2?', cost: expect.stringContaining('25 coins') });
+  expect(TRAVEL.y + TRAVEL.h / 2).toBeLessThan(OPEN.y - OPEN.h / 2);
+  expect(STAY.x + STAY.w / 2).toBeLessThan(TRAVEL.x - TRAVEL.w / 2);
 });

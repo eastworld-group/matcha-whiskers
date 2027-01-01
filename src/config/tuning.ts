@@ -3,6 +3,12 @@
  * Speeds are in bowl widths per second, so they match on any screen size.
  */
 export const TUNING = {
+  teaLine: { seconds: 0.62, bounce: 0.55, glow: 0.28 },
+  pairs: {
+    miss: 1.15, peek: 2.6, match: 0.52, flip: 0.21, cheer: 0.85, win: 2.4,
+    hop: 7, tilt: 0.095, blink: 0.15, blinkEvery: 3.3, breathe: 2.7, rise: 1.4,
+    bookHop: 5, bookSeconds: 0.58, chord: [1, 2], winChord: [0, 1, 2, 3], gap: 0.1, ring: 0.29,
+  },
   /** The bowls inside the story. Turns per bowl, travel in radii, times in seconds except tapMs. */
   act: {
     seconds: 9, rest: 1.2, turns: 3, travel: 21, taps: 24, beats: 24,
@@ -323,7 +329,7 @@ export const TUNING = {
   },
   stars: {
     /** Share of the drinks that must be good for the second star. The road starts easy. */
-    foam: { hills: 0.4, tokyo: 0.5, hokkaido: 0.55, fuji: 0.55, kyoto: 0.6, nara: 0.6, osaka: 0.6, okinawa: 0.65, yame: 0.65, hiroshima: 0.65, miyajima: 0.68, nagano: 0.68, aomori: 0.68, sendai: 0.68, uji: 0.65, hilltop: 0.6, teahouse: 0.6 },
+    foam: { hills: 0.4, tokyo: 0.5, hokkaido: 0.55, fuji: 0.55, kyoto: 0.6, nara: 0.6, osaka: 0.6, okinawa: 0.65, yame: 0.65, hiroshima: 0.65, miyajima: 0.68, nagano: 0.68, aomori: 0.68, sendai: 0.68, uji: 0.65, hilltop: 0.6, teahouse: 0.6, quay: 0.65, yard: 0.6 },
     /** Share of the hearts of a day that turn three stars gold. */
     hearts: 0.85,
   },
@@ -476,6 +482,8 @@ export const TUNING = {
     board: { costs: [750], power: [0, 1] },
     basket: { costs: [750, 1200, 1700], power: [0, 2, 4, 6] },
     doorbell: { costs: [800, 1300, 1850], power: [1, 1.05, 1.1, 1.15] },
+    post: { costs: [650, 950, 1200, 1400], power: [0, 2, 4, 6, 8] },
+    glow: { costs: [700, 1000, 1250, 1500], power: [0, 2, 4, 6, 8] },
     ladder: { costs: [900, 1450, 2050], power: [0, 1, 2, 3] },
     branch: { costs: [780], power: [0, 1] },
     oven: { costs: [540, 1000, 1750], power: [0, 3, 3, 8] },

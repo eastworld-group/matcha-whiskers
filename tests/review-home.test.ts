@@ -133,12 +133,12 @@ it('the map opens every next day for exactly its price',()=>{
   for(const plan of DAYS.slice(1)){
     const d=plan.day;
     const cost=plan.needs ? TUNING.upgrades[plan.needs].costs[0]! : 0;
-    const r=new Robot(at(d-1,{evening:true,best:at(d).best,coins:cost}));
+    const r=new Robot(at(d-1,{evening:true,best:at(d).best,painted:d>70,coins:cost}));
     r.run.goHome(); expect(r.run.openDay(d),String(d)).toBe(true);
     expect(r.now.coins).toBe(0);
     if(plan.needs) expect(r.now.upgrades[plan.needs]).toBe(1);
     if(cost){
-      const poor=new Robot(at(d-1,{evening:true,best:at(d).best,coins:cost-1}));
+      const poor=new Robot(at(d-1,{evening:true,best:at(d).best,painted:d>70,coins:cost-1}));
       poor.run.goHome();expect(poor.run.canOpen(d)).toBe(plan.needs === 'board');
     }
   }

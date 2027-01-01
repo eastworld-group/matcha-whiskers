@@ -4,7 +4,11 @@ A cozy matcha truck, a crew of cats, and one promise.
 
 Grandma Hana always wanted to bring her matcha to every corner of Japan. Now her paws shake, so her old cat Chasen picks up the whisk, and you help him. Whisk by hand, serve your guests, and grow a rusty little truck from a quiet tea house all the way around Japan.
 
-**Play it:** https://eastworld-group.github.io/matcha-whiskers/ (best on a phone, held upright)
+[Play Matcha Whiskers](https://eastworld-group.github.io/matcha-whiskers/) in landscape on a phone, tablet or computer.
+
+The six-day prologue and twelve chapters cover 78 days. Meet 30 regulars, make 15 drinks and nine snacks, and bring the tea house back to life. See the [pitch, demo and launch audit](docs/launch-audit-1.2.md).
+
+Hana’s ending and film are still on Day 70. Choose **Chapter 11** afterward to follow one last invitation to the mail pier and back to the tea garden. If you already finished the film, choose Day 71 on the map.
 
 ## Run it
 
@@ -17,3 +21,13 @@ npm run check   # type check, tests and build
 Add `?new` to the address for a test game that starts from zero and does not touch the save.
 
 How it feels is set in `src/config/tuning.ts`, the days in `src/config/content.ts`, the story in `src/config/story.ts`. Project rules are in `CLAUDE.md` and `AGENTS.md`, the plan is in `docs/world-tour.md`.
+
+## While playing
+
+Tap the goal beside the coins to pause and check all three stars and the heart target for gold. The recipe book shows how many of each dish your seated guests are still waiting for. Switching days on the map asks first if it would restart an unfinished day or spend coins.
+
+On a keyboard, **Enter** starts or continues. **Space** or **Enter** advances dialogue. **G** shows goals, **R** opens recipes, **← / →** turn recipe pages, **M** toggles sound and **Esc** pauses or goes back. Use a mouse, pen or finger for the bowl.
+
+After completing a day, open **Pairs** at home for a matching game with Mame and Suzu. Meet guests and serve dishes to add their pictures to the deck. Peek as often as you like. Your campaign stays put. In **Guest book**, tap a familiar cat or its portrait to hear what it has to say.
+
+**Settings** shows when the current stop is ready offline. Keep a connection for later downloads and the first viewing of the ending film. Use **Save** to keep a backup before switching browsers or devices.
