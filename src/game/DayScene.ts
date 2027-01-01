@@ -62,7 +62,7 @@ import { toCode } from './saveCode';
 const LONGEST_FRAME_MS = 100;
 
 type MapButton = 'travel' | 'stay' | `place-${number}` | `day-${number}` | `open-${number}`;
-type SettingsButton = `set-${'sound' | 'music' | 'shake' | 'save' | 'code' | 'file' | 'load' | 'open' | 'restore' | 'over' | 'sure' | 'no'}`;
+type SettingsButton = `set-${'sound' | 'music' | 'shake' | 'swipe' | 'save' | 'code' | 'file' | 'load' | 'open' | 'restore' | 'over' | 'sure' | 'no'}`;
 type PageButton = `card-${string}` | `paint-${number}` | 'watch' | MapButton | SettingsButton | `task-${string}` | 'leaf--1' | 'leaf-1' | 'page-close' | 'page-turn' | 'plant' | `piece-${string}` | `cat-${string}` | `friend-${string}`;
 type StopButton = `stop-${'goals' | 'back' | 'go' | 'home' | 'again' | 'recipe' | 'skip' | 'sure' | 'no'}`;
 type ButtonName = MenuButton | 'cancelMix' | 'film' | 'film-skip' | 'mute' | 'help' | 'goal' | 'pause' | StopButton | 'out' | RecipeButton | 'next' | 'skip' | `table-${number}` | KitchenButton | EveningButton | HomeButton | PageButton;
@@ -127,13 +127,13 @@ class FilmPause extends PauseView {
 
 export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName> {
   private readonly bus = new EventBus<GameEvents>();
-  private readonly day = new DayRun(this.bus, DAYS, loadProgress());
+  private readonly mute = new MuteSwitch();
+  private readonly day = new DayRun(this.bus, DAYS, loadProgress(), this.mute.swipe);
   private readonly director: FilmDirector = this.day;
   private finale!: FinaleView;
   private readonly pictures = new PictureQueue(this);
   private loading = true;
   private gameView?: GameView;
-  private readonly mute = new MuteSwitch();
   /** Views of the whole day, and views and sounds that only follow the bowl. */
   private dayViews: DayView[] = [];
   private bowlViews: View[] = [];
@@ -526,6 +526,10 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       return;
     }
     if (this.station) {
+      if (this.day.dropTopping(this.station, this.toBowl(x, y), timeMs)) {
+        this.letGo();
+        return;
+      }
       // Once the water is in, a finger can slide from the kettle straight into the bowl.
       if (this.station !== 'kettle' || this.snapshot.bowl.phase !== 'whisk' || !inBox(this.place!.touchArea, x, y)) return;
       this.letGo();
@@ -731,7 +735,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   private change(what: string): void {
     const { mute, settings } = this;
     // What this older copy shows is not the player's game. It must not be copied, replaced or started over.
-    if (outdated && what !== 'sound' && what !== 'music' && what !== 'shake') return this.tellOutdated();
+    if (outdated && what !== 'sound' && what !== 'music' && what !== 'shake' && what !== 'swipe') return this.tellOutdated();
     if (testing() && (what === 'load' || what === 'open' || what === 'restore')) {
       return showNote('To load a copy, open the game without ?new.', TUNING.save.noteSeconds);
     }
@@ -739,6 +743,10 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       case 'sound':
         mute.toggle();
         return this.speaker.obeyMute();
+      case 'swipe':
+        mute.turn(what);
+        this.day.easyToppings = mute.swipe;
+        return showNote(mute.swipe ? 'Swipe once across the bowl. Better whisks need less travel.' : 'Each topping now has its own gesture.', TUNING.save.noteSeconds);
       case 'music':
       case 'shake': return mute.turn(what);
       case 'save': return this.savePage.showGame(this.snapshot, lastCopy()?.day, !!previousGame(), this.warned, testing());

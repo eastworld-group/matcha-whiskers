@@ -130,13 +130,13 @@ export class RecipeView implements DayView {
     this.held = button;
   }
 
-  update({ recipe, screen, upgrades, goal, stop, guests }: DaySnapshot, dtMs: number): void {
+  update({ recipe, screen, upgrades, goal, stop, guests, bowl }: DaySnapshot, dtMs: number): void {
     const dt = dtMs / 1000;
     const wanted = screen === 'service' ? recipe : null;
     if (wanted && (!this.open || wanted.item !== this.item)) {
       // The first look at something new cannot be tapped away by accident. Turning pages goes at once.
       this.age = this.open && !wanted.fresh ? LOOK : 0;
-      this.show(wanted.item, upgrades, stop);
+      this.show(wanted.item, upgrades, stop, bowl.easyToppings);
       this.pair.setVisible(goal.feat === 'pair');
       const orders = wanted.fresh ? 0 : ordersFor(wanted.item, guests);
       this.tagText.setText(wanted.fresh ? 'New!' : `Ordered ×${orders}`);
@@ -167,9 +167,9 @@ export class RecipeView implements DayView {
     this.art.destroy();
   }
 
-  private show(item: ItemId, upgrades: DaySnapshot['upgrades'], stop: DaySnapshot['stop']): void {
+  private show(item: ItemId, upgrades: DaySnapshot['upgrades'], stop: DaySnapshot['stop'], easyToppings: boolean): void {
     this.item = item;
-    const { name, steps, picture } = recipeFor(item, stop);
+    const { name, steps, picture } = recipeFor(item, stop, easyToppings);
     this.name.setText(name);
     const dish = swap(this.dish, SWEETS[item] ? served(item, upgrades) : owned(picture, upgrades)).setOrigin(0.5);
     dish.setRotation(item === 'dango' ? 0.5 : 0).setScale(fit(dish, DISH.w * 0.8, DISH.h * 0.84));

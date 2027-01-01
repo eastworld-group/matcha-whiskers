@@ -115,7 +115,7 @@ export class SettingsView extends Page {
     for (const one of this.switches) {
       const { row, body, available, face, knob, word } = one;
       const on = row.key === 'sound' ? !this.mute.muted : this.mute[row.key];
-      body.setAlpha(!available || (this.mute.muted && row.key !== 'sound') ? board.pale : 1);
+      body.setAlpha(!available || (this.mute.muted && row.key !== 'sound' && row.key !== 'swipe') ? board.pale : 1);
       if (!available) continue;
       const end = TRACK.x + (on ? TRACK.travel : -TRACK.travel);
       if (one.on !== on) {
@@ -134,13 +134,16 @@ export class SettingsView extends Page {
     const { art } = this;
     const available = row.key !== 'shake' || typeof navigator.vibrate === 'function';
     const icon = row.icon === 'speaker' ? art.image(row.icon) : this.small.image(row.icon, 47);
+    const swipe = row.key === 'swipe';
+    if (swipe) icon.setOrigin(0.5);
     const face = art.image('off').setX(TRACK.x).setVisible(available);
     const knob = art.image('knob').setVisible(available);
     const word = this.write(17, TRACK.x, 0, '');
     const body = this.scene.add.container(row.x, row.y, [
-      art.image('row'), icon.setX(-118), this.write(19, -80, available ? 0 : -11, row.word, 'left'), face, word, knob,
+      art.image('row'), icon.setX(-118), this.write(swipe ? 17 : 19, -86, available && !swipe ? 0 : -11, row.word, 'left'), face, word, knob,
     ]);
-    if (!available) body.add(this.write(17, -80, 14, 'Not on this device', 'left'));
+    if (swipe) body.add(this.write(14, -86, 12, 'Swipe or tap twice', 'left'));
+    if (!available) body.add(this.write(15, -86, 14, 'Not on this device', 'left'));
     return { body, row, available, face, word, knob, on: null as boolean | null };
   }
 

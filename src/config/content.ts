@@ -1938,7 +1938,17 @@ export const lessonOf = (item: ItemId, stop: StopId): Lesson => {
   if (item === 'hojicha') return 'jar';
   return item === 'pie' && SPECIALS[stop]?.made === 'ready' ? 'readyPie' : item;
 };
-export function recipeFor(item: ItemId, stop: StopId): Recipe {
+const swipeRecipes: Partial<Record<ItemId, Recipe>> = {};
+for (const item of ['float', 'strawberry', 'sugar', 'sesame', 'lemon', 'chestnut', 'spring', 'honeylemon'] as const) {
+  const recipe = RECIPES[item];
+  swipeRecipes[item] = { ...recipe, steps: recipe.steps.map((step, i) => {
+    if (item === 'honeylemon' && i === 1) return { ...step, text: 'Swirl the honey' };
+    return i === 2 ? { ...step, text: item === 'honeylemon' ? 'Slide lemon to bowl' : 'Swipe across the bowl' } : step;
+  }) };
+}
+
+export function recipeFor(item: ItemId, stop: StopId, easyToppings = false): Recipe {
+  if (easyToppings && swipeRecipes[item]) return swipeRecipes[item];
   const lesson = lessonOf(item, stop);
   return lesson === 'readyPie' ? readyPie : RECIPES[item];
 }
@@ -2015,14 +2025,14 @@ export const FEATS: Readonly<Record<Feat, { readonly icon: ArtName; readonly tex
   honey: { icon: 'honey', text: 'Add honey by hand' },
   roast: { icon: 'hojicha', text: 'Pour milk for hojicha by hand' },
   ube: { icon: 'ube', text: 'Add purple yam by hand' },
-  sugar: { icon: 'sugar', text: 'Draw syrup by hand' },
-  sesame: { icon: 'sesame', text: 'Crack sesame by hand' },
+  sugar: { icon: 'sugar', text: 'Add syrup by hand' },
+  sesame: { icon: 'sesame', text: 'Grind sesame by hand' },
   lemon: { icon: 'lemon', text: 'Squeeze lemons by hand' },
   special: { icon: STAND_ART.pie.piece, text: 'Serve the food of the place' },
   peel: { icon: 'apple-peel', text: 'Peel an apple in one go' },
-  drawing: { icon: 'piping-bag', text: 'Draw what guests wish for' },
+  drawing: { icon: 'piping-bag', text: 'Match the cream design' },
   cheese: { icon: 'snowcheese', text: 'Spread a roof of snow' },
-  chestnut: { icon: 'chestnut', text: 'Draw with chestnut cream' },
+  chestnut: { icon: 'chestnut', text: 'Add chestnut cream' },
   paws: { icon: 'ribbon-first', text: 'As many paw prints as Gen' },
   pour: { icon: 'kettle', text: 'Pour just to the line' },
   cake: { icon: 'cake-slice', text: 'Serve slices of cake' },

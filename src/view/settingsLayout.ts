@@ -4,11 +4,12 @@ export const TITLE = { x: -326, y: -140 };
 export const SWITCHES = [
   { key: 'sound', word: 'Sound', icon: 'speaker' },
   { key: 'music', word: 'Music', icon: 'icon-music' },
+  { key: 'swipe', word: 'Easy toppings', icon: 'usucha' },
   { key: 'shake', word: 'Vibration', icon: 'icon-shake' },
 ] as const;
 
 export const ROWS = SWITCHES.map(({ key, word, icon }, i) => ({
-  key, word, icon, name: `set-${key}`, x: -169, y: -67 + i * 91, w: 318, h: 78,
+  key, word, icon, name: `set-${key}`, x: -169, y: -76 + i * 67, w: 318, h: 60,
 }));
 /** Inside a switch. */
 export const TRACK = { x: 96, w: 88, h: 40, travel: 23 };
