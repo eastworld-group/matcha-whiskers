@@ -1,5 +1,5 @@
 import type * as Phaser from 'phaser';
-import { GUESTS, type Lines } from '../config/guests';
+import { tableTalk, type Lines } from '../config/guests';
 import { HANA_SAYS, hanaOn, type HanaWord } from '../config/hana';
 import { RAIN } from '../config/content';
 import { kittySpot } from '../config/floor';
@@ -72,6 +72,7 @@ export class TalkView implements DayView {
   private readonly paper: Phaser.Textures.CanvasTexture;
   private readonly offs: (() => void)[];
   private place: Layout | null = null;
+  private day = 0;
   private guests: readonly GuestSnapshot[] = [];
   /** Who speaks, or 0. */
   private speaker = 0;
@@ -139,6 +140,7 @@ export class TalkView implements DayView {
 
   update(day: DaySnapshot, dtMs: number): void {
     const { guests, screen, recipe, tables } = day;
+    this.day = day.day;
     this.guests = guests;
     const dt = dtMs / 1000;
     const { bubble, place } = this;
@@ -243,7 +245,7 @@ export class TalkView implements DayView {
     if (!loud && (this.left > 0 || this.quiet > 0)) return;
     const guest = this.guests.find((one) => one.id === id);
     if (!guest) return;
-    const lines = GUESTS[guest.guest].says[what];
+    const lines = tableTalk(guest.guest, this.day)[what];
     this.speak(id, lines[id % lines.length]!);
   }
 

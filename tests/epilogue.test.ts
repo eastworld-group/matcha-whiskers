@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { DAYS, PARTS } from '../src/config/content';
+import { GUESTS, tableTalk } from '../src/config/guests';
 import { loadProgress, saveProgress } from '../src/game/save';
 import type { Progress } from '../src/logic/DayRun';
 import { bookLines } from '../src/view/BookView';
@@ -77,6 +78,9 @@ it.each([71,72,73,74,75,76,77,78])('resumes day %i in service and finishes witho
 it('saves the first seat in the epilogue for the invitation and records the visit', () => {
   expect(DAYS.slice(70,77).flatMap(day => day.guests.map(g => g.guest))).not.toContain('postie');
   expect(DAYS[77]!.guests[0]!.guest).toBe('postie');
+  expect(tableTalk('postie', 70)).toBe(GUESTS.postie.says);
+  expect(tableTalk('postie', 78).hello).toEqual(['I saved us a seat.']);
+  expect(tableTalk('kasa', 78)).toBe(GUESTS.kasa.says);
   expect(bookLines('postie', true).length).toBe(bookLines('postie').length + 2);
   expect(pairFaces({ best: {} })).toEqual(FACES);
   expect(pairFaces({ best: { 74: 1, 78: 1 }, friends: { postie: 0 }, made: { latte: 1 } }))
