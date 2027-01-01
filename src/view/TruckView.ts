@@ -5,7 +5,7 @@ import { ENDINGS } from '../config/story';
 import type { Layout } from '../config/layout';
 import type { DaySnapshot, GameEvents, StopId } from '../shared/types';
 import { picture, swap } from './pictures';
-import { follow } from './motion';
+import { CALM, follow } from './motion';
 import { drawTeaLine, lineProgress } from './TeaLine';
 import { BranchView } from './BranchView';
 import { StreetView } from './StreetView';
@@ -58,6 +58,7 @@ const EDGE = 9;
 export class TruckView implements DayView {
   private readonly lights;
   private lastCount = -1;
+  private reveal = 1;
   private readonly street;
   private readonly branch;
   private readonly backdrop: Phaser.GameObjects.Image;
@@ -128,9 +129,14 @@ export class TruckView implements DayView {
     const wish = day === 70 && ending ? 'wide-porch-night' : (hidden && FOGGY[stop]) || outside(stop, day);
     const line = lineProgress(snapshot);
     if (line < 0) this.lightHill(day, snapshot.goal.have);
-    else if (line !== this.lastCount) {
-      this.lastCount = line;
-      drawTeaLine(this.lights.clear(), day, totalGuests, served, stop === 'quay');
+    else if (line !== this.lastCount || this.reveal < 1) {
+      // Only animate a fresh delivery. Loading a save shows the finished line.
+      if (line !== this.lastCount) {
+        this.reveal = !CALM && line === this.lastCount + 1 ? 0 : 1;
+        this.lastCount = line;
+      }
+      this.reveal = Math.min(1, this.reveal + dtMs / (1000 * TUNING.teaLine.seconds));
+      drawTeaLine(this.lights.clear(), day, totalGuests, served, stop === 'quay', this.reveal);
     }
     if (wish === this.shown) return;
     // It may still be on its way, and the one before is about to go.

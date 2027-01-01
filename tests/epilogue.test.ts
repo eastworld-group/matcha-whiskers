@@ -4,7 +4,7 @@ import { loadProgress, saveProgress } from '../src/game/save';
 import type { Progress } from '../src/logic/DayRun';
 import { bookLines } from '../src/view/BookView';
 import { FACES, pairFaces } from '../src/view/PairsView';
-import { lineProgress } from '../src/view/TeaLine';
+import { drawTeaLine, lineProgress } from '../src/view/TeaLine';
 import { MENU, Robot } from './robot';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -90,4 +90,20 @@ it.each(['post', 'glow'])('pays extra tips with the %s upgrade', part => {
     return r.now.earned;
   }
   expect(earnings(4)).toBeGreaterThan(earnings(0));
+});
+
+it.each([71,77,78])('settles the new seal or glow after one pulse on day %i', day => {
+  const radii: number[] = [];
+  const pen = new Proxy({}, { get: (_, prop) => (...args: number[]) => {
+    if (prop === 'fillCircle') radii.push(args[2]!);
+    return pen;
+  } }) as Parameters<typeof drawTeaLine>[0];
+  function frame(phase: number) {
+    radii.length = 0;
+    drawTeaLine(pen, day, 16, 3, day === 71, phase);
+    return [...radii];
+  }
+  const still = frame(1);
+  expect(frame(0)).toEqual(still);
+  expect(Math.max(...frame(0.5))).toBeGreaterThan(Math.max(...still));
 });
