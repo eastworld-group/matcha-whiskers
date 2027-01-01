@@ -6,7 +6,9 @@ Grandma Hana always wanted to bring her matcha to every corner of Japan. Now her
 
 [Play Matcha Whiskers](https://eastworld-group.github.io/matcha-whiskers/) in landscape on a phone, tablet or computer.
 
-The six-day prologue and ten chapters cover 70 days. Meet 30 regulars, make 15 drinks and nine snacks, and bring the tea house back to life. See the [pitch, demo and launch audit](docs/launch-audit-1.1.md).
+The six-day prologue and twelve chapters cover 78 days. Meet 30 regulars, make 15 drinks and nine snacks, and bring the tea house back to life. See the [pitch, demo and launch audit](docs/launch-audit-1.2.md).
+
+Hana’s ending and film are still on Day 70. Choose **Chapter 11** afterward to follow one last invitation to the mail pier and back to the tea garden. If you already finished the film, choose Day 71 on the map.
 
 ## Run it
 
@@ -26,6 +28,6 @@ Tap the goal beside the coins to pause and check all three stars and the heart t
 
 On a keyboard, **Enter** starts or continues. **Space** or **Enter** advances dialogue. **G** shows goals, **R** opens recipes, **← / →** turn recipe pages, **M** toggles sound and **Esc** pauses or goes back. Use a mouse, pen or finger for the bowl.
 
-After completing a day, open **Pairs** at home for a matching game with Mame and Suzu. Peek as often as you like. Your campaign stays put. In **Guest book**, tap a familiar cat or its portrait to hear what it has to say.
+After completing a day, open **Pairs** at home for a matching game with Mame and Suzu. Meet guests and serve dishes to add their pictures to the deck. Peek as often as you like. Your campaign stays put. In **Guest book**, tap a familiar cat or its portrait to hear what it has to say.
 
 **Settings** shows when the current stop is ready offline. Keep a connection for later downloads and the first viewing of the ending film. Use **Save** to keep a backup before switching browsers or devices.

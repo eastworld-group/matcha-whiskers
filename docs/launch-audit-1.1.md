@@ -2,7 +2,7 @@
 
 **Recommendation**  Keep the ten chapters. The campaign has a beginning, a destination and an ending film. It is ready to demonstrate. Before a wider mobile launch, test whether new players discover the first gesture, finish a day and want to make a second trip. There is no player retention data in this audit.
 
-[Open the three-page illustrated brief](Matcha-Whiskers-Launch-Brief.pdf)
+This audit records the ten-chapter build. See the [twelve-chapter release and illustrated brief](launch-audit-1.2.md) for the current version.
 
 ## A pitch you can play
 
