@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from 'vitest/config';
-import { version } from './package.json' with { type: 'json' };
+import metadata from './package.json' with { type: 'json' };
+const { version } = metadata;
 
 /** Only the game's own files may run or load. Left out while developing, because Vite talks to the page there. */
 const POLICY = [
