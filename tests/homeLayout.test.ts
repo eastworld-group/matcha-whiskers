@@ -5,7 +5,7 @@ import { TUNING } from '../src/config/tuning';
 import type { DaySnapshot } from '../src/shared/types';
 import { ROAD, within } from '../src/view/eveningLayout';
 import {
-  actionFor, BADGE, CARD, CHAPTER_DAYS, CHAPTER_NO, CHASEN, COINS, continueAt, crossing, DAY_TITLE, dayPlace, GO, HANA, homeButtons, homePlace, MAP, MENU,
+  STAY, TRAVEL, travelQuestion, actionFor, BADGE, CARD, CHAPTER_DAYS, CHAPTER_NO, CHASEN, COINS, continueAt, crossing, DAY_TITLE, dayPlace, GO, HANA, homeButtons, homePlace, MAP, MENU,
   NAME, OPEN, PLACES_ON_MAP, ready, rigOf, SCORE, SIGN, SIGNS, STARS, starsOf, SUBTITLE, TILE, VERSION_AT, WARNING, warningFor,
 } from '../src/view/homeLayout';
 import { BACK } from '../src/view/pageLayout';
@@ -173,4 +173,15 @@ describe('the words', () => {
       for (const other of boxes.slice(i + 1)) expect(apart(one, other)).toBe(true);
     }
   });
+});
+
+
+it('asks before abandoning a day or spending coins, never just to continue or replay from the evening', () => {
+  expect(travelQuestion(4, 4, null)).toBeNull();
+  expect(travelQuestion(4, null, null)).toBeNull();
+  expect(travelQuestion(4, 5, null)?.detail).toContain('Day 5');
+  expect(travelQuestion(4, null, { coins: 25 })?.cost).toContain('25 coins');
+  expect(travelQuestion(4, 2, { coins: 25 })).toMatchObject({ title: 'Leave day 2?', cost: expect.stringContaining('25 coins') });
+  expect(TRAVEL.y + TRAVEL.h / 2).toBeLessThan(OPEN.y - OPEN.h / 2);
+  expect(STAY.x + STAY.w / 2).toBeLessThan(TRAVEL.x - TRAVEL.w / 2);
 });

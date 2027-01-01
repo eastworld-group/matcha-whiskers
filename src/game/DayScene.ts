@@ -60,7 +60,7 @@ import { toCode } from './saveCode';
 /** Longest frame the pictures play through, so nothing jumps after a pause. */
 const LONGEST_FRAME_MS = 100;
 
-type MapButton = `place-${number}` | `day-${number}` | `open-${number}`;
+type MapButton = 'travel' | 'stay' | `place-${number}` | `day-${number}` | `open-${number}`;
 type SettingsButton = `set-${'sound' | 'music' | 'shake' | 'save' | 'code' | 'file' | 'load' | 'open' | 'restore' | 'over' | 'sure' | 'no'}`;
 type PageButton = `paint-${number}` | 'watch' | MapButton | SettingsButton | `task-${string}` | 'leaf--1' | 'leaf-1' | 'page-close' | 'page-turn' | 'plant' | `piece-${string}` | `cat-${string}` | `friend-${string}`;
 type StopButton = `stop-${'go' | 'home' | 'again' | 'recipe' | 'skip' | 'sure' | 'no'}`;
@@ -68,7 +68,7 @@ type ButtonName = MenuButton | 'cancelMix' | 'film' | 'film-skip' | 'mute' | 'he
 
 /** Connects fingers to the day, and the day to everything that shows or plays it. */
 /** Buttons that only turn a page or choose something. */
-const QUIET_BUTTONS: ReadonlySet<string> = new Set(['taste', 'suggest', 'startBoard', 'cancelMix', 'paint', 'watch', 'mute', 'help', 'pause', 'stop', 'recipe', 'skip', 'shelf', 'flip', 'again', 'visit', 'page', 'piece', 'cat', 'home', 'house', 'place', 'day', 'leaf', 'set']);
+const QUIET_BUTTONS: ReadonlySet<string> = new Set(['travel', 'stay', 'taste', 'suggest', 'startBoard', 'cancelMix', 'paint', 'watch', 'mute', 'help', 'pause', 'stop', 'recipe', 'skip', 'shelf', 'flip', 'again', 'visit', 'page', 'piece', 'cat', 'home', 'house', 'place', 'day', 'leaf', 'set']);
 
 /** Left for the page that loads next: another game was just put in the place of the old one. */
 const LOADED = 'matcha-whiskers-loaded';
@@ -106,7 +106,7 @@ class FilmMap extends MapView {
   }
 
   protected override touch(x: number, y: number): string | null {
-    return this.watch?.visible && onButton(FILM.watch,x,y,this.scale) ? 'watch' : super.touch(x,y);
+    return !this.asking && this.watch?.visible && onButton(FILM.watch,x,y,this.scale) ? 'watch' : super.touch(x,y);
   }
 }
 
@@ -560,6 +560,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       case 'pause': return this.pause(timeMs);
       case 'stop': return this.afterPause(what!, timeMs);
       case 'home': return what === 'go' ? this.goOn() : this.turnTo(what!);
+      case 'stay': return this.map.stay();
+      case 'travel': return this.map.ask();
       case 'place': return this.map.choose(Number(what));
       case 'day': return this.map.pick(Number(what));
       case 'open': {

@@ -142,3 +142,17 @@ export function warningFor(day: number, open: number | null, fare: { readonly pa
   if (fare) return open === null ? `${PARTS.find(({ id }) => id === fare.part)!.name}: ${fare.coins} coins.` : `Costs ${fare.coins} coins. Day ${open} starts over later.`;
   return open === null || open === day ? '' : `Day ${open} starts over later. Your coins stay.`;
 }
+
+/** Away from the original Drive button so a double tap cannot accept. */
+export const STAY: Box = { x: -108, y: 64, w: 190, h: 60 };
+export const TRAVEL: Box = { x: 108, y: 64, w: 190, h: 60 };
+
+export function travelQuestion(day: number, open: number | null, fare: { readonly coins: number } | null) {
+  const leaving = open !== null && open !== day;
+  if (!leaving && !fare) return null;
+  return {
+    title: leaving ? `Leave day ${open}?` : `Travel to day ${day}?`,
+    cost: fare ? `The truck needs a new part for ${fare.coins} coins.` : 'You keep your coins and stars.',
+    detail: leaving ? `Day ${open} will start over when you return.` : 'Chasen will fit it before you go.',
+  };
+}
