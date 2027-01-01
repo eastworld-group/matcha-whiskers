@@ -24,9 +24,10 @@ const NOTE_TEXT = NOTE.w - 30;
 const habits = new Set(REGULARS.map(guest => GUESTS[guest].habit));
 
 /** Tap a familiar face again to read its own words, then return to the description. */
-export function bookLines(guest: GuestId): string[] {
+export function bookLines(guest: GuestId, offDuty = false): string[] {
   const { about, says } = GUESTS[guest];
-  return [about, ...Object.values(says).flat().map(words => `“${words}”`)];
+  const note = offDuty && guest === 'postie' ? ['“Tomorrow at four. I’ll do the whisking.”', '“Your stool is still here.”'] : [];
+  return [offDuty && guest === 'postie' ? 'Stays for tea at five past four' : about, ...note, ...Object.values(says).flat().map(words => `“${words}”`)];
 }
 
 type Image = Phaser.GameObjects.Image;
@@ -53,6 +54,7 @@ export class BookView extends Page {
   private readonly about: Text;
   private readonly wish: Text;
   private readonly favourite: Text;
+  private offDuty = false;
   private saying = 0;
   private reaction = 0;
   private readonly hearts: readonly Image[];
@@ -149,9 +151,12 @@ export class BookView extends Page {
     return null;
   }
 
-  protected animate({ friends }: DaySnapshot, dt: number): void {
+  protected animate({ friends, record }: DaySnapshot, dt: number): void {
     this.small.paint(this.sharpness);
-    if (this.changed) this.fill(friends);
+    if (this.changed) {
+      this.offDuty = !!record?.[78];
+      this.fill(friends);
+    }
     this.press(this.turn, 'page-turn', dt);
     const { bookSeconds, bookHop, tilt } = TUNING.pairs;
     this.reaction = Math.max(0, this.reaction - dt / bookSeconds);
@@ -209,7 +214,7 @@ export class BookView extends Page {
       return;
     }
     this.name.setScale(Math.min(1, NOTE_TEXT / this.name.width), 1);
-    const lines = bookLines(chosen);
+    const lines = bookLines(chosen, this.offDuty);
     this.about.setText(lines[this.saying % lines.length]!);
     this.wish.setText(`♥ ${GUESTS[chosen].wish}`);
     const piece = GARDEN.find(({ id }) => id === GUESTS[chosen].likes);

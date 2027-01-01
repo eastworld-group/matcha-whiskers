@@ -116,7 +116,7 @@ function upToDate(kept: object): Progress {
     ...(uji && painted === true && { painted, paint: paint === 1 || paint === 2 ? paint : 0 }),
     ...(uji && film && { film }),
     ...(oldFoam !== undefined && Number.isFinite(oldFoam) && oldFoam >= 0 && oldFoam <= 1 && { oldFoam }),
-    upgrades: { board: 0, basket: 0, doorbell: 0, ladder: 0, bigLight: 0, branch: 0, oven: 0, brush: 0, street: 0, ...now.upgrades },
+    upgrades: { post: 0, glow: 0, board: 0, basket: 0, doorbell: 0, ladder: 0, bigLight: 0, branch: 0, oven: 0, brush: 0, street: 0, ...now.upgrades },
     // Older bowls know only the player's explicit choice. Let aim choose afresh.
     ...(moment && { now: { ...moment, target: moment.target ?? -1,
       ...(moment.bowl && { bowl: { ...moment.bowl, cheese: moment.bowl.cheese === true } }),

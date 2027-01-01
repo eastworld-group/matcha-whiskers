@@ -11,7 +11,7 @@ import { homeButtons } from '../src/view/homeLayout';
 const choices = [1, 2, 3, 4, 5, 6, 7, 7];
 const { miss, match, peek } = TUNING.pairs;
 
-it('deals six different pairs from the pictures available on each of the 70 days', () => {
+it('deals six different pairs from the pictures available on every playable day', () => {
   let seed = 625;
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const board = new TeaPairs<string>();

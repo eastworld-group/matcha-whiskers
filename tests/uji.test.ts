@@ -34,16 +34,16 @@ it('keeps every earlier signature and the actual order of arrivals', () => {
   }
 });
 
-it('opens the last seven days and serves the local food only in Uji', () => {
+it('opens the seven days of Chapter 10 and serves the local food only in Uji', () => {
   expect(COMING).toHaveLength(0);
   expect(CHAPTERS[10]?.stops).toEqual(['uji', 'hilltop', 'teahouse']);
-  expect(DAYS.slice(63).map(p => p.stop)).toEqual(['uji', 'uji', 'uji', 'hilltop', 'teahouse', 'teahouse', 'teahouse']);
-  expect(DAYS.slice(63).map(p => [p.goal.feat, p.goal.count])).toEqual([
+  expect(DAYS.slice(63,70).map(p => p.stop)).toEqual(['uji', 'uji', 'uji', 'hilltop', 'teahouse', 'teahouse', 'teahouse']);
+  expect(DAYS.slice(63,70).map(p => [p.goal.feat, p.goal.count])).toEqual([
     ['spring', 4], ['pair', 4], ['spring', 8], ['heart', 10], ['heart', 10], ['pair', 5], ['silky', 3],
   ]);
   expect(NIGHT.has(66) && RAIN.has(68)).toBe(true);
   expect(DAYS[65]!.guests.filter(g => g.drink === 'spring').length).toBeGreaterThanOrEqual(10);
-  for (const plan of DAYS.slice(63)) {
+  for (const plan of DAYS.slice(63,70)) {
     expect(plan.stations.length).toBeLessThanOrEqual(8);
     expect(plan.guests.some(g => g.sweet === 'teadumpling')).toBe(plan.stop === 'uji');
     if (plan.stop === 'uji') expect(specialOn(plan)).toEqual({ item: 'teadumpling', made: 'ready' });
@@ -73,9 +73,9 @@ it('plays the whole road calmly, buying the cheapest steps first', () => {
     for (const { id } of [...GARDEN, ...HOUSE]) if (run.canPlant(id)) run.plant(id);
     expect(quiet && now.coins === before, String(day)).toBe(false);
     quiet = now.coins === before;
-    if (day < 70) expect(run.openNext()).toBe(true);
+    if (day < DAYS.length) expect(run.openNext()).toBe(true);
   }
-  expect(now).toMatchObject({ painted: true, nextDay: false, day: 70 });
+  expect(now).toMatchObject({ painted: true, nextDay: false, day: DAYS.length });
   console.log('Calm road [day, earned, stars]', results);
 });
 
@@ -303,7 +303,7 @@ it.each([3,4])('migrates a finished Sendai trip from tale %i, then protects the 
   expect(new Robot(save.loadProgress()).now.film?.shot).toBe(1);
   last.run.skipFilm();
   save.saveProgress(last.run.progress);
-  expect(JSON.parse(db.get(key + '-safe')!)).toMatchObject({ road: 70, painted: true });
+  expect(JSON.parse(db.get(key + '-safe')!)).toMatchObject({ road: 78, painted: true });
   const current = JSON.parse(db.get(key)!);
   db.set(key, JSON.stringify({ ...current, painted: false }));
   expect(save.loadProgress()?.painted).toBe(true);

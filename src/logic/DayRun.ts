@@ -305,7 +305,7 @@ export class DayRun {
       nextPart: null,
       laterPart: null,
       upgrades: {
-        tyres: 0, grill: 0, soba: 0, cake: 0, icebox: 0, soda: 0, sumi: 0, yoke: 0, iron: 0, longTruck: 0, stove: 0, berry: 0, teaJar: 0, honey: 0, drum: 0, ube: 0, sugar: 0, sail: 0, mill: 0, lemons: 0, pon: 0, kiku: 0, chestnuts: 0, lamps: 0, couple: 0, bigLight: 0, branch: 0, board: 0, basket: 0, doorbell: 0, ladder: 0,
+        tyres: 0, grill: 0, soba: 0, cake: 0, icebox: 0, soda: 0, sumi: 0, yoke: 0, iron: 0, longTruck: 0, stove: 0, berry: 0, teaJar: 0, honey: 0, drum: 0, ube: 0, sugar: 0, sail: 0, mill: 0, lemons: 0, pon: 0, kiku: 0, chestnuts: 0, lamps: 0, couple: 0, bigLight: 0, branch: 0, board: 0, basket: 0, doorbell: 0, ladder: 0, post: 0, glow: 0,
         whisk: 0, kettle: 0, sieve: 0, trays: 0, grillUp: 0, ironUp: 0, cakeUp: 0, bowls: 0, dangoTaste: 0, cakeTaste: 0, taiyakiTaste: 0,
         cushions: 0, tables: 0, lights: 0, flowers: 0, chime: 0, shoes: 0, sobaSkill: 0, sumiSkill: 0, kikuSkill: 0, ponSkill: 0, kitty: 0, footbath: 0, gameSkill: 0, oven: 0, brush: 0, street: 0,
       },
@@ -1597,6 +1597,7 @@ export class DayRun {
     this.lastDrink = made;
     const cold = RAIN.has(this.state.day) || SNOW[this.state.day] === 'heavy';
     guest.tip = before + foamTip[paws - 1]! + pourTip[pour]! + this.power('bowls') + this.power('teaJar') + warmTip[guest.warmth > 0.5 ? 0 : guest.warmth > 0 ? 1 : 2]! + drinkExtra(made) + (cold && HOT.has(made) ? TUNING.rain.hot : 0);
+    if (guest.warmth > 0) guest.tip += this.power('glow');
     if (made === 'spring') guest.tip += this.power('basket');
     if (this.plan.board && made !== 'usucha') guest.tip += this.power('ladder');
     guest.steam = guest.warmth;
@@ -1779,7 +1780,7 @@ export class DayRun {
     this.countGold();
     const here = state.guests.find((one) => one.id === id && (one.stage === 'eating' || one.stage === 'waiting'));
     if (here) here.glad = true;
-    const tip = TUNING.habits.tip + this.power('flowers');
+    const tip = TUNING.habits.tip + this.power('flowers') + this.power('post');
     if (here) here.tip += tip;
     else this.earn(tip);
     this.bus.emit('heart', { guest, table, hearts });

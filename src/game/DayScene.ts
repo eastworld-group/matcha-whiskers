@@ -687,7 +687,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     if (page === 'close' && this.savePage.visible) return this.savePage.close();
     if (page === 'turn') return this.book.turnPage();
     if (page === 'close') return this.pages.forEach((one) => one.close());
-    if (page !== 'pairs' && page !== 'garden' && page !== 'book' && page !== 'map' && page !== 'tasks' && page !== 'settings') return;
+    if (page === 'pairs') return this.pairs.show(this.day.progress);
+    if (page !== 'garden' && page !== 'book' && page !== 'map' && page !== 'tasks' && page !== 'settings') return;
     if (page === 'book') this.pictures.preview(REGULARS.filter(guest => this.snapshot.friends[guest] !== undefined).map((guest) => `${guest}-happy` as const));
     if (page === 'map') this.pictures.preview(PLACES_ON_MAP.map(({ sign }) => sign));
     this[page].show();

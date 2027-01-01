@@ -598,6 +598,64 @@ export const STORY: Readonly<Record<number, readonly StoryLine[]>> = {
     say('porch10', 'tetsu', 'Only for a week! …Or so. It is so quiet at my place.', 'happy'),
     { ...say('porch10', 'chasen', 'Mrrp!', 'happy'), answer: 'Up with the shutter!' },
   ],
+  71: [
+    chapter('Chapter 11', 'Letter forty-two'),
+    tell('hilltop', 'A week after opening day, Hana finishes answering the forty-one letters Postie brought up the hill.'),
+    say('hilltop', 'grandma', 'Forty-one envelopes. Forty-two invitations. Oh, Chasen. Who did we miss?'),
+    tell('hilltop', 'Chasen points to a little trail of paw prints. All of them lead away from the house.'),
+    say('hilltop', 'grandma', 'Of course. I have never once seen Postie sit down here.'),
+    say('rolling', 'grandma', 'Tetsu has the key. We have four days to catch a very fast cat.', 'happy'),
+    { ...say('rolling', 'chasen', 'Mrrp!', 'happy'), answer: 'To the mail pier!' },
+  ],
+  72: [
+    tell('bag', 'Rain drums on the mail bag. Pon has wrapped it in his very best towel.'),
+    say('bag', 'pon', 'There is a letter here for “the cat with the bag”. That is me today. Shall I open it?'),
+    say('bag', 'grandma', 'Oh dear. I shall have to be more specific.'),
+    say('bag', 'postie', 'No stopping! Three boats in and a whole island waiting for its birthday cards!'),
+    tell('bag', 'A drop of rain runs down the envelope. It takes the address with it.'),
+  ],
+  73: [
+    say('harbour', 'minato', 'I have found the trouble. My ferry leaves at four. Your tea is at four.'),
+    say('harbour', 'grandma', 'Could it leave at five past?'),
+    say('harbour', 'minato', 'Hana. I have a timetable.', 'sad'),
+    tell('harbour', 'He turns it over. On the back, in very small letters, is a second timetable.'),
+    say('harbour', 'minato', 'Now, if two cats took the mail round together…', 'happy'),
+  ],
+  74: [
+    tell('bag', 'Chasen has tried writing the address again. There is ink on his nose and one round mark on the paper.'),
+    say('bag', 'pon', 'I know that mark! It is the bottom of a teacup.'),
+    say('bag', 'grandma', 'We could draw a little picture inside. Show the captain which cup to look for.'),
+    { ...say('bag', 'chasen', 'Mrrp?', 'happy'), answer: 'Draw it in the cream.' },
+  ],
+  75: [
+    chapter('Chapter 12', 'A seat at four'),
+    tell('gate10', 'Back home, Goya has made a stool. It has three legs and a small hook underneath.'),
+    say('gate10', 'goya', 'For the bag. It looked heavy.'),
+    say('gate10', 'grandma', 'And will you stay for tea?'),
+    say('gate10', 'goya', 'I had better. In case a leg comes off.'),
+    { ...tell('porch10', 'Chasen hangs the menu board in the garden. What would you serve a friend on a day off?'), answer: 'Choose six tastes.' },
+  ],
+  76: [
+    tell('gate10', 'Three knocks. The twins stand at the gate with a bundle of mail between them.'),
+    say('gate10', 'kuri', 'I have the odd numbers!'),
+    say('gate10', 'goma', 'I have the even ones!'),
+    say('gate10', 'kuri', 'We both have number eight. We like the dog there.', 'happy'),
+    say('gate10', 'grandma', 'Then you had better take two bowls to number eight.'),
+  ],
+  77: [
+    tell('porch10', 'At dusk, the little road to the tea house disappears between the bushes.'),
+    say('porch10', 'grandma', 'Our guest knows every door in town. But I wonder if he knows the way here without a bag.'),
+    say('porch10', 'kumo', 'We can hang a light for every table we serve. Then he can follow the lights.'),
+    say('porch10', 'chasen', 'Mrrp!', 'happy'),
+  ],
+  78: [
+    tell('porch10', 'At one minute to four, a cat walks into the garden empty-pawed.'),
+    say('porch10', 'postie', 'I nearly went straight past. I have never come here without something to give you.'),
+    say('porch10', 'grandma', 'I see you have brought my favorite thing.'),
+    say('porch10', 'postie', 'What?'),
+    say('porch10', 'grandma', 'A little time.', 'happy'),
+    { ...say('porch10', 'postie', 'Plain matcha, please. In a bowl I can hold for a while.'), answer: 'Coming right up.' },
+  ],
 };
 
 /** For players who left home while Hana still stayed there. She catches up with them, once. */
@@ -1162,6 +1220,52 @@ export const ENDINGS: Readonly<Record<number, readonly StoryLine[]>> = {
     say('porch10', 'grandma', 'Mmm… Warm, all the way down to my tail.', 'happy'),
     say('porch10', 'grandma', 'You know, on the first day I said that it tastes just like his.'),
     say('porch10', 'grandma', 'But that is not quite true, kind visitor. It tastes just like yours.', 'happy'),
+  ],
+  71: [
+    say('harbour', 'minato', 'You missed Postie by a whisker. Here, that is where he leaves his cup.'),
+    tell('harbour', 'Beside the bell is a bowl of cold tea. The foam has gone flat.'),
+    say('harbour', 'grandma', 'How many times has he tried to finish it?'),
+  ],
+  72: [
+    tell('bag', 'Pon hangs the wet letters on a line. He reads the smudges aloud.'),
+    say('bag', 'pon', '“Dear little cloud. Please come to tea at a quarter past a fish.”', 'happy'),
+    say('bag', 'chasen', 'Mrrp!', 'happy'),
+    tell('bag', 'The letter dries. The invitation is still there.'),
+  ],
+  73: [
+    say('pier', 'minato', 'I can take the islands. Pon can do the hill. Who will do both sides of the river?'),
+    say('pier', 'pon', 'I know two volunteers. You will have to tell them apart first.'),
+    tell('pier', 'Two identical tails wave from behind the mail bag.'),
+  ],
+  74: [
+    say('lantern', 'kaede', 'A cup, a paw print and a little hook for a bag. I know who this is for.'),
+    say('lantern', 'minato', 'Mind if I deliver it myself? I have never been first at a door.'),
+    tell('lantern', 'At five past four, the captain rings the bell. On the other side, for once, is Postie.'),
+  ],
+  75: [
+    tell('porch10', 'Hana washes two bowls. One for the guest, one for whoever sits beside him.'),
+    { ...say('porch10', 'grandma', 'Will you help me with the rims, dear?'), act: 'wash' },
+    tell('porch10', 'In the clean bowl, a piece of sky.'),
+  ],
+  76: [
+    say('gate10', 'kuri', 'All delivered!'),
+    say('gate10', 'goma', 'Except for this one. It is addressed to us.'),
+    tell('gate10', 'Inside is a drawing of two small cats in very large mail caps. It is signed “Thank you”.'),
+  ],
+  77: [
+    tell('porch10', 'One light stays dark. Chasen reaches for a match.'),
+    say('porch10', 'grandma', 'Leave that one, my boy. It is rather nice to have a star above the table.'),
+    tell('porch10', 'Through the gap in the lanterns, there it is.'),
+  ],
+  78: [
+    tell('porch10', 'The clock strikes four. Then five past. Postie is still there.'),
+    say('porch10', 'postie', 'I can hear the ferry bell from here. I never knew that.', 'happy'),
+    tell('porch10', 'He takes a folded scrap of paper from behind his ear.'),
+    say('porch10', 'postie', 'One last delivery. For the visitor who makes the tea.'),
+    tell('porch10', 'On the paper are two bowls, a whisk and a little stool. Underneath, in very neat writing…'),
+    say('porch10', 'postie', '“Tomorrow at four. I’ll do the whisking.”', 'happy'),
+    { ...say('porch10', 'grandma', 'Well, dear?'), answer: 'I’ll be there.' },
+    tell('porch10', 'Chasen pulls out a seat for you.'),
   ],
 };
 

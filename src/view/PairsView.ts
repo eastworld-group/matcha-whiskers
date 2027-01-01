@@ -1,5 +1,7 @@
 import type * as Phaser from 'phaser';
 import type { ArtName } from '../config/art';
+import { REGULARS } from '../config/guests';
+import type { Progress } from '../logic/DayRun';
 import { type Box, onButton } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import { PAIRS, TeaPairs } from '../logic/TeaPairs';
@@ -17,12 +19,22 @@ export const HINT: Box = { x: CENTRE, y: 122, w: 216, h: 56 };
 export const CARDS: readonly Box[] = Array.from({ length: PAIRS * 2 }, (_, i) =>
   ({ x: -281 + (i % 4) * 96, y: -72 + Math.floor(i / 4) * 92, w: 88, h: 84 }));
 
-// All days have the first six. Add local dishes and friends whose portraits are already in memory.
-export const FACES: readonly ArtName[] = [
-  'usucha', 'lantern', 'up-kettle', 'coin', 'postie-happy', 'star',
-  'dango-golden', 'taiyaki-golden', 'cake-slice', 'strawberry', 'latte', 'float', 'ube', 'chestnut',
-  'berry-one', 'apple', 'honey-pot', 'spring-leaf', 'kasa-happy', 'mochi-happy', 'kuri-happy', 'yuzu-happy',
-];
+// These six are always in the cast. Other pictures are earned by playing, never by downloading.
+export const FACES: readonly ArtName[] = ['usucha', 'lantern', 'up-kettle', 'coin', 'tray', 'star'];
+const treats = [
+  ['dango', 'dango-golden'], ['taiyaki', 'taiyaki-golden'], ['cake', 'cake-slice'], ['strawberry', 'strawberry'],
+  ['latte', 'latte'], ['float', 'float'], ['ube', 'ube'], ['chestnut', 'chestnut'], ['pie', 'apple'],
+  ['honey', 'honey-pot'], ['spring', 'spring-leaf'], ['zunda', 'zunda'], ['teadumpling', 'teadumpling'],
+] as const;
+
+export function pairFaces({ made, friends, best }: Pick<Progress, 'made' | 'friends' | 'best'>): ArtName[] {
+  const faces = [...FACES];
+  for (const [dish, picture] of treats) if (made?.[dish]) faces.push(picture);
+  for (const guest of REGULARS) if (friends?.[guest] !== undefined) faces.push(`${guest}-happy` as ArtName);
+  if (best?.[74]) faces.push('message-bag');
+  if (best?.[78]) faces.push('up-lights');
+  return faces;
+}
 
 export class PairsView extends Page {
   private readonly game = new TeaPairs<ArtName>();
@@ -32,6 +44,7 @@ export class PairsView extends Page {
   private readonly caption: Phaser.GameObjects.Text;
   private readonly line: Phaser.GameObjects.Text;
   private readonly score: Phaser.GameObjects.Text;
+  private unlocked = FACES;
   private time = 0;
   private cheer = 0;
 
@@ -66,7 +79,8 @@ export class PairsView extends Page {
       ...this.hosts.map(cat => cat.body), this.write(16, 142, 70, 'Mame'), this.write(16, 264, 70, 'Suzu'), this.action]);
   }
 
-  override show(): void {
+  override show(progress?: Progress): void {
+    if (progress) this.unlocked = pairFaces(progress);
     if (!this.game.cards.length) this.deal();
     super.show();
   }
@@ -84,7 +98,7 @@ export class PairsView extends Page {
   }
 
   private deal(): void {
-    this.game.deal(FACES.filter(name => this.scene.textures.exists(name)));
+    this.game.deal(this.unlocked.filter(name => this.scene.textures.exists(name)));
     this.cheer = 0;
     this.cards.forEach((card, i) => {
       card.flip = 0;

@@ -111,7 +111,7 @@ export const stopOf = (day: number) => DAYS.find(plan => plan.day === day)?.stop
 export function crossing(i: number) {
   const a = i === NORTH_ROAD ? AOMORI : SIGNS[i - 1]!;
   const b = SIGNS[i]!;
-  const bend = [0, 0, 90, 99, 0, -84, 0, 0, 16, 0, 20][i] ?? 0;
+  const bend = [0, 0, 90, 99, 0, -84, 0, 0, 16, 0, 20, -15, -15][i] ?? 0;
   const length = Math.hypot(b.x - a.x, b.y - a.y);
   const x = (a.x + b.x) / 2 - (b.y - a.y) * bend / length;
   const y = (a.y + b.y) / 2 + (b.x - a.x) * bend / length;

@@ -328,7 +328,7 @@ export const TUNING = {
   },
   stars: {
     /** Share of the drinks that must be good for the second star. The road starts easy. */
-    foam: { hills: 0.4, tokyo: 0.5, hokkaido: 0.55, fuji: 0.55, kyoto: 0.6, nara: 0.6, osaka: 0.6, okinawa: 0.65, yame: 0.65, hiroshima: 0.65, miyajima: 0.68, nagano: 0.68, aomori: 0.68, sendai: 0.68, uji: 0.65, hilltop: 0.6, teahouse: 0.6 },
+    foam: { hills: 0.4, tokyo: 0.5, hokkaido: 0.55, fuji: 0.55, kyoto: 0.6, nara: 0.6, osaka: 0.6, okinawa: 0.65, yame: 0.65, hiroshima: 0.65, miyajima: 0.68, nagano: 0.68, aomori: 0.68, sendai: 0.68, uji: 0.65, hilltop: 0.6, teahouse: 0.6, quay: 0.65, yard: 0.6 },
     /** Share of the hearts of a day that turn three stars gold. */
     hearts: 0.85,
   },
@@ -481,6 +481,8 @@ export const TUNING = {
     board: { costs: [750], power: [0, 1] },
     basket: { costs: [750, 1200, 1700], power: [0, 2, 4, 6] },
     doorbell: { costs: [800, 1300, 1850], power: [1, 1.05, 1.1, 1.15] },
+    post: { costs: [650, 950, 1200, 1400], power: [0, 2, 4, 6, 8] },
+    glow: { costs: [700, 1000, 1250, 1500], power: [0, 2, 4, 6, 8] },
     ladder: { costs: [900, 1450, 2050], power: [0, 1, 2, 3] },
     branch: { costs: [780], power: [0, 1] },
     oven: { costs: [540, 1000, 1750], power: [0, 3, 3, 8] },
