@@ -7,7 +7,13 @@ import type { StopId } from '../shared/types';
  */
 export type Sound = 'koto' | 'kalimba' | 'box' | 'keys' | 'flute' | 'pad' | 'bass' | 'taiko' | 'rim' | 'shaker';
 export type ChordId = 'C' | 'Dm' | 'Em' | 'F' | 'G' | 'Am';
-export type TuneId = 'story' | 'evening' | 'rain' | StopId;
+// A stop keeps its first theme until a particular event on the road.
+export const VARIATIONS = {
+  tokyo: [11, 'lastTrain'], kyoto: [21, 'mapleLight'], osaka: [27, 'fireworks'],
+  okinawa: [33, 'blueSail'], yame: [39, 'firstRound'], miyajima: [47, 'lowTide'],
+  aomori: [60, 'parade'], uji: [66, 'nightHarvest'], quay: [73, 'secondFerry'], yard: [78, 'offDuty'],
+} as const satisfies Partial<Record<StopId, readonly [number, string]>>;
+export type TuneId = 'story' | 'evening' | 'rain' | StopId | (typeof VARIATIONS)[keyof typeof VARIATIONS][1];
 
 /** Eight bars that belong together. */
 export interface Phrase {
@@ -70,6 +76,99 @@ export const ANSWER: Readonly<Record<8 | 6, Phrase>> = {
 };
 
 export const TUNES: Readonly<Record<TuneId, Tune>> = {
+  // The two short calls of the last train are answered an octave below.
+  lastTrain: {
+    bpm: 88, steps: 8, picks: 'keys', pattern: '0.20.12.',
+    own: {
+      chords: ['C','G','Am','Em','F','C','G','C'],
+      line: `G4 G4 . E4 . G4 C5 - | D5 - B4 - . G4 D4 - | A4 A4 . E4 . A4 C5 - | B4 - G4 - - . . . |
+             A4 C5 . F5 - E5 C5 - | G4 C5 . E5 - D5 C5 - | B4 - D5 G4 . D5 B4 - | C5 - G4 - E4 - . .`,
+    },
+    parts: [{ phrase: 'own', lead: 'kalimba', beat: true }, { phrase: 'answer', lead: 'keys', bass: true }, { phrase: 'own' }, { phrase: 'theme', lead: 'box' }],
+  },
+  // A second pass through the maple garden, with space between the plucks.
+  mapleLight: {
+    bpm: 62, steps: 8, picks: 'koto', pattern: '0...2.1.',
+    own: {
+      chords: ['Am','F','Em','Am','Dm','F','Em','Am'],
+      line: `A4 - - . E5 - C5 - | A4 - C5 - F5 - - . | E5 - - B4 G4 - . . | A4 - - - . . . . |
+             F4 - A4 - D5 - - C5 | A4 - - . F4 - A4 - | B4 - E5 - C5 - B4 - | A4 - - - - . . .`,
+    },
+    parts: [{ phrase: 'own', lead: 'flute' }, { phrase: 'own', lead: 'box', under: 'koto' }, { phrase: 'answer' }, { phrase: 'theme', lead: 'koto' }],
+  },
+  fireworks: {
+    bpm: 96, steps: 8, picks: 'koto', pattern: '01.2.3.2',
+    own: {
+      chords: ['C','F','C','G','Am','F','G','C'],
+      line: `E4 G4 C5 . G4 C5 E5 . | A4 C5 F5 - . C5 A4 - | G4 C5 E5 . C5 E5 G5 . | D5 - - . B4 G4 . . |
+             A4 C5 E5 - A5 - G5 E5 | F5 - E5 C5 . A4 C5 . | D5 G4 D5 . G5 - B4 - | C5 - G4 E4 C4 - . .`,
+    },
+    parts: [{ phrase: 'own', lead: 'koto', bass: true, beat: true }, { phrase: 'theme', lead: 'flute', beat: true }, { phrase: 'own', bass: true }, { phrase: 'own', lead: 'kalimba' }],
+  },
+  blueSail: {
+    bpm: 82, steps: 6, picks: 'kalimba', pattern: '0.21.2',
+    own: {
+      chords: ['F','C','F','G','Am','Em','G','C'],
+      line: `A4 - C5 F5 - C5 | E5 - C5 G4 - . | A4 - C5 F5 - E5 | D5 - - B4 - . |
+             C5 E5 A5 G5 - E5 | B4 - G4 E4 - G4 | B4 D5 G5 D5 - B4 | C5 - - - . .`,
+    },
+    parts: [{ phrase: 'own', lead: 'koto', beat: true }, { phrase: 'answer', lead: 'flute' }, { phrase: 'own', bass: true }, { phrase: 'theme', lead: 'kalimba', beat: true }],
+  },
+  firstRound: {
+    bpm: 76, steps: 8, picks: 'koto', pattern: '0.1.2..3',
+    own: {
+      chords: ['Em','Am','F','C','Dm','Am','G','C'],
+      line: `E4 - G4 B4 - G4 E4 . | A4 - C5 E5 - C5 A4 . | F4 - A4 C5 - A4 F4 . | E4 - G4 - C5 - - . |
+             D5 - A4 F4 - A4 D5 . | E5 - C5 A4 - C5 E5 . | D5 B4 G4 - B4 - D5 - | C5 - - - G4 - . .`,
+    },
+    parts: [{ phrase: 'own', lead: 'keys', bass: true, beat: true }, { phrase: 'theme', lead: 'koto' }, { phrase: 'own' }, { phrase: 'own', lead: 'flute', under: 'keys' }],
+  },
+  lowTide: {
+    bpm: 60, steps: 6, picks: 'keys', pattern: '0..2.1',
+    own: {
+      chords: ['Dm','G','C','Am','Dm','F','G','C'],
+      line: `F4 - A4 D5 - . | D5 - B4 G4 - . | E4 - G4 C5 - . | C5 - A4 E4 - . |
+             F4 - A4 D5 - E5 | F5 - - C5 A4 - | G4 B4 D5 G5 - D5 | C5 - - - . .`,
+    },
+    parts: [{ phrase: 'own', lead: 'flute' }, { phrase: 'answer', lead: 'kalimba', bass: true }, { phrase: 'own' }, { phrase: 'theme', lead: 'keys' }],
+  },
+  parade: {
+    bpm: 88, steps: 8, picks: 'koto', pattern: '02.30.12',
+    own: {
+      chords: ['C','C','F','G','Am','F','G','C'],
+      line: `G4 . E4 G4 C5 - . G4 | E5 - C5 . G4 - . . | A4 . F4 A4 C5 - . A4 | D5 - B4 . G4 - . . |
+             C5 . A4 C5 E5 G5 A5 - | F5 . C5 A4 F4 A4 C5 - | G4 . B4 D5 G5 - D5 B4 | C5 - . G4 C5 - . .`,
+    },
+    parts: [{ phrase: 'own', lead: 'flute', beat: true, bass: true }, { phrase: 'own', lead: 'koto', beat: true }, { phrase: 'theme', lead: 'keys', bass: true }, { phrase: 'answer' }],
+  },
+  nightHarvest: {
+    bpm: 60, steps: 6, picks: 'koto', pattern: '0..3.1',
+    own: {
+      chords: ['C','Em','Am','G','F','Dm','G','C'],
+      line: `G4 - - E4 G4 - | B4 - - G4 B4 - | E5 - C5 A4 - . | G4 - - - . . |
+             A4 - C5 F5 - - | D5 - - A4 F4 - | G4 B4 - D5 B4 - | C5 - - - - .`,
+    },
+    parts: [{ phrase: 'own', lead: 'box' }, { phrase: 'theme', lead: 'flute' }, { phrase: 'own' }, { phrase: 'answer', lead: 'keys' }],
+  },
+  secondFerry: {
+    bpm: 84, steps: 8, picks: 'kalimba', pattern: '0..21.3.',
+    own: {
+      chords: ['C','G','Em','Am','F','C','G','C'],
+      line: `E4 G4 - . C5 E5 - . | D5 - B4 G4 D4 - . . | G4 B4 - . E5 G5 - . | E5 - C5 A4 E4 - . . |
+             F4 A4 C5 - F5 - E5 C5 | G4 - E4 G4 C5 - . . | D5 B4 G4 - D5 B4 G4 - | C5 - - G4 E4 - . .`,
+    },
+    parts: [{ phrase: 'own', lead: 'box', beat: true }, { phrase: 'theme', lead: 'koto', bass: true }, { phrase: 'own' }, { phrase: 'own', lead: 'flute' }],
+  },
+  // The garden's falling three notes come back more slowly when Postie sits down.
+  offDuty: {
+    bpm: 58, steps: 6, picks: 'keys', pattern: '0.2.1.',
+    own: {
+      chords: ['F','C','Am','Em','F','Dm','G','C'],
+      line: `C5 - A4 - F4 - | E4 - - G4 - . | C5 - A4 - E4 - | G4 - - - . . |
+             A4 - C5 - F5 - | D5 - A4 - F4 - | G4 - B4 D5 - B4 | C5 - - - - .`,
+    },
+    parts: [{ phrase: 'own', lead: 'flute', under: 'box' }, { phrase: 'theme', lead: 'keys' }, { phrase: 'answer' }, { phrase: 'own', lead: 'koto' }],
+  },
   uji: {
     bpm: 70, steps: 6, picks: 'koto', pattern: '0..2.3',
     own: {

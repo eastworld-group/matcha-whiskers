@@ -1,5 +1,5 @@
 import { RAIN } from '../config/content';
-import { ANSWER, BEATS, CHORDS, type Part, type Phrase, type Sound, THEME, type Tune, TUNES, type TuneId } from '../config/music';
+import { ANSWER, BEATS, CHORDS, type Part, type Phrase, type Sound, THEME, VARIATIONS, type Tune, TUNES, type TuneId } from '../config/music';
 import type { DaySnapshot } from '../shared/types';
 
 /** One note. Times count in steps from the start of its part. */
@@ -85,7 +85,10 @@ export function notesOf(tune: Tune, part: Part): Note[] {
 /** What plays now. The first bowl still belongs to the story. */
 export function tuneFor({ screen, tasting, stop, day }: Pick<DaySnapshot, 'screen' | 'tasting' | 'stop' | 'day'>): TuneId {
   if (screen === 'story' || tasting) return 'story';
-  return screen === 'dayEnd' ? 'evening' : RAIN.has(day) ? 'rain' : stop;
+  if (screen === 'dayEnd') return 'evening';
+  if (RAIN.has(day)) return 'rain';
+  const variation = VARIATIONS[stop as keyof typeof VARIATIONS];
+  return variation && day >= variation[0] ? variation[1] : stop;
 }
 
 export const partAt = (id: TuneId, index: number): Part => TUNES[id].parts[index % TUNES[id].parts.length]!;
