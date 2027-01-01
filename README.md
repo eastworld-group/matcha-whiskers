@@ -24,6 +24,12 @@ How it feels is set in `src/config/tuning.ts`, the days in `src/config/content.t
 
 ## While playing
 
+**Easy toppings** starts on. Drag brown sugar, black sesame, chestnut cream, strawberry, soda, lemon or spring leaves straight into the bowl. You can also tap the ingredient and swipe across the tea in any direction, or tap the ingredient twice. Each whisk upgrade shortens the swipe. Honey and snow cheese keep their swirls.
+
+For the original gestures, turn off **Home → Settings → Easy toppings**. The choice stays on this device.
+
+Listen for a change in the music as you spend time at each stop. Tokyo’s last train gets a new tune on Day 11, and the lantern garden slows to a flute and music box on Day 78. Rainy days keep their own music.
+
 Tap the goal beside the coins to pause and check all three stars and the heart target for gold. The recipe book shows how many of each dish your seated guests are still waiting for. Switching days on the map asks first if it would restart an unfinished day or spend coins.
 
 On a keyboard, **Enter** starts or continues. **Space** or **Enter** advances dialogue. **G** shows goals, **R** opens recipes, **← / →** turn recipe pages, **M** toggles sound and **Esc** pauses or goes back. Use a mouse, pen or finger for the bowl.
