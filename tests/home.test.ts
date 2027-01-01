@@ -56,9 +56,9 @@ describe('the home page', () => {
 });
 
 describe('the map', () => {
-  it('has every day in one chapter, and ten chapters with home before them', () => {
+  it('has every day in one chapter, and twelve chapters with home before them', () => {
     expect(DAYS.every(({ stop }) => CHAPTERS.filter(({ stops }) => stops.includes(stop)).length === 1)).toBe(true);
-    expect(CHAPTERS.length + COMING.length).toBe(11);
+    expect(CHAPTERS.length + COMING.length).toBe(13);
   });
 
   it('opens finished days and the next new one, and nothing after it', () => {
