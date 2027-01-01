@@ -1,4 +1,5 @@
 import type * as Phaser from 'phaser';
+import { canSwipe } from '../config/toppings';
 import { SPECIALS } from '../config/content';
 import { GUESTS } from '../config/guests';
 import {
@@ -16,7 +17,7 @@ import { INK, PAINT } from './palette';
 import { neededStation } from './StationsView';
 import { DEPTH, type DayView } from './View';
 
-type Lesson = StationId | 'clear' | 'whisk' | 'pour' | 'paw' | 'pair' | 'cake' | 'kitten' | 'tray' | 'park' | 'release' | 'out' | 'hold' | `mix-${MixId}` | `start-${CookerId}` | `take-${CookerId}`;
+type Lesson = StationId | 'clear' | 'whisk' | 'pour' | 'paw' | 'pair' | 'cake' | 'kitten' | 'tray' | 'park' | 'release' | 'out' | 'hold' | 'swipe' | `mix-${MixId}` | `start-${CookerId}` | `take-${CookerId}`;
 const MIX_HINT: Readonly<Record<MixId, Lesson>> = {
   apple: 'mix-apple', honey: 'mix-honey', ube: 'mix-ube', soda: 'mix-soda', berry: 'mix-berry',
   cheese: 'mix-cheese', sugar: 'mix-sugar', sesame: 'mix-sesame', lemon: 'mix-lemon', chestnut: 'mix-chestnut',
@@ -155,6 +156,7 @@ export class HandHint implements DayView {
     const { screen, bowl, guests, tables, trays, cake, kitten, target, upgrades } = day;
     if (screen !== 'service' || day.recipe || lastGuest(day) !== undefined) return null;
     if (bowl.peel) return this.circle ? 'mix-apple' : null;
+    if (bowl.easyToppings && bowl.mix && canSwipe(bowl.mix.what)) return 'swipe';
     if (bowl.mix?.what === 'chestnut' && drawingWish(day)) return null;
     if (kitten?.stage === 'sneak' && !this.learned.has('kitten')) return 'kitten';
     if (bowl.mix) return MIX_HINT[bowl.mix.what];
@@ -220,6 +222,7 @@ export class HandHint implements DayView {
       case 'whisk':
       case 'pour':
       case 'hold':
+      case 'swipe':
       case 'mix-apple':
       case 'mix-honey':
       case 'mix-ube':
@@ -268,6 +271,15 @@ export class HandHint implements DayView {
 
   private animate(lesson: Lesson, progress: number): void {
     const { tapLoop, holdLoop, zigzagLoop } = TUNING.hint;
+    if (lesson === 'swipe') {
+      const t = (this.clock / holdLoop) % 1;
+      const span = this.screen!.bowl.rx * TUNING.mix.swipe.hintSpan / this.scale;
+      const press = Math.min(smooth(t / 0.12), 1 - smooth((t - 0.74) / 0.16));
+      this.hand.setAlpha(press);
+      this.press(lerp(-span, span, smooth((t - 0.12) / 0.62)), 0, press, press, 0.8);
+      return;
+    }
+    this.hand.setAlpha(1);
     if (lesson === 'kettle' || lesson === 'hold') {
       const t = (this.clock / holdLoop) % 1;
       const press = Math.min(smooth(t / 0.12), 1 - smooth((t - 0.85) / 0.12));

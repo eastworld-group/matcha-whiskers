@@ -138,6 +138,8 @@ export const TUNING = {
   menuBoard: { most: 6, cancelSize: 44 },
   /** The hand move for each thing that goes into the tea. Generous on purpose: nearly any movement helps. */
   mix: {
+    /** One stroke, measured in bowl radii. Each whisk level shortens the trip. */
+    swipe: { distance: [0.84, 0.80, 0.76, 0.72, 0.68, 0.64, 0.60], dropRadius: 1.08, hintSpan: 0.58 },
     /** In bowl radii. Take the shoots from left to right, from foot towards tip. */
     spring: {
       reach: 0.34, travel: 0.55, fallSeconds: 0.32, bend: 0.08,

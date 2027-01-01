@@ -1,3 +1,4 @@
+import { canSwipe } from '../config/toppings';
 import { beforeCheese, CHAPTERS, type DayPlan, EXTRAS, type Lesson, lessonOf, menuOf, opensOn, OVEN_FROM, PARTS, RAIN, SNOW, SPECIALS, specialOn, stationsFor, type Visitor } from '../config/content';
 import { GARDEN, HOUSE } from '../config/garden';
 import { GUESTS, REGULARS } from '../config/guests';
@@ -241,8 +242,9 @@ export class DayRun {
   /** The day was left in the middle and goes on now. */
   readonly resumed: boolean;
 
-  constructor(private readonly bus: EventBus<GameEvents>, private readonly days: readonly DayPlan[], kept?: Progress) {
+  constructor(private readonly bus: EventBus<GameEvents>, private readonly days: readonly DayPlan[], kept?: Progress, easyToppings = false) {
     this.session = new Session(bus, this.boost, flower => this.bakePies(flower));
+    this.session.easyToppings = easyToppings;
     this.plan = days[0]!;
     this.waiter = new Waiter((parcel) => this.deliver(parcel), (count) => this.pickedUp(count));
     const run = this;
@@ -1005,6 +1007,18 @@ export class DayRun {
     else this.session.skip(timeMs);
   }
 
+  set easyToppings(on: boolean) {
+    this.session.easyToppings = on;
+    if (this.state.bowl.mix?.what === 'chestnut') this.aim();
+  }
+
+  dropTopping(station: StationId, at: BowlPoint, timeMs: number): boolean {
+    if (!this.canWork || this.state.bowl.mix?.what !== station ||
+        Math.hypot(at.x, at.y) > TUNING.mix.swipe.dropRadius) return false;
+    this.step(timeMs);
+    return this.session.finishSwipe();
+  }
+
   /** Finger down on a station. The wrong one only wiggles. Returns true when the finger should stay on it. */
   pressStation(station: StationId, timeMs: number): boolean {
     this.step(timeMs);
@@ -1057,6 +1071,8 @@ export class DayRun {
     if (added) {
       this.state.confirmPour = 0;
       this.aim();
+      const { easyToppings, mix } = state.bowl;
+      return easyToppings && mix?.what === station && canSwipe(mix.what);
     } else this.bus.emit('notYet', { what: 'station', index: this.state.stations.indexOf(station) });
     return false;
   }
@@ -1552,6 +1568,10 @@ export class DayRun {
     let guest = this.wants(aimed, isDrink) ? aimed : keep ? saved : half ? now : undefined;
     // The second step has begun, but an older save does not say for whom.
     const next = state.bowl.mix?.what;
+    // Choose the design before the swipe lands, even if an earlier order is for plain tea.
+    if (next === 'chestnut' && state.bowl.easyToppings && !this.wants(aimed, isDrink)) {
+      guest = this.oldest(item => item === 'chestnut') ?? guest;
+    }
     if (!guest && ((made === 'honey' && next === 'lemon') || (made === 'lemon' && next === 'honey'))) guest = this.oldest(item => item === 'honeylemon');
     if (!guest && made !== 'usucha') guest = this.oldest(item => item === made);
     if (!guest && (made !== 'usucha' || (state.stations.includes('roast') && !freshPowder(state.bowl)))) {

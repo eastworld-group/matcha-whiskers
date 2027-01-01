@@ -31,6 +31,8 @@ export interface GameSnapshot {
   readonly foamStage: FoamStage;
   /** Which whisk is in the paw, from 0. Art, effects and sound give each one a character of its own. */
   readonly whiskLevel: number;
+  /** Device preference. The same orders, wishes and rewards apply with either control scheme. */
+  readonly easyToppings: boolean;
   /** The foam this bowl would have with the whisk from before. Only in the first bowl with a new one, otherwise null. */
   readonly oldFoam: number | null;
   /** Follows the finger while whisking. */
@@ -109,6 +111,7 @@ export interface GameEvents {
   milk: { readonly at: BowlPoint };
   /** One dab of chestnut cream landed on the foam, in bowl space. */
   cream: { readonly at: BowlPoint };
+  clearCream: undefined;
   /** A cube fell into the bowl. */
   ice: { readonly count: number };
   fizz: undefined;

@@ -1,13 +1,15 @@
-type Choice = 'muted' | 'music' | 'shake';
+type Choice = 'muted' | 'music' | 'shake' | 'swipe';
 const PREFIX = 'matcha-whiskers.';
 
-/** Remembers the three switches. Without storage they still work for this visit. */
+/** Remembers the device switches. Without storage they still work for this visit. */
 export class MuteSwitch {
   muted = read('muted', false);
   music = read('music', true);
   shake = read('shake', true);
 
-  turn(what: 'music' | 'shake'): void {
+  swipe = read('swipe', true);
+
+  turn(what: 'music' | 'shake' | 'swipe'): void {
     this.flip(what);
   }
 

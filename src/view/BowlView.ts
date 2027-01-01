@@ -387,6 +387,7 @@ export class BowlView implements View {
       bus.on('mix', ({ what, progress }) => {
         if (what === 'chestnut' && progress === 0) this.drawing.length = this.painted = 0;
       }),
+      bus.on('clearCream', () => (this.drawing.length = this.painted = 0)),
       bus.on('cream', ({ at }) => this.drawing.push(at)),
       bus.on('cheese', () => (this.snowAge = 0)),
       bus.on('chestnut', () => (this.nutAge = 0)),
@@ -581,11 +582,11 @@ export class BowlView implements View {
   }
 
   /** The nozzle and the drawing share bowl space, even when the tea sits low. */
-  private showDrawing({ mix, chestnut, water }: GameSnapshot, dt: number): void {
+  private showDrawing({ mix, chestnut, water, easyToppings }: GameSnapshot, dt: number): void {
     if (!chestnut && mix?.what !== 'chestnut') this.drawing.length = this.painted = 0;
     const wish = mix?.what === 'chestnut' ? drawingWish(this.scene.snapshot) : undefined;
-    this.guide.setVisible(!!wish);
-    if (wish && mix) {
+    this.guide.setVisible(!!wish && !easyToppings);
+    if (wish && !easyToppings && mix) {
       const { alpha, fade } = TUNING.applePeel.guide;
       // A tapped dot uses just one dab, far less than a third of the bag.
       const progress = wish === 'dots' ? Math.max(mix.progress, this.drawing.length / TUNING.mix.drawing.strokes) : mix.progress;
@@ -593,7 +594,7 @@ export class BowlView implements View {
       this.wish = wish;
       this.guide.setAlpha(alpha * (1 - smooth(progress / fade)));
     }
-    this.rope.setVisible(this.drawing.length > 0);
+    this.rope.setVisible(this.drawing.length > 0 && !(easyToppings && wish));
     if (this.painted !== this.drawing.length) {
       // Many events can arrive together. Upload just once, and only on a stroke.
       const texture = this.rope.texture as Phaser.Textures.CanvasTexture;

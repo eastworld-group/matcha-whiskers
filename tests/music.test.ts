@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ANSWER, BEATS, THEME, TUNES, type TuneId } from '../src/config/music';
+import { ANSWER, BEATS, THEME, TUNES, VARIATIONS, type TuneId } from '../src/config/music';
 import { DAYS } from '../src/config/content';
 import { hzOf, lengthOf, midiOf, notesOf, partAt, readLine, tuneFor } from '../src/logic/Score';
 
@@ -51,4 +51,18 @@ describe('music', () => {
       for (const set of Object.values(BEATS[steps])) for (const marks of Object.values(set as Record<string, string>)) expect([0, steps]).toContain(marks.length);
     }
   });
+});
+
+it('brings each regional variation in on its own day and keeps rain and stories separate', () => {
+  for (const [stop,[first,theme]] of Object.entries(VARIATIONS)) {
+    const plan = DAYS[first - 1]!;
+    expect(plan.stop).toBe(stop);
+    const now = {screen:'service', stop:plan.stop, day:first, tasting:null} as const;
+    expect(tuneFor(now)).toBe(theme);
+    expect(tuneFor({...now,day:first-1})).not.toBe(theme);
+    expect(tuneFor({...now,screen:'story'})).toBe('story');
+    expect(tuneFor({...now,screen:'dayEnd'})).toBe('evening');
+    expect(TUNES[theme].own?.line).not.toBe(TUNES[plan.stop].own?.line);
+  }
+  expect(tuneFor({stop:'yame',day:40,tasting:null,screen:'service'})).toBe('rain');
 });

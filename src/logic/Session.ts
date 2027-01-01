@@ -1,6 +1,7 @@
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
 import type { BowlPoint, DrawWish, FoamStage, GameEvents, GameSnapshot, MixId, Pour } from '../shared/types';
+import { canSwipe } from '../config/toppings';
 import { fits, validStarts } from './drawWish';
 import { foamRate, pawsFor, qualityOf, splashLimit, stageOf } from './foam';
 import { StrokeTracker } from './StrokeTracker';
@@ -61,7 +62,7 @@ export function validCream(points: unknown, limit: number): points is number[] {
 /** A damaged save loses the hand move at most, never the game. */
 const canGoOn = ({ what, progress, stripe, cracked, twist, twisted }: NonNullable<KeptBowl['mixing']>): boolean =>
   HAND_MOVES.has(what) && isShare(progress) &&
-  (what !== 'spring' || (progress < 1 && Number.isInteger(progress * TUNING.mix.spring.shoots.length))) &&
+  (what !== 'spring' || progress < 1) &&
   isShare(stripe) && Number.isInteger(cracked) && cracked >= 0 && Number.isFinite(twist) && Number.isFinite(twisted);
 
 /**
@@ -79,6 +80,7 @@ export class Session {
     foam: 0,
     foamStage: 0,
     whiskLevel: 0,
+    easyToppings: false,
     oldFoam: null,
     whisk: { x: 0, y: 0 },
     whisking: false,
@@ -112,6 +114,7 @@ export class Session {
   private readonly cream: number[] = [];
   private readonly starts: number[] = [];
   private strokeStart = 0;
+  private swipeStart = 0;
   /** Peeling borrows the pointer, leaving the position of the tea tool alone. */
   private readonly restingWhisk = { x: 0, y: 0 };
   private direction = 0;
@@ -150,6 +153,39 @@ export class Session {
   /** A helper must leave the apple crate alone while the player is working. */
   get busy(): boolean {
     return this.held || !!this.state.mix || this.state.pouringMilk || this.state.whisking;
+  }
+
+  set easyToppings(on: boolean) {
+    const { mix } = this.state;
+    this.state.easyToppings = on;
+    // The classic mode expects a whole number of picked leaves.
+    if (!on && mix?.what === 'spring') {
+      const count = TUNING.mix.spring.shoots.length;
+      mix.progress = Math.min(count - 1, Math.floor(mix.progress * count + NEARLY)) / count;
+    }
+  }
+
+  /** The station can be dragged straight into the bowl, or tapped a second time. */
+  finishSwipe(): boolean {
+    const { mix, easyToppings } = this.state;
+    if (!easyToppings || !mix || !canSwipe(mix.what)) return false;
+    this.swipe(1);
+    return true;
+  }
+
+  private swipe(share: number): void {
+    const { mix } = this.state;
+    if (!mix || share <= 0) return;
+    if (mix.what === 'chestnut') {
+      const to = mix.progress + share;
+      if (to >= 1 - NEARLY && this.wish) {
+        // A partial spiral may have come from a save. Stamp only the current order.
+        this.cream.length = this.starts.length = this.strokeStart = 0;
+        this.bus.emit('clearCream', undefined);
+        this.helpDraw(this.wish);
+      } else this.spiral(to);
+    }
+    this.mixOn(share);
   }
 
   equipWhisk(level: number, oldFoam: number | null = null): void {
@@ -232,6 +268,7 @@ export class Session {
       }
     } else if (!this.takes(what)) return false;
     if (state.mix?.what === what) {
+      if (this.finishSwipe()) return true;
       const share = 1 / (what === 'spring' ? TUNING.mix.spring.shoots.length : TUNING.mix.buttonTaps);
       if (what === 'spring') this.shootFrom = null;
       if (what === 'apple') {
@@ -321,6 +358,10 @@ export class Session {
     const mix = this.state.mix!;
     mix.held = true;
     this.placeWhisk(at);
+    if (this.state.easyToppings && canSwipe(mix.what)) {
+      this.swipeStart = mix.progress;
+      return;
+    }
     // A saved partial stripe can still be finished. A full one needs a new touch.
     if (this.stripe === 1) this.stripe = 0;
     if (mix.what === 'cheese' && !mix.origin && !mix.progress) mix.origin = { ...this.state.whisk };
@@ -339,6 +380,10 @@ export class Session {
     const { mix, whisk } = this.state;
     const { x, y } = whisk;
     this.placeWhisk(at);
+    if (mix && this.state.easyToppings && canSwipe(mix.what)) {
+      const travel = Math.hypot(whisk.x - x, whisk.y - y);
+      return this.swipe(travel / TUNING.mix.swipe.distance[this.state.whiskLevel]!);
+    }
     if (mix?.what === 'spring') {
       if (!this.shootFrom) return;
       const { shoots, reach, travel } = TUNING.mix.spring;
@@ -521,7 +566,9 @@ export class Session {
     const { state } = this;
     let done = 0;
     for (let i = 0; i < seeds.length; i++) if (state.cracked & (1 << i)) done += 1;
-    for (let i = 0; i < seeds.length && done / seeds.length < state.mix!.progress - NEARLY; i++) {
+    // A partial swipe must leave at least one seed for a return to manual grinding.
+    const target = Math.floor(state.mix!.progress * seeds.length + NEARLY);
+    for (let i = 0; i < seeds.length && done < target; i++) {
       if (state.cracked & (1 << i)) continue;
       state.cracked |= 1 << i;
       done += 1;
@@ -532,7 +579,7 @@ export class Session {
     const mix = this.state.mix!;
     const { steps } = TUNING.mix;
     const before = Math.floor(mix.progress * steps + NEARLY);
-    mix.progress = Math.min(1, mix.progress + share);
+    mix.progress = mix.progress + share > 1 - NEARLY ? 1 : mix.progress + share;
     const { what, progress } = mix;
     if (what === 'sesame') this.crackAlong();
     if (Math.floor(progress * steps + NEARLY) > before) this.bus.emit('mix', { what, progress });
@@ -564,8 +611,8 @@ export class Session {
   bringBack({ taps, dabs, pose, cream = [], starts, drawn, mixing, peel, ...bowl }: KeptBowl): void {
     this.fresh();
     // Which whisk it is, the shop knows.
-    const { whiskLevel, oldFoam } = this.state;
-    Object.assign(this.state, bowl, { whiskLevel, oldFoam });
+    const { whiskLevel, oldFoam, easyToppings } = this.state;
+    Object.assign(this.state, bowl, { whiskLevel, oldFoam, easyToppings });
     if (pose && [pose.whisk?.x, pose.whisk?.y, pose.strokeSpeed, pose.steadiness, pose.cracked].every(Number.isFinite)
         && ['idle', 'slow', 'good', 'wild'].includes(pose.strokeQuality)) {
       this.state.whisk.x = pose.whisk.x;
@@ -622,6 +669,7 @@ export class Session {
         }
       }
       this.state.mix = { what: mixing.what, progress: mixing.progress, held: false };
+      if (mixing.what === 'spring') this.easyToppings = easyToppings;
       const origin = mixing.origin;
       if (mixing.what === 'cheese' && origin && Number.isFinite(origin.x) && Number.isFinite(origin.y)
           && Math.hypot(origin.x, origin.y) <= 1 + NEARLY) this.state.mix.origin = origin;
@@ -872,7 +920,12 @@ export class Session {
       const { mix } = this.state;
       if (onPurpose && mix.held) {
         this.stripe = 0;
-        if (mix.what === 'chestnut' && this.wish) this.endStroke(this.wish);
+        if (!this.state.easyToppings && mix.what === 'chestnut' && this.wish) this.endStroke(this.wish);
+        // Returning players can still tap out the three dots or squash berries.
+        if (this.state.easyToppings && mix.progress === this.swipeStart) {
+          if (mix.what === 'berry') this.swipe(1 / TUNING.mix.berry.taps);
+          if (mix.what === 'chestnut' && this.wish === 'dots') this.swipe(1 / TUNING.mix.drawing.strokes);
+        }
       }
       mix.held = false;
     }
