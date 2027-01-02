@@ -79,7 +79,7 @@ export class GameView implements DayView {
     this.moved = true;
   }
 
-  update({ game, day, upgrades, screen, tables, tasting }: DaySnapshot, dtMs: number): void {
+  update({ game, day, upgrades, screen, tables, tasting, guests }: DaySnapshot, dtMs: number): void {
     const here = upgrades.couple > 0 && screen === 'service' && !tasting;
     this.haru.setVisible(here);
     this.natsu.setVisible(here);
@@ -93,7 +93,9 @@ export class GameView implements DayView {
     const dt = dtMs / 1000;
     this.clock += dt;
     const count = tables.length;
-    const home = gameSpot(count, CONTEST.has(day));
+    // Haru and Natsu wait just outside the gate while the queue uses their mat.
+    const waiting = count >= 3 && guests.some(g => g.stage === 'line');
+    const home = count >= 3 ? { u: 0.11, v: 0.86 } : gameSpot(count, CONTEST.has(day));
     if (game && (!this.goal || this.moved)) {
       if (!this.goal) this.landed = 0;
       this.moved = false;
@@ -109,12 +111,17 @@ export class GameView implements DayView {
     const goal = this.goal ?? home;
     const way = smooth(1 - Math.abs(this.trip - 1));
     const walking = this.trip !== before;
+    if (waiting && !way) {
+      this.haru.setVisible(false);
+      this.natsu.setVisible(false);
+    }
     const heading = stand.u < home.u ? -1 : 1;
     const side = (this.trip > before) === (this.trip <= 1) ? heading : -heading;
     const { view } = this.place;
     const tall = guestHeight(this.place, count);
-    const height = Math.min(tall * motion.size, view.w * (count === 5 ? motion.crowded : motion.maxHeight));
-    const apart = Math.min(tall * motion.apart, height * motion.maxApart);
+    const height = count >= 3 ? Math.min(tall * 0.94, view.w * 0.084)
+      : Math.min(tall * motion.size, view.w * motion.maxHeight);
+    const apart = count >= 3 ? height * 0.54 : Math.min(tall * motion.apart, height * motion.maxApart);
     const v = lerp(home.v, stand.v, way);
     const room = apart + (this.widest * height * (1 + terrace.breath)) / 2;
     const x = Math.min(view.x + view.w * lerp(home.u, stand.u, way), view.x + view.w - room);

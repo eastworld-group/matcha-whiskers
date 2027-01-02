@@ -132,7 +132,7 @@ class FilmPause extends PauseView {
 export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName> {
   private readonly bus = new EventBus<GameEvents>();
   private readonly mute = new MuteSwitch();
-  private readonly day = new DayRun(this.bus, DAYS, loadProgress(), this.mute.swipe);
+  private readonly day = new DayRun(this.bus, DAYS, loadProgress(), this.mute.swipe, this.mute.shared);
   private readonly director: FilmDirector = this.day;
   private finale!: FinaleView;
   private readonly pictures = new PictureQueue(this);
@@ -504,7 +504,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
 
   override update(): void {
     if (this.loading) return;
-    if (this.resized) this.fitScreen();
+    if (this.resized || (this.place && (this.place.pairs ?? 0) !== this.day.sharedPairs)) this.fitScreen();
     // A page can start out with no size at all.
     if (!this.place) return;
     const now = performance.now();
@@ -913,8 +913,10 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
         return this.speaker.obeyMute();
       case 'shared':
         mute.turn(what);
+        this.day.setShared(mute.shared);
         this.resized = true;
-        return showNote(mute.shared ? 'Two cats share a table. Tap either side to choose a guest.' : 'Each cat has a separate table.', TUNING.save.noteSeconds);
+        return showNote(mute.shared ? 'Extra seats for up to six cats. Tap either guest.'
+          : this.day.sharedPairs ? 'Guests keep their seats. Single tables next day.' : 'Each cat has a separate table.', TUNING.save.noteSeconds);
       case 'swipe':
         mute.turn(what);
         this.day.easyToppings = mute.swipe;
@@ -1045,7 +1047,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     const { canvas, scale } = this.game;
     const { clientWidth: width, clientHeight: height } = canvas.parentElement!;
     if (width === 0 || height === 0) return;
-    const place = computeLayout(width, height, readSafeArea(), window.devicePixelRatio || 1, this.mute.shared);
+    const place = computeLayout(width, height, readSafeArea(), window.devicePixelRatio || 1, this.day.sharedPairs);
     if (JSON.stringify(this.place) === JSON.stringify(place)) return;
     this.place = place;
     this.moved = true;

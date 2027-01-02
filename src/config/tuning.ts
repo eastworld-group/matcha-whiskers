@@ -622,6 +622,7 @@ export const TUNING = {
   },
   /** Separate painted layers. Offsets are in the 520/560 px source drawings. */
   acting: {
+    facing: 1.95, projection: 0.5, inward: 0.055, glanceWeight: 0.32,
     release: 0.26, liftTime: 0.19, shakes: 6, fans: 4, encore: 5, offset: 0.37,
     shake: 33, pour: 0.72, fan: 0.55, paw: 27, pouring: 0.55,
     resolution: 0.6, gazeLag: 0.16, glance: 6, dip: 8,

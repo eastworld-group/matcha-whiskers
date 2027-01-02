@@ -147,7 +147,7 @@ describe('spreading a roof of snow', () => {
     expect(progress).toBeGreaterThan(0);
     const code = toCode(portableGame(r.run.progress));
     const kept = fromCode(code) as Progress;
-    expect(kept).toMatchObject({ road: 78, tale: 4 });
+    expect(kept).toMatchObject({ road: 78, tale: 5 });
     const back = new Robot({ ...kept, upgrades: { ...parts, sumiSkill: 3 } }, 0.9, 0.35, [one]).wait(10);
     expect(back.run.resumed).toBe(true);
     expect(back.now.bowl.mix).toEqual({ what: 'cheese', held: false, progress, origin });

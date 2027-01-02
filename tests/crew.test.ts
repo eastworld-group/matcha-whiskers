@@ -1,6 +1,8 @@
+import { DAYS } from '../src/config/content';
+import { capacity } from '../src/config/floor';
 import { afterEach, expect, it, vi } from 'vitest';
 import { MuteSwitch } from '../src/audio/MuteSwitch';
-import { computeLayout, sharesTable, slipPlace, staffPlace, stationPlace, tablePlace, tableTouch } from '../src/config/layout';
+import { computeLayout, guestPlace, menderPlace, sharesTable, slipPlace, staffPlace, stationPlace, tablePlace, tableTouch } from '../src/config/layout';
 import { TUNING } from '../src/config/tuning';
 import { cheer, workStroke, workWeight } from '../src/view/crewMotion';
 import { MENU, Robot } from './robot';
@@ -26,28 +28,38 @@ it.each(devices)('clears six ingredient circles and the bowl at %i × %i', (w, h
 
 it.each(devices)('keeps each half independently tappable at %i × %i', (w, h, inset) => {
   const area = { ...safe, left: inset, right: inset };
-  const layout = computeLayout(w, h, area, 2, true);
-  const single = computeLayout(w, h, area, 2);
-  for (let n = 1; n <= 5; n++) {
-    let right = 0;
+  for (const furniture of [2, 3, 4, 5]) {
+    const n = capacity(furniture, true);
+    const pairs = n - furniture;
+    const layout = computeLayout(w, h, area, 2, pairs);
+    let right = 0, edge = 0, whisker = 0;
     for (let i = 0; i < n; i++) {
       const seat = tablePlace(layout, i, n);
+      const guest = guestPlace(layout, i, n);
       const touch = tableTouch(layout, i, n);
-      expect(touch.x).toBe(seat.x);
       expect(touch.w).toBeGreaterThanOrEqual(44);
       expect(touch.x - touch.w / 2).toBeGreaterThanOrEqual(right - 0.01);
       right = touch.x + touch.w / 2;
-      expect(sharesTable(layout, i, n)).toBe(i < n - n % 2);
-      if (!sharesTable(layout, i, n)) {
-        expect(seat).toEqual(tablePlace(single, i, n));
-        continue;
+      expect(sharesTable(layout, i, n)).toBe(i < pairs * 2);
+      expect(guest.x - guest.height * 0.56).toBeGreaterThan(whisker);
+      whisker = guest.x + guest.height * 0.56;
+      const card = slipPlace(layout, i, n, 2);
+      expect(card.x - card.w / 2 - card.h * 0.1).toBeGreaterThan(edge);
+      edge = card.x + card.w / 2 + card.h * 0.1;
+      expect(card.y - card.h * 0.6).toBeGreaterThan(layout.help.y + layout.help.h / 2);
+      expect(card.y + card.h * 0.6).toBeLessThan(guest.y - guest.height * 1.12);
+      for (const x of [seat.x, guest.x, card.x - card.w / 2, card.x + card.w / 2]) {
+        expect(Math.abs(x - touch.x)).toBeLessThan(touch.w / 2);
       }
-      const other = tablePlace(layout, i ^ 1, n);
-      expect(other.y).toBe(seat.y);
-      expect(Math.abs(other.x - seat.x)).toBeGreaterThan(seat.w);
-      const a = slipPlace(layout, i, n, 2), b = slipPlace(layout, i ^ 1, n, 2);
-      expect(Math.abs(a.x - b.x)).toBeGreaterThanOrEqual(a.w);
+      if (sharesTable(layout, i, n)) {
+        const other = tablePlace(layout, i ^ 1, n);
+        expect(other.y).toBe(seat.y);
+        expect(Math.abs(other.x - seat.x)).toBeCloseTo(seat.w);
+        expect(Math.abs(guest.x - seat.x)).toBeGreaterThan(0);
+      }
     }
+    expect(edge).toBeLessThan(w - inset);
+    expect(menderPlace(layout).height).toBeLessThanOrEqual(staffPlace(layout, 0).height * 1.2);
   }
 });
 
@@ -64,23 +76,66 @@ it('remembers shared seating separately from the campaign and sound', () => {
   expect(new MuteSwitch().shared).toBe(false);
 });
 
-it('preserves the chosen place setting through a save with two cats at one table', () => {
-  const r = new Robot({ day: 2, coins: 25, evening: false, best: { 1: 3 }, upgrades: { tyres: 1 }, learned: MENU });
-  // Ohagi leaves first. The twins wait in line for both seats to clear.
-  r.playService(() => r.now.guests.filter(g => g.stage === 'waiting').length === 2);
-  expect(r.now.guests.filter(g => g.stage === 'waiting')).toHaveLength(2);
-  const layout = computeLayout(568, 320, safe, 2, true);
-  for (const i of [0, 1]) {
-    const seat = tablePlace(layout, i, 2);
-    const index = r.now.tables.findIndex((_, j) => Math.abs(tableTouch(layout, j, 2).x - seat.x) < 1);
-    expect(r.run.tapTable(index, r.ms)).toBe(true);
+function lateDay(tables = 0) {
+  const upgrades = Object.fromEntries(DAYS.slice(0, 74).filter(d => d.needs).map(d => [d.needs!, 1]));
+  return new Robot({ day: 74, coins: 100000, evening: false, told: 74, best: { 73: 3 }, upgrades: { ...upgrades, tables }, learned: MENU });
+}
+
+it.each([0, 1, 2])('offers more seats with %i table upgrades, without changing the guest list', level => {
+  const r = lateDay(level);
+  const total = r.now.totalGuests;
+  expect(r.now.tables).toHaveLength(3 + level);
+  r.run.setShared(true);
+  expect(r.run.sharedPairs).toBe(3 - level);
+  expect(r.now.tables).toHaveLength(6);
+  expect(r.now.totalGuests).toBe(total);
+  r.run.setShared(false);
+  expect(r.now.tables).toHaveLength(3 + level);
+});
+
+it('serves six distinct guests and resumes with the sixth seat selected, even on another device', () => {
+  const r = lateDay();
+  r.run.setShared(true);
+  r.run.skipStory();
+  r.wait(95);
+  expect(r.now.guests.filter(g => g.stage === 'waiting')).toHaveLength(6);
+  for (let i = 0; i < 6; i++) {
+    expect(r.run.tapTable(i, r.ms)).toBe(true);
     expect(r.now.target).toBe(i);
   }
+  r.run.setShared(false);
+  expect(r.now.tables).toHaveLength(6);
   const again = new Robot(JSON.parse(JSON.stringify(r.run.progress)));
-  expect(again.now.target).toBe(1);
+  expect(again.now.target).toBe(5);
   expect(again.now.guests.map(g => [g.table, g.order])).toEqual(r.now.guests.map(g => [g.table, g.order]));
   again.playDay();
   expect(again.now.screen).toBe('dayEnd');
+});
+
+it.each([true, false])('keeps today’s seats after buying tomorrow’s table, shared %s', shared => {
+  const r = lateDay();
+  r.run.setShared(shared);
+  r.run.skipStory();
+  r.wait(95);
+  r.run.goHome(r.ms);
+  expect(r.run.buy('tables')).toBe(true);
+  const restored = new Robot(JSON.parse(JSON.stringify(r.run.progress)));
+  expect(restored.run.resumed).toBe(true);
+  expect(restored.now.guests).toEqual(r.now.guests);
+  expect(restored.now.tables).toEqual(r.now.tables);
+  expect(restored.now.upgrades.tables).toBe(1);
+});
+
+it('adds chairs to a day already in service without dropping a delivery', () => {
+  const r = new Robot({ day: 2, coins: 25, evening: false, best: { 1: 3 }, upgrades: { tyres: 1 }, learned: MENU });
+  r.playService(() => r.now.waiter.carrying.length > 0);
+  const before = JSON.parse(JSON.stringify(r.run.progress));
+  expect(before.now.waiter.carrying).toHaveLength(1);
+  r.run.setShared(true);
+  expect(r.now.tables).toHaveLength(4);
+  expect(r.now.waiter.carrying).toEqual(before.now.waiter.carrying);
+  r.playDay();
+  expect(r.now.screen).toBe('dayEnd');
 });
 
 it('keeps gestures bounded with separate strokes and staggered cheers', () => {

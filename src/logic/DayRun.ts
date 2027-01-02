@@ -1,5 +1,6 @@
 import { canSwipe } from '../config/toppings';
 import { beforeCheese, CHAPTERS, type DayPlan, EXTRAS, type Lesson, lessonOf, menuOf, opensOn, OVEN_FROM, PARTS, RAIN, SNOW, SPECIALS, specialOn, stationsFor, type Visitor } from '../config/content';
+import { capacity } from '../config/floor';
 import { GARDEN, HOUSE } from '../config/garden';
 import { GUESTS, REGULARS } from '../config/guests';
 import { ENDINGS, linesOf } from '../config/story';
@@ -244,7 +245,7 @@ export class DayRun {
   /** The day was left in the middle and goes on now. */
   readonly resumed: boolean;
 
-  constructor(private readonly bus: EventBus<GameEvents>, private readonly days: readonly DayPlan[], kept?: Progress, easyToppings = false) {
+  constructor(private readonly bus: EventBus<GameEvents>, private readonly days: readonly DayPlan[], kept?: Progress, easyToppings = false, private shared = false) {
     this.session = new Session(bus, this.boost, flower => this.bakePies(flower));
     this.session.easyToppings = easyToppings;
     this.plan = days[0]!;
@@ -320,7 +321,7 @@ export class DayRun {
       if (this.board.open) this.plan = resolveBoard(this.plan, this.board.chosen);
     }
     this.pendingWhisk = this.state.upgrades.whisk > 0 && Number.isFinite(kept?.oldFoam);
-    this.prepare();
+    this.prepare(kept?.now);
     let resumed = false;
     if (evening) {
       this.retell = kept?.retell === true;
@@ -365,6 +366,7 @@ export class DayRun {
       }
     }
     if (this.state.screen === 'story') this.state.storyLine = kept?.lines === this.lines.length ? Math.min(whole(kept.line), this.lines.length - 1) : 0;
+    this.setShared(this.shared);
     this.resumed = resumed;
     this.lookAhead(kept?.reserved === false);
     const film = kept?.film;
@@ -421,8 +423,8 @@ export class DayRun {
   }
 
   /** Changes when the day itself changes, in a newer version of the game. */
-  private signature(visitors = this.visitors): string {
-    const signature = `${this.plan.day}:${this.state.tables.length}:${visitors.map(({ guest, drink, sweet = '', second = '', draw = '' }) => guest + drink + sweet + second + draw).join()}`;
+  private signature(visitors = this.visitors, seats = this.state.tables.length): string {
+    const signature = `${this.plan.day}:${seats}:${visitors.map(({ guest, drink, sweet = '', second = '', draw = '' }) => guest + drink + sweet + second + draw).join()}`;
     return this.board?.open ? signature + ':' + this.board.chosen.join() : signature;
   }
 
@@ -2300,7 +2302,7 @@ export class DayRun {
     }
     this.arrived += 1;
     // More tables, more life.
-    this.wait = ((this.visitors[this.arrived]?.after ?? arrivalGap) * calm * this.plan.tables) / state.tables.length;
+    this.wait = ((this.visitors[this.arrived]?.after ?? arrivalGap) * calm * this.plan.tables) / this.furniture;
     if (friend && this.arrived < group.from + group.count) this.wait = TUNING.rush.gap;
     const order: Writable<OrderPart>[] = [{ item: next.drink, sent: false, served: false }];
     if (next.draw && next.drink === 'chestnut') order[0]!.draw = next.draw;
@@ -2392,7 +2394,27 @@ export class DayRun {
   }
 
   /** Sets the truck up for `plan`, ready to open. */
-  private prepare(): void {
+  private furniture = 0;
+
+  get sharedPairs(): number {
+    return Math.max(0, this.state.tables.length - this.furniture);
+  }
+
+  /** Keep saved seat numbers stable, even on a device with different preferences.
+   * Wait for the next day before removing any occupied place or unclaimed bill. */
+  setShared(on: boolean): void {
+    this.shared = on;
+    const { tables, guests, tasting } = this.state;
+    if (tasting) return;
+    const seats = capacity(this.furniture, on);
+    if (seats === tables.length) return;
+    if (tables.slice(seats).some(t => t.state !== 'free') || guests.some(g => g.table >= seats)) return;
+    while (tables.length < seats) tables.push({ state: 'free', coins: 0 });
+    tables.length = seats;
+    this.waiter.resize(seats);
+  }
+
+  private prepare(saved?: Moment): void {
     const { state, plan } = this;
     state.board = null;
     state.day = plan.day;
@@ -2401,13 +2423,27 @@ export class DayRun {
     state.ending = false;
     this.retell = false;
     state.stations = stationsFor(plan, state.upgrades);
-    const more = this.power('tables');
+    const savedSeats = saved?.tables?.length;
+    let more = this.power('tables');
     const guests = state.upgrades.couple ? plan.guests.filter(({ guest }) => GUESTS[guest].habit !== 'couple') : plan.guests;
+    // A table bought while visiting home takes effect next day. A shared
+    // terrace can have six seats at several upgrade levels, so match the orders too.
+    if (saved && savedSeats) {
+      for (let level = more - 1; level >= 0; level--) {
+        const n = plan.tables + level;
+        if (savedSeats !== n && savedSeats !== capacity(n, true)) continue;
+        if (saved.plan === this.signature(withMore(guests, level * MORE_GUESTS), savedSeats)) {
+          more = level;
+          break;
+        }
+      }
+    }
     this.visitors = withMore(guests, more * MORE_GUESTS);
     const { visitors } = this;
     this.partners = partnersIn(visitors);
     const extra = Number(this.power('street') >= TUNING.rush.street.extraFrom);
-    const seats = plan.tables + more;
+    // Extra chairs give the queue room without speeding up arrivals or changing the day's groups.
+    const seats = this.furniture = plan.tables + more;
     this.groups = [];
     const rushes = plan.rushes ?? 1;
     for (let i = 0; i < rushes; i++) {
@@ -2431,7 +2467,9 @@ export class DayRun {
     state.wishes = state.upgrades.branch ? { count: 0, most: TUNING.habits.strips } : null;
     state.rush = null;
     state.tasting = null;
-    state.tables = Array.from({ length: plan.tables + more }, () => ({ state: 'free' as const, coins: 0 }));
+    const expanded = capacity(seats, true);
+    const length = savedSeats === seats || savedSeats === expanded ? savedSeats : capacity(seats, this.shared);
+    state.tables = Array.from({ length }, () => ({ state: 'free' as const, coins: 0 }));
     state.guests.length = 0;
     state.trays = Array.from({ length: 1 + this.power('tyres') + this.power('trays') }, () => null);
     const { upgrades } = state;

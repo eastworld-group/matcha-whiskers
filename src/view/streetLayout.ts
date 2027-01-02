@@ -73,6 +73,7 @@ export function callPlace(layout: Layout, tables: number): Box {
 export function yamaSlip(layout: Layout, table: number, tables: number, items: number): Box {
   const seat = guestPlace(layout, table, tables);
   const usual = slipPlace(layout, table, tables, items);
+  if (layout.pairs) return usual;
   const top = layout.view.y + slip.edge;
   const bottom = seat.y - seat.height * GUESTS.yama.size! - slip.edge;
   const { help, view } = layout;
@@ -118,13 +119,14 @@ export function sealPlace(layout: Layout, box: Box, items: number): { x: number;
  * Leave room for a neighbouring two-part order even on a five-table day. */
 export function festivalSlip(layout: Layout, table: number, tables: number, items: number): Box {
   const usual = slipPlace(layout, table, tables, items);
+  if (tables >= 3) return usual;
   // The seat beside the buttons decides for all: there his note shrinks, and slides over its neighbour.
   const high = yamaSlip(layout, tables - 1, tables, items);
   if (tables === 1 || high.h > slip.compact) return usual;
   const end = slipPlace(layout, tables - 1, tables, 2);
   const start = slipPlace(layout, 0, tables, 2);
   const y = Math.max(usual.y, high.y + high.h * slip.clearance + usual.h / 2 + slip.edge);
-  const x = layout.shared ? usual.x : start.x + table * (end.x - start.x) / (tables - 1);
+  const x = start.x + table * (end.x - start.x) / (tables - 1);
   return { x, y, w: usual.w, h: usual.h };
 }
 

@@ -65,12 +65,13 @@ export class PonView implements DayView {
     if (!place) return;
     const dt = dtMs / 1000;
     this.clock += dt;
-    const here = day.upgrades.pon > 0 && !day.tasting;
     const count = day.tables.length;
+    const busy = count >= 3 && (CONTEST.has(day.day) || day.guests.some(g => g.stage === 'line'));
+    const here = day.upgrades.pon > 0 && !day.tasting && (!busy || day.water !== null);
     for (const one of [image, shadow]) one.setVisible(here);
     this.showGlasses(day, count, dt);
     if (!here) return void glass.setVisible(false);
-    const home = ponSpot(count, CONTEST.has(day.day));
+    const home = count >= 3 ? { u: 0.158, v: 0.56 } : ponSpot(count, CONTEST.has(day.day));
     if (count !== this.tables) {
       this.tables = count;
       this.u = home.u;
@@ -85,7 +86,7 @@ export class PonView implements DayView {
       const way = smooth(Math.min(1, day.water.progress * motion.early));
       // At the last table there is only room on its left.
       this.u = lerp(home.u, seat.u + (seat.u > motion.beside.last ? -motion.beside.u : motion.beside.u), way);
-      this.v = lerp(home.v, seat.v + motion.beside.v, way);
+      this.v = lerp(home.v, count >= 3 ? 0.99 : seat.v + motion.beside.v, way);
       walks = way > 0 && way < 1;
     } else if (this.happy === 0) {
       const [du, dv] = [home.u - this.u, home.v - this.v];

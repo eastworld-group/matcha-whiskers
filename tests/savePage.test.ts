@@ -152,7 +152,7 @@ describe('a game that never gets lost', () => {
     const progress = tab.loadProgress()!;
     expect(progress).toMatchObject(sparse);
     tab.saveProgress(progress);
-    expect((await reload()).loadProgress()).toMatchObject({ ...sparse, road: 78, tale: 4 });
+    expect((await reload()).loadProgress()).toMatchObject({ ...sparse, road: 78, tale: 5 });
   });
 
   it.each([[13, 3], [14, 3], [13, 2], [14, 2], [13, 1], [14, 1]])('continues day %i from tale %i with every old slip and tray', async (day, tale) => {
@@ -266,7 +266,7 @@ describe('a game that never gets lost', () => {
 
   it('leaves a game from a newer version where it waits', async () => {
     const db = storage();
-    const future = JSON.stringify({ ...evening(56), road: 63, tale: 5 });
+    const future = JSON.stringify({ ...evening(56), road: 63, tale: 6 });
     db.set(`${key}-before`, future);
     const save = await reload();
     expect(save.previousGame()).toBeUndefined();
@@ -274,9 +274,9 @@ describe('a game that never gets lost', () => {
     expect([...db]).toEqual([[`${key}-before`, future]]);
   });
 
-  it.each([key, safe])('leaves tale 5 alone on the same road in %s', async (slot) => {
+  it.each([key, safe])('leaves tale 6 alone on the same road in %s', async (slot) => {
     const db = storage();
-    const future = JSON.stringify({ ...evening(56), road: 63, tale: 5 });
+    const future = JSON.stringify({ ...evening(56), road: 63, tale: 6 });
     db.set(slot, future);
     const save = await reload();
     expect(save.loadProgress()).toBeUndefined();
@@ -450,7 +450,7 @@ describe('the copy kept on this phone', () => {
     tab.rememberCopy(progress.day, progress.best);
     expect(progress).toEqual(original);
     expect(db.get(key)).toBe(before);
-    expect(fromCode(text)).toEqual({ ...progress, road: 78, tale: 4, reserved: true });
+    expect(fromCode(text)).toEqual({ ...progress, road: 78, tale: 5, reserved: true });
     const again = await reload();
     expect(again.lastCopy()).toEqual({ day: 3, through: 12 });
     expect(copyDue(progress.best, again.lastCopy()?.through)).toBe(false);
@@ -839,7 +839,7 @@ describe('the phone card', () => {
     expect(await result).toBeNull();
   });
 
-  it.each([{ road: 999, tale: 2 }, { road: 63, tale: 5 }])('rejects a newer copy %o', async (version) => {
+  it.each([{ road: 999, tale: 2 }, { road: 63, tale: 6 }])('rejects a newer copy %o', async (version) => {
     const ui = browser();
     const result = askCode(phone);
     ui.field.value = toCode({ ...game, ...version });
