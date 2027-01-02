@@ -552,3 +552,34 @@ describe('recognition', () => {
     }
   });
 });
+
+it.each([false, true])('turns tablemates towards one another and lifts the served cup with a paw (mesh %s)', bend => {
+  const robot = play(9);
+  robot.run.setShared(true);
+  robot.run.skipStory();
+  robot.wait(44);
+  const terrace = new TerraceView(scene(bend), robot.bus);
+  terrace.layout({ ...phone, pairs: 3 });
+  terrace.update(robot.now, 1000);
+  const actors = terrace['actors'];
+  const left = actors.find(a => a.seat === 0)!;
+  const right = actors.find(a => a.seat === 1)!;
+  const a = left.profile!, b = right.profile!;
+  expect(left.cat.mesh.visible).toBe(false);
+  expect(a['head'].scaleX).toBeGreaterThan(0);
+  expect(b['head'].scaleX).toBeLessThan(0);
+  expect(a.eyeX).toBeGreaterThan(a['head'].x);
+  expect(b.eyeX).toBeLessThan(b['head'].x);
+  expect(b.eyeX).toBeGreaterThan(a.eyeX);
+  const cup = Object.assign(left.items[0]!, { displayWidth: 14, displayHeight: 10 });
+  const rest = a['paw'].y;
+  a.drink(cup, 1, true);
+  expect(cup.y).toBeLessThan(rest);
+  expect(a['paw'].y).toBeLessThan(rest);
+  expect(a['paw'].depth).toBeGreaterThan(cup.depth);
+  expect(cup.x).toBeGreaterThan(a.eyeX);
+  expect(cup.x).toBeLessThan(b.eyeX);
+  terrace.update({ ...robot.now, guests: [] }, 16);
+  expect(a['head'].visible).toBe(false);
+  expect(b['tail'].visible).toBe(false);
+});

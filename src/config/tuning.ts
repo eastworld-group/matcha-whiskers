@@ -622,7 +622,12 @@ export const TUNING = {
   },
   /** Separate painted layers. Offsets are in the 520/560 px source drawings. */
   acting: {
-    facing: 1.95, projection: 0.5, inward: 0.055, glanceWeight: 0.32,
+    landing: { turn: 0.55, seconds: 0.44, give: 0.085 },
+    profile: {
+      pace: 2.4, wag: 0.2, nod: 0.17, tip: 0.11, glance: 2.2, reach: 3,
+      atLips: 0.82, closeEyes: 0.62, rim: 0.32, bottom: 0.79, grip: 0.34, hold: 0.38,
+      bowl: 0.34, glass: 0.14, maxHeight: 1.12,
+    },
     release: 0.26, liftTime: 0.19, shakes: 6, fans: 4, encore: 5, offset: 0.37,
     shake: 33, pour: 0.72, fan: 0.55, paw: 27, pouring: 0.55,
     resolution: 0.6, gazeLag: 0.16, glance: 6, dip: 8,
@@ -1207,7 +1212,11 @@ export const TUNING = {
       cat: [2, 520, 460],
     },
     /** How high each guest hums, in Hz. */
-    guests: { kasa: 340, mochi: 560, kuri: 500, goma: 540, postie: 400, yuzu: 620, anko: 460, kabocha: 380, ohagi: 330, yuki: 350, kumo: 300, sakura: 590, tako: 430, umi: 480, goya: 260, nami: 680, tsuyu: 320, shika: 600, gen: 240, fuku: 360, minato: 230, kaede: 310, yone: 660, haru: 270, natsu: 575, yama: 220, ringo: 690, sasa: 535, chiyo: 550, mugi: 495 },
+    guests: {
+      kasa: 340, mochi: 560, kuri: 500, goma: 540, postie: 400, yuzu: 620, anko: 460, kabocha: 380, ohagi: 330, yuki: 350, kumo: 300, sakura: 590, tako: 430, umi: 480, goya: 260, nami: 680, tsuyu: 320, shika: 600, gen: 240, fuku: 360, minato: 230, kaede: 310, yone: 660, haru: 270, natsu: 575, yama: 220, ringo: 690, sasa: 535, chiyo: 550, mugi: 495,
+      momo: 523, tora: 294, sora: 587, ume: 440, nori: 392, suzu: 659, rin: 554, mikan: 622, kai: 349, aoi: 466,
+      fumi: 370, hoshi: 415, tama: 698, kinako: 311, ame: 494, maru: 277, kiri: 330, shio: 392, botan: 466, koi: 740,
+    },
     voice: { volume: 0.06, attack: 0.02, decay: 0.09, gap: 0.12, drop: 0.94 },
     /** Overall loudness, 0 to 1. */
     volume: 0.55,
