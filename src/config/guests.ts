@@ -158,9 +158,89 @@ export const GUESTS: Readonly<Record<GuestId, Regular>> = {
     name: 'Mugi', habit: 'same', from: 65, likes: 'bench', about: 'Has eyes only for the grill', wish: 'The same as the last one',
     trait: 'Smitten', says: { hello: ['The same, please!', 'Is Kiku here?'], waits: ['That is my basket!'], glad: ['Just like hers!'], fine: ['Mm. Very… good.'] },
   },
+  momo: {
+    name: 'Momo', habit: 'patient', from: 9, likes: 'tea', about: 'Makes cups with thumbprints', wish: 'Happy with every bowl',
+    trait: 'Potter', says: { hello: ['Is this one of mine?'], waits: ['The glaze has tiny stars.'], glad: ['It fits my paws!'], fine: ['I know that clay.'] },
+  },
+  tora: {
+    name: 'Tora', habit: 'nap', from: 11, likes: 'cushion', about: 'Finishes work at sunrise', wish: 'Before the nap, or silky foam to wake up to',
+    trait: 'Night guard', says: { hello: ['My shift just ended.'], waits: ['Just resting one eye.'], glad: ['The sun is up!'], fine: ['Five more minutes…'] },
+  },
+  sora: {
+    name: 'Sora', habit: 'chat', from: 12, likes: 'swing', about: 'Flies kites from the bridge', wish: 'Never serve while alone',
+    trait: 'Kite maker', says: { hello: ['Look up! The blue one!'], waits: ['The wind is turning.'], glad: ['We all saw it fly!'], fine: ['Home before rain.'] },
+  },
+  ume: {
+    name: 'Ume', habit: 'hum', from: 17, likes: 'chime', about: 'Tunes the station bells', wish: 'Silky foam for a song',
+    trait: 'Whistler', says: { hello: ['Do you hear an A?'], waits: ['Ding, dong, ding…'], glad: ['Perfect pitch!'], fine: ['One note higher.'] },
+  },
+  nori: {
+    name: 'Nori', habit: 'sweet', from: 18, likes: 'bench', about: 'Saves the first bite for luck', wish: 'Send the treat before the tea',
+    trait: 'Baker', says: { hello: ['Something sweet first?'], waits: ['Smells like my oven.'], glad: ['A lucky first bite!'], fine: ['Crumbs for later.'] },
+  },
+  suzu: {
+    name: 'Suzuha', habit: 'chilly', from: 20, likes: 'bath', about: 'Knits mittens on cold trains', wish: 'Serve while it steams',
+    trait: 'Knitter', says: { hello: ['What size are your paws?'], waits: ['Knit one, purl two.'], glad: ['Warm all the way!'], fine: ['A stitch for you.'] },
+  },
+  rin: {
+    name: 'Rin', habit: 'dreamy', from: 21, likes: 'pond', about: 'Writes one line each morning', wish: 'Serve while it steams',
+    trait: 'Poet', says: { hello: ['A word for green…'], waits: ['Moss? Fern? Jade?'], glad: ['A poem in a cup!'], fine: ['One more line.'] },
+  },
+  mikan: {
+    name: 'Mikan', habit: 'gourmet', from: 23, likes: 'maple', about: 'Tastes tea like ripe fruit', wish: 'Only silky foam',
+    trait: 'Orchardist', says: { hello: ['A hint of orange?'], waits: ['I smell a blossom.'], glad: ['Just ripe!'], fine: ['A little tart.'] },
+  },
+  kai: {
+    name: 'Kai', habit: 'hurry', from: 24, likes: 'stones', about: 'Races the last train home', wish: 'Serve while it steams',
+    trait: 'Cyclist', says: { hello: ['My bike is outside!'], waits: ['Still on time…'], glad: ['I can beat the train!'], fine: ['Time to pedal.'] },
+  },
+  aoi: {
+    name: 'Aoi', habit: 'cheer', from: 27, likes: 'lights', about: 'Puts on shows at dusk', wish: 'Cheers for silky foam',
+    trait: 'Puppeteer', says: { hello: ['Front row for you!'], waits: ['Ready, little fox?'], glad: ['A standing ovation!'], fine: ['Curtain down!'] },
+  },
+  fumi: {
+    name: 'Fumi', habit: 'giving', from: 31, likes: 'lantern', about: 'Leaves notes in borrowed books', wish: 'Serve somebody else first',
+    trait: 'Bookbinder', says: { hello: ['You go ahead.'], waits: ['One more page.'], glad: ['We can share a story.'], fine: ['A lovely ending.'] },
+  },
+  hoshi: {
+    name: 'Hoshi', habit: 'impatient', from: 32, likes: 'fountain', about: 'Hates to miss a shooting star', wish: 'Serve while it steams, or stroke her',
+    trait: 'Stargazer', says: { hello: ['The sky is clear!'], waits: ['Any minute now…'], glad: ['I made a wish!'], fine: ['There it goes!'] },
+  },
+  tama: {
+    name: 'Tama', habit: 'grumpy', from: 37, likes: 'tea', about: 'Measures everything twice', wish: 'Water poured just right, to the line',
+    trait: 'Clockmaker', says: { hello: ['Right to the mark.'], waits: ['Tick. Tock.'], glad: ['Exactly right.'], fine: ['Off by a whisker.'] },
+  },
+  kinako: {
+    name: 'Kinako', habit: 'encore', from: 35, likes: 'bench', about: 'Designs a hat with every cup', wish: 'Bring the second one warm',
+    trait: 'Milliner', says: { hello: ['Two ideas today!'], waits: ['A brim or a bow?'], glad: ['Two hats it is!'], fine: ['A tiny beret.'] },
+  },
+  ame: {
+    name: 'Ame', habit: 'chat', from: 38, likes: 'pond', about: 'Records the sound of rain', wish: 'Never serve while alone',
+    trait: 'Rain watcher', says: { hello: ['Hear that roof?'], waits: ['It was louder in May.'], glad: ['We sound like rain!'], fine: ['A drop on my nose.'] },
+  },
+  maru: {
+    name: 'Maru', habit: 'nap', from: 44, likes: 'swing', about: 'Sleeps through every stop', wish: 'Before the nap, or silky foam to wake up to',
+    trait: 'Dreamer', says: { hello: ['Wake me at the pier.'], waits: ['This is my stop… zzz.'], glad: ['I made it!'], fine: ['The next stop, then.'] },
+  },
+  kiri: {
+    name: 'Kiri', habit: 'gourmet', from: 47, likes: 'maple', about: 'Picks leaves before the mist lifts', wish: 'Only silky foam',
+    trait: 'Tea grower', says: { hello: ['Just the tender tips.'], waits: ['The dew is drying.'], glad: ['Soft as morning mist.'], fine: ['I taste the hills.'] },
+  },
+  shio: {
+    name: 'Shio', habit: 'patient', from: 50, likes: 'stones', about: 'Collects sea glass at low tide', wish: 'Happy with every bowl',
+    trait: 'Beachcomber', says: { hello: ['I found a blue one.'], waits: ['Plenty of time.'], glad: ['Smooth as sea glass!'], fine: ['A shell for you.'] },
+  },
+  botan: {
+    name: 'Botan', habit: 'chilly', from: 51, likes: 'bath', about: 'Brings petals in her pockets', wish: 'Serve while it steams',
+    trait: 'Florist', says: { hello: ['Peonies for the truck!'], waits: ['Cold paws, warm heart.'], glad: ['Spring in a bowl!'], fine: ['A petal fell in!'] },
+  },
+  koi: {
+    name: 'Koi', habit: 'hum', from: 57, likes: 'fountain', about: 'Plays for the fish at dusk', wish: 'Silky foam for a song',
+    trait: 'Flutist', says: { hello: ['A tune for the pond?'], waits: ['They like the low notes.'], glad: ['Even the fish danced!'], fine: ['A quiet encore.'] },
+  },
 };
 
-/** The order of the pages: as you meet them on the road. */
+/** The original book followed by neighbours from return trips. */
 export const REGULARS = Object.keys(GUESTS) as readonly GuestId[];
 
 /** A friend's little greeting once settled. Direction is in the sign of the strength.
@@ -204,4 +284,24 @@ export const MANNERS: Readonly<Record<GuestId, Manner>> = {
   chiyo:   { move: 'sway',   strength: 0.46, beats: 3, seconds: 1.85, sip: 0.38 },
   mugi:    { move: 'peek',   strength: -0.95, beats: 2, seconds: 1.25, sip: 0.24 },
   natsu:   { move: 'tilt',   strength: 0.92, beats: 1, seconds: 1.06, sip: 0.28 },
+  momo: { move: 'nod', strength: 0.51, beats: 1, seconds: 0.97, sip: 0.08 },
+  tora: { move: 'doze', strength: -0.53, beats: 2, seconds: 1.01, sip: 0.12 },
+  sora: { move: 'spring', strength: 0.55, beats: 3, seconds: 1.05, sip: 0.16 },
+  ume: { move: 'sway', strength: -0.57, beats: 1, seconds: 1.09, sip: 0.20 },
+  nori: { move: 'peek', strength: 0.59, beats: 2, seconds: 1.13, sip: 0.24 },
+  suzu: { move: 'blink', strength: -0.61, beats: 3, seconds: 1.17, sip: 0.28 },
+  rin: { move: 'tilt', strength: 0.63, beats: 1, seconds: 1.21, sip: 0.32 },
+  mikan: { move: 'nod', strength: -0.65, beats: 2, seconds: 1.25, sip: 0.36 },
+  kai: { move: 'doze', strength: 0.67, beats: 3, seconds: 1.29, sip: 0.40 },
+  aoi: { move: 'spring', strength: -0.69, beats: 1, seconds: 1.33, sip: 0.44 },
+  fumi: { move: 'sway', strength: 0.71, beats: 2, seconds: 1.37, sip: 0.48 },
+  hoshi: { move: 'peek', strength: -0.73, beats: 3, seconds: 1.41, sip: 0.08 },
+  tama: { move: 'blink', strength: 0.75, beats: 1, seconds: 1.45, sip: 0.12 },
+  kinako: { move: 'tilt', strength: -0.77, beats: 2, seconds: 1.49, sip: 0.16 },
+  ame: { move: 'nod', strength: 0.79, beats: 3, seconds: 1.53, sip: 0.20 },
+  maru: { move: 'doze', strength: -0.81, beats: 1, seconds: 1.57, sip: 0.24 },
+  kiri: { move: 'spring', strength: 0.83, beats: 2, seconds: 1.61, sip: 0.28 },
+  shio: { move: 'sway', strength: -0.85, beats: 3, seconds: 1.65, sip: 0.32 },
+  botan: { move: 'peek', strength: 0.87, beats: 1, seconds: 1.69, sip: 0.36 },
+  koi: { move: 'blink', strength: -0.89, beats: 2, seconds: 1.73, sip: 0.40 },
 };

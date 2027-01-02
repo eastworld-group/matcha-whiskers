@@ -429,12 +429,12 @@ export class DayRun {
   }
 
   /** The same guests with the same drinks, saved when cake still stood where the food of the place stands now. */
-  private onlyFoodChanged(plan: string): boolean {
+  private onlyFoodChanged(plan: string, visitors = this.visitors, seats = this.state.tables.length): boolean {
     if (typeof plan !== 'string' || !specialOn(this.plan)) return false;
-    const start = `${this.plan.day}:${this.state.tables.length}:`;
+    const start = `${this.plan.day}:${seats}:`;
     const kept = plan.slice(start.length).split(',');
     const foods = ['', 'cake', 'dango', 'taiyaki'];
-    return plan.startsWith(start) && kept.length === this.visitors.length && this.visitors.every(({ guest, drink, second = '', draw = '' }, i) =>
+    return plan.startsWith(start) && kept.length === visitors.length && visitors.every(({ guest, drink, second = '', draw = '' }, i) =>
       foods.some((food) => kept[i] === guest + drink + food + second + draw));
   }
 
@@ -2425,13 +2425,22 @@ export class DayRun {
     state.stations = stationsFor(plan, state.upgrades);
     const savedSeats = saved?.tables?.length;
     let more = this.power('tables');
-    const guests = state.upgrades.couple ? plan.guests.filter(({ guest }) => GUESTS[guest].habit !== 'couple') : plan.guests;
+    let guests = state.upgrades.couple ? plan.guests.filter(({ guest }) => GUESTS[guest].habit !== 'couple') : plan.guests;
     // A table bought while visiting home takes effect next day. A shared
     // terrace can have six seats at several upgrade levels, so match the orders too.
     if (saved && savedSeats) {
-      for (let level = more - 1; level >= 0; level--) {
+      // A returning player may still be serving the previous cast. Keep those
+      // exact orders until tomorrow, even after a second mid-day save.
+      const previous = guests.some(v => v.prior) ? guests.map(v => v.prior ? { ...v, guest: v.prior } : v) : undefined;
+      for (let level = more; level >= 0; level--) {
         const n = plan.tables + level;
         if (savedSeats !== n && savedSeats !== capacity(n, true)) continue;
+        const prior = previous && withMore(previous, level * MORE_GUESTS);
+        if (previous && prior && (saved.plan === this.signature(prior, savedSeats) || this.onlyFoodChanged(saved.plan, prior, savedSeats))) {
+          guests = previous;
+          more = level;
+          break;
+        }
         if (saved.plan === this.signature(withMore(guests, level * MORE_GUESTS), savedSeats)) {
           more = level;
           break;

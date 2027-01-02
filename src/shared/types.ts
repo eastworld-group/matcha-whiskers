@@ -209,7 +209,8 @@ export interface GameEvents {
 
 /** board: the player chooses the tastes of the day, after the morning story. film: the end of the whole road. */
 export type Screen = 'story' | 'board' | 'service' | 'dayEnd' | 'film';
-export type GuestId = 'kasa' | 'mochi' | 'kuri' | 'goma' | 'postie' | 'yuzu' | 'anko' | 'kabocha' | 'ohagi' | 'yuki' | 'kumo' | 'sakura' | 'tako' | 'umi' | 'goya' | 'nami' | 'tsuyu' | 'shika' | 'gen' | 'fuku' | 'minato' | 'kaede' | 'yone' | 'haru' | 'natsu' | 'yama' | 'ringo' | 'sasa' | 'chiyo' | 'mugi';
+export type GuestId = 'kasa' | 'mochi' | 'kuri' | 'goma' | 'postie' | 'yuzu' | 'anko' | 'kabocha' | 'ohagi' | 'yuki' | 'kumo' | 'sakura' | 'tako' | 'umi' | 'goya' | 'nami' | 'tsuyu' | 'shika' | 'gen' | 'fuku' | 'minato' | 'kaede' | 'yone' | 'haru' | 'natsu' | 'yama' | 'ringo' | 'sasa' | 'chiyo' | 'mugi'
+  | 'momo' | 'tora' | 'sora' | 'ume' | 'nori' | 'suzu' | 'rin' | 'mikan' | 'kai' | 'aoi' | 'fumi' | 'hoshi' | 'tama' | 'kinako' | 'ame' | 'maru' | 'kiri' | 'shio' | 'botan' | 'koi';
 export type DrinkId = 'usucha' | 'latte' | 'iced' | 'float' | 'strawberry' | 'honey' | 'hojicha' | 'ube' | 'sugar' | 'sesame' | 'lemon' | 'honeylemon' | 'chestnut' | 'snowcheese' | 'spring';
 export type SpecialId = 'ricecake' | 'takoyaki' | 'maplecake' | 'pie' | 'zunda' | 'teadumpling';
 export type SweetId = 'dango' | 'cake' | 'taiyaki' | SpecialId;

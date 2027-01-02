@@ -6,6 +6,10 @@ export const CAST: Readonly<Record<Speaker, string>> = {
   kasa: 'Kasa', mochi: 'Mochi', kuri: 'Kuri', goma: 'Goma', postie: 'Postie', yuzu: 'Yuzu', anko: 'Anko', kabocha: 'Kabocha', ohagi: 'Ohagi',
   yuki: 'Yuki', kumo: 'Kumo', sakura: 'Sakura', tako: 'Tako', umi: 'Umi', goya: 'Goya', nami: 'Nami', tsuyu: 'Tsuyu', shika: 'Shika', gen: 'Gen', fuku: 'Fuku', minato: 'Minato', kaede: 'Kaede', pon: 'Pon', yone: 'Yone', haru: 'Haru', natsu: 'Natsu', kisha: 'Night train driver',
   yama: 'Yama', ringo: 'Ringo', sasa: 'Sasa', chiyo: 'Chiyo', mugi: 'Mugi',
+  momo: 'Momo', tora: 'Tora', sora: 'Sora', ume: 'Ume', nori: 'Nori',
+  suzu: 'Suzuha', rin: 'Rin', mikan: 'Mikan', kai: 'Kai', aoi: 'Aoi',
+  fumi: 'Fumi', hoshi: 'Hoshi', tama: 'Tama', kinako: 'Kinako', ame: 'Ame',
+  maru: 'Maru', kiri: 'Kiri', shio: 'Shio', botan: 'Botan', koi: 'Koi',
 };
 
 /** Told by nobody. */

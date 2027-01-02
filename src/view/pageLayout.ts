@@ -41,7 +41,8 @@ export const CHOSEN_TEXT = { x: -23, w: 226 };
 export const GRID = { x: -128, y: -80, w: 85, h: 95, columns: 5, cardW: 78, cardH: 89 };
 /** Cards on one page of the book, and the button that turns the page. */
 export const leaves = (): number => Math.ceil(REGULARS.length / (GRID.columns * 3));
-export const LEAF = Math.ceil(REGULARS.length / leaves());
+// New neighbours keep earlier friends on their familiar pages.
+export const LEAF = GRID.columns * 3;
 export const TURN: Box = { x: 136, y: -140, w: 82, h: 48 };
 export const leafOf = (i: number): number => Math.floor(i / LEAF);
 export const NOTE: Box = { x: 214.5, y: 23, w: 241, h: 262 };

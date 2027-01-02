@@ -172,9 +172,10 @@ export class BookView extends Page {
 
   private fill(friends: DaySnapshot['friends']): void {
     this.changed = false;
-    // Opens at the newest page.
+    // The guest book keeps old pages in place when we add neighbours.
     if (!this.chosen) {
-      const newest = REGULARS.reduce((last, guest, i) => (friends[guest] !== undefined ? i : last), -1);
+      const newest = REGULARS.reduce((last, guest, i) =>
+        friends[guest] !== undefined && (last < 0 || GUESTS[guest].from >= GUESTS[REGULARS[last]!].from) ? i : last, -1);
       this.chosen = REGULARS[Math.max(0, newest)]!;
       this.leaf = Math.max(0, leafOf(newest));
     }
