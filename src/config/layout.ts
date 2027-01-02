@@ -18,6 +18,8 @@ export interface Box {
 }
 
 export interface Layout {
+  /** Pair neighbouring place settings on a single low table. */
+  readonly shared?: boolean;
   readonly width: number;
   readonly height: number;
   /** Canvas pixels per CSS pixel. */
@@ -78,7 +80,7 @@ const BOWL_ABOVE = 0.84;
 const GAP = 7;
 
 /** `width` is the long side: whoever holds the phone upright sees the game turned, see `src/game/page.ts`. */
-export function computeLayout(width: number, height: number, safe: Insets, pixelRatio: number): Layout {
+export function computeLayout(width: number, height: number, safe: Insets, pixelRatio: number, shared = false): Layout {
   const density = Math.min(pixelRatio, MAX_DENSITY, Math.sqrt(MAX_CANVAS_PIXELS / (width * height)));
   const innerWidth = width - safe.left - safe.right;
   const innerHeight = height - safe.top - safe.bottom;
@@ -97,7 +99,7 @@ export function computeLayout(width: number, height: number, safe: Insets, pixel
   return {
     width,
     height,
-    density,
+    shared, density,
     safe,
     ui,
     stage,
@@ -161,10 +163,25 @@ export function walkerHeight(layout: Layout, v: number, tables: number, chasen =
   return guestHeight(layout, tables) * (chasen ? (tables === 1 ? 1.25 : 1.5) : 1.35) * nearness(v);
 }
 
+/** The saved table number identifies a place setting. Sharing changes furniture,
+ * never an order, its delivery address, the queue limit or the other cat's coins. */
+export function sharesTable(layout: Layout, seat: number, count: number): boolean {
+  return !!layout.shared && seat >= 0 && seat < count && (seat ^ 1) < count;
+}
+
+export function seatSpot(layout: Layout, seat: number, count: number): Spot {
+  const a = tableSpot(seat, count);
+  if (!sharesTable(layout, seat, count)) return a;
+  const b = tableSpot(seat ^ 1, count);
+  // Keep space for two order slips, even on the narrowest landscape phone.
+  const gap = Math.min(Math.abs(a.u - b.u), Math.max(0.15, guestHeight(layout, count) * 1.64 / layout.view.w));
+  return { u: (a.u + b.u + (seat % 2 ? gap : -gap)) / 2, v: Math.max(a.v, b.v) };
+}
+
 /** A low table, by the middle of its feet. */
 export function tablePlace(layout: Layout, table: number, tables: number): { x: number; y: number; w: number; h: number } {
   const w = guestHeight(layout, tables) * 1.22;
-  return { ...spotPlace(layout, tableSpot(table, tables)), w, h: w * 0.48 };
+  return { ...spotPlace(layout, seatSpot(layout, table, tables)), w, h: w * 0.48 };
 }
 
 /** A single cup is centred. Two items leave room for one another and their steam. */
@@ -211,6 +228,18 @@ const CHEEK = 0.2;
 
 /** The order slip above a guest, by centre. `tall` leaves room for something high on the head, as far as the screen has it. */
 export function slipPlace(layout: Layout, table: number, tables: number, items: number, tall = 0): Box {
+  const note = singleSlip(layout, table, tables, items, tall);
+  if (!layout.shared || tables < 4) return note;
+  // A narrow phone can push the outer cards in under the HUD. Reserve enough
+  // width for a two-item order at every seat before centring the inner cards.
+  const left = singleSlip(layout, 0, tables, 2, tall);
+  const right = singleSlip(layout, tables - 1, tables, 2, tall);
+  // With four or five places a wide card may sit beside its guest. Keep
+  // all centres on the same spacing, including narrow cards and habit signs.
+  return { ...note, x: left.x + table * (right.x - left.x) / (tables - 1) };
+}
+
+function singleSlip(layout: Layout, table: number, tables: number, items: number, tall: number): Box {
   const { x, y, height } = guestPlace(layout, table, tables);
   const h = Math.max(36, height * (tables === 1 ? 0.5 : 0.6));
   const w = h * (items > 1 ? 1.62 : 0.98);
@@ -238,6 +267,10 @@ export function tableTouch(layout: Layout, table: number, tables: number): Box {
   const slip = slipPlace(layout, table, tables, 1);
   const top = slip.y - slip.h / 2;
   const bottom = Math.min(view.y + view.h, y + view.h * 0.06);
+  if (sharesTable(layout, table, tables)) {
+    const other = tablePlace(layout, table ^ 1, tables);
+    return { x, y: (top + bottom) / 2, w: Math.abs(other.x - x), h: bottom - top };
+  }
   const step = tables > 1 ? Math.abs(tableSpot(1, tables).u - tableSpot(0, tables).u) : 0.3;
   return { x, y: (top + bottom) / 2, w: view.w * Math.min(step, 0.2), h: bottom - top };
 }

@@ -124,7 +124,7 @@ export function festivalSlip(layout: Layout, table: number, tables: number, item
   const end = slipPlace(layout, tables - 1, tables, 2);
   const start = slipPlace(layout, 0, tables, 2);
   const y = Math.max(usual.y, high.y + high.h * slip.clearance + usual.h / 2 + slip.edge);
-  const x = start.x + table * (end.x - start.x) / (tables - 1);
+  const x = layout.shared ? usual.x : start.x + table * (end.x - start.x) / (tables - 1);
   return { x, y, w: usual.w, h: usual.h };
 }
 

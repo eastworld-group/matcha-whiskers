@@ -1,10 +1,10 @@
 import type * as Phaser from 'phaser';
 import { CONTEST } from '../config/content';
 import { distance, gameSpot, tableSpot } from '../config/floor';
-import { guestHeight, type Layout } from '../config/layout';
+import { seatSpot, guestHeight, type Layout } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { DaySnapshot, Spot } from '../shared/types';
-import { clamp01, follow, lerp, smooth } from './motion';
+import { CALM, clamp01, follow, lerp, smooth } from './motion';
 import { fit, picture, swap, toolArt } from './pictures';
 import { DEPTH, floorDepth, type DayView } from './View';
 
@@ -13,17 +13,19 @@ const HARU = ['haru-wait', 'haru-wait-blink', 'haru-walk', 'haru-step'] as const
 const NATSU = ['natsu-wait', 'natsu-wait-blink', 'natsu-walk', 'natsu-step'] as const;
 
 /** Across a small gap, otherwise on the nearer player's table. Never on a third table. */
-export function boardSpot(tables: readonly [number, number], count: number, home: Spot): Spot {
-  const a = tableSpot(tables[0], count);
-  const b = tableSpot(tables[1], count);
+export function boardSpot(tables: readonly [number, number], count: number, home: Spot, layout?: Layout): Spot {
+  const at = (i: number) => layout ? seatSpot(layout, i, count) : tableSpot(i, count);
+  const a = at(tables[0]);
+  const b = at(tables[1]);
   if (Math.abs(a.u - b.u) > motion.gap) return distance(a, home) < distance(b, home) ? a : b;
   return { u: (a.u + b.u) / 2, v: Math.max(a.v, b.v) };
 }
 
 /** Where the two watch the game: at a board between two tables, or in the gap beside its table, a step in front. Never behind a guest. */
-export function watchSpot(board: Spot, count: number, home: Spot): Spot {
+export function watchSpot(board: Spot, count: number, home: Spot, layout?: Layout): Spot {
+  const at = (i: number) => layout ? seatSpot(layout, i, count) : tableSpot(i, count);
   for (let i = 0; i < count; i++) {
-    if (tableSpot(i, count).u !== board.u) continue;
+    if (at(i).u !== board.u) continue;
     const half = (tableSpot(1, count).u - tableSpot(0, count).u) / 2;
     const right = home.u >= board.u && board.u + half <= motion.edge;
     return { u: board.u + (right ? half : -half), v: board.v + motion.before };
@@ -60,6 +62,7 @@ export class GameView implements DayView {
   private day = 0;
   private landed = 0;
   private facing = 0;
+  private moved = false;
 
   constructor(scene: Phaser.Scene) {
     this.haru = picture(scene, HARU[0]).setVisible(false);
@@ -73,6 +76,7 @@ export class GameView implements DayView {
 
   layout(layout: Layout): void {
     this.place = layout;
+    this.moved = true;
   }
 
   update({ game, day, upgrades, screen, tables, tasting }: DaySnapshot, dtMs: number): void {
@@ -90,11 +94,12 @@ export class GameView implements DayView {
     this.clock += dt;
     const count = tables.length;
     const home = gameSpot(count, CONTEST.has(day));
-    if (game && !this.goal) {
-      this.goal = boardSpot(game.tables, count, home);
-      this.stand = watchSpot(this.goal, count, home);
+    if (game && (!this.goal || this.moved)) {
+      if (!this.goal) this.landed = 0;
+      this.moved = false;
+      this.goal = boardSpot(game.tables, count, home, this.place);
+      this.stand = watchSpot(this.goal, count, home, this.place);
       swap(this.board, toolArt('gameSkill', upgrades));
-      this.landed = 0;
       this.facing = this.stand.u < home.u ? -1 : 1;
     }
     const before = this.trip;
@@ -141,10 +146,12 @@ export class GameView implements DayView {
     const step = this.clock * motion.steps + phase;
     const closed = (this.clock + phase * blink.every) % blink.every < blink.closed;
     swap(image, walks ? frames[Math.floor(step * 2) % 2 ? 3 : 2] : frames[closed ? 1 : 0]);
-    const hop = walks ? Math.abs(Math.sin(step * Math.PI)) * tall * motion.hop : 0;
-    const breath = walks ? 0 : Math.sin((this.clock / terrace.breathSeconds + phase) * Math.PI * 2) * terrace.breath;
+    const hop = CALM ? 0 : walks ? Math.abs(Math.sin(step * Math.PI)) * tall * motion.hop : 0;
+    const breath = CALM || walks ? 0 : Math.sin((this.clock / terrace.breathSeconds + phase) * Math.PI * 2) * terrace.breath;
     const size = tall / image.height;
-    image.setPosition(x, y - hop).setDepth(floorDepth(v, 2))
+    const lean = !this.goal && !walks ? (phase ? -1 : 1) * Math.max(0, Math.cos(this.clock * TUNING.acting.wag / 2))
+      : walks ? Math.sin(step * Math.PI) : 0;
+    image.setRotation(CALM ? 0 : lean * motion.lean).setPosition(x, y - hop).setDepth(floorDepth(v, 2))
       .setScale(size * (walks ? side : 1) * (1 - breath), size * (1 + breath));
     return hop;
   }

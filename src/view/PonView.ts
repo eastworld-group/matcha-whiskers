@@ -1,13 +1,13 @@
 import type * as Phaser from 'phaser';
 import { CONTEST } from '../config/content';
-import { MOST_TABLES, ponSpot, tableSpot } from '../config/floor';
-import { guestHeight, type Layout, spotPlace, tablePlace } from '../config/layout';
+import { MOST_TABLES, ponSpot } from '../config/floor';
+import { seatSpot, guestHeight, type Layout, spotPlace, tablePlace } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import { isDrink } from '../logic/DayRun';
 import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents } from '../shared/types';
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
-import { lerp, pop, smooth } from './motion';
+import { CALM, lerp, smooth } from './motion';
 import { INK } from './palette';
 import { blink, picture, swap } from './pictures';
 import { type DayView, floorDepth } from './View';
@@ -81,7 +81,7 @@ export class PonView implements DayView {
     let walks = false;
     if (day.water) {
       // He is there a moment before he puts it down.
-      const seat = tableSpot(day.water.table, count);
+      const seat = seatSpot(place, day.water.table, count);
       const way = smooth(Math.min(1, day.water.progress * motion.early));
       // At the last table there is only room on its left.
       this.u = lerp(home.u, seat.u + (seat.u > motion.beside.last ? -motion.beside.u : motion.beside.u), way);
@@ -101,13 +101,22 @@ export class PonView implements DayView {
     const { x, y } = spotPlace(place, { u: this.u, v: this.v });
     const tall = guestHeight(place, count);
     const size = tall / motion.canvas;
-    const hop = walks ? Math.abs(Math.sin(this.steps * Math.PI)) * motion.hop : this.happy > 0 ? Math.abs(Math.sin(this.happy * motion.joy)) * motion.hop * 2 : 0;
-    const breath = walks ? 0 : Math.sin(this.clock * motion.breathing) * motion.breath;
+    const hop = CALM ? 0 : walks ? Math.abs(Math.sin(this.steps * Math.PI)) * motion.hop : this.happy > 0 ? Math.abs(Math.sin(this.happy * motion.joy)) * motion.hop * 2 : 0;
+    const breath = CALM || walks ? 0 : Math.sin(this.clock * motion.breathing) * motion.breath;
     const depth = floorDepth(this.v);
-    image.setPosition(x, y - hop * tall).setScale(size * (walks ? this.side : 1) * (1 - breath), size * (1 + breath)).setDepth(depth);
+    const deliver = !CALM && day.water ? smooth((day.water.progress * motion.early - 1) / (motion.early - 1)) : 0;
+    const tilt = CALM ? 0 : walks ? Math.sin(this.steps * Math.PI) * TUNING.acting.roll : deliver * TUNING.acting.bow;
+    image.setRotation(tilt * this.side).setPosition(x, y - hop * tall).setScale(size * (walks ? this.side : 1) * (1 - breath), size * (1 + breath)).setDepth(depth);
     shadow.setPosition(x, y).setScale((tall / 150) * this.art.unit).setDepth(depth - 0.002);
     glass.setVisible(day.water !== null);
-    if (day.water) glass.setPosition(x + this.side * tall * motion.glass.x, y - (motion.glass.y + hop) * tall).setScale((tall * motion.glass.tall) / glass.height).setDepth(depth + 0.001);
+    if (day.water) {
+      const seat = tablePlace(place, day.water.table, count);
+      const lx = lerp(x + this.side * tall * motion.glass.x, seat.x + seat.w * motion.table.x, deliver);
+      const ly = lerp(y - (motion.glass.y + hop) * tall, seat.y - seat.h * motion.table.y, deliver);
+      glass.setPosition(lx, ly - Math.sin(deliver * Math.PI) * tall * TUNING.acting.lift)
+        .setScale(lerp(tall * motion.glass.tall, seat.h * motion.table.tall, deliver) / glass.height)
+        .setDepth(deliver ? floorDepth(seatSpot(place, day.water.table, count).v, 1) : depth + 0.001);
+    }
   }
 
   destroy(): void {
@@ -125,7 +134,7 @@ export class PonView implements DayView {
       if (one.age === Infinity) return;
       one.age += dt;
       const { x, y, w, h } = tablePlace(this.place!, table, count);
-      one.image.setPosition(x + w * motion.table.x, y - h * motion.table.y).setScale(((h * motion.table.tall) / one.image.height) * pop(one.age * motion.pop)).setDepth(floorDepth(tableSpot(table, count).v, 1));
+      one.image.setPosition(x + w * motion.table.x, y - h * motion.table.y).setScale(((h * motion.table.tall) / one.image.height) * (CALM ? 1 : 1 + TUNING.acting.lift * Math.sin(Math.min(1, one.age * motion.pop) * Math.PI))).setDepth(floorDepth(seatSpot(this.place!, table, count).v, 1));
     });
   }
 }
