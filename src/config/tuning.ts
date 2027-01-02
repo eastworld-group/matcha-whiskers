@@ -1143,7 +1143,10 @@ export const TUNING = {
       bead: 0.63, wakeAlpha: 0.4,
     },
   },
+  aroma: { seconds: 0.86, blink: 0.22, lift: 0.042, nod: 0.67, ear: 0.18, tilt: 0.12, sniff: 0.38, every: 6.8 },
   effects: {
+    garnish: { count: 7, radius: 52, lift: 40, life: 0.56, delay: 0.028, speed: 105, gravity: 395, drift: 53, shrink: 0.44, scale: 0.92 },
+    foam: { count: 8, radius: 66, lift: 34, life: 0.68, delay: 0.042, rise: 56 },
     /** Chance that a stroke shows a word, and shortest gap between words in seconds. */
     wordChance: 0.22,
     wordGap: 0.9,

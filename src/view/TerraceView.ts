@@ -14,7 +14,7 @@ import { Drawings } from './drawing';
 import { gameHop } from './GameView';
 import { drawHabit, drawNote, drawTalk, drawZ, HABITS } from './habitSigns';
 import { SHOW_EGGS } from './MilkCat';
-import { follow, lerp, pop, smooth } from './motion';
+import { CALM as reducedMotion, follow, lerp, pop, smooth } from './motion';
 import { Greeting, Greetings, sipTime } from './moments';
 import { INK, PAINT } from './palette';
 import { ART, type ArtName, evenHead, STANDS } from '../config/art';
@@ -82,6 +82,7 @@ interface Actor {
   readonly burst: Image;
   joyAge: number;
   wait: WaitingMood;
+  aromaAge: number;
   brightAge: number;
   delightAge: number;
   readonly glint: Image;
@@ -169,7 +170,7 @@ export class TerraceView implements DayView {
       shadow: art.image('shadow').setVisible(false),
       burst: art.image('burst').setVisible(false),
       joyAge: Infinity,
-      wait: 'happy', brightAge: Infinity, delightAge: Infinity,
+      wait: 'happy', aromaAge: Infinity, brightAge: Infinity, delightAge: Infinity,
       glint: art.image('glint').setVisible(false),
       stars: [art.image('star').setVisible(false), art.image('star').setVisible(false)] as const,
       cat: softCat(scene, i / MAX_GUESTS),
@@ -183,6 +184,11 @@ export class TerraceView implements DayView {
       x: 0, y: 0, fromX: 0, fromY: 0, age: 0, table: -1, seat: -1, rewrite: false,
     }));
     this.offs = [
+      bus.on('sent', ({ parcel }) => {
+        if (!isDrink(parcel.item) || reducedMotion) return;
+        const guest = this.actors.find(actor => actor.id && actor.table === parcel.table);
+        if (guest) guest.aromaAge = 0;
+      }),
       bus.on('guestServed', ({ table }) => this.served(table)),
       bus.on('pet', ({ table }) => {
         if (table < 0) return;
@@ -393,7 +399,7 @@ export class TerraceView implements DayView {
     actor.slip.shown = 0;
     actor.petAge = actor.joyAge = actor.noAge = Infinity;
     actor.wait = 'happy';
-    actor.brightAge = actor.delightAge = Infinity;
+    actor.aromaAge = actor.brightAge = actor.delightAge = Infinity;
     // A saved guest with cool tea has already had time to settle in.
     actor.satAge = guest.stage === 'waiting' && guest.warmth <= waiting.looking ? waiting.calm : 0;
     actor.mood = '';
@@ -412,6 +418,7 @@ export class TerraceView implements DayView {
     actor.age += dt;
     actor.petAge += dt;
     actor.noAge += dt;
+    actor.aromaAge += dt;
     actor.brightAge += dt;
     actor.delightAge = celebration(guest, day.day);
     actor.table = guest.stage === 'waiting' ? guest.table : -1;
@@ -555,6 +562,13 @@ export class TerraceView implements DayView {
       else if (guest.asleep) cat.show(known(`${guest.guest}-nap`, `${guest.guest}-wait`));
       else if (greetingNow) cat.show(greeting.blink ? known(`${guest.guest}-wait-blink`, `${guest.guest}-wait`) : `${guest.guest}-wait`);
       else cat.show(blink(`${guest.guest}-wait`, clock, phase));
+      const aroma = TUNING.aroma;
+      const excited = !happy && !guest.asleep && !sad && !playing && !petted && !greetingNow && actor.aromaAge < aroma.seconds;
+      const sniff = ((actor.satAge + phase * aroma.every) % aroma.every) / aroma.sniff;
+      const curious = !reducedMotion && !happy && !coming && !sad && !playing && !guest.asleep && !greetingNow &&
+        !petted && !guest.holds && actor.noAge >= motion.noSeconds && sniff < 1;
+      if (excited && actor.aromaAge > aroma.blink) cat.show(`${guest.guest}-happy`);
+      else if (curious) cat.show(known(`${guest.guest}-wait-blink`, `${guest.guest}-wait`));
       const cheer = happy && !sipping && !turning ? Math.abs(Math.sin(guest.progress * Math.PI * motion.happyHops)) * motion.happyHop * (1 - guest.progress * 0.6) : 0;
       const { rock, hops, gaze } = RHYTHMS[guest.habit ?? 'patient'] ?? CALM;
       const swing = Math.sin((clock / (motion.rockSeconds / rock) + phase) * TAU);
@@ -630,6 +644,15 @@ export class TerraceView implements DayView {
         actor.gameLean = follow(actor.gameLean, 0, play.ease, dt);
         actor.gameHop = follow(actor.gameHop, 0, play.ease, dt);
         if (Math.abs(actor.gameLean) + actor.gameHop < 0.001) actor.gameLean = actor.gameHop = 0;
+      }
+      if (excited || curious) {
+        const t = excited ? actor.aromaAge / aroma.seconds : sniff;
+        const pulse = Math.sin(t * Math.PI);
+        pose.tilt += pulse * manner.strength * aroma.tilt;
+        pose.ear += Math.sin(t * TAU) * aroma.ear;
+        pose.nod += pulse * aroma.nod;
+        if (excited) hop += Math.abs(Math.sin(t * Math.PI * manner.beats)) * (1 - t) * aroma.lift;
+        else hop -= pulse * aroma.lift / 2;
       }
       pose.sway += actor.gameLean;
       pose.tilt += actor.gameLean;
