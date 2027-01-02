@@ -266,3 +266,20 @@ it.each([1,70])('loads one background file per idle turn in first-use order and 
     vi.unstubAllGlobals();
   }
 });
+
+it('can leave the later cast and garden on disk until a visit', () => {
+  const resident = castFor(DAYS[0]!);
+  const scene = {
+    textures: { exists: (name: ArtName) => resident.has(name) },
+    load: { isLoading: () => false, image: (name: ArtName) => resident.add(name), start: () => {} },
+  } as unknown as Phaser.Scene;
+  const queue = new PictureQueue(scene);
+  vi.stubGlobal('requestIdleCallback', (idle: () => void) => idle());
+  try {
+    queue.after(1, 1, 2);
+    for (let i = 0; i < NAMES.length; ++i) queue.schedule();
+    expect(resident).toEqual(new Set(DAYS.slice(0, 3).flatMap(plan => [...castFor(plan)])));
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

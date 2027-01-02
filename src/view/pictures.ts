@@ -42,10 +42,10 @@ export function missingPictures(scene: Phaser.Scene, names: Iterable<ArtName> = 
 
 /** Build just one day's list at a time, away from Start and the frame that opens a day.
  * Wrap around for old saves. Yield even on an empty day to bound the work per idle turn. */
-function* roadAfter(day: number, reached: number): Generator<ArtName | null> {
+function* roadAfter(day: number, reached: number, ahead: number): Generator<ArtName | null> {
   const seen = new Set<ArtName>();
   const start = DAYS.findIndex((plan) => plan.day === day);
-  for (let i = 1; i <= DAYS.length; i++) {
+  for (let i = 1; i <= Math.min(ahead, DAYS.length); i++) {
     for (const name of castFor(DAYS[(start + i) % DAYS.length]!)) {
       if (isFilm(name) || later(name,reached) || seen.has(name)) continue;
       seen.add(name);
@@ -53,7 +53,7 @@ function* roadAfter(day: number, reached: number): Generator<ArtName | null> {
     }
     yield null;
   }
-  yield* GARDEN;
+  if (ahead >= DAYS.length) yield* GARDEN;
 }
 
 /** A selected day takes priority over the road, even in the middle of a background request. */
@@ -68,8 +68,8 @@ export class PictureQueue {
 
   constructor(private readonly scene: Phaser.Scene, private readonly filmFile = fileOf) {}
 
-  after(day: number, reached = day): void {
-    this.road = roadAfter(day, reached);
+  after(day: number, reached = day, ahead = DAYS.length): void {
+    this.road = roadAfter(day, reached, ahead);
     this.tomorrow = true;
     this.paintings = [];
     this.page = [];
