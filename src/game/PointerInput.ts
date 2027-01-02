@@ -22,6 +22,8 @@ const STALE_MS = 1000;
  * One finger works the bowl. Extra fingers are ignored, except on a button.
  */
 export class PointerInput<Button extends string> {
+  get touchingBowl(): boolean { return this.bowlFinger !== null; }
+
   private bowlFinger: number | null = null;
   private lastX = 0;
   private lastY = 0;

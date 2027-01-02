@@ -2,13 +2,17 @@ import type * as Phaser from 'phaser';
 import { BOWL_TILT, BOWL_UNITS, type Layout } from '../config/layout';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
-import type { BowlPoint, DaySnapshot, GameEvents, GameSnapshot } from '../shared/types';
+import type { BowlPoint, DaySnapshot, GameEvents, GameSnapshot, MixId } from '../shared/types';
 import { ArtSheet, box, ellipse, finish, type Pen } from './ArtSheet';
 import { CALM, clamp01, lerp, pop } from './motion';
 import { FONT, HOJICHA, INK, MATCHA, PAINT, type TeaPaint } from './palette';
 import { DEPTH, type View } from './View';
 
 const fx = TUNING.effects;
+const FLAVOURS: Record<Exclude<MixId, 'apple'>, string> = {
+  honey: '#ffc34d', ube: '#bb90de', soda: '#adede1', berry: '#f67580', sugar: '#ad6734',
+  sesame: '#53434a', lemon: '#ffe969', chestnut: '#d99a5f', spring: '#93cf5e', cheese: '#fff8cf',
+};
 const WORDS = ['swish', 'fwip', 'plip', 'Just right!'] as const;
 type Word = (typeof WORDS)[number];
 /** Over the far rim. */
@@ -48,6 +52,18 @@ export class EffectsView implements View {
     art.add('drop', box(8, 10), pen => drawDrop(pen, MATCHA));
     art.add('brown-puff', box(26), pen => drawPuff(pen, HOJICHA));
     art.add('brown-drop', box(8, 10), pen => drawDrop(pen, HOJICHA));
+    for (const [name, colour] of Object.entries(FLAVOURS)) {
+      art.add('taste-' + name, box(10), pen => {
+        const seed = name === 'sesame' || name === 'spring';
+        const bubble = name === 'soda';
+        ellipse(pen, 0, 0, seed ? 3 : 6, seed ? 7 : 6);
+        finish(pen, bubble ? null : colour, bubble ? '#fffdf0' : INK, 1.5);
+        ellipse(pen, -1, -2, 1.3, 1.8);
+        finish(pen, '#fffdf0', null);
+      });
+    }
+    this.fill('taste-honey', fx.garnish.count);
+    this.fill('taste-soda', fx.foam.count);
     art.add('sparkle', box(12), drawSparkle);
     for (const word of WORDS) art.add(word, box(word === 'Just right!' ? 84 : 46, 20), (pen) => drawWord(pen, word));
     this.fill('puff', fx.puffsPerSift * TUNING.sift.taps[0]);
@@ -56,6 +72,19 @@ export class EffectsView implements View {
     for (const word of WORDS) this.fill(word, 2);
 
     this.offs = [
+      bus.on('mix', ({ what, progress }) => {
+        if (progress === 1 && what !== 'apple' && !CALM) this.garnish(what);
+      }),
+      bus.on('foamStage', ({ stage }) => {
+        if (CALM || stage !== 3) return;
+        const f = fx.foam;
+        for (let i = 0; i < f.count; i++) {
+          const angle = i / f.count * 2 * Math.PI;
+          const bit = this.launch('taste-soda', f.radius * Math.cos(angle), f.lift * Math.sin(angle), f.life, f.delay * i);
+          bit.speedY = -f.rise;
+          bit.to = fx.garnish.shrink;
+        }
+      }),
       bus.on('peeled', ({ whole }) => { if (whole) this.sparkle(fx.pourSparkles); }),
       bus.on('sift', () => this.puff()),
       bus.on('pourEnd', ({ pour, helped }) => {
@@ -136,6 +165,20 @@ export class EffectsView implements View {
       .setPosition(bit.x, bit.y)
       .setScale(size * this.art.unit)
       .setAlpha(clamp01((1 - t) / fx.fadeShare));
+  }
+
+  private garnish(what: keyof typeof FLAVOURS): void {
+    const p = fx.garnish;
+    for (let i = 0; i < p.count; i++) {
+      const angle = Math.PI * 2 * i / p.count;
+      const bit = this.launch('taste-honey', Math.cos(angle) * p.radius, Math.sin(angle) * p.lift, p.life, i * p.delay);
+      this.art.use(bit.image, 'taste-' + what).setRotation(angle);
+      bit.speedY = -p.speed;
+      bit.speedX = Math.cos(angle) * p.drift;
+      bit.gravity = what === 'soda' ? 0 : p.gravity;
+      bit.from = p.scale;
+      bit.to = p.shrink;
+    }
   }
 
   private puff(): void {

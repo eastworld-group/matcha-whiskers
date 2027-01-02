@@ -45,6 +45,7 @@ export class RecipeView implements DayView {
   private readonly name: Text;
   private readonly tag: Phaser.GameObjects.Container;
   private readonly tagText: Text;
+  private readonly holdHint: Text;
   private readonly dish: Image;
   private readonly pair: Phaser.GameObjects.Container;
   private readonly steps: { readonly body: Phaser.GameObjects.Container; readonly icon: Image; readonly rings: Image; readonly words: Text }[];
@@ -76,17 +77,18 @@ export class RecipeView implements DayView {
     this.pair = scene.add.container(DISH.x, GO.y, [
       art.image('link').setY(-21), tray, cup, paw, this.write(scene, 13, 0, 15, PAIR_STEP.text),
     ]).setVisible(false);
+    this.holdHint = this.write(scene, 16, DISH.x, GO.y, 'Hold the bowl\nor stir by hand').setVisible(false);
     this.tagText = this.write(scene, 15, 0, 0, '');
     this.tag = scene.add.container(DISH.x, -112, [art.image('tag'), this.tagText]);
     this.steps = Array.from({ length: STEPS.most }, (_, i) => {
       const icon = picture(scene, 'sifter');
       const rings = art.image('rings').setY(9).setVisible(false);
-      const words = this.write(scene, 13, 0, 42, '').setWordWrapWidth(STEPS.w - 10);
-      const number = this.write(scene, 13, -STEPS.w / 2 + 6, -STEPS.h / 2 + 6, String(i + 1));
+      const words = this.write(scene, 16, 0, 37, '').setWordWrapWidth(STEPS.w - 10);
+      const number = this.write(scene, 15, -STEPS.w / 2 + 6, -STEPS.h / 2 + 6, String(i + 1));
       return { icon, rings, words, body: scene.add.container(0, STEPS.y, [art.image('step'), icon, rings, words, art.image('number').setPosition(number.x, number.y), number]) };
     });
     this.arrows = Array.from({ length: STEPS.most - 1 }, () => art.image('arrow').setY(STEPS.y - 14));
-    this.goText = this.write(scene, 19, 0, 0, '');
+    this.goText = this.write(scene, 21, 0, 0, '');
     this.go = scene.add.container(GO.x, GO.y, [art.image('go'), this.goText]);
     this.turns = ([[-1, 'recipe-back'], [1, 'recipe-on']] as const).map(([side, name]) => ({
       name,
@@ -94,7 +96,7 @@ export class RecipeView implements DayView {
       place: { x: side * TURN.x, y: TURN.y, w: TURN.w, h: TURN.h },
     }));
     this.panel = scene.add
-      .container(0, 0, [art.image('card'), art.image('dish').setPosition(DISH.x, DISH.y), this.dish, this.pair, this.tag, this.name, ...this.steps.map(({ body }) => body), ...this.arrows, this.go, ...this.turns.map(({ body }) => body)])
+      .container(0, 0, [art.image('card'), art.image('dish').setPosition(DISH.x, DISH.y), this.dish, this.pair, this.holdHint, this.tag, this.name, ...this.steps.map(({ body }) => body), ...this.arrows, this.go, ...this.turns.map(({ body }) => body)])
       .setDepth(DEPTH.dayEnd - 1)
       .setVisible(false);
   }
@@ -138,6 +140,7 @@ export class RecipeView implements DayView {
       this.age = this.open && !wanted.fresh ? LOOK : 0;
       this.show(wanted.item, upgrades, stop, bowl.easyToppings);
       this.pair.setVisible(goal.feat === 'pair');
+      this.holdHint.setVisible(goal.feat !== 'pair' && wanted.item === 'usucha');
       const orders = wanted.fresh ? 0 : ordersFor(wanted.item, guests);
       this.tagText.setText(wanted.fresh ? 'New!' : `Ordered ×${orders}`);
       this.tag.setVisible(wanted.fresh || orders > 0);
@@ -183,8 +186,8 @@ export class RecipeView implements DayView {
       rings.setVisible(whisk);
       swap(icon, owned(step.icon as ArtName, upgrades)).setOrigin(0.5).setPosition(0, whisk ? -31 : -22).setRotation(step.icon.startsWith('dango') ? 0.5 : 0);
       icon.setScale(fit(icon, 62, whisk ? 48 : 62));
-      words.setWordWrapWidth(whisk ? 0 : STEPS.w - 10).setText(whisk ? 'Green: ready.\nGold: silky' : step.text);
-      words.setScale(Math.min(1, (STEPS.w - 10) / words.width), Math.min(1, (STEPS.h - 2 * words.y - 6) / words.height));
+      words.setY(whisk ? 40 : 35).setWordWrapWidth(whisk ? 0 : STEPS.w - 8).setText(whisk ? 'Green: ready.\nGold: silky' : step.text);
+      words.setScale(Math.min(1, (STEPS.w - 10) / words.width), Math.min(1, (STEPS.h - 2 * words.y - 10) / words.height));
     });
     this.arrows.forEach((arrow, i) => arrow.setX(STEPS.x + (i + 0.5 - (steps.length - 1) / 2) * gap));
   }

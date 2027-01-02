@@ -3,10 +3,14 @@ import { MuteSwitch } from '../audio/MuteSwitch';
 import { SoundPresenter } from '../audio/SoundPresenter';
 import { VibrationPresenter } from '../audio/VibrationPresenter';
 import { DAYS, PLACES } from '../config/content';
+import type { ArtName } from '../config/art';
+import { trailAt } from '../config/trails';
+import { linesOf } from '../config/story';
 import { FILM } from '../config/finale';
 import { REGULARS } from '../config/guests';
 import { TUNING } from '../config/tuning';
 import { computeLayout, inBox, type Layout, onButton, tableTouch } from '../config/layout';
+import { SteadyWhisk } from '../logic/SteadyWhisk';
 import { canPause, DayRun, isDrink } from '../logic/DayRun';
 import { EventBus } from '../shared/events';
 import type { BowlPoint, CookerId, DaySnapshot, GameEvents, GuestId, ItemId, Presenter, StationId, UpgradeId } from '../shared/types';
@@ -20,13 +24,13 @@ import { GameView } from '../view/GameView';
 import { GardenView } from '../view/GardenView';
 import { HandHint } from '../view/HandHint';
 import { type HomeButton, HomeView } from '../view/HomeView';
-import { PLACES_ON_MAP } from '../view/homeLayout';
+import { PLACES_ON_MAP, rigOf } from '../view/homeLayout';
 import { HudView } from '../view/HudView';
 import { KeepsakeView } from '../view/KeepsakeView';
 import { type KitchenButton, KitchenView } from '../view/KitchenView';
 import { MapView } from '../view/MapView';
 import type { Page } from '../view/Page';
-import { PairsView } from '../view/PairsView';
+import { pairFaces, PairsView } from '../view/PairsView';
 import { PauseView } from '../view/PauseView';
 import { PartyView } from '../view/PartyView';
 import { PlantView } from '../view/PlantView';
@@ -46,7 +50,7 @@ import { ContestView } from '../view/ContestView';
 import { HanaView } from '../view/HanaView';
 import { PonView } from '../view/PonView';
 import { RainView } from '../view/RainView';
-import { TruckView } from '../view/TruckView';
+import { backdropsFor, TruckView } from '../view/TruckView';
 import { MenuBoard, type MenuButton } from '../view/MenuBoard';
 import { SpringView } from '../view/SpringView';
 import type { DayView, View } from '../view/View';
@@ -175,6 +179,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   /** The player knows that this browser keeps no saves. */
   private warned = false;
   /** The station button under the finger. Moving there is not whisking. */
+  private readonly steady = new SteadyWhisk();
+  private heldKey = '';
   private station: StationId | null = null;
   /** The screen changed under a whisking finger, so its next position starts a new stroke. */
   private regrip = false;
@@ -198,21 +204,207 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     return !this.snapshot.film?.again && !tasting && (screen !== 'story' || ending);
   }
 
+  private serviceReady = false;
+  private firstPages = false;
+  private opening = false;
+  private requested?: ButtonName;
+  private retryDay?: () => void;
+
+  /** Only the visible truck, its occupants, the sky and the working home controls block first paint. */
+  private frontArt(): Set<ArtName> {
+    const day = this.snapshot;
+    const names = new Set<ArtName>([
+      'rig-1', rigOf(day.upgrades), rigPaint(day, rigOf(day.upgrades)), ...backdropsFor(day.day).slice(0, 1),
+      'chasen-stand', 'chasen-stand-blink', 'chasen-happy', 'hana-sit', 'hana-sit-blink', 'hana-happy', 'hana-knit',
+      'postie-happy', 'usucha', 'star', 'coin', 'icon-settings', 'icon-code', 'icon-again', 'icon-shake', 'icon-music',
+      'icon-map', 'icon-tasks', 'lantern', 'icon-house', 'grandma-idle',
+    ]);
+    if (day.upgrades.bigLight) { names.add('big-light'); names.add('big-light-on'); }
+    if (day.upgrades.branch) names.add('branch');
+    return names;
+  }
+
   preload(): void {
     this.load.on('progress', showProgress);
-    loadPictures(this, picturesFor(this.snapshot.day, this.snapshot, this.morningOver));
+    loadPictures(this, this.frontArt());
   }
 
   create(): void {
     this.load.off('progress', showProgress);
     // Without its bowls and buttons nobody can play. The page then offers to try again.
-    const lost = missingPictures(this, picturesFor(this.snapshot.day, this.snapshot, this.morningOver));
+    const lost = missingPictures(this, this.frontArt());
     if (lost.length > 0) return showFailure(lost.flatMap((name) => fileOf(name) ?? []));
     const { bus, mute, day } = this;
     this.hud = new HudView(this, bus, mute, DAYS);
     const sound = (this.speaker = new SoundPresenter(bus, mute));
+    this.stop = new FilmPause(this, mute);
+    this.story = new StoryView(this, size => sound.boom(size), this.pictures);
+    this.home = new HomeView(this, bus, () => lastCopy()?.through);
+    this.settings = new SettingsView(this, mute);
+    this.savePage = new SaveView(this);
+    this.pages = [this.settings, this.savePage];
+    this.dayViews = [this.hud, this.home, ...this.pages, this.stop];
+    this.bowlPresenters = [sound];
+    this.fitScreen();
+    day.goHome();
+
+    const dropBowl = () => {
+      this.pointers.dropBowl();
+      this.letGo();
+    };
+    bus.on('replay', dropBowl);
+    bus.on('recipe', ({ item }) => { if (item) dropBowl(); });
+    // A held paw cannot carry over to the other cup, or into the next line.
+    bus.on('act', ({ progress, what }) => {
+      if (progress === 0 || progress === 1 || (what !== 'whisk' && progress === 0.5)) dropBowl();
+    });
+    bus.on('pawPrint', () => this.save());
+    bus.on('film', () => {
+      this.pointers.dropAll('film-skip');
+      this.sinceSave = Infinity;
+    });
+    bus.on('screen', ({ screen }) => {
+      if (screen !== 'film') this.finale?.close();
+      this.pointers.dropAll();
+      this.letGo();
+      this.save();
+    });
+    // Everything that happens is kept, and in between the running day every moment or two.
+    for (const event of ['storyLine', 'recipe', 'seated', 'sent', 'parked', 'guestDone', 'collected', 'pouredOut'] as const) bus.on(event, () => (this.sinceSave = Infinity));
+    bus.on('upgraded', () => this.save());
+    bus.on('stamped', ({ day }) => showNote(`${trailAt(day)!.title} · Day ${day} stamped! See Tasks at home.`, TUNING.save.noteSeconds));
+    bus.on('board', () => this.save());
+    bus.on('planted', () => this.save());
+    bus.on('rewarded', () => this.save());
+    bus.on('home', ({ open }) => {
+      if (!open) hideSign();
+      if (open) this.finale?.close();
+      this.pointers.dropAll();
+      this.letGo();
+      if (!open) for (const page of this.pages) page.close();
+    });
+
+    bus.on('paused', () => {
+      this.pointers.dropAll();
+      this.letGo();
+    });
+
+    const parent = this.game.canvas.parentElement!;
+    this.pointers = new PointerInput(parent, this);
+    // Only take note here. Resizing the canvas between frames would show a blank one.
+    const onResize = () => {
+      this.resized = true;
+      this.steady.stop();
+      this.releaseKey();
+      if (this.snapshot.act) return this.pointers.letGo();
+      const { whisking, pouringMilk, mix } = this.snapshot.bowl;
+      if (!whisking && !pouringMilk && !mix?.held) return;
+      // The bowl is about to move under the finger. That must not count as a stroke.
+      // An apple goes on in the same ribbon.
+      if (mix?.what === 'apple') this.day.cancel(performance.now());
+      else this.day.release(performance.now());
+      // Holding on again would squash the berries once more.
+      this.regrip = mix?.what !== 'berry';
+    };
+    const observer = new ResizeObserver(onResize);
+    observer.observe(parent);
+    window.addEventListener('resize', onResize);
+    // Another tab has played on: show that game before anybody plays on here.
+    const onLeave = () => this.save(true);
+    const onReturn = () => {
+      if (document.hidden) {
+        // Whoever comes back finds the day waiting, not running.
+        this.pause(performance.now());
+        onLeave();
+      }
+      if (!document.hidden && isBehind()) location.reload();
+    };
+    // Another tab that only noted a copy or turned off the sound has not played on.
+    const onStorage = ({ key }: StorageEvent): void => { if (isSave(key) && !document.hidden && isBehind()) location.reload(); };
+    document.addEventListener('visibilitychange', onReturn);
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('pagehide', onLeave);
+    window.addEventListener('keydown', this.onKey);
+    window.addEventListener('keyup', this.releaseKey);
+    window.addEventListener('blur', this.releaseKey);
+    this.lastFrame = performance.now();
+    this.events.once(Phaser.Scenes.Events.DESTROY, () => {
+      this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.background, this);
+      this.finale?.close();
+      this.pictures.stop();
+      observer.disconnect();
+      window.removeEventListener('resize', onResize);
+      document.removeEventListener('visibilitychange', onReturn);
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('pagehide', onLeave);
+      window.removeEventListener('keydown', this.onKey);
+      window.removeEventListener('keyup', this.releaseKey);
+      window.removeEventListener('blur', this.releaseKey);
+      this.pointers.destroy();
+      for (const view of this.dayViews) view.destroy();
+      for (const presenter of this.bowlPresenters) presenter.destroy();
+      bus.clear();
+    });
+
+    this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.background, this);
+    // A film restored mid-shot has no home page. Keep input covered through all of its dependencies.
+    const film = !!this.snapshot.film;
+    if (film) {
+      showProgress(0);
+      this.load.on('progress', showProgress);
+    } else {
+      this.loading = false;
+      hideLoading();
+      this.tellLoaded();
+    }
+    // Settings, backups and the sound switch work while the current stop loads.
+    const service = () => this.fetchArt(picturesFor(this.snapshot.day, this.snapshot, this.morningOver), () => {
+      this.makeService();
+      if (film) {
+        this.load.off('progress', showProgress);
+        this.loading = false;
+        hideLoading();
+        this.tellLoaded();
+      }
+      this.resumeButton();
+    });
+    if (film || this.snapshot.day !== 1 || !this.snapshot.fresh) return service();
+    this.opening = true;
+    this.dayViews.unshift(this.story);
+    if (this.place) this.story.layout(this.place);
+    this.fetchArt(new Set(['intro-back', 'intro-truck', 'intro-cloth', 'intro-cloth-fly',
+      'intro-two-asleep', 'intro-two-awake', 'grandma-idle-blink', 'grandma-happy']), () => {
+      this.firstPages = true;
+      if (this.requested === 'next') this.resumeButton();
+      service();
+    });
+  }
+
+  private resumeButton(): void {
+    if (!this.requested) return;
+    this.load.off('progress', showProgress);
+    this.loading = false;
+    hideLoading();
+    const action = this.requested;
+    this.requested = undefined;
+    this.buttonTapped(action, performance.now());
+  }
+
+  private fetchArt(names: Set<ArtName>, ready: () => void): void {
+    this.pictures.require(names, () => {}, () => {
+      this.retryDay = undefined;
+      ready();
+    }, (lost, retry) => {
+      const offer = () => showFailure(lost.flatMap(name => fileOf(name) ?? []), retry);
+      this.retryDay = offer;
+      if (this.loading) offer();
+    });
+  }
+
+  private makeService(): void {
+    const { bus, mute, day, speaker: sound } = this;
     const boom = (size: number) => sound.boom(size);
-    this.story = new StoryView(this, boom, this.pictures);
+
     this.finale = new FinaleView(this, this.pictures, this.director, sound, () => {
       const { made = {}, feats, gold } = day.progress;
       let bowls = 0;
@@ -227,13 +419,9 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     this.garden = new GardenView(this, bus, (piece, tonight) => day.canPlant(piece, tonight));
     this.book = new BookView(this);
     this.pairs = new PairsView(this);
-    this.home = new HomeView(this, bus, () => lastCopy()?.through);
     this.map = new FilmMap(this, { canOpen: (one) => day.canOpen(one), wasGold: (one) => day.wasGold(one), openDay: () => day.openDayNumber, fare: (one) => day.fareOf(one) });
     this.tasks = new TasksView(this);
-    this.settings = new SettingsView(this, mute);
-    this.savePage = new SaveView(this);
     this.pages = [this.garden, this.book, this.pairs, this.map, this.tasks, this.settings, this.savePage];
-    this.stop = new FilmPause(this, mute);
     this.recipe = new RecipeView(this);
     this.dayViews = [
       drawings,
@@ -269,106 +457,12 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     this.tools = new ToolsView(this, bus);
     this.bowlViews = [this.bowl, this.tools, new EffectsView(this, bus)];
     this.bowlPresenters = [...this.bowlViews, sound, new VibrationPresenter(bus, mute)];
+    this.place = null;
     this.fitScreen();
-
-    const dropBowl = () => {
-      this.pointers.dropBowl();
-      this.letGo();
-    };
-    bus.on('replay', dropBowl);
-    bus.on('recipe', ({ item }) => { if (item) dropBowl(); });
-    // A held paw cannot carry over to the other cup, or into the next line.
-    bus.on('act', ({ progress, what }) => {
-      if (progress === 0 || progress === 1 || (what !== 'whisk' && progress === 0.5)) dropBowl();
-    });
-    bus.on('pawPrint', () => this.save());
-    bus.on('film', () => {
-      this.pointers.dropAll('film-skip');
-      this.sinceSave = Infinity;
-    });
-    bus.on('screen', ({ screen }) => {
-      if (screen !== 'film') this.finale.close();
-      this.pointers.dropAll();
-      this.letGo();
-      this.save();
-    });
-    // Everything that happens is kept, and in between the running day every moment or two.
-    for (const event of ['storyLine', 'recipe', 'seated', 'sent', 'parked', 'guestDone', 'collected', 'pouredOut'] as const) bus.on(event, () => (this.sinceSave = Infinity));
-    bus.on('upgraded', () => this.save());
-    bus.on('board', () => this.save());
-    bus.on('planted', () => this.save());
-    bus.on('rewarded', () => this.save());
-    bus.on('home', ({ open }) => {
-      if (!open) hideSign();
-      if (open) this.finale.close();
-      this.pointers.dropAll();
-      this.letGo();
-      if (!open) for (const page of this.pages) page.close();
-    });
-
-    bus.on('paused', () => {
-      this.pointers.dropAll();
-      this.letGo();
-    });
-
-    const parent = this.game.canvas.parentElement!;
-    this.pointers = new PointerInput(parent, this);
-    // Only take note here. Resizing the canvas between frames would show a blank one.
-    const onResize = () => {
-      this.resized = true;
-      if (this.snapshot.act) return this.pointers.letGo();
-      const { whisking, pouringMilk, mix } = this.snapshot.bowl;
-      if (!whisking && !pouringMilk && !mix?.held) return;
-      // The bowl is about to move under the finger. That must not count as a stroke.
-      // An apple goes on in the same ribbon.
-      if (mix?.what === 'apple') this.day.cancel(performance.now());
-      else this.day.release(performance.now());
-      // Holding on again would squash the berries once more.
-      this.regrip = mix?.what !== 'berry';
-    };
-    const observer = new ResizeObserver(onResize);
-    observer.observe(parent);
-    window.addEventListener('resize', onResize);
-    // Another tab has played on: show that game before anybody plays on here.
-    const onLeave = () => this.save(true);
-    const onReturn = () => {
-      if (document.hidden) {
-        // Whoever comes back finds the day waiting, not running.
-        this.pause(performance.now());
-        onLeave();
-      }
-      if (!document.hidden && isBehind()) location.reload();
-    };
-    // Another tab that only noted a copy or turned off the sound has not played on.
-    const onStorage = ({ key }: StorageEvent): void => { if (isSave(key) && !document.hidden && isBehind()) location.reload(); };
-    document.addEventListener('visibilitychange', onReturn);
-    window.addEventListener('storage', onStorage);
-    window.addEventListener('pagehide', onLeave);
-    window.addEventListener('keydown', this.onKey);
-    day.wake();
+    this.serviceReady = true;
     this.lastFrame = performance.now();
-    this.events.once(Phaser.Scenes.Events.DESTROY, () => {
-      this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.background, this);
-      this.finale.close();
-      this.pictures.stop();
-      observer.disconnect();
-      window.removeEventListener('resize', onResize);
-      document.removeEventListener('visibilitychange', onReturn);
-      window.removeEventListener('storage', onStorage);
-      window.removeEventListener('pagehide', onLeave);
-      window.removeEventListener('keydown', this.onKey);
-      this.pointers.destroy();
-      for (const view of this.dayViews) view.destroy();
-      for (const presenter of this.bowlPresenters) presenter.destroy();
-      bus.clear();
-    });
-    // Home comes first, every time.
-    day.goHome();
-    this.pictures.after(this.snapshot.day, this.reached);
-    this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.background, this);
-    this.loading = false;
-    hideLoading();
-    this.tellLoaded();
+    day.wake();
+    this.pictures.after(this.snapshot.day, this.reached, TUNING.prefetch.days);
     keepOffline(offlinePictures(this.reached));
   }
 
@@ -399,7 +493,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       start();
       this.addGame();
       if (before !== this.snapshot.day) {
-        this.pictures.after(this.snapshot.day, this.reached);
+        this.pictures.after(this.snapshot.day, this.reached, TUNING.prefetch.days);
         if (before < beforeUji && this.snapshot.day >= beforeUji) keepOffline(offlinePictures(this.snapshot.day));
         // The terrace measures hanging decorations only at layout.
         if (this.place) this.terrace.layout(this.place);
@@ -418,12 +512,21 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     if (covered) return void (this.lastFrame = now);
     const dt = Math.min(LONGEST_FRAME_MS, now - this.lastFrame);
     this.lastFrame = now;
+    const bowl = this.snapshot.bowl;
+    if (!bowl.whisking || bowl.mix || bowl.phase !== 'whisk') this.steady.stop();
+    const stroke = this.steady.stroke(now);
+    if (stroke) this.day.move(stroke, now);
     this.day.step(now);
     if (!this.snapshot.paused && !this.snapshot.recipe) this.sinceSave += dt / 1000;
     // By the clock only while a day runs. Two open windows would otherwise take turns forever.
     const { screen, home } = this.snapshot;
     if (this.sinceSave > (screen === 'service' ? TUNING.save.every : Number.MAX_VALUE) && screen !== 'dayEnd' && !home) this.save();
     const { snapshot } = this;
+    if (!this.serviceReady) {
+      for (const view of this.dayViews) view.update(snapshot, dt);
+      this.speaker.follow(snapshot, dt);
+      return;
+    }
     this.bowl.setLevel(snapshot.upgrades.bowls);
     this.tools.setTools(snapshot.upgrades);
     // Nothing below the home page can be seen, and all of it stands still.
@@ -442,7 +545,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   }
 
   private background(): void {
-    if (this.loading || isCovered() || !this.place || performance.now() - this.lastFrame >= 1000 / 60) return;
+    if (!this.serviceReady || this.loading || isCovered() || !this.place || performance.now() - this.lastFrame >= 1000 / 60) return;
     const { whisking, mix, pouringMilk } = this.snapshot.bowl;
     if (!whisking && !mix?.held && !pouringMilk && !this.station) this.pictures.schedule();
   }
@@ -450,12 +553,41 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   private readonly onKey = (event: KeyboardEvent): void => {
     if (this.loading || !this.place || event.defaultPrevented || event.repeat || event.isComposing ||
         event.altKey || event.ctrlKey || event.metaKey || document.hidden || document.querySelector('.code-page')) return;
-    const button = this.shortcut(event.key.toLowerCase());
+    const key = event.key.toLowerCase();
+    if (this.brewKey(key)) return event.preventDefault();
+    const button = this.shortcut(key);
     if (!button) return;
     event.preventDefault();
     this.greet();
     this.buttonTapped(button, performance.now());
   };
+
+  private readonly releaseKey = (event?: Event): void => {
+    if (!this.heldKey || (event instanceof KeyboardEvent && event.key.toLowerCase() !== this.heldKey)) return;
+    this.up(performance.now());
+  };
+
+  private brewKey(key: string): boolean {
+    const { snapshot, day } = this;
+    if (!this.serviceReady || snapshot.screen !== 'service' || snapshot.home || snapshot.paused ||
+        snapshot.recipe || this.covered || this.heldKey || this.pointers.touchingBowl || snapshot.tasting === 'sip') return false;
+    const station = snapshot.stations[Number(key) - 1];
+    if (key !== ' ' && !station) return false;
+    const now = performance.now();
+    this.greet();
+    if (station) {
+      if (!day.pressStation(station, now)) return true;
+      this.stations.setHeld(station);
+      this.station = station;
+    } else {
+      const at = { x: 0, y: 0 };
+      if (snapshot.bowl.mix) return true;
+      day.press(at, now);
+      if (snapshot.bowl.whisking) this.steady.start(at, now);
+    }
+    this.heldKey = key;
+    return true;
+  }
 
   /** Only the front page responds. No shortcut accepts a purchase, reset or change of day. */
   private shortcut(key: string): ButtonName | null {
@@ -464,7 +596,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     if (key === 'm') return 'mute';
     if (this.savePage.visible) return back ? 'page-close' : null;
     if (day.paused) return back ? this.stop.backAction : null;
-    if (this.stop.visible || day.film) return null;
+    if (this.stop?.visible || day.film) return null;
     const page = this.pages.find(one => one.visible);
     if (page) {
       if (!back) return null;
@@ -473,8 +605,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       return 'page-close';
     }
     if (day.home) return key === 'enter' ? 'home-go' : null;
-    if (this.home.visible || this.evening.visible) return null;
-    if (day.recipe || this.recipe.visible) {
+    if (this.home.visible || this.evening?.visible) return null;
+    if (day.recipe || this.recipe?.visible) {
       if (!this.recipe.ready || !day.recipe) return null;
       if (back || key === 'enter') return 'recipe-close';
       if (day.recipe.more && key === 'arrowleft') return 'recipe-back';
@@ -484,6 +616,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     if (back && canPause(day)) return 'pause';
     if (day.screen === 'story' && !day.act && (key === 'enter' || key === ' ')) return 'next';
     if (day.screen !== 'service' || this.covered) return null;
+    if (key === 'enter' && day.tasting !== 'sip' && !this.heldKey && !this.pointers.touchingBowl) return 'paw';
     if (!day.tasting && key === 'g') return 'goal';
     if (day.tasting !== 'sip' && (key === 'r' || key === '?')) return 'help';
     return null;
@@ -492,6 +625,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   down(x: number, y: number, timeMs: number): boolean {
     if (this.loading) return false;
     this.greet();
+    if (!this.serviceReady || this.heldKey) return false;
     if (this.resized) this.fitScreen();
     const { act, home, paused } = this.snapshot;
     if (act && !home && !paused && !this.home.visible && !this.stop.visible) {
@@ -505,7 +639,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     if (station) {
       // A station that is not needed now only wiggles, and leaves the bowl free for another finger.
       if (!this.day.pressStation(station, timeMs)) return false;
-      this.stations.setHeld(station);
+      this.stations?.setHeld(station);
       this.station = station;
       return true;
     }
@@ -514,7 +648,9 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       if (this.keepsake.tap(x, y)) this.speaker.button();
       return false;
     }
-    this.day.press(this.toBowl(x, y), timeMs);
+    const at = this.toBowl(x, y);
+    this.day.press(at, timeMs);
+    if (this.snapshot.bowl.whisking && !this.snapshot.bowl.mix) this.steady.start(at, timeMs);
     return true;
   }
 
@@ -537,7 +673,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       return;
     }
     if (this.regrip && (this.snapshot.bowl.phase === 'whisk' || this.snapshot.bowl.peel)) this.day.press(this.toBowl(x, y), timeMs);
-    else this.day.move(this.toBowl(x, y), timeMs);
+    else if (!this.steady.hand(this.toBowl(x, y))) this.day.move(this.finger, timeMs);
     this.regrip = false;
   }
 
@@ -557,7 +693,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     const { snapshot, place } = this;
     const { screen, tables } = snapshot;
     if (this.savePage?.visible) return this.savePage.buttonAt(x, y) as PageButton | null;
-    if (this.stop.visible) return this.stop.buttonAt(x, y) as StopButton | SettingsButton | null;
+    if (!this.serviceReady && !this.home.visible && this.snapshot.home) return null;
+    if (this.stop?.visible) return this.stop.buttonAt(x, y) as StopButton | SettingsButton | null;
     // The pause page is only drawn with the next frame. Nothing behind it may be tapped before that.
     if (snapshot.paused) return null;
     if (this.home.visible) {
@@ -565,7 +702,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       return page ? (page.buttonAt(x, y) as PageButton | null) : this.home.buttonAt(x, y);
     }
     // The evening may still be closing. A second tap must not skip the next story.
-    if (screen === 'story' && this.evening.visible) return null;
+    if (screen === 'story' && this.evening?.visible) return null;
     if (canPause(snapshot) && this.hud.onPause(x, y)) return 'pause';
     if (screen === 'board') return this.story.visible ? null : this.board.buttonAt(x, y);
     if (screen === 'film') return this.finale.onSkip(x,y) ? 'film-skip' : 'film';
@@ -574,7 +711,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       const page = this.pages.find((one) => one.visible);
       return page ? (page.buttonAt(x, y) as PageButton | null) : this.evening.buttonAt(x, y);
     }
-    if (this.recipe.visible) return this.recipe.buttonAt(x, y);
+    if (this.recipe?.visible) return this.recipe.buttonAt(x, y);
     if (!place || this.covered) return null;
     if (snapshot.tasting !== 'sip' && this.hud.onHelp(x, y)) return 'help';
     if (!snapshot.tasting && this.hud.onGoal(x, y)) return 'goal';
@@ -592,17 +729,40 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   buttonHeld(button: ButtonName | null): void {
     if (button !== null) this.greet();
     this.hud.setPressed(button === 'mute' || button === 'help' || button === 'pause' ? button : null);
-    this.recipe.setHeld(button);
-    this.kitchen.setHeld(button);
-    this.tea.setHeld(button);
-    this.evening.setHeld(button);
+    this.recipe?.setHeld(button);
+    this.kitchen?.setHeld(button);
+    this.tea?.setHeld(button);
+    this.evening?.setHeld(button);
     this.home.setHeld(button);
-    this.stop.setHeld(button);
+    this.stop?.setHeld(button);
     for (const page of this.pages) page.setHeld(button);
+  }
+
+  /** Start the prologue while the kitchen loads. Never enter the first bowl without its tools. */
+  private needsService(button: ButtonName): boolean {
+    if (button === 'next') {
+      const { day, ending, joins, storyLine } = this.snapshot;
+      return !this.firstPages || !!linesOf({ day, ending, joins })[storyLine]?.bowl;
+    }
+    return (button.startsWith('home-') && button !== 'home-settings' && button !== 'home-save') ||
+      button === 'watch' || button === 'skip' || button === 'stop-skip';
   }
 
   buttonTapped(button: ButtonName, timeMs: number): void {
     const { day } = this;
+    if (!this.serviceReady && this.opening && button === 'home-go') {
+      this.speaker.button();
+      return day.goOn();
+    }
+    if (!this.serviceReady && this.needsService(button)) {
+      this.requested = button;
+      this.loading = true;
+      showLoading();
+      showProgress(this.load.progress);
+      this.load.on('progress', showProgress);
+      this.retryDay?.();
+      return;
+    }
     const [kind, what] = button.split('-') as [string, string | undefined];
     if (QUIET_BUTTONS.has(kind)) this.speaker.button();
     switch (kind) {
@@ -630,6 +790,9 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       case 'set': return this.change(what!);
       case 'help': return void day.openRecipes(timeMs);
       case 'recipe': return what === 'close' ? day.closeRecipe() : what === 'page' ? undefined : day.turnRecipe(what === 'on' ? 1 : -1);
+      case 'bonus':
+        if (day.switchBonus()) { this.speaker.button(); this.save(); }
+        return;
       case 'suggest': return void day.chasensChoice();
       case 'taste': return void day.hangTaste(what as StationId);
       case 'startBoard': return void day.openBoard();
@@ -691,7 +854,11 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     if (page === 'close' && this.savePage.visible) return this.savePage.close();
     if (page === 'turn') return this.book.turnPage();
     if (page === 'close') return this.pages.forEach((one) => one.close());
-    if (page === 'pairs') return this.pairs.show(this.day.progress);
+    if (page === 'pairs') {
+      const progress = this.day.progress;
+      this.pictures.preview(pairFaces(progress));
+      return this.pairs.show(progress);
+    }
     if (page !== 'garden' && page !== 'book' && page !== 'map' && page !== 'tasks' && page !== 'settings') return;
     if (page === 'book') this.pictures.preview(REGULARS.filter(guest => this.snapshot.friends[guest] !== undefined).map((guest) => `${guest}-happy` as const));
     if (page === 'map') this.pictures.preview(PLACES_ON_MAP.map(({ sign }) => sign));
@@ -806,7 +973,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
 
   /** Another screen still lies over the truck, so a tap meant for it must not work the bowl. */
   private get covered(): boolean {
-    return this.story.visible || this.evening.visible || this.recipe.visible || this.home.visible || this.stop.visible;
+    return this.story.visible || this.evening?.visible || this.recipe?.visible || this.home.visible || this.stop.visible;
   }
 
   private goOn(): void {
@@ -844,9 +1011,11 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   }
 
   private letGo(): void {
+    this.heldKey = '';
+    this.steady.stop();
     this.regrip = false;
     this.station = null;
-    this.stations.setHeld(null);
+    this.stations?.setHeld(null);
   }
 
   private greet(): void {

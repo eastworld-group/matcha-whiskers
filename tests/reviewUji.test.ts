@@ -91,7 +91,7 @@ it('suspends the map during replay and restores the chosen ticket', () => {
   });
   const run = new DayRun(new EventBus(),DAYS,{day:1,evening:true,best:{1:3},coins:3,upgrades:{},painted:true});
   run.goHome();
-  const scene = Object.assign(Object.create(DayScene.prototype),{day:run,director:run,map,speaker:{button:vi.fn()}});
+  const scene = Object.assign(Object.create(DayScene.prototype),{day:run,serviceReady:true,director:run,map,speaker:{button:vi.fn()}});
   scene.buttonTapped('watch',0);
   expect(run.snapshot.screen).toBe('film');
   map.update(run.snapshot,1000);

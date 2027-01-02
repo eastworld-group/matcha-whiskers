@@ -53,7 +53,7 @@ it.each(profiles)('serves three different porch menus as a %s player', (_, strok
   }
 });
 
-it.each([[568,320],[1133,744]])('hits every menu tile and both actions at %i by %i', (width,height) => {
+it.each([[568,320],[1133,744]])('hits every menu tile and all three actions at %i by %i', (width,height) => {
   const layout = computeLayout(width,height,{ top:0, left:0, bottom:0, right:0 },2);
   const scale = boardScale(layout.stage);
   const r = new Robot(start(68));
@@ -66,10 +66,14 @@ it.each([[568,320],[1133,744]])('hits every menu tile and both actions at %i by 
   for (const { x,y,taste } of tiles) {
     for (const dx of [-22,22]) for (const dy of [-22,22]) expect(hit(x+dx/scale,y+dy/scale)).toBe('taste-'+taste);
   }
-  expect(hit(-120,132)).toBe('suggest');
-  expect(hit(120,132)).toBeNull();
+  expect(hit(-180,131)).toBe('suggest');
+  expect(hit(12,131)).toBe('bonus');
+  expect(hit(190,131)).toBeNull();
+  expect(hit(-102,131)).toBeNull();
+  expect(hit(130,131)).toBeNull();
   r.run.chasensChoice();
-  expect(hit(120,132)).toBe('startBoard');
+  expect(hit(190,131)).toBe('startBoard');
+  expect(hit(12,131)).toBe('bonus');
   const { bowl, touchArea } = layout;
   for (const { foot, tip } of TUNING.mix.spring.shoots) for (const p of [foot,tip]) {
     expect(inBox(touchArea,bowl.x+p.x*bowl.rx,bowl.y+p.y*bowl.ry)).toBe(true);

@@ -3,6 +3,9 @@
  * Speeds are in bowl widths per second, so they match on any screen size.
  */
 export const TUNING = {
+  /** Keep the longer road on disk. Only decode a short stretch into graphics memory. */
+  prefetch: { days: 2 },
+  steady: { delay: 0.52, slop: 0.14, reach: 0.48, strokes: 5.2 },
   teaLine: { seconds: 0.62, bounce: 0.55, glow: 0.28 },
   pairs: {
     miss: 1.15, peek: 2.6, match: 0.52, flip: 0.21, cheer: 0.85, win: 2.4,
@@ -135,7 +138,7 @@ export const TUNING = {
   save: { every: 1.5, remindAfter: 7, /** The word about an older copy stays. */ outdatedSeconds: 600,
     /** A word about a game that was just loaded, or one that waits in Safari. */ noteSeconds: 9,
     /** Taps on the last question count from here on. */ answerAfterMs: 350 },
-  menuBoard: { most: 6, cancelSize: 44 },
+  menuBoard: { most: 6, foam: 3, hearts: 4, cancelSize: 44 },
   /** The hand move for each thing that goes into the tea. Generous on purpose: nearly any movement helps. */
   mix: {
     /** One stroke, measured in bowl radii. Each whisk level shortens the trip. */
@@ -1141,7 +1144,10 @@ export const TUNING = {
       bead: 0.63, wakeAlpha: 0.4,
     },
   },
+  aroma: { seconds: 0.86, blink: 0.22, lift: 0.042, nod: 0.67, ear: 0.18, tilt: 0.12, sniff: 0.38, every: 6.8 },
   effects: {
+    garnish: { count: 7, radius: 52, lift: 40, life: 0.56, delay: 0.028, speed: 105, gravity: 395, drift: 53, shrink: 0.44, scale: 0.92 },
+    foam: { count: 8, radius: 66, lift: 34, life: 0.68, delay: 0.042, rise: 56 },
     /** Chance that a stroke shows a word, and shortest gap between words in seconds. */
     wordChance: 0.22,
     wordGap: 0.9,

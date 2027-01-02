@@ -1,6 +1,7 @@
 import type * as Phaser from 'phaser';
 import type { DaySnapshot } from '../shared/types';
 import type { Layout } from '../config/layout';
+import { TUNING } from '../config/tuning';
 import { CHOICES, DRINKS, type TasteStation } from '../logic/board';
 import { picture, fit } from './pictures';
 import { label } from './text';
@@ -10,7 +11,7 @@ const names: Record<TasteStation, string> = {
   milk: 'Milk', ice: 'Ice', soda: 'Soda', berry: 'Strawberry', roast: 'Hojicha', honey: 'Honey',
   ube: 'Purple yam', sugar: 'Brown sugar', sesame: 'Sesame', lemon: 'Lemon', chestnut: 'Chestnut', spring: 'Spring',
 };
-export type MenuButton = `taste-${TasteStation}` | 'suggest' | 'startBoard';
+export type MenuButton = `taste-${TasteStation}` | 'bonus' | 'suggest' | 'startBoard';
 export const tiles = CHOICES.map((taste, i) => ({
   taste, x: (i % 4 - 1.5) * 120, y: Math.floor(i / 4) * 63 - 77,
 }));
@@ -21,6 +22,7 @@ export class MenuBoard implements DayView {
   private readonly cards;
   private readonly heading;
   private readonly start;
+  private readonly bonus;
   private readonly note;
   private shown: DaySnapshot['board'] = null;
 
@@ -35,18 +37,21 @@ export class MenuBoard implements DayView {
       const base = scene.add.graphics();
       const icon = picture(scene, DRINKS[taste]).setOrigin(0.5).setPosition(0, -8);
       const rank = word(14, -42, -15, '');
-      const body = scene.add.container(x, y, [base, icon, rank, word(13, 0, 18, names[taste])]);
+      const body = scene.add.container(x, y, [base, icon, rank, word(15, 0, 18, names[taste])]);
       panel.add(body);
       return { base, icon, rank };
     });
-    this.note = word(14, 0, 98, '');
+    this.note = word(15, 0, 95, '');
     panel.add(this.note);
-    const action = (x: number, name: string) => scene.add.container(x, 132, [
-      scene.add.graphics().fillStyle(x > 0 ? 0xb7da95 : 0xfffcf3).fillRoundedRect(-111,-21,222,42,20)
-        .lineStyle(2,0x674531).strokeRoundedRect(-111,-21,222,42,20), word(18,0,0,name),
+    const action = (x: number, name: string, w: number, colour: number) => scene.add.container(x, 131, [
+      scene.add.graphics().fillStyle(colour).fillRoundedRect(-w/2,-22,w,44,18)
+        .lineStyle(2,0x674531).strokeRoundedRect(-w/2,-22,w,44,18), word(16,0,0,name),
     ]);
-    this.start = action(120, 'Start');
-    panel.add([action(-120, "Chasen's choice"), this.start]);
+    this.start = action(190, 'Start', 108, 0xb7da95);
+    const switcher = action(12, '', 218, 0xffe4ac);
+    this.bonus = word(16,0,8,'');
+    switcher.add([word(13,0,-10,'Tap to switch bonus'), this.bonus]);
+    panel.add([action(-180, "Chasen’s picks", 146, 0xfffcf3), switcher, this.start]);
   }
 
   layout({ stage }: Layout): void {
@@ -58,7 +63,8 @@ export class MenuBoard implements DayView {
     this.shown = board;
     this.panel.setVisible(!!board);
     if (!board) return;
-    const { chosen, most } = board;
+    const { chosen, most, bonus } = board;
+    this.bonus.setText(bonus === 'hearts' ? `+${TUNING.menuBoard.hearts} coins per heart` : `+${TUNING.menuBoard.foam} coins per silky bowl`);
     this.heading.setText(`Choose six tastes   ${chosen.length} / ${most}`);
     const noMilk = chosen.includes('roast') && !chosen.includes('milk');
     this.note.setText(noMilk ? 'Add milk to serve hojicha. Without it the jar stays shut.' :
@@ -78,8 +84,10 @@ export class MenuBoard implements DayView {
     if (!this.shown) return null;
     const x = (px - this.panel.x) / this.panel.scaleX, y = (py - this.panel.y) / this.panel.scaleY;
     for (const tile of tiles) if (Math.abs(x - tile.x) <= 56 && Math.abs(y - tile.y) <= 29) return `taste-${tile.taste}`;
-    if (Math.abs(y - 132) > 22 || Math.abs(Math.abs(x) - 120) > 111) return null;
-    return x < 0 ? 'suggest' : this.shown.chosen.length === this.shown.most ? 'startBoard' : null;
+    if (Math.abs(y - 131) > 23) return null;
+    if (Math.abs(x + 180) <= 73) return 'suggest';
+    if (Math.abs(x - 12) <= 109) return 'bonus';
+    return Math.abs(x - 190) <= 54 && this.shown.chosen.length === this.shown.most ? 'startBoard' : null;
   }
 
   destroy(): void { this.panel.destroy(); }
