@@ -134,7 +134,7 @@ export class SettingsView extends Page {
     const { art } = this;
     const available = row.key !== 'shake' || typeof navigator.vibrate === 'function';
     const icon = row.icon === 'speaker' ? art.image(row.icon) : this.small.image(row.icon, 43, 44);
-    const detail = row.key === 'shared' ? 'Up to six guests' : row.key === 'swipe' ? 'Swipe or tap twice' : '';
+    const detail = row.key === 'shared' ? 'One extra chair' : row.key === 'swipe' ? 'Swipe or tap twice' : '';
     if (detail) icon.setOrigin(0.5);
     const face = art.image('off').setX(TRACK.x).setVisible(available);
     const knob = art.image('knob').setVisible(available);

@@ -71,8 +71,9 @@ export function castFor(plan: DayPlan, upgrades: Levels = {}, friends: DaySnapsh
   for (const { icon, from } of TASKS) if (from <= reached + 1) cast.add(icon);
   const add = (names?: readonly ArtName[]) => { if (names) for (const name of names) cast.add(name); };
   const cat = (name: string) => add(poses.get(name));
-  for (const { guest, draw } of plan.guests) {
+  for (const { guest, draw, prior } of plan.guests) {
     cat(guest);
+    if (prior) cat(prior);
     if (draw) cast.add(`icon-${draw}`);
   }
   for (const guest of REGULARS) if (friends[guest] !== undefined) cast.add(`${guest}-happy`);

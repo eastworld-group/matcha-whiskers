@@ -1,6 +1,6 @@
 import { canSwipe } from '../config/toppings';
 import { beforeCheese, CHAPTERS, type DayPlan, EXTRAS, type Lesson, lessonOf, menuOf, opensOn, OVEN_FROM, PARTS, RAIN, SNOW, SPECIALS, specialOn, stationsFor, type Visitor } from '../config/content';
-import { capacity } from '../config/floor';
+import { capacity, savedCapacity } from '../config/floor';
 import { GARDEN, HOUSE } from '../config/garden';
 import { GUESTS, REGULARS } from '../config/guests';
 import { ENDINGS, linesOf } from '../config/story';
@@ -429,12 +429,12 @@ export class DayRun {
   }
 
   /** The same guests with the same drinks, saved when cake still stood where the food of the place stands now. */
-  private onlyFoodChanged(plan: string): boolean {
+  private onlyFoodChanged(plan: string, visitors = this.visitors, seats = this.state.tables.length): boolean {
     if (typeof plan !== 'string' || !specialOn(this.plan)) return false;
-    const start = `${this.plan.day}:${this.state.tables.length}:`;
+    const start = `${this.plan.day}:${seats}:`;
     const kept = plan.slice(start.length).split(',');
     const foods = ['', 'cake', 'dango', 'taiyaki'];
-    return plan.startsWith(start) && kept.length === this.visitors.length && this.visitors.every(({ guest, drink, second = '', draw = '' }, i) =>
+    return plan.startsWith(start) && kept.length === visitors.length && visitors.every(({ guest, drink, second = '', draw = '' }, i) =>
       foods.some((food) => kept[i] === guest + drink + food + second + draw));
   }
 
@@ -590,7 +590,7 @@ export class DayRun {
       Object.assign(this.state, this.eveningCounter);
       this.eveningCounter = undefined;
       this.state.tasting = null;
-      this.waiter.reset(this.state.tables.length);
+      this.waiter.reset(this.state.tables.length, this.sharedPairs > 0);
       this.session.restart();
     } else {
       this.learned.add('usucha');
@@ -2228,6 +2228,16 @@ export class DayRun {
 
   private seat(guest: Guest, table: number): boolean {
     const { guests, tables } = this.state;
+    // Let a solo visitor take a free single when the twins or a couple are
+    // next in line. Never hold a place at the cost of making somebody wait.
+    if (this.sharedPairs && table === 0 && tables[1]?.state === 'free' && guest.habit !== 'twins' && guest.habit !== 'couple') {
+      const next = guests.find(one => one.stage === 'line' && one.place === 1)?.habit ??
+        (this.visitors[this.arrived] && this.habitOf(this.visitors[this.arrived]!));
+      if (next === 'twins' || next === 'couple') {
+        const single = tables.findIndex((place, i) => i > 1 && place.state === 'free');
+        if (single >= 0) table = single;
+      }
+    }
     // Yama never sits beside the gate. He rather waits for another seat.
     if (guest.habit === 'room' && table === 0 && tables.length > 1) {
       table = tables.findIndex((place, i) => i > 0 && place.state === 'free');
@@ -2397,7 +2407,9 @@ export class DayRun {
   private furniture = 0;
 
   get sharedPairs(): number {
-    return Math.max(0, this.state.tables.length - this.furniture);
+    // If an old save still needs more seats, give those guests temporary
+    // single tables until closing. Their orders and seat numbers stay put.
+    return Number(this.state.tables.length > this.furniture);
   }
 
   /** Keep saved seat numbers stable, even on a device with different preferences.
@@ -2411,7 +2423,7 @@ export class DayRun {
     if (tables.slice(seats).some(t => t.state !== 'free') || guests.some(g => g.table >= seats)) return;
     while (tables.length < seats) tables.push({ state: 'free', coins: 0 });
     tables.length = seats;
-    this.waiter.resize(seats);
+    this.waiter.resize(seats, this.sharedPairs > 0);
   }
 
   private prepare(saved?: Moment): void {
@@ -2425,13 +2437,22 @@ export class DayRun {
     state.stations = stationsFor(plan, state.upgrades);
     const savedSeats = saved?.tables?.length;
     let more = this.power('tables');
-    const guests = state.upgrades.couple ? plan.guests.filter(({ guest }) => GUESTS[guest].habit !== 'couple') : plan.guests;
+    let guests = state.upgrades.couple ? plan.guests.filter(({ guest }) => GUESTS[guest].habit !== 'couple') : plan.guests;
     // A table bought while visiting home takes effect next day. A shared
     // terrace can have six seats at several upgrade levels, so match the orders too.
     if (saved && savedSeats) {
-      for (let level = more - 1; level >= 0; level--) {
+      // A returning player may still be serving the previous cast. Keep those
+      // exact orders until tomorrow, even after a second mid-day save.
+      const previous = guests.some(v => v.prior) ? guests.map(v => v.prior ? { ...v, guest: v.prior } : v) : undefined;
+      for (let level = more; level >= 0; level--) {
         const n = plan.tables + level;
-        if (savedSeats !== n && savedSeats !== capacity(n, true)) continue;
+        if (!savedCapacity(n, savedSeats)) continue;
+        const prior = previous && withMore(previous, level * MORE_GUESTS);
+        if (previous && prior && (saved.plan === this.signature(prior, savedSeats) || this.onlyFoodChanged(saved.plan, prior, savedSeats))) {
+          guests = previous;
+          more = level;
+          break;
+        }
         if (saved.plan === this.signature(withMore(guests, level * MORE_GUESTS), savedSeats)) {
           more = level;
           break;
@@ -2467,8 +2488,7 @@ export class DayRun {
     state.wishes = state.upgrades.branch ? { count: 0, most: TUNING.habits.strips } : null;
     state.rush = null;
     state.tasting = null;
-    const expanded = capacity(seats, true);
-    const length = savedSeats === seats || savedSeats === expanded ? savedSeats : capacity(seats, this.shared);
+    const length = savedSeats && savedCapacity(seats, savedSeats) ? savedSeats : capacity(seats, this.shared);
     state.tables = Array.from({ length }, () => ({ state: 'free' as const, coins: 0 }));
     state.guests.length = 0;
     state.trays = Array.from({ length: 1 + this.power('tyres') + this.power('trays') }, () => null);
@@ -2513,7 +2533,7 @@ export class DayRun {
     state.flowLeft = 0;
     state.lanterns = plan.lanterns ? 0 : null;
     state.party = 0;
-    this.waiter.reset(state.tables.length);
+    this.waiter.reset(state.tables.length, this.sharedPairs > 0);
     this.window.length = 0;
     this.wait = TUNING.day.firstGuest;
     this.arrived = 0;

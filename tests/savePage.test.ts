@@ -152,7 +152,7 @@ describe('a game that never gets lost', () => {
     const progress = tab.loadProgress()!;
     expect(progress).toMatchObject(sparse);
     tab.saveProgress(progress);
-    expect((await reload()).loadProgress()).toMatchObject({ ...sparse, road: 78, tale: 5 });
+    expect((await reload()).loadProgress()).toMatchObject({ ...sparse, road: 78, tale: 6 });
   });
 
   it.each([[13, 3], [14, 3], [13, 2], [14, 2], [13, 1], [14, 1]])('continues day %i from tale %i with every old slip and tray', async (day, tale) => {
@@ -212,7 +212,8 @@ describe('a game that never gets lost', () => {
   it.each([
     [24, 'ricecake'], [26, 'takoyaki'], [45, 'maplecake'], [52, 'pie'], [56, 'pie'],
   ] as const)('continues day %i with cake orders now asking for %s', async (day, food) => {
-    const robot = new Robot({ ...evening(day), evening: false, best: best(day - 1) });
+    const original = DAYS.map(d => ({ ...d, guests: d.guests.map(v => ({ ...v, guest: v.prior ?? v.guest })) }));
+    const robot = new Robot({ ...evening(day), evening: false, best: best(day - 1) }, 0.55, 0.35, original);
     const { now, run } = robot;
     robot.playDay(() => now.bowl.foamStage >= TUNING.serve.done);
     expect(run.tapTray(0, robot.ms)).toBe(true);
@@ -266,7 +267,7 @@ describe('a game that never gets lost', () => {
 
   it('leaves a game from a newer version where it waits', async () => {
     const db = storage();
-    const future = JSON.stringify({ ...evening(56), road: 63, tale: 6 });
+    const future = JSON.stringify({ ...evening(56), road: 63, tale: 7 });
     db.set(`${key}-before`, future);
     const save = await reload();
     expect(save.previousGame()).toBeUndefined();
@@ -274,9 +275,9 @@ describe('a game that never gets lost', () => {
     expect([...db]).toEqual([[`${key}-before`, future]]);
   });
 
-  it.each([key, safe])('leaves tale 6 alone on the same road in %s', async (slot) => {
+  it.each([key, safe])('leaves tale 7 alone on the same road in %s', async (slot) => {
     const db = storage();
-    const future = JSON.stringify({ ...evening(56), road: 63, tale: 6 });
+    const future = JSON.stringify({ ...evening(56), road: 63, tale: 7 });
     db.set(slot, future);
     const save = await reload();
     expect(save.loadProgress()).toBeUndefined();
@@ -450,7 +451,7 @@ describe('the copy kept on this phone', () => {
     tab.rememberCopy(progress.day, progress.best);
     expect(progress).toEqual(original);
     expect(db.get(key)).toBe(before);
-    expect(fromCode(text)).toEqual({ ...progress, road: 78, tale: 5, reserved: true });
+    expect(fromCode(text)).toEqual({ ...progress, road: 78, tale: 6, reserved: true });
     const again = await reload();
     expect(again.lastCopy()).toEqual({ day: 3, through: 12 });
     expect(copyDue(progress.best, again.lastCopy()?.through)).toBe(false);
@@ -839,7 +840,7 @@ describe('the phone card', () => {
     expect(await result).toBeNull();
   });
 
-  it.each([{ road: 999, tale: 2 }, { road: 63, tale: 6 }])('rejects a newer copy %o', async (version) => {
+  it.each([{ road: 999, tale: 2 }, { road: 63, tale: 7 }])('rejects a newer copy %o', async (version) => {
     const ui = browser();
     const result = askCode(phone);
     ui.field.value = toCode({ ...game, ...version });

@@ -68,7 +68,17 @@ export const UJI_ART = {
  * Every painted picture in the game. Files are `assets/game/<name>.png`, transparent and trimmed.
  * `x` and `y` say which point of the picture is its anchor, as shares of width and height.
  */
+const visitorArt = {
+  wait: { x: 0.5, y: 1 }, 'wait-blink': { x: 0.5, y: 1 }, happy: { x: 0.5, y: 1 }, sad: { x: 0.5, y: 1 },
+  sip: { x: 0.5, y: 1 }, walk: { x: 0.5, y: 0.985 }, step: { x: 0.5, y: 0.985 },
+};
+export const NEIGHBOURS = ['momo', 'tora', 'sora', 'ume', 'nori', 'suzu', 'rin', 'mikan', 'kai', 'aoi', 'fumi', 'hoshi', 'tama', 'kinako', 'ame', 'maru', 'kiri', 'shio', 'botan', 'koi'] as const;
+type NeighbourArt = `${typeof NEIGHBOURS[number]}-${keyof typeof visitorArt}`;
+const neighbours = Object.fromEntries(NEIGHBOURS.flatMap(id =>
+  Object.entries(visitorArt).map(([pose, point]) => [`${id}-${pose}`, point]))) as Record<NeighbourArt, { x: number; y: number }>;
+
 export const ART = {
+  ...neighbours,
   // Guests behind the counter: head, chest and two paws. The bottom edge is the counter top.
   'kasa-wait': { x: 0.5, y: 1 },
   'kasa-sad': { x: 0.5, y: 1 },

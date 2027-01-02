@@ -45,19 +45,19 @@ export class Waiter {
     return this.state;
   }
 
-  resize(tables: number): void {
+  resize(tables: number, shared = false): void {
     this.tables = tables;
-    this.home = homeSpot(tables);
+    this.home = homeSpot(tables, shared);
     if (this.job === 'rest') Object.assign(this.state, this.home);
   }
 
-  reset(tables: number): void {
+  reset(tables: number, shared = false): void {
     this.rail.length = 0;
     this.pairs.length = 0;
     this.carrying.length = 0;
     this.job = 'rest';
     this.busy = 0;
-    this.resize(tables);
+    this.resize(tables, shared);
     this.state.walking = false;
   }
 
@@ -68,6 +68,7 @@ export class Waiter {
 
   bringBack({ job, busy, rail, carrying, pairs, ...place }: KeptWaiter): void {
     Object.assign(this.state, place);
+    if (job === 'rest') Object.assign(this.state, this.home);
     this.job = job;
     this.busy = busy;
     this.rail.push(...rail);

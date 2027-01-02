@@ -1,5 +1,5 @@
 import { DAYS } from '../src/config/content';
-import { capacity } from '../src/config/floor';
+import * as floor from '../src/config/floor';
 import { afterEach, expect, it, vi } from 'vitest';
 import { MuteSwitch } from '../src/audio/MuteSwitch';
 import { computeLayout, guestPlace, menderPlace, sharesTable, slipPlace, staffPlace, stationPlace, tablePlace, tableTouch } from '../src/config/layout';
@@ -29,12 +29,16 @@ it.each(devices)('clears six ingredient circles and the bowl at %i × %i', (w, h
 it.each(devices)('keeps each half independently tappable at %i × %i', (w, h, inset) => {
   const area = { ...safe, left: inset, right: inset };
   for (const furniture of [2, 3, 4, 5]) {
-    const n = capacity(furniture, true);
+    const n = floor.capacity(furniture, true);
     const pairs = n - furniture;
+    expect(pairs).toBe(1);
+    const original = tablePlace(computeLayout(w, h, area, 2), 0, furniture);
     const layout = computeLayout(w, h, area, 2, pairs);
     let right = 0, edge = 0, whisker = 0;
     for (let i = 0; i < n; i++) {
       const seat = tablePlace(layout, i, n);
+      expect(seat.h).toBeCloseTo(original.h);
+      if (!sharesTable(layout, i, n)) expect(seat.w).toBeCloseTo(original.w);
       const guest = guestPlace(layout, i, n);
       const touch = tableTouch(layout, i, n);
       expect(touch.w).toBeGreaterThanOrEqual(44);
@@ -86,15 +90,15 @@ it.each([0, 1, 2])('offers more seats with %i table upgrades, without changing t
   const total = r.now.totalGuests;
   expect(r.now.tables).toHaveLength(3 + level);
   r.run.setShared(true);
-  expect(r.run.sharedPairs).toBe(3 - level);
-  expect(r.now.tables).toHaveLength(6);
+  expect(r.run.sharedPairs).toBe(1);
+  expect(r.now.tables).toHaveLength(4 + level);
   expect(r.now.totalGuests).toBe(total);
   r.run.setShared(false);
   expect(r.now.tables).toHaveLength(3 + level);
 });
 
 it('serves six distinct guests and resumes with the sixth seat selected, even on another device', () => {
-  const r = lateDay();
+  const r = lateDay(2);
   r.run.setShared(true);
   r.run.skipStory();
   r.wait(95);
@@ -132,7 +136,7 @@ it('adds chairs to a day already in service without dropping a delivery', () => 
   const before = JSON.parse(JSON.stringify(r.run.progress));
   expect(before.now.waiter.carrying).toHaveLength(1);
   r.run.setShared(true);
-  expect(r.now.tables).toHaveLength(4);
+  expect(r.now.tables).toHaveLength(3);
   expect(r.now.waiter.carrying).toEqual(before.now.waiter.carrying);
   r.playDay();
   expect(r.now.screen).toBe('dayEnd');
@@ -148,4 +152,34 @@ it('keeps gestures bounded with separate strokes and staggered cheers', () => {
   expect(workStroke('kiku', 0.625)).toBeLessThan(0);
   expect(cheer(TUNING.staff.hopSeconds / 2, 0)).toBeCloseTo(1);
   expect(cheer(TUNING.staff.hopSeconds / 2, 4)).toBe(0);
+});
+
+it('honours six outstanding seats from a three-table 1.5 save without pairing every table', () => {
+  // The previous build doubled capacity without changing rush group size.
+  const before = lateDay();
+  const old = vi.spyOn(floor, 'capacity').mockImplementation((n, shared) => shared ? Math.min(6, n * 2) : n);
+  before.run.setShared(true);
+  old.mockRestore();
+  before.run.skipStory();
+  before.wait(95);
+  expect(before.run.tapTable(5, before.ms)).toBe(true);
+  const current = new Robot(JSON.parse(JSON.stringify(before.run.progress)));
+  expect(current.run.resumed).toBe(true);
+  expect(current.now.target).toBe(5);
+  expect(current.run.sharedPairs).toBe(1);
+  expect(current.now.tables).toEqual(before.now.tables);
+  expect(current.now.guests.map(g => g.guest)).toEqual(before.now.guests.map(g => g.guest));
+  current.playDay();
+  expect(current.now.served).toBe(current.now.totalGuests);
+});
+
+it('gives Ohagi a single and lets both twins sit together on day 2', () => {
+  const r = new Robot({ day: 2, coins: 25, evening: false, best: { 1: 3 }, upgrades: { tyres: 1 }, learned: MENU });
+  r.run.setShared(true);
+  r.run.skipStory();
+  r.wait(40);
+  const at = (i: number) => r.now.guests.find(g => g.table === i)?.guest;
+  expect([at(0), at(1), at(2)]).toEqual(['kuri', 'goma', 'ohagi']);
+  expect(r.now.waiter.u).toBeGreaterThan(0.6);
+  expect(r.now.waiter.u).toBeLessThan(0.75);
 });

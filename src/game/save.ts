@@ -11,7 +11,8 @@ const KEY = 'matcha-whiskers-progress-2';
 const ROAD = DAYS.length;
 /** Which telling of the story this was. The second one has Hana on the trip, the third local food, the fourth Yuki’s tea. */
 // Shared tables can put orders at new addresses. Older clients must leave them intact.
-const TALE = 5;
+// The sixth telling welcomes twenty more neighbours on existing days.
+const TALE = 6;
 
 /** How many times this progress was saved, as far as this page knows, and which page did it last. */
 let saves = 0;

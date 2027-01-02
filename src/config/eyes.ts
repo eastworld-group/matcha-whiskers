@@ -1,3 +1,4 @@
+import { NEIGHBOURS } from './art';
 import type { GuestId } from '../shared/types';
 
 interface Point {
@@ -5,8 +6,12 @@ interface Point {
   readonly y: number;
 }
 
+const eyes = { left: { x: 0.34, y: 0.375 }, right: { x: 0.66, y: 0.375 }, size: 0.077 };
+const neighbours = Object.fromEntries(NEIGHBOURS.map(id => [id, eyes])) as Record<typeof NEIGHBOURS[number], typeof eyes>;
+
 /** Centres and mean eye width in each picture (the waiting pose from Nagano on, otherwise happy), as shares of the canvas. */
 export const EYES: Readonly<Record<GuestId, { left: Point; right: Point; size: number }>> = {
+  ...neighbours,
   yama: { left: { x: 0.3403, y: 0.3518 }, right: { x: 0.6597, y: 0.3518 }, size: 0.0529 },
   ringo: { left: { x: 0.3403, y: 0.3607 }, right: { x: 0.6597, y: 0.3607 }, size: 0.0870 },
   sasa: { left: { x: 0.3403, y: 0.3464 }, right: { x: 0.6597, y: 0.3464 }, size: 0.0870 },

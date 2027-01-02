@@ -6,7 +6,6 @@ import { bend, grid, type Pose, type Shape } from './soft';
 const { soft } = TUNING;
 /** Phaser.CANVAS, without pulling Phaser into this module. */
 const CANVAS = 1;
-let portraitId = 0;
 
 /** Settles like something soft on a spring: it lags behind, swings past and comes to rest. */
 export class Spring {
@@ -50,9 +49,6 @@ export class SoftCat {
   /** Multiply the size by this, and its head is as big as everybody's. */
   even = 1;
   private name: ArtName;
-  private portrait?: Phaser.Textures.CanvasTexture;
-  private painted?: ArtName;
-  private direction = 0;
   private lastX = Number.NaN;
   private clock = 0;
 
@@ -91,7 +87,7 @@ export class SoftCat {
   }
 
   /** Bends the grid. Call once per frame, after the position and size are set. */
-  settle(dt: number, direction = 0): void {
+  settle(dt: number): void {
     const { mesh, pose, bent } = this;
     this.clock += dt;
     const size = Math.max(1, this.tall);
@@ -108,42 +104,7 @@ export class SoftCat {
     bent.nod = pose.nod;
     bent.breath = pose.breath;
     if (this.bends) bend(mesh.vertices, this.shape, bent);
-    else {
-      if (direction || this.direction) this.turnPortrait(direction);
-      mesh.setRotation(bent.sway);
-    }
-  }
-
-  /** Canvas lacks the WebGL face mesh. Project the drawing onto the curve of
-   * the head once per pose change, reusing one texture per seated actor. */
-  private turnPortrait(direction: number): void {
-    if (direction === this.direction && this.painted === this.name && this.portrait) {
-      // A blink or gesture may already have rebound the source drawing this frame.
-      if (this.mesh.texture !== this.portrait) this.mesh.setTexture(this.portrait.key);
-      return;
-    }
-    this.direction = direction;
-    const { mesh, name, width, height } = this;
-    if (!direction) {
-      mesh.setTexture(name);
-      return;
-    }
-    const textures = mesh.scene.textures;
-    const source = textures.get(name).getSourceImage() as HTMLImageElement;
-    const portrait = this.portrait ??= textures.createCanvas(`seated-${++portraitId}`, width, height)!;
-    if (portrait.width !== width || portrait.height !== height) portrait.setSize(width, height);
-    const pen = portrait.context;
-    pen.clearRect(0, 0, width, height);
-    let start = 0;
-    for (let i = 1; i <= 64; i++) {
-      const t = i / 64;
-      const end = Math.round(width * (t + direction * TUNING.acting.projection * t * (1 - t)));
-      pen.drawImage(source, width * (i - 1) / 64, 0, width / 64, height, start, 0, end - start, height);
-      start = end;
-    }
-    portrait.refresh();
-    this.painted = name;
-    mesh.setTexture(portrait.key);
+    else mesh.setRotation(bent.sway);
   }
 
   /** A little knock, for landing or being surprised. */
@@ -165,7 +126,6 @@ export class SoftCat {
   }
 
   destroy(): void {
-    if (this.portrait) this.mesh.scene.textures.remove(this.portrait.key);
     this.mesh.destroy();
   }
 

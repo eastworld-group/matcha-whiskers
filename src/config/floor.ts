@@ -23,7 +23,14 @@ const TABLES: Readonly<Record<number, readonly Spot[]>> = {
 /** Each place setting is a separate delivery address, including shared tables. */
 export const MOST_TABLES = 6;
 export function capacity(tables: number, shared: boolean): number {
-  return shared && tables > 1 ? Math.min(MOST_TABLES, 2 * tables) : tables;
+  // One extra chair only. All other tables stay available for solo guests.
+  return shared && tables > 1 ? Math.min(MOST_TABLES, tables + 1) : tables;
+}
+
+/** Version 1.5 could have an active bill at every second chair. */
+export function savedCapacity(tables: number, seats: number): boolean {
+  return seats === tables || seats === capacity(tables, true) ||
+    (tables > 1 && seats === Math.min(MOST_TABLES, tables * 2));
 }
 
 /** Grandma's cushion: at the back, between the line and the first table, where it is in nobody's way. With more tables she moves back a little. */
@@ -74,14 +81,16 @@ export function serveSpot(table: number, tables: number): Spot {
 }
 
 /** Where Chasen waits: between two tables, close to the middle. */
-export function homeSpot(tables: number): Spot {
+export function homeSpot(tables: number, shared = false): Spot {
+  // The first two places share one table. Its middle is no longer an aisle.
+  if (shared && tables === 3) return { u: 0.665, v: LANE };
   // At six seats the middle two share a table. Wait in the next aisle.
   return { u: tables === 6 ? 0.47 : gapBefore(Math.max(1, Math.floor(tables / 2)), tables), v: LANE };
 }
 
 /** Where the hired kitten sits: between the next two tables. */
 export function kittySpot(tables: number, pairs = 0): Spot {
-  if (pairs) return { u: tables === 6 ? 0.73 : 0.95, v: 0.99 };
+  if (pairs) return { u: tables === 6 ? 0.73 : tables === 5 ? 0.835 : tables === 4 ? 0.795 : 0.95, v: 0.99 };
   const next = Math.floor(tables / 2) + 1;
   return { u: next < tables ? gapBefore(next, tables) : tableSpot(tables - 1, tables).u + 0.13, v: 0.985 };
 }

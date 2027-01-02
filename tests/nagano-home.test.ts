@@ -154,7 +154,7 @@ describe('at home after the climb', () => {
     page.destroy();
   });
 
-  it('centres every row and shares 30 guests evenly between the two leaves', () => {
+  it('centres every row and fits 50 guests on four leaves', () => {
     const rows = (boxes: readonly Box[], middle: number) => [...new Set(boxes.map(({ y }) => y))].map((y) => {
       const row = boxes.filter((b) => b.y === y);
       expect(row[0]!.x + row.at(-1)!.x).toBeCloseTo(2 * middle);
@@ -163,10 +163,12 @@ describe('at home after the climb', () => {
     expect(slots(true)).toHaveLength(HOUSE.length);
     expect(rows(slots(true), SHOP.x)).toEqual([4, 3]);
     expect(rows(slots(), SHOP.x)).toEqual([6, 6]);
-    expect(leaves()).toBe(2);
+    expect(leaves()).toBe(4);
     expect(rows(bookCards(0), GRID.x)).toEqual([5, 5, 5]);
     expect(rows(bookCards(1), GRID.x)).toEqual([5, 5, 5]);
-    expect(REGULARS.slice(-8, -2)).toEqual(['yone', 'haru', 'natsu', 'yama', 'ringo', 'sasa']);
+    expect(rows(bookCards(2), GRID.x)).toEqual([5, 5, 5]);
+    expect(rows(bookCards(3), GRID.x)).toEqual([2, 2, 1]);
+    expect(REGULARS.slice(22, 28)).toEqual(['yone', 'haru', 'natsu', 'yama', 'ringo', 'sasa']);
   });
 
   it('loads task art before the first garden visit, leaving the rest of the painting for later', () => {

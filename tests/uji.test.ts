@@ -22,8 +22,12 @@ const back = (r: Robot) => new Robot(copy(r.run.progress), 0.9);
 it('keeps every earlier signature and the actual order of arrivals', () => {
   expect(beforeUji).toHaveLength(63);
   for (const [index, signature] of beforeUji.entries()) {
-    const r = new Robot(start(index + 1));
-    r.run.skipStory();
+    const fresh = new Robot(start(index + 1));
+    fresh.run.skipStory();
+    // Feed the original slip to the current game before the first arrival.
+    const saved = fresh.run.progress;
+    const r = new Robot({ ...saved, now: { ...saved.now!, plan: signature } });
+    expect(r.run.resumed, signature).toBe(true);
     expect(r.run.progress.now!.plan).toBe(signature);
     const arrivals: GuestId[] = [];
     r.bus.on('guestArrived', ({ guest }) => arrivals.push(guest));

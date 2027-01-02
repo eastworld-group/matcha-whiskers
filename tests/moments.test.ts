@@ -552,3 +552,27 @@ describe('recognition', () => {
     }
   });
 });
+
+it.each([false, true])('keeps both faces visible and seats a solo guest beside the pair (mesh %s)', bend => {
+  const robot = play(9);
+  robot.run.setShared(true);
+  robot.run.skipStory();
+  robot.wait(44);
+  const terrace = new TerraceView(scene(bend), robot.bus);
+  terrace.layout({ ...phone, pairs: robot.run.sharedPairs });
+  terrace.update(robot.now, 1000);
+  const seated = terrace['actors'].filter(a => a.seat >= 0).sort((a, b) => a.seat - b.seat);
+  expect(seated).toHaveLength(4);
+  for (const [i, actor] of seated.entries()) {
+    const guest = robot.now.guests.find(g => g.table === i)!;
+    const face = actor.cat.mesh;
+    expect(face.visible).toBe(true);
+    expect(face.texture.key.startsWith(guest.guest + '-')).toBe(true);
+    expect(face.scaleX).toBeGreaterThan(0);
+    if (i) expect(face.x).toBeGreaterThan(seated[i - 1]!.cat.mesh.x);
+  }
+  expect(terrace['shared'].filter(t => t.visible)).toHaveLength(1);
+  expect(terrace['tables'].filter(t => t.table.visible)).toHaveLength(2);
+  terrace.update({ ...robot.now, guests: [] }, 16);
+  expect(seated.every(a => !a.cat.mesh.visible)).toBe(true);
+});
