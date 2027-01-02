@@ -10,7 +10,8 @@ const KEY = 'matcha-whiskers-progress-2';
 /** The number of days on the road when this was saved. Lets a longer road move old days. */
 const ROAD = DAYS.length;
 /** Which telling of the story this was. The second one has Hana on the trip, the third local food, the fourth Yuki’s tea. */
-const TALE = 4;
+// Shared tables can put orders at new addresses. Older clients must leave them intact.
+const TALE = 5;
 
 /** How many times this progress was saved, as far as this page knows, and which page did it last. */
 let saves = 0;

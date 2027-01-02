@@ -18,8 +18,13 @@ const TABLES: Readonly<Record<number, readonly Spot[]>> = {
   3: [{ u: 0.36, v: 0.81 }, { u: 0.605, v: 0.86 }, { u: 0.85, v: 0.81 }],
   4: [{ u: 0.32, v: 0.81 }, { u: 0.515, v: 0.87 }, { u: 0.71, v: 0.81 }, { u: 0.905, v: 0.87 }],
   5: [{ u: 0.29, v: 0.81 }, { u: 0.45, v: 0.87 }, { u: 0.61, v: 0.81 }, { u: 0.77, v: 0.87 }, { u: 0.93, v: 0.81 }],
+  6: [{ u: 0.25, v: 0.85 }, { u: 0.386, v: 0.85 }, { u: 0.522, v: 0.85 }, { u: 0.658, v: 0.85 }, { u: 0.794, v: 0.85 }, { u: 0.93, v: 0.85 }],
 };
-export const MOST_TABLES = 5;
+/** Each place setting is a separate delivery address, including shared tables. */
+export const MOST_TABLES = 6;
+export function capacity(tables: number, shared: boolean): number {
+  return shared && tables > 1 ? Math.min(MOST_TABLES, 2 * tables) : tables;
+}
 
 /** Grandma's cushion: at the back, between the line and the first table, where it is in nobody's way. With more tables she moves back a little. */
 export function hanaSpot(tables: number): Spot {
@@ -70,11 +75,13 @@ export function serveSpot(table: number, tables: number): Spot {
 
 /** Where Chasen waits: between two tables, close to the middle. */
 export function homeSpot(tables: number): Spot {
-  return { u: gapBefore(Math.max(1, Math.floor(tables / 2)), tables), v: LANE };
+  // At six seats the middle two share a table. Wait in the next aisle.
+  return { u: tables === 6 ? 0.47 : gapBefore(Math.max(1, Math.floor(tables / 2)), tables), v: LANE };
 }
 
 /** Where the hired kitten sits: between the next two tables. */
-export function kittySpot(tables: number): Spot {
+export function kittySpot(tables: number, pairs = 0): Spot {
+  if (pairs) return { u: tables === 6 ? 0.73 : 0.95, v: 0.99 };
   const next = Math.floor(tables / 2) + 1;
   return { u: next < tables ? gapBefore(next, tables) : tableSpot(tables - 1, tables).u + 0.13, v: 0.985 };
 }

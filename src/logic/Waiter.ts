@@ -45,15 +45,19 @@ export class Waiter {
     return this.state;
   }
 
-  reset(tables: number): void {
+  resize(tables: number): void {
     this.tables = tables;
+    this.home = homeSpot(tables);
+    if (this.job === 'rest') Object.assign(this.state, this.home);
+  }
+
+  reset(tables: number): void {
     this.rail.length = 0;
     this.pairs.length = 0;
     this.carrying.length = 0;
     this.job = 'rest';
     this.busy = 0;
-    this.home = homeSpot(tables);
-    Object.assign(this.state, this.home);
+    this.resize(tables);
     this.state.walking = false;
   }
 
