@@ -24,6 +24,18 @@ How it feels is set in `src/config/tuning.ts`, the days in `src/config/content.t
 
 ## While playing
 
+**Whisk by hand or hold still.** After pouring, put a finger on the tea and keep it there for half a second to start steady strokes. Lift to stop or move to take over. The green ring means ready. The gold ring means silky.
+
+On Days 68–70 and 75–78, tap **Tap to switch bonus** on the menu to choose three extra coins per silky bowl or four per guest heart. Pick all six tastes yourself or use **Chasen’s picks**. Your selection stays with the saved day.
+
+**Return trips** give you a stamp for replaying a marked day with at least two stars. Collect all three stamps for one trail to earn 45 coins from **Tasks**. There is no deadline and you can visit in any order.
+
+| Trail | Days |
+| --- | --- |
+| City lights | 11, 21, 27 |
+| Island tea | 35, 41, 49 |
+| Night post | 60, 66, 74 |
+
 **Easy toppings** starts on. Drag brown sugar, black sesame, chestnut cream, strawberry, soda, lemon or spring leaves straight into the bowl. You can also tap the ingredient and swipe across the tea in any direction, or tap the ingredient twice. Each whisk upgrade shortens the swipe. Honey and snow cheese keep their swirls.
 
 For the original gestures, turn off **Home → Settings → Easy toppings**. The choice stays on this device.
@@ -32,7 +44,7 @@ Listen for a change in the music as you spend time at each stop. Tokyo’s last 
 
 Tap the goal beside the coins to pause and check all three stars and the heart target for gold. The recipe book shows how many of each dish your seated guests are still waiting for. Switching days on the map asks first if it would restart an unfinished day or spend coins.
 
-On a keyboard, **Enter** starts or continues. **Space** or **Enter** advances dialogue. **G** shows goals, **R** opens recipes, **← / →** turn recipe pages, **M** toggles sound and **Esc** pauses or goes back. Use a mouse, pen or finger for the bowl.
+On a keyboard, **Enter** starts or continues. **Space** or **Enter** advances dialogue. **G** shows goals, **R** opens recipes, **← / →** turn recipe pages, **M** toggles sound and **Esc** pauses or goes back. During service, **Space** works the bowl. Tap to sift, hold and release to pour, then hold again to whisk. **1–8** select stations in order and **Enter** uses the serve paw. Use a mouse, pen or finger for table interactions, gestures and story activities.
 
 After completing a day, open **Pairs** at home for a matching game with Mame and Suzu. Meet guests and serve dishes to add their pictures to the deck. Peek as often as you like. Your campaign stays put. In **Guest book**, tap a familiar cat or its portrait to hear what it has to say.
 
