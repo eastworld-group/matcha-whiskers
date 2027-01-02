@@ -24,7 +24,7 @@ How it feels is set in `src/config/tuning.ts`, the days in `src/config/content.t
 
 ## While playing
 
-**Share a table.** Turn on **Home → Settings → Shared tables** to seat two cats facing each other at one round table. Tap a cat or its order to choose who gets the next drink. Each side has its own bill. Clearing one side leaves the other guest in place. Two round tables seat four guests. Three to five tables seat up to six, with the remaining tables kept single. Grandma still gets the first bowl to herself. The setting stays on this device. Turning it off keeps occupied extra seats until the next day. The order list and arrival pace stay the same.
+**Share a table.** Turn on **Home → Settings → Shared tables** to seat two cats side by side at one round table. Tap a cat or its order to choose who gets the next drink. Each side has its own bill. Clearing one side leaves the other guest in place. One extra chair brings two tables to three seats, or three tables to four seats. All other tables stay single. With five tables you can serve six cats. Grandma still gets the first bowl to herself. The setting stays on this device. Turning it off keeps occupied extra seats until the next day. The order list and arrival pace stay the same.
 
 Tap Chasen and Hana at Home to see their greetings. During service, look for Soba’s sieve, Sumi’s kettle and Kiku’s little fan. The helpers use the space beside the ingredients. They don’t need a tap.
 

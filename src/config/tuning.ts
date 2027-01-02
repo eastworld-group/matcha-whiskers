@@ -623,11 +623,6 @@ export const TUNING = {
   /** Separate painted layers. Offsets are in the 520/560 px source drawings. */
   acting: {
     landing: { turn: 0.55, seconds: 0.44, give: 0.085 },
-    profile: {
-      pace: 2.4, wag: 0.2, nod: 0.17, tip: 0.11, glance: 2.2, reach: 3,
-      atLips: 0.82, closeEyes: 0.62, rim: 0.32, bottom: 0.79, grip: 0.34, hold: 0.38,
-      bowl: 0.34, glass: 0.14, maxHeight: 1.12,
-    },
     release: 0.26, liftTime: 0.19, shakes: 6, fans: 4, encore: 5, offset: 0.37,
     shake: 33, pour: 0.72, fan: 0.55, paw: 27, pouring: 0.55,
     resolution: 0.6, gazeLag: 0.16, glance: 6, dip: 8,
@@ -958,9 +953,9 @@ export const TUNING = {
     /** Size of the cup on the table, next to the table's width and height. */
     cupWide: 0.42,
     cupTall: 0.95,
-/** From this height on the cup is in both paws. */
-    sipFrom: 0.35,
-        sipSeconds: 0.68,
+    /** From this height on the cup is in both paws. */
+    sipFrom: 0.46, glassFrom: 0.86, bowlLift: 0.41, glassLift: 0.56, glassTilt: 0.12,
+    sipSeconds: 0.68,
     slipSpeed: 6,
     /** The slip the paw button is aimed at. */
     aimPulse: 3.2,

@@ -2,7 +2,7 @@
  * import this module in a browser and call sprite(id, pose).toDataURL().
  * After saving the PNGs, run tools/web-pictures.py. See docs/cat-proportions.md. */
 import { NEIGHBOURS } from '../src/config/art';
-import { COATS, oval, pin, profileTail, shape } from '../src/view/guestArt';
+import { COATS, oval, pin, walkingTail, shape } from '../src/view/guestArt';
 
 export const ids = NEIGHBOURS;
 export const poses = ['wait', 'wait-blink', 'happy', 'sad', 'sip', 'walk', 'step'] as const;
@@ -25,7 +25,7 @@ export function sprite(id: typeof ids[number], pose: typeof poses[number]) {
   p.translate(245, walk ? 546 : 516);
   p.scale(walk ? 4.45 : 5.05, walk ? 4.45 : 5.05);
   if (walk) {
-    p.save(); p.translate(-19, -17); p.rotate(-0.18); profileTail(p, id); p.restore();
+    p.save(); p.translate(-19, -17); p.rotate(-0.18); walkingTail(p, id); p.restore();
     for (const side of [-1, 1]) {
       const n = (pose === 'walk' ? 1 : -1) * side;
       p.save(); p.translate(side * 11, -22); p.rotate(n * 0.25);
@@ -93,7 +93,7 @@ export function sprite(id: typeof ids[number], pose: typeof poses[number]) {
   shape(p, 'M-34 -17 Q-11 5 34 -14 V6 H-34Z', '#8a432016', null);
   p.restore();
   shape(p, head, null);
-  pin(p, id, false);
+  pin(p, id);
   for (const side of [-1, 1]) {
     p.save(); p.scale(side,1);
     const light = id === 'hoshi' ? '#ffd963' : ink;

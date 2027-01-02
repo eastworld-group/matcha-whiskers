@@ -915,7 +915,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
         mute.turn(what);
         this.day.setShared(mute.shared);
         this.resized = true;
-        return showNote(mute.shared ? 'Extra seats for up to six cats. Tap either guest.'
+        return showNote(mute.shared ? 'One table seats two. Tap either cat to serve.'
           : this.day.sharedPairs ? 'Guests keep their seats. Single tables next day.' : 'Each cat has a separate table.', TUNING.save.noteSeconds);
       case 'swipe':
         mute.turn(what);

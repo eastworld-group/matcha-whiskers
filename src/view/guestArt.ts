@@ -6,7 +6,7 @@ type Mark = 'plain' | 'tiger' | 'cap' | 'patch' | 'mask' | 'spots' | 'blaze';
 type Pin = 'leaf' | 'flower' | 'ribbon' | 'star' | 'cap' | 'beret' | 'band' | 'straw' | 'wool' | 'goggles' | 'antler' | 'sprout' | 'bell' | 'pencil';
 type Coat = readonly [fur: string, patch: string, coat: string, trim: string, mark: Mark, pin?: Pin];
 
-// Fur and clothes carry across the turn, including the markings on the ear and tail.
+// Fur and clothes stay consistent from the walk to the seated poses.
 export const COATS: Record<GuestId, Coat> = {
   kasa: ['#b39e98', '#927b75', '#ffd261', '#eca439', 'plain'],
   mochi: [white, '#e7d3c6', white, white, 'plain'],
@@ -72,13 +72,13 @@ export function oval(p: Pen, x: number, y: number, rx: number, ry: number, colou
   finish(p, colour, stroke, 1.65);
 }
 
-export function pin(p: Pen, id: GuestId, side: boolean): void {
+export function pin(p: Pen, id: GuestId): void {
   const [, , cloth, trim, , kind] = COATS[id];
   if (!kind) return;
   const small = ['leaf', 'flower', 'star', 'ribbon', 'pencil', 'antler', 'bell'].includes(kind);
   p.save();
-  p.translate(small ? (side ? -16 : -19) : 0, small ? -40 : -46);
-  p.rotate(side ? -0.07 : -0.12);
+  p.translate(small ? -19 : 0, small ? -40 : -46);
+  p.rotate(-0.12);
   switch (kind) {
     case 'leaf':
       shape(p, 'M-5 6 Q-6 -9 14 -8 Q11 6 -5 6Z', '#96bc53');
@@ -122,7 +122,7 @@ export function pin(p: Pen, id: GuestId, side: boolean): void {
       break;
     case 'cap':
       shape(p, 'M-13 -7 Q0 -4 14 -7 L10 3 L-9 4Z', cloth);
-      oval(p, side ? 7 : 0, 4, 13, 2.6, '#323b54', ink);
+      oval(p, 0, 4, 13, 2.6, '#323b54', ink);
       oval(p, 2, -1, 2, 2, gold);
       break;
     case 'beret':
@@ -133,55 +133,7 @@ export function pin(p: Pen, id: GuestId, side: boolean): void {
   p.restore();
 }
 
-/** Origin at the neck. The silhouette faces right, with a single visible eye
- * and a snout projecting beyond the forehead. The far ear sits behind it. */
-export function profileHead(p: Pen, id: GuestId): void {
-  const [fur, dark, , , mark] = COATS[id];
-  shape(p, 'M-4 -38 Q13 -62 16 -54 Q19 -46 18 -34Z', mark === 'patch' ? dark : fur);
-  shape(p, 'M4 -41 L13 -51 L15 -39Z', '#fa9996', null);
-  const head = 'M-32 -21 Q-34 -31 -26 -38 Q-27 -58 -21 -56 Q-16 -55 -9 -46 C13 -50 26 -41 30 -28 Q31 -24 36 -21 Q41 -18 36 -11 C31 -1 15 2 -3 1 Q-31 0 -32 -21Z';
-  shape(p, head, fur, null);
-  p.save();
-  p.clip(new Path2D(head));
-  if (mark === 'patch' || mark === 'cap') {
-    oval(p, -14, -43, mark === 'cap' ? 44 : 24, mark === 'cap' ? 15 : 27, dark);
-    if (mark === 'patch') oval(p, -27, -5, 13, 11, id === 'kaede' ? '#efa54e' : dark);
-  }
-  if (mark === 'mask') oval(p, 25, -19, 22, 14, dark);
-  if (mark === 'tiger' || mark === 'spots') {
-    for (let i = 0; i < 3; i++) {
-      oval(p, 2 + i * 7, -43 + i, 2.3, mark === 'tiger' ? 6 : 2, dark, null, -0.2);
-      oval(p, -27 + i, -24 + i * 7, mark === 'tiger' ? 8 : 2, 2, dark, null, 0.18);
-    }
-  }
-  if (mark === 'blaze') shape(p, 'M31 -39 Q28 -20 11 -15 Q-1 -9 9 2 L43 2 V-30Z', cream, null);
-  if (mark === 'tiger' || mark === 'mask' || mark === 'spots') oval(p, 34, -10, 13, 10, cream);
-  shape(p, 'M-35 -17 Q-16 5 38 -10 L37 6 H-35Z', '#773a2019', null);
-  p.restore();
-  shape(p, head, null);
-  shape(p, 'M-22 -38 Q-23 -51 -20 -51 Q-16 -48 -13 -42Z', '#ff9998', null);
-  oval(p, 9, -15, 5, 2.7, '#fa8e8299');
-  shape(p, 'M-2 -14 Q-12 -17 -18 -16 M-3 -10 Q-11 -10 -17 -7', null, ink, 1.45);
-  shape(p, 'M32 -21 Q41 -23 38 -18 L35 -16Z', ink, ink, 1);
-  shape(p, 'M35 -16 Q34 -10 28 -13', null, ink, 1.7);
-  pin(p, id, true);
-}
-
-export function profileBody(p: Pen, id: GuestId): void {
-  const [fur, dark, cloth, trim] = COATS[id];
-  const body = 'M-33 -6 Q-36 -18 -24 -32 L-16 -48 H16 C29 -36 25 -18 27 -6 Q27 -1 19 -1 L-24 -1 Q-32 -1 -33 -6Z';
-  shape(p, body, cloth);
-  shape(p, 'M-24 -31 Q-1 -20 23 -29 L21 -43 L-16 -47Z', trim);
-  if (cloth !== fur) {
-    shape(p, 'M-28 -26 Q-6 -14 24 -20', null, '#fff5d588', 2.5);
-    oval(p, 16, -20, 2, 2, gold, ink);
-  }
-  shape(p, 'M-33 -7 C-35 -28 -5 -28 -7 -7 L-1 -6 Q2 -4 -1 -1 H-27 Q-32 -1 -33 -7Z', cloth, ink, 1.5);
-  if (cloth === fur) shape(p, 'M-31 -14 l7 2 M-32 -9 l5 1', null, dark, 2.5);
-  oval(p, 17, -6, 8, 5, fur, ink);
-}
-
-export function profileTail(p: Pen, id: GuestId): void {
+export function walkingTail(p: Pen, id: GuestId): void {
   const [fur, dark] = COATS[id];
   const tail = 'M3 -3 C-15 2 -21 -9 -17 -22 Q-15 -29 -21 -30 C-30 -31 -31 -14 -24 -4 Q-15 10 3 5 Z';
   shape(p, tail, fur);

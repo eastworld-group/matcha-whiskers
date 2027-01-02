@@ -553,33 +553,26 @@ describe('recognition', () => {
   });
 });
 
-it.each([false, true])('turns tablemates towards one another and lifts the served cup with a paw (mesh %s)', bend => {
+it.each([false, true])('keeps both faces visible and seats a solo guest beside the pair (mesh %s)', bend => {
   const robot = play(9);
   robot.run.setShared(true);
   robot.run.skipStory();
   robot.wait(44);
   const terrace = new TerraceView(scene(bend), robot.bus);
-  terrace.layout({ ...phone, pairs: 3 });
+  terrace.layout({ ...phone, pairs: robot.run.sharedPairs });
   terrace.update(robot.now, 1000);
-  const actors = terrace['actors'];
-  const left = actors.find(a => a.seat === 0)!;
-  const right = actors.find(a => a.seat === 1)!;
-  const a = left.profile!, b = right.profile!;
-  expect(left.cat.mesh.visible).toBe(false);
-  expect(a['head'].scaleX).toBeGreaterThan(0);
-  expect(b['head'].scaleX).toBeLessThan(0);
-  expect(a.eyeX).toBeGreaterThan(a['head'].x);
-  expect(b.eyeX).toBeLessThan(b['head'].x);
-  expect(b.eyeX).toBeGreaterThan(a.eyeX);
-  const cup = Object.assign(left.items[0]!, { displayWidth: 14, displayHeight: 10 });
-  const rest = a['paw'].y;
-  a.drink(cup, 1, true);
-  expect(cup.y).toBeLessThan(rest);
-  expect(a['paw'].y).toBeLessThan(rest);
-  expect(a['paw'].depth).toBeGreaterThan(cup.depth);
-  expect(cup.x).toBeGreaterThan(a.eyeX);
-  expect(cup.x).toBeLessThan(b.eyeX);
+  const seated = terrace['actors'].filter(a => a.seat >= 0).sort((a, b) => a.seat - b.seat);
+  expect(seated).toHaveLength(4);
+  for (const [i, actor] of seated.entries()) {
+    const guest = robot.now.guests.find(g => g.table === i)!;
+    const face = actor.cat.mesh;
+    expect(face.visible).toBe(true);
+    expect(face.texture.key.startsWith(guest.guest + '-')).toBe(true);
+    expect(face.scaleX).toBeGreaterThan(0);
+    if (i) expect(face.x).toBeGreaterThan(seated[i - 1]!.cat.mesh.x);
+  }
+  expect(terrace['shared'].filter(t => t.visible)).toHaveLength(1);
+  expect(terrace['tables'].filter(t => t.table.visible)).toHaveLength(2);
   terrace.update({ ...robot.now, guests: [] }, 16);
-  expect(a['head'].visible).toBe(false);
-  expect(b['tail'].visible).toBe(false);
+  expect(seated.every(a => !a.cat.mesh.visible)).toBe(true);
 });

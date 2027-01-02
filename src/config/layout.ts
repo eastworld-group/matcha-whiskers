@@ -150,9 +150,10 @@ export function spotPlace({ view }: Layout, { u, v }: Spot): { x: number; y: num
 // Aisle for the queue and crew, then one touch lane per order.
 const GATE_WIDTH = 0.21;
 const SEATING = 0.78;
-const TABLE_LINE = 0.90;
+const TABLE_LINE = 0.935;
 const SINGLE_LINE = 0.86;
-const DIAMETER = 1.55;
+const DIAMETER = 1.22;
+const TOGETHER = 0.91;
 const CARD = 0.69;
 
 function orderTop({ help, view }: Layout): number {
@@ -164,9 +165,13 @@ export function guestHeight(layout: Layout, tables: number): number {
   if (tables >= 3) {
     // One lane per guest. Reserve the top buttons, a two-item order, ears
     // and the back edge of the round tabletop before scaling the cast.
-    const room = view.y + view.h * (layout.pairs ? TABLE_LINE : SINGLE_LINE) - orderTop(layout) - Math.max(6, view.w * 0.01);
-    const back = layout.pairs ? DIAMETER * 0.48 * 0.66 : 1.22 * 0.48 * 0.72;
-    return Math.min(room / (CARD + 1.12 + back), view.w * 0.096);
+    const room = view.y + view.h * SINGLE_LINE - orderTop(layout) - Math.max(6, view.w * 0.01);
+    const normal = Math.min(room / (CARD + 1.12 + DIAMETER * 0.48 * 0.72), view.w * 0.096);
+    if (!layout.pairs || tables !== 3) return normal;
+    // Two original tables are larger. Leave the paws above their back edges.
+    const back = view.y + view.h * TABLE_LINE - guestHeight(layout, 2) * DIAMETER * 0.48 * 0.82;
+    const slip = Math.max(30, normal * CARD);
+    return Math.min(normal, (back - orderTop(layout) - 1.1 * slip - 1) / 1.12);
   }
   // One table is only there for Grandma's first bowl: everything comes closer.
   return Math.min((view.w / Math.max(3, tables)) * 0.56, view.h * 0.335) * (tables === 1 ? 1.3 : 1);
@@ -191,22 +196,21 @@ export function seatSpot(layout: Layout, seat: number, count: number): Spot {
   if (count < 3) return tableSpot(seat, count);
   if (!layout.pairs) return { u: tableSpot(seat, count).u, v: SINGLE_LINE };
   const step = SEATING / count;
-  const gap = Math.min(step * 0.9, guestHeight(layout, count) * 1.34 / layout.view.w);
+  const gap = Math.min(step * 0.9, guestHeight(layout, count) * 1.06 / layout.view.w);
   const inset = sharesTable(layout, seat, count) ? (seat % 2 ? -1 : 1) * (step - gap) / 2 : 0;
-  return { u: GATE_WIDTH + step * (seat + 0.5) + inset, v: TABLE_LINE };
+  return { u: GATE_WIDTH + step * (seat + 0.5) + inset, v: count === 3 ? TABLE_LINE : SINGLE_LINE };
 }
 
 /** A place setting, by the middle of its feet. Cups are closer together than cushions. */
 export function tablePlace(layout: Layout, table: number, tables: number): { x: number; y: number; w: number; h: number } {
-  const height = guestHeight(layout, tables);
+  // The tabletop belongs to the furniture, not the number of occupied seats.
+  const w = guestHeight(layout, tables - (layout.pairs ?? 0)) * DIAMETER;
   if (sharesTable(layout, table, tables)) {
     const seat = spotPlace(layout, seatSpot(layout, table, tables));
     const other = spotPlace(layout, seatSpot(layout, table ^ 1, tables));
-    const width = height * DIAMETER;
-    const x = (seat.x + other.x) / 2 + (table % 2 ? 1 : -1) * width * 0.23;
-    return { x, y: seat.y, w: width * 0.46, h: width * 0.48 };
+    const x = (seat.x + other.x) / 2 + (table % 2 ? 1 : -1) * w * 0.23;
+    return { x, y: seat.y, w: w * 0.46, h: w * 0.48 };
   }
-  const w = height * 1.22;
   return { ...spotPlace(layout, seatSpot(layout, table, tables)), w, h: w * 0.48 };
 }
 
@@ -221,7 +225,8 @@ export function guestPlace(layout: Layout, table: number, tables: number): Stand
   const height = guestHeight(layout, tables);
   if (layout.pairs) {
     const seat = spotPlace(layout, seatSpot(layout, table, tables));
-    return { x: seat.x, y: y - height * DIAMETER * 0.48 * 0.66, height };
+    const pair = sharesTable(layout, table, tables);
+    return { x: seat.x, y: y - h * (tables === 3 ? 0.82 : 0.72), height: height * (pair ? TOGETHER : 1) };
   }
   return { x, y: y - h * 0.72, height };
 }
