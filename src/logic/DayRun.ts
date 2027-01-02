@@ -3,6 +3,7 @@ import { beforeCheese, CHAPTERS, type DayPlan, EXTRAS, type Lesson, lessonOf, me
 import { GARDEN, HOUSE } from '../config/garden';
 import { GUESTS, REGULARS } from '../config/guests';
 import { ENDINGS, linesOf } from '../config/story';
+import { stampsOf, trailAt } from '../config/trails';
 import { TASKS } from '../config/tasks';
 import { TUNING } from '../config/tuning';
 import type { EventBus } from '../shared/events';
@@ -147,6 +148,7 @@ export interface Progress {
   readonly oldFoam?: number;
   /** Days that were golden. */
   readonly gold?: readonly number[];
+  readonly stamps?: readonly number[];
   /** Hearts from each guest, and what stands in the garden. */
   readonly friends?: Readonly<Partial<Record<GuestId, number>>>;
   readonly garden?: readonly GardenId[];
@@ -291,7 +293,7 @@ export class DayRun {
       home: false,
       paused: false,
       fresh: false,
-      record: this.best,
+      record: this.best, stamps: [],
       tasks: [],
       best: 0,
       rush: null,
@@ -398,6 +400,7 @@ export class DayRun {
         ...(tasting && { tasting: { stage: tasting, left: this.sipping, waiter: this.waiter.kept, bowl: this.session.keepBowl(true) } }),
       } }),
       day, evening, coins: evening ? coins : coins - earned, ...(evening && { tonight: { earned, seals: stars, have: goal.have, foam: foam.have, hearts: hearts.have, foamOf: foam.count, heartsOf: hearts.count } }), best: { ...this.best }, upgrades: { ...upgrades }, told: this.told,
+      ...(this.state.stamps.length && { stamps: [...this.state.stamps] }),
       gold: [...this.golden], friends: { ...friends }, garden: Object.keys(garden) as GardenId[], plant,
       ...(oldFoam !== null && { oldFoam }),
       learned: [...this.learned],
@@ -607,12 +610,19 @@ export class DayRun {
     this.show(this.state.ending ? 'dayEnd' : 'service');
   }
 
-  private choose(chosen: readonly TasteStation[]): void {
-    this.board = { day: this.plan.day, chosen, open: false };
+  switchBonus(): boolean {
+    const board = this.board;
+    if (!board || this.state.screen !== 'board' || this.state.home || this.state.paused) return false;
+    this.choose(board.chosen, board.bonus === 'hearts' ? 'foam' : 'hearts');
+    return true;
+  }
+
+  private choose(chosen: readonly TasteStation[], bonus: 'foam' | 'hearts' = this.board?.bonus === 'hearts' ? 'hearts' : 'foam'): void {
+    this.board = { day: this.plan.day, chosen, open: false, bonus };
     const { most } = TUNING.menuBoard;
     const { goal } = chosen.length === most ? resolveBoard(this.plan, chosen) : this.plan;
     const previous = this.state.board;
-    this.state.board = { choices: CHOICES, chosen, most, goal };
+    this.state.board = { choices: CHOICES, chosen, most, goal, bonus };
     if (previous) {
       for (const station of previous.chosen) if (!chosen.includes(station as TasteStation)) this.bus.emit('board', { station, on: false });
       for (const station of chosen) if (!previous.chosen.includes(station)) this.bus.emit('board', { station, on: true });
@@ -1623,6 +1633,7 @@ export class DayRun {
     guest.tip = before + foamTip[paws - 1]! + pourTip[pour]! + this.power('bowls') + this.power('teaJar') + warmTip[guest.warmth > 0.5 ? 0 : guest.warmth > 0 ? 1 : 2]! + drinkExtra(made) + (cold && HOT.has(made) ? TUNING.rain.hot : 0);
     if (guest.warmth > 0) guest.tip += this.power('glow');
     if (made === 'spring') guest.tip += this.power('basket');
+    if (paws === 3 && this.board?.open && this.board.bonus === 'foam') this.earn(TUNING.menuBoard.foam);
     if (this.plan.board && made !== 'usucha') guest.tip += this.power('ladder');
     guest.steam = guest.warmth;
     guest.sweetFirst = guest.order.some((part) => !isDrink(part.item) && part.sent);
@@ -1805,6 +1816,7 @@ export class DayRun {
     const here = state.guests.find((one) => one.id === id && (one.stage === 'eating' || one.stage === 'waiting'));
     if (here) here.glad = true;
     const tip = TUNING.habits.tip + this.power('flowers') + this.power('post');
+    if (this.board?.open && this.board.bonus === 'hearts') this.earn(TUNING.menuBoard.hearts);
     if (here) here.tip += tip;
     else this.earn(tip);
     this.bus.emit('heart', { guest, table, hearts });
@@ -2351,6 +2363,10 @@ export class DayRun {
     state.tables.forEach((table, i) => table.state === 'dirty' && this.collect(i));
     this.countStars(true);
     const first = !this.best[state.day];
+    if (!first && state.stars >= 2 && trailAt(state.day) && !state.stamps.includes(state.day)) {
+      state.stamps = [...state.stamps, state.day];
+      this.bus.emit('stamped', { day: state.day });
+    }
     this.best[state.day] = Math.max(this.best[state.day] ?? 0, state.stars);
     if (state.gold) this.golden.add(state.day);
     // The evening dew.
@@ -2519,7 +2535,7 @@ export class DayRun {
   }
 
   /** Saved numbers can come from an older version, so each one is checked. Returns whether the shop was open. */
-  private bringBack({ day, evening, coins, best, upgrades, told, gold, friends, garden, untold, learned, plant, joins, made, feats, guests, rewards }: Progress): boolean {
+  private bringBack({ stamps: dayStamps, day, evening, coins, best, upgrades, told, gold, friends, garden, untold, learned, plant, joins, made, feats, guests, rewards }: Progress): boolean {
     const { state } = this;
     for (const [mine, theirs] of [[this.made, made], [this.feats, feats]] as const) for (const [name, count] of Object.entries(theirs ?? {})) (mine as Record<string, number>)[name] = whole(count);
     this.looked = whole(guests);
@@ -2533,6 +2549,7 @@ export class DayRun {
       const stars = Math.min(3, whole(best?.[plan.day]));
       if (stars) this.best[plan.day] = stars;
     }
+    this.state.stamps = stampsOf(dayStamps, this.best);
     if (Array.isArray(gold)) for (const one of gold) if (Number.isInteger(one) && this.best[one] === 3) this.golden.add(one);
     if (Array.isArray(garden)) for (const { id } of [...GARDEN, ...HOUSE]) if (garden.includes(id)) state.garden[id] = true;
     for (const guest of REGULARS) {

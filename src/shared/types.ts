@@ -153,6 +153,7 @@ export interface GameEvents {
   /** Chasen pressed his paw beside the two old prints on the truck. */
   pawPrint: undefined;
   /** A taste was hung on the menu board, or taken off. */
+  stamped: { readonly day: number };
   board: { readonly station: StationId; readonly on: boolean };
 
   /** The game moved to another screen. */
@@ -414,6 +415,7 @@ export interface DaySnapshot {
   /** Nobody has played yet: the big button says Start. */
   readonly fresh: boolean;
   /** Most stars of every finished day, by its number. */
+  readonly stamps: readonly number[];
   readonly record: Readonly<Partial<Record<number, number>>>;
   /** The board at home: what can be worked on now, in the order of the road. Counted again whenever home opens. */
   readonly tasks: readonly TaskSnapshot[];
@@ -422,7 +424,7 @@ export interface DaySnapshot {
   readonly day: number;
   readonly stop: StopId;
   /** The menu board, only on the screen of that name. `chosen` in the order in which they were hung up, at most `most`. `goal` is the third star with this choice. */
-  readonly board: { readonly choices: readonly StationId[]; readonly chosen: readonly StationId[]; readonly most: number; readonly goal: { readonly feat: Feat; readonly count: number } } | null;
+  readonly board: { readonly bonus: 'foam' | 'hearts'; readonly choices: readonly StationId[]; readonly chosen: readonly StationId[]; readonly most: number; readonly goal: { readonly feat: Feat; readonly count: number } } | null;
   /** The film at the end, only on the screen of that name. `again`: it is watched once more, from the map. */
   readonly film: { readonly shot: number; readonly again: boolean; readonly pressed?: boolean } | null;
   /** The film was seen or skipped once. From then on the truck wears its new paint, with three paw prints. */

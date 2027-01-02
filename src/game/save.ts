@@ -1,5 +1,6 @@
 import { beforeCheese, DAYS, EXTRAS, PARTS } from '../config/content';
 import { GARDEN, HOUSE } from '../config/garden';
+import { stampsOf } from '../config/trails';
 import { validBoard } from '../logic/board';
 import type { Progress } from '../logic/DayRun';
 import type { ItemId, UpgradeId } from '../shared/types';
@@ -78,8 +79,8 @@ function readSafe(): Progress | undefined {
 /** Stars, hearts and everything bought are never taken away. When some are missing, an older copy of the game has written this save. */
 function lostSomething(now: Progress, safe: Progress): boolean {
   const less = (mine: object = {}, theirs: object = {}) => Object.entries(theirs).some(([name, count]) => count > ((mine as Record<string, number>)[name] ?? 0));
-  const gone = (mine: readonly string[] = [], theirs: readonly string[] = []) => theirs.some((name) => !mine.includes(name));
-  return less(now.best, safe.best) || less(now.upgrades, safe.upgrades) || less(now.friends, safe.friends) || gone(now.garden, safe.garden) || gone(now.rewards, safe.rewards);
+  const gone = (mine: readonly (string | number)[] = [], theirs: readonly (string | number)[] = []) => theirs.some((name) => !mine.includes(name));
+  return less(now.best, safe.best) || less(now.upgrades, safe.upgrades) || less(now.friends, safe.friends) || gone(now.garden, safe.garden) || gone(now.rewards, safe.rewards) || gone(now.stamps, safe.stamps);
 }
 
 /** This page is an older copy, kept for playing offline, and the save comes from a newer one. It must stay as it is. */
@@ -106,12 +107,14 @@ function upToDate(kept: object): Progress {
   const learned = Array.isArray(now.learned) ? now.learned.filter((lesson): boolean => typeof lesson === 'string') : undefined;
   // Only a game opened from an older save needs coins set aside on its first visit.
   // An older save or code has no first bowl waiting, even if it owns a better whisk.
-  const { oldFoam, board, film, painted, paint, ...rest } = now;
+  const { stamps, oldFoam, board, film, painted, paint, ...rest } = now;
   const porch = DAYS.find(plan => plan.day === now.day)?.board;
   const uji = road >= 70;
   // Uji only adds days at the end. Keep the current evening or
   // unfinished service exactly where it was, including all earlier purchases.
-  return { ...rest, learned, reserved: now.reserved === true,
+  // A first trip through the old game never counts as a return visit.
+  const visits = stampsOf(stamps, now.best);
+  return { ...rest, ...(visits.length && { stamps: visits }), learned, reserved: now.reserved === true,
     ...(uji && porch && validBoard(board, now.day) && { board }),
     ...(uji && painted === true && { painted, paint: paint === 1 || paint === 2 ? paint : 0 }),
     ...(uji && film && { film }),

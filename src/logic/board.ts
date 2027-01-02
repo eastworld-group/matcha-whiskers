@@ -13,6 +13,7 @@ export interface BoardChoice {
   readonly day: number;
   readonly chosen: readonly TasteStation[];
   readonly open: boolean;
+  readonly bonus?: 'foam' | 'hearts';
 }
 
 export function validBoard(board: BoardChoice | undefined, day: number): board is BoardChoice {

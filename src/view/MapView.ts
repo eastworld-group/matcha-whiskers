@@ -1,6 +1,7 @@
 import type * as Phaser from 'phaser';
 import { CHAPTERS, DAYS, PLACES } from '../config/content';
 import { type Box, onButton, PAGE } from '../config/layout';
+import { trailAt } from '../config/trails';
 import { TUNING } from '../config/tuning';
 import type { DaySnapshot, UpgradeId } from '../shared/types';
 import { box, drawPaw, ellipse, finish } from './ArtSheet';
@@ -271,7 +272,7 @@ export class MapView extends Page {
     this.signs[NORTH_ROAD]!.road!.setAlpha(stop === 'sendai' || CHAPTER_DAYS[NORTH_ROAD]!.some(day => stopOf(day) === 'sendai' && record[day]) ? 1 : feel.later);
   }
 
-  private tell({ record }: DaySnapshot): void {
+  private tell({ record, stamps }: DaySnapshot): void {
     this.changed = false;
     const { chapter, selected, road } = this;
     const days = CHAPTER_DAYS[chapter]!;
@@ -308,7 +309,9 @@ export class MapView extends Page {
     const open = road.openDay();
     this.start = `open-${selected}`;
     this.action.setText(actionFor(selected, open, record));
-    this.warning.setText(warningFor(selected, open, road.fare(selected)));
+    const trail = record[selected] && trailAt(selected);
+    const stamp = trail ? trail.title + (stamps.includes(selected) ? ' · Stamped' : ' · Replay for 2 stars') : '';
+    this.warning.setText(warningFor(selected, open, road.fare(selected)) || stamp);
     fitWords(this.warning, WARNING);
     const plan = DAYS.find(({ day }) => day === selected)!;
     this.title.setText(chapter === NORTH_ROAD ? `${PLACES[plan.stop]} · ${plan.title}` : plan.title).setY(this.warning.text ? DAY_TITLE.y : 70);

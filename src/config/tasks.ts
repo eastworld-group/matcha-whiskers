@@ -1,9 +1,11 @@
+import { TRAILS } from './trails';
 import type { Feat, ItemId } from '../shared/types';
 import type { ArtName } from './art';
 import { CHAPTERS, DAYS } from './content';
 
 /** What a task counts. Everything is counted from the first day on and never runs out. */
 export type Counts =
+  | { readonly stamps: readonly number[] }
   | { readonly made: ItemId }
   | { readonly feat: Feat }
   /** Stars of one chapter, by its number in `CHAPTERS`. */
@@ -76,4 +78,9 @@ const PLACES: readonly Task[] = CHAPTERS.map(({ stops, short }, chapter) => {
   };
 });
 
-export const TASKS: readonly Task[] = [...BOARD, ...PLACES].sort((a, b) => a.from - b.from);
+const RETURNS = TRAILS.map(({ id, days, icon }): Task => ({
+  id: 'trail-' + id, text: 'Replay for 2 stars · ' + days.join(', '), icon, count: days.length, coins: 45,
+  from: days[0] + 1, of: { stamps: days },
+}));
+
+export const TASKS: readonly Task[] = [...BOARD, ...PLACES, ...RETURNS].sort((a, b) => a.from - b.from);

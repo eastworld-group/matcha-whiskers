@@ -4,6 +4,7 @@ import { SoundPresenter } from '../audio/SoundPresenter';
 import { VibrationPresenter } from '../audio/VibrationPresenter';
 import { DAYS, PLACES } from '../config/content';
 import type { ArtName } from '../config/art';
+import { trailAt } from '../config/trails';
 import { linesOf } from '../config/story';
 import { FILM } from '../config/finale';
 import { REGULARS } from '../config/guests';
@@ -268,6 +269,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     // Everything that happens is kept, and in between the running day every moment or two.
     for (const event of ['storyLine', 'recipe', 'seated', 'sent', 'parked', 'guestDone', 'collected', 'pouredOut'] as const) bus.on(event, () => (this.sinceSave = Infinity));
     bus.on('upgraded', () => this.save());
+    bus.on('stamped', ({ day }) => showNote(`${trailAt(day)!.title} · Day ${day} stamped! See Tasks at home.`, TUNING.save.noteSeconds));
     bus.on('board', () => this.save());
     bus.on('planted', () => this.save());
     bus.on('rewarded', () => this.save());
@@ -730,6 +732,9 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       case 'set': return this.change(what!);
       case 'help': return void day.openRecipes(timeMs);
       case 'recipe': return what === 'close' ? day.closeRecipe() : what === 'page' ? undefined : day.turnRecipe(what === 'on' ? 1 : -1);
+      case 'bonus':
+        if (day.switchBonus()) { this.speaker.button(); this.save(); }
+        return;
       case 'suggest': return void day.chasensChoice();
       case 'taste': return void day.hangTaste(what as StationId);
       case 'startBoard': return void day.openBoard();
