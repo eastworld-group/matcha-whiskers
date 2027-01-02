@@ -1,3 +1,4 @@
+import { SteadyWhisk } from '../src/logic/SteadyWhisk';
 import { afterEach, expect, it, vi } from 'vitest';
 import { MuteSwitch } from '../src/audio/MuteSwitch';
 import { SoundPresenter } from '../src/audio/SoundPresenter';
@@ -46,7 +47,7 @@ it.each([60,90,120])('home answers right after the pause page at %i fps', fps=>{
     arrive:noop,idle:noop,today:now.day,owned:now.coins,buttons:[],dot:art,backdrop:{visible:false},
     front:{x:0,y:0,scaleX:1,scaleY:1},places:homeButtons(false,false)});
   const hud={update:noop,onMute:()=>false};
-  const scene:DayScene=Object.assign(Object.create(DayScene.prototype),{day:run,place:{},lastFrame:ms,
+  const scene:DayScene=Object.assign(Object.create(DayScene.prototype),{day:run,serviceReady:true,steady:new SteadyWhisk(),place:{},lastFrame:ms,
     home,hud,stop,dayViews:[hud,home,stop],pages:[],bowlPresenters:[],sinceSave:0,
     speaker:{rest:noop,follow:noop},bowl:{setLevel:noop},tools:{setTools:noop}});
   function frames(n:number){for(let i=0;i<n;i++){ms+=1000/fps;scene.update()}}

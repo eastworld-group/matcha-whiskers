@@ -10,6 +10,7 @@ import { FILM } from '../config/finale';
 import { REGULARS } from '../config/guests';
 import { TUNING } from '../config/tuning';
 import { computeLayout, inBox, type Layout, onButton, tableTouch } from '../config/layout';
+import { SteadyWhisk } from '../logic/SteadyWhisk';
 import { canPause, DayRun, isDrink } from '../logic/DayRun';
 import { EventBus } from '../shared/events';
 import type { BowlPoint, CookerId, DaySnapshot, GameEvents, GuestId, ItemId, Presenter, StationId, UpgradeId } from '../shared/types';
@@ -29,7 +30,7 @@ import { KeepsakeView } from '../view/KeepsakeView';
 import { type KitchenButton, KitchenView } from '../view/KitchenView';
 import { MapView } from '../view/MapView';
 import type { Page } from '../view/Page';
-import { PairsView } from '../view/PairsView';
+import { pairFaces, PairsView } from '../view/PairsView';
 import { PauseView } from '../view/PauseView';
 import { PartyView } from '../view/PartyView';
 import { PlantView } from '../view/PlantView';
@@ -178,6 +179,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   /** The player knows that this browser keeps no saves. */
   private warned = false;
   /** The station button under the finger. Moving there is not whisking. */
+  private readonly steady = new SteadyWhisk();
+  private heldKey = '';
   private station: StationId | null = null;
   /** The screen changed under a whisking finger, so its next position starts a new stroke. */
   private regrip = false;
@@ -291,6 +294,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     // Only take note here. Resizing the canvas between frames would show a blank one.
     const onResize = () => {
       this.resized = true;
+      this.steady.stop();
+      this.releaseKey();
       if (this.snapshot.act) return this.pointers.letGo();
       const { whisking, pouringMilk, mix } = this.snapshot.bowl;
       if (!whisking && !pouringMilk && !mix?.held) return;
@@ -320,6 +325,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     window.addEventListener('storage', onStorage);
     window.addEventListener('pagehide', onLeave);
     window.addEventListener('keydown', this.onKey);
+    window.addEventListener('keyup', this.releaseKey);
+    window.addEventListener('blur', this.releaseKey);
     this.lastFrame = performance.now();
     this.events.once(Phaser.Scenes.Events.DESTROY, () => {
       this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.background, this);
@@ -331,6 +338,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       window.removeEventListener('storage', onStorage);
       window.removeEventListener('pagehide', onLeave);
       window.removeEventListener('keydown', this.onKey);
+      window.removeEventListener('keyup', this.releaseKey);
+      window.removeEventListener('blur', this.releaseKey);
       this.pointers.destroy();
       for (const view of this.dayViews) view.destroy();
       for (const presenter of this.bowlPresenters) presenter.destroy();
@@ -338,15 +347,28 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     });
 
     this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.background, this);
-    this.loading = false;
-    hideLoading();
-    this.tellLoaded();
+    // A film restored mid-shot has no home page. Keep input covered through all of its dependencies.
+    const film = !!this.snapshot.film;
+    if (film) {
+      showProgress(0);
+      this.load.on('progress', showProgress);
+    } else {
+      this.loading = false;
+      hideLoading();
+      this.tellLoaded();
+    }
     // Settings, backups and the sound switch work while the current stop loads.
     const service = () => this.fetchArt(picturesFor(this.snapshot.day, this.snapshot, this.morningOver), () => {
       this.makeService();
+      if (film) {
+        this.load.off('progress', showProgress);
+        this.loading = false;
+        hideLoading();
+        this.tellLoaded();
+      }
       this.resumeButton();
     });
-    if (!this.snapshot.fresh) return service();
+    if (film || this.snapshot.day !== 1 || !this.snapshot.fresh) return service();
     this.opening = true;
     this.dayViews.unshift(this.story);
     if (this.place) this.story.layout(this.place);
@@ -375,7 +397,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     }, (lost, retry) => {
       const offer = () => showFailure(lost.flatMap(name => fileOf(name) ?? []), retry);
       this.retryDay = offer;
-      if (this.requested) offer();
+      if (this.loading) offer();
     });
   }
 
@@ -490,6 +512,10 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     if (covered) return void (this.lastFrame = now);
     const dt = Math.min(LONGEST_FRAME_MS, now - this.lastFrame);
     this.lastFrame = now;
+    const bowl = this.snapshot.bowl;
+    if (!bowl.whisking || bowl.mix || bowl.phase !== 'whisk') this.steady.stop();
+    const stroke = this.steady.stroke(now);
+    if (stroke) this.day.move(stroke, now);
     this.day.step(now);
     if (!this.snapshot.paused && !this.snapshot.recipe) this.sinceSave += dt / 1000;
     // By the clock only while a day runs. Two open windows would otherwise take turns forever.
@@ -527,12 +553,41 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   private readonly onKey = (event: KeyboardEvent): void => {
     if (this.loading || !this.place || event.defaultPrevented || event.repeat || event.isComposing ||
         event.altKey || event.ctrlKey || event.metaKey || document.hidden || document.querySelector('.code-page')) return;
-    const button = this.shortcut(event.key.toLowerCase());
+    const key = event.key.toLowerCase();
+    if (this.brewKey(key)) return event.preventDefault();
+    const button = this.shortcut(key);
     if (!button) return;
     event.preventDefault();
     this.greet();
     this.buttonTapped(button, performance.now());
   };
+
+  private readonly releaseKey = (event?: Event): void => {
+    if (!this.heldKey || (event instanceof KeyboardEvent && event.key.toLowerCase() !== this.heldKey)) return;
+    this.up(performance.now());
+  };
+
+  private brewKey(key: string): boolean {
+    const { snapshot, day } = this;
+    if (!this.serviceReady || snapshot.screen !== 'service' || snapshot.home || snapshot.paused ||
+        snapshot.recipe || this.covered || this.heldKey || this.pointers.touchingBowl || snapshot.tasting === 'sip') return false;
+    const station = snapshot.stations[Number(key) - 1];
+    if (key !== ' ' && !station) return false;
+    const now = performance.now();
+    this.greet();
+    if (station) {
+      if (!day.pressStation(station, now)) return true;
+      this.stations.setHeld(station);
+      this.station = station;
+    } else {
+      const at = { x: 0, y: 0 };
+      if (snapshot.bowl.mix) return true;
+      day.press(at, now);
+      if (snapshot.bowl.whisking) this.steady.start(at, now);
+    }
+    this.heldKey = key;
+    return true;
+  }
 
   /** Only the front page responds. No shortcut accepts a purchase, reset or change of day. */
   private shortcut(key: string): ButtonName | null {
@@ -561,6 +616,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     if (back && canPause(day)) return 'pause';
     if (day.screen === 'story' && !day.act && (key === 'enter' || key === ' ')) return 'next';
     if (day.screen !== 'service' || this.covered) return null;
+    if (key === 'enter' && day.tasting !== 'sip' && !this.heldKey && !this.pointers.touchingBowl) return 'paw';
     if (!day.tasting && key === 'g') return 'goal';
     if (day.tasting !== 'sip' && (key === 'r' || key === '?')) return 'help';
     return null;
@@ -569,7 +625,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   down(x: number, y: number, timeMs: number): boolean {
     if (this.loading) return false;
     this.greet();
-    if (!this.serviceReady) return false;
+    if (!this.serviceReady || this.heldKey) return false;
     if (this.resized) this.fitScreen();
     const { act, home, paused } = this.snapshot;
     if (act && !home && !paused && !this.home.visible && !this.stop.visible) {
@@ -592,7 +648,9 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       if (this.keepsake.tap(x, y)) this.speaker.button();
       return false;
     }
-    this.day.press(this.toBowl(x, y), timeMs);
+    const at = this.toBowl(x, y);
+    this.day.press(at, timeMs);
+    if (this.snapshot.bowl.whisking && !this.snapshot.bowl.mix) this.steady.start(at, timeMs);
     return true;
   }
 
@@ -615,7 +673,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       return;
     }
     if (this.regrip && (this.snapshot.bowl.phase === 'whisk' || this.snapshot.bowl.peel)) this.day.press(this.toBowl(x, y), timeMs);
-    else this.day.move(this.toBowl(x, y), timeMs);
+    else if (!this.steady.hand(this.toBowl(x, y))) this.day.move(this.finger, timeMs);
     this.regrip = false;
   }
 
@@ -796,7 +854,11 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     if (page === 'close' && this.savePage.visible) return this.savePage.close();
     if (page === 'turn') return this.book.turnPage();
     if (page === 'close') return this.pages.forEach((one) => one.close());
-    if (page === 'pairs') return this.pairs.show(this.day.progress);
+    if (page === 'pairs') {
+      const progress = this.day.progress;
+      this.pictures.preview(pairFaces(progress));
+      return this.pairs.show(progress);
+    }
     if (page !== 'garden' && page !== 'book' && page !== 'map' && page !== 'tasks' && page !== 'settings') return;
     if (page === 'book') this.pictures.preview(REGULARS.filter(guest => this.snapshot.friends[guest] !== undefined).map((guest) => `${guest}-happy` as const));
     if (page === 'map') this.pictures.preview(PLACES_ON_MAP.map(({ sign }) => sign));
@@ -949,6 +1011,8 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
   }
 
   private letGo(): void {
+    this.heldKey = '';
+    this.steady.stop();
     this.regrip = false;
     this.station = null;
     this.stations?.setHeld(null);

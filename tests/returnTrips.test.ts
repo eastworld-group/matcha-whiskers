@@ -1,3 +1,4 @@
+import type { Progress } from '../src/logic/DayRun';
 import { expect, it } from 'vitest';
 import { PARTS } from '../src/config/content';
 import { stampsOf, TRAILS } from '../src/config/trails';
@@ -20,7 +21,7 @@ it.each(TRAILS)('awards each $title stop once, after a return, and pays only onc
     expect(r.now.stamps).toContain(day);
   }
   const game = fromCode(toCode(r.run.progress))!;
-  r = new Robot(game);
+  r = new Robot(game as Progress);
   expect(r.now.stamps).toEqual(days);
   r.run.playAgain();
   r.playDay();

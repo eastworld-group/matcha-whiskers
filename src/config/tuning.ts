@@ -5,6 +5,7 @@
 export const TUNING = {
   /** Keep the longer road on disk. Only decode a short stretch into graphics memory. */
   prefetch: { days: 2 },
+  steady: { delay: 0.52, slop: 0.14, reach: 0.48, strokes: 5.2 },
   teaLine: { seconds: 0.62, bounce: 0.55, glow: 0.28 },
   pairs: {
     miss: 1.15, peek: 2.6, match: 0.52, flip: 0.21, cheer: 0.85, win: 2.4,

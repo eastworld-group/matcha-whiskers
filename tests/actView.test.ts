@@ -1,3 +1,4 @@
+import { SteadyWhisk } from '../src/logic/SteadyWhisk';
 import type * as Phaser from 'phaser';
 import { afterEach, expect, it, vi } from 'vitest';
 import { SoundPresenter } from '../src/audio/SoundPresenter';
@@ -131,7 +132,7 @@ it('routes the first tap to the words alone and keeps Skip, mute and pause avail
   const layout = computeLayout(568, 320, none, 2);
   const spread = storyPlace(layout, 'right');
   const scene: DayScene = Object.assign(Object.create(DayScene.prototype), {
-    day: r.run, touched: true, home: {}, stop: {}, evening: {}, buttonHeld() {}, stations: { setHeld() {} },
+    day: r.run, serviceReady: true, steady: new SteadyWhisk(), touched: true, home: {}, stop: {}, evening: {}, buttonHeld() {}, stations: { setHeld() {} },
     hud: { onPause: (x: number) => x === layout.pause.x, onMute: (x: number) => x === layout.mute.x },
     story: { action, finishLine: () => false, onSkip: (x: number) => x === spread.skip.x },
   });
