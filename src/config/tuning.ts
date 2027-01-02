@@ -620,6 +620,15 @@ export const TUNING = {
     nextRise: 2,
     replyPulse: 0.025,
   },
+  /** Separate painted layers. Offsets are in the 520/560 px source drawings. */
+  acting: {
+    release: 0.26, liftTime: 0.19, shakes: 6, fans: 4, encore: 5, offset: 0.37,
+    shake: 33, pour: 0.72, fan: 0.55, paw: 27, pouring: 0.55,
+    resolution: 0.6, gazeLag: 0.16, glance: 6, dip: 8,
+    stitch: 6, cross: 0.115, wave: 15, waveAngle: 0.28,
+    lift: 0.048, greeting: 0.14, tail: 0.29, tailHappy: 0.48, wag: 3.1,
+    bow: 0.11, reach: 0.035, rise: 0.038, roll: 0.052, delay: 0.12,
+  },
   home: {
     /** How clearly the version number shows. */
     version: 0.75,

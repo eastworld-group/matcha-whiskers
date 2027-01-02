@@ -24,6 +24,10 @@ How it feels is set in `src/config/tuning.ts`, the days in `src/config/content.t
 
 ## While playing
 
+**Share a table.** Turn on **Home → Settings → Shared tables** to seat two cats at one table. Tap a cat or its order to choose who gets the next drink. Each side has its own bill. Clearing one side leaves the other guest in place. An odd seat stays single, and Grandma still gets the first bowl to herself. This choice stays on the device. The number of seats and orders stays the same.
+
+Tap Chasen and Hana at Home to see their greetings. During service, look for Soba’s sieve, Sumi’s kettle and Kiku’s little fan. The helpers use the space beside the ingredients. They don’t need a tap.
+
 **Whisk by hand or hold still.** After pouring, put a finger on the tea and keep it there for half a second to start steady strokes. Lift to stop or move to take over. The green ring means ready. The gold ring means silky.
 
 On Days 68–70 and 75–78, tap **Tap to switch bonus** on the menu to choose three extra coins per silky bowl or four per guest heart. Pick all six tastes yourself or use **Chasen’s picks**. Your selection stays with the saved day.

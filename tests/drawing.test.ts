@@ -126,8 +126,11 @@ function counter(robot: Robot) {
   const terrace = new TerraceView(scene, robot.bus, pool);
   vi.spyOn(ArtSheet.prototype, 'paint').mockImplementation(() => {});
   const layout = computeLayout(568, 320, { top: 0, left: 0, right: 0, bottom: 0 }, 3);
+  kitchen.prepareCrew(robot.now.upgrades);
   for (const view of [kitchen, waiter, terrace]) view.layout(layout);
   const frame = () => {
+    // A subsequent day with the same staff must reuse every prepared layer.
+    kitchen.prepareCrew(robot.now.upgrades);
     pool.update(robot.now);
     for (const view of [kitchen, waiter, terrace]) view.update(robot.now, 50);
   };
