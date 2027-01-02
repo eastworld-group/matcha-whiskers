@@ -10,10 +10,10 @@ import type { CookerId, CookSlot, DaySnapshot, GameEvents, ItemId, Parcel, Sourc
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
 import { brushArt } from './applePeel';
 import { Drawings } from './drawing';
-import { clamp01, follow, lerp, pop, smooth } from './motion';
+import { CALM, clamp01, follow, lerp, pop, smooth } from './motion';
 import { COLOUR, PAINT } from './palette';
-import { blink, fit, picture, scaleFor, served, swap, toolArt } from './pictures';
-import { SoftCat } from './SoftCat';
+import { fit, picture, scaleFor, served, swap, toolArt } from './pictures';
+import { cookArt, CookView } from './CookView';
 import { DEPTH, type DayView } from './View';
 
 const { kitchen: motion, ui, staff: crew } = TUNING;
@@ -82,7 +82,8 @@ interface Cooker {
 }
 
 interface Helper {
-  readonly cat: SoftCat;
+  cook?: CookView;
+  work: number;
   readonly name: 'soba' | 'sumi' | 'kiku';
   readonly side: 0 | 1 | 2;
   happy: number;
@@ -130,7 +131,7 @@ export class KitchenView implements DayView {
   private held: string | null = null;
   private press = 0;
 
-  constructor(scene: Phaser.Scene, bus: EventBus<GameEvents>, private readonly drawings = new Drawings(scene)) {
+  constructor(private readonly scene: Phaser.Scene, bus: EventBus<GameEvents>, private readonly drawings = new Drawings(scene)) {
     const art = (this.art = new ArtSheet(scene));
     art.add('glow', box(54), (pen) => {
       ellipse(pen, 0, 0, 50, 50);
@@ -172,17 +173,17 @@ export class KitchenView implements DayView {
     this.paw = picture(scene, 'paw-button').setDepth(DEPTH.kitchen + 0.1);
     this.flyers = Array.from({ length: PARCELS }, () => ({ image: picture(scene, 'usucha').setVisible(false), id: 0, item: 'usucha' as ItemId, table: -1, age: 0, x: 0, y: 0 }));
     this.kitten = picture(scene, 'kitten-sneak').setDepth(DEPTH.kitchen - 0.5).setVisible(false);
+    cookArt(this.art);
     this.helpers = (['soba', 'sumi', 'kiku'] as const).map((name, i) => ({
-      name, side: i as 0 | 1 | 2, happy: 0, shown: 0, cat: new SoftCat(scene, 'kasa-wait', i * 0.5),
+      name, side: i as 0 | 1 | 2, happy: 0, shown: 0, work: 0,
     }));
-    for (const { cat, side } of this.helpers) cat.mesh.setDepth(DEPTH.sill + (side === 2 ? 0.4 : 0.6 + side * 0.1)).setVisible(false);
     const [soba, sumi, kiku] = this.helpers as [Helper, Helper, Helper];
     this.offs = [
       bus.on('sent', ({ parcel, from }) => this.launch(parcel, from)),
       bus.on('parked', ({ tray }) => (this.trays[tray]!.pop = 0)),
       bus.on('grill', ({ stage, slot, on }) => {
         if (stage === 'golden') this.cookerOf(on).ages[slot] = 0;
-        if (stage !== 'empty') kiku.happy = 1;
+        if (stage !== 'empty') kiku.happy = kiku.work = 1;
       }),
       bus.on('notYet', ({ what, index }) => {
         if (what === 'paw' || what === 'wrong') this.pawWiggle = 1;
@@ -191,10 +192,13 @@ export class KitchenView implements DayView {
         else if (what === 'tray' && index !== undefined && this.trays[index]) this.trays[index].wiggle = 1;
       }),
       bus.on('peeled', ({ whole }) => { if (whole) this.flight = 0; }),
-      bus.on('screen', () => { this.flight = 1; }),
-      bus.on('cake', () => (this.cakePop = 0)),
-      bus.on('sift', () => (soba.happy = 1)),
-      bus.on('pourStart', () => (sumi.happy = 1)),
+      bus.on('screen', () => {
+        this.flight = 1;
+        for (const helper of this.helpers) helper.happy = helper.work = 0;
+      }),
+      bus.on('cake', () => { this.cakePop = 0; kiku.happy = kiku.work = 1; }),
+      bus.on('sift', () => (soba.happy = soba.work = 1)),
+      bus.on('pourStart', () => (sumi.happy = sumi.work = 1)),
       bus.on('party', ({ on }) => on && this.helpers.forEach((helper) => (helper.happy = 1))),
       bus.on('screen', () => this.flyers.forEach((flyer) => this.land(flyer))),
     ];
@@ -270,7 +274,7 @@ export class KitchenView implements DayView {
     for (const { plates, foods, steam, glow } of this.cookers) for (const image of [...plates, ...foods, ...steam, glow]) image.destroy();
     for (const image of [this.brush, this.oven, this.light, this.rose, ...this.flowers, this.cake, this.cakeGlow, this.paw, this.pawGlow, this.kitten, this.photo]) image.destroy();
     for (const { image } of this.flyers) image.destroy();
-    for (const { cat } of this.helpers) cat.destroy();
+    for (const { cook } of this.helpers) cook?.destroy();
     this.timer.destroy();
     this.link.destroy();
     this.extra.destroy();
@@ -605,25 +609,29 @@ export class KitchenView implements DayView {
     image.setFlipX(false).setPosition(x, y + (1 - peek) * height - jump * height);
   }
 
-  private showHelper(helper: Helper, { upgrades, screen }: DaySnapshot, dt: number): void {
-    const { cat, name, side } = helper;
+  private showHelper(helper: Helper, { upgrades, screen, bowl, recipe }: DaySnapshot, dt: number): void {
+    const { name, side } = helper;
     const { x, y, height } = side === 2 ? menderPlace(this.place) : staffPlace(this.place, side);
-    helper.shown = follow(helper.shown, upgrades[name] > 0 && height > 24 && screen === 'service' ? 1 : 0, motion.helperLag, dt);
-    cat.mesh.setVisible(helper.shown > 0.02);
-    if (!cat.mesh.visible) return;
-    helper.happy = Math.max(0, helper.happy - dt / crew.happySeconds);
-    cat.show(helper.happy > 0 ? `${name}-happy` : blink(`${name}-wait`, this.clock, side * 0.5 + 0.2));
-    const hop = helper.happy > 0 ? Math.abs(Math.sin((helper.happy * crew.happySeconds * Math.PI) / crew.hopSeconds)) * crew.hop : 0;
-    const swing = Math.sin((this.clock / crew.swingSeconds + side * 0.4) * Math.PI * 2);
-    const { pose } = cat;
-    pose.breath = Math.sin((this.clock / crew.breathSeconds) * Math.PI * 2) * crew.breath;
-    pose.tilt = swing * crew.tilt;
-    // They mostly watch the bowl, and glance down at it while you work.
-    pose.look = (side === 2 ? -crew.look : crew.look) + swing * 0.3;
-    pose.nod = Math.max(0, swing) * crew.nod;
-    const scale = height / cat.height;
-    cat.mesh.setPosition(x, y - hop * height).setAlpha(helper.shown).setScale(scale * (1 - hop * 0.5), scale * (1 + hop * 0.5));
-    cat.settle(dt);
+    const visible = upgrades[name] > 0 && height > 24 && screen === 'service';
+    helper.shown = follow(helper.shown, visible ? 1 : 0, motion.helperLag, dt);
+    if (helper.shown <= 0.02) {
+      helper.cook?.cat.root.setVisible(false);
+      return;
+    }
+    // The day loader only brings in hired cats. Never bake a missing portrait.
+    const depth = DEPTH.sill + (side === 2 ? 0.4 : 0.6 + side * 0.1);
+    const cook = helper.cook ??= new CookView(this.scene, this.art, name, depth);
+    const elapsed = recipe ? 0 : dt / crew.happySeconds;
+    helper.happy = Math.max(0, helper.happy - elapsed);
+    helper.work = Math.max(0, helper.work - elapsed);
+    if (name === 'sumi' && bowl.phase === 'pour' && bowl.water > 0) {
+      helper.work = Math.max(helper.work, TUNING.acting.pouring);
+    }
+    const breath = CALM ? 0 : Math.sin(Math.PI * 2 * (this.clock / crew.breathSeconds + side * TUNING.acting.offset)) * crew.breath;
+    const stretch = CALM ? 0 : Math.sin(helper.happy * Math.PI * 2) * helper.happy * crew.hop;
+    const scale = height / cook.cat.height;
+    cook.cat.root.setVisible(true).setPosition(x, y).setScale(scale, scale * (1 + breath + stretch)).setAlpha(helper.shown);
+    cook.update(name, side, this.clock, dt, helper.happy, helper.work, upgrades);
   }
 }
 

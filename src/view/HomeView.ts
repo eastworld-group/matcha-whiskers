@@ -14,14 +14,14 @@ import { CALM, follow, smooth } from './motion';
 import { lampsLit, TruckParts } from './moments';
 import { COLOUR, INK, PAINT } from './palette';
 import { blink, Crisp, picture, rigPaint, swap } from './pictures';
-import { SoftCat } from './SoftCat';
+import { LayeredCat } from './LayeredCat';
 import { label, sharpen } from './text';
 import { backdropsFor } from './TruckView';
 import { DEPTH, type DayView } from './View';
 
 export type { HomeButton } from './homeLayout';
 
-const { home: feel, ui } = TUNING;
+const { home: feel, ui, acting } = TUNING;
 const TAU = Math.PI * 2;
 type Image = Phaser.GameObjects.Image;
 type Text = Phaser.GameObjects.Text;
@@ -39,8 +39,9 @@ export class HomeView implements DayView {
   private readonly truck: Image;
   private readonly fittings: TruckParts;
   private readonly shade: Image;
-  private readonly chasen: SoftCat;
-  private readonly hana: SoftCat;
+  private readonly chasen: LayeredCat;
+  private readonly tail: Image;
+  private readonly hana: LayeredCat;
   private readonly bowl: Image;
   private readonly steam: Image[];
   private readonly texts: Text[] = [];
@@ -80,13 +81,16 @@ export class HomeView implements DayView {
 
     this.truck = picture(scene, 'rig-1').setPosition(TRUCK.x, TRUCK.y);
     this.shade = art.image('shade').setPosition(TRUCK.x, TRUCK.y - 6);
-    this.chasen = new SoftCat(scene, 'chasen-stand');
-    this.hana = new SoftCat(scene, 'hana-sit', feel.phase);
+    this.chasen = new LayeredCat(scene, 'chasen');
+    this.hana = new LayeredCat(scene, 'hana');
     this.fittings = new TruckParts(scene);
     front.add([this.shade, this.truck, ...this.fittings.images]);
+    this.tail = picture(scene, 'chasen-tail-up');
     for (const [cat, at] of [[this.chasen, CHASEN], [this.hana, HANA]] as const) {
       const feet = at.y + at.h / 2;
-      front.add([art.image('shade').setPosition(at.x, feet - 3), cat.mesh.setPosition(at.x, feet)]);
+      front.add(art.image('shade').setPosition(at.x, feet - 3));
+      if (cat === this.chasen) front.add(this.tail);
+      front.add(cat.root.setPosition(at.x, feet));
     }
     this.bowl = small.image('usucha', BOWL.w).setPosition(BOWL.x, BOWL.y);
     this.steam = [art.image('steam'), art.image('steam')];
@@ -175,11 +179,9 @@ export class HomeView implements DayView {
     // A pat belongs to the picture. It never opens a page.
     if (within(CHASEN, px, py)) {
       this.chasenGlad = feel.petSeconds;
-      if (!CALM) this.chasen.knock(feel.knock);
     }
     if (within(HANA, px, py)) {
       this.hanaGlad = feel.petSeconds;
-      if (!CALM) this.hana.knock(-feel.knock);
     }
     return null;
   }
@@ -234,6 +236,8 @@ export class HomeView implements DayView {
   }
 
   destroy(): void {
+    this.chasen.destroy();
+    this.hana.destroy();
     this.sheet.destroy();
     this.small.destroy();
     this.art.destroy();
@@ -297,29 +301,37 @@ export class HomeView implements DayView {
     const knit = turn > feel.together && turn < feel.together + feel.knitting;
     this.chasenGlad = Math.max(0, this.chasenGlad - dt);
     this.hanaGlad = Math.max(0, this.hanaGlad - dt);
-    chasen.show(this.chasenGlad || smile ? 'chasen-happy' : blink('chasen-stand', clock, feel.phase));
-    hana.show(this.hanaGlad || smile ? 'hana-happy' : knit ? 'hana-knit' : blink('hana-sit', clock, 1 - feel.phase));
-    this.pose(chasen, CHASEN, together, false, dt);
-    this.pose(hana, HANA, together, knit && !this.hanaGlad, dt);
-    this.bowl.setVisible(!this.chasenGlad && !smile);
+    const serving = this.chasenGlad > 0 || smile;
+    const waving = this.hanaGlad > 0 || smile;
+    this.pose(chasen, CHASEN, together, serving, false, dt);
+    this.pose(hana, HANA, together, waving, knit && !waving, dt);
+    hana.hanaHands(knit && !waving, waving, Math.sin(clock * feel.stitch));
+    const { x, y, scaleX, scaleY } = chasen.root;
+    const wag = serving ? acting.tailHappy : acting.tail;
+    this.tail.setPosition(x - 116 * scaleX, y - 146 * scaleY).setScale(scaleX, scaleY)
+      .setRotation(CALM ? 0 : wag * Math.sin(clock * acting.wag));
+    // Tray, tea and steam share the same moving anchor.
+    this.bowl.setPosition(x + 142 * scaleX, y - 223 * scaleY);
     for (let i = 0; i < this.steam.length; i++) {
       const t = (clock / feel.steamSeconds + i / this.steam.length) % 1;
-      const x = BOWL.x + Math.sin(t * TAU) * feel.drift;
-      this.steam[i]!.setVisible(this.bowl.visible && !CALM).setPosition(x, BOWL.y - 18 - t * feel.rise)
+      const x = this.bowl.x + Math.sin(t * TAU) * feel.drift;
+      this.steam[i]!.setVisible(this.bowl.visible && !CALM).setPosition(x, this.bowl.y - 18 - t * feel.rise)
         .setAlpha(Math.sin(Math.PI * t) * feel.steamAlpha);
     }
   }
 
-  private pose(cat: SoftCat, at: Box, together: boolean, knit: boolean, dt: number): void {
+  private pose(cat: LayeredCat, at: Box, together: boolean, happy: boolean, knit: boolean, dt: number): void {
     const first = cat === this.chasen;
-    const swing = Math.sin(TAU * (this.clock / feel.breathSeconds + (first ? 0 : feel.phase)));
-    const { pose } = cat;
-    pose.breath = CALM ? 0 : swing * feel.breath;
-    pose.tilt = CALM ? 0 : swing * feel.tilt;
-    pose.look = follow(pose.look, CALM ? 0 : (together ? (first ? 1 : -1) : swing) * feel.glance, feel.glanceLag, dt);
-    pose.nod = knit && !CALM ? Math.sin(this.clock * feel.stitch) * feel.nod : 0;
-    cat.mesh.setScale(at.h / cat.height);
-    cat.settle(dt);
+    const phase = first ? feel.phase : 1 - feel.phase;
+    const swing = Math.sin(TAU * (this.clock / feel.breathSeconds + phase));
+    const shut = blink(first ? 'chasen-stand' : 'hana-sit', this.clock, phase).endsWith('-blink');
+    const glance = together ? (first ? 1 : -1) : swing * feel.glance;
+    const greeting = happy ? Math.sin(this.clock * feel.stitch) : 0;
+    cat.pose(dt, shut, happy, swing * feel.tilt + greeting * acting.greeting, glance,
+      knit ? Math.sin(this.clock * feel.stitch) : greeting);
+    const scale = at.h / cat.height;
+    const stretch = CALM ? 0 : swing * feel.breath + greeting * acting.lift;
+    cat.root.setScale(scale * (1 - stretch / 2), scale * (1 + stretch));
   }
 }
 

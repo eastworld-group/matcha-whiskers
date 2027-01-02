@@ -1,4 +1,4 @@
-import { smooth } from './motion';
+import { lerp, smooth } from './motion';
 
 /** The grid under a soft picture. More columns than rows would not show, and this keeps ten cats cheap. */
 export const COLUMNS = 8;
@@ -76,4 +76,14 @@ export function bend(vertices: number[], { width, height, anchorX, anchorY, neck
       vertices[i + 1] = y;
     }
   }
+}
+
+/** Read a point inside a bent square of the cat's grid. Each corner holds x, y, u, v. */
+export function onGrid(vertices: readonly number[], x: number, y: number, axis: 0 | 1): number {
+  const col = x * COLUMNS;
+  const row = y * ROWS;
+  const stride = (COLUMNS + 1) * 4;
+  const top = Math.floor(row) * stride + Math.floor(col) * 4 + axis;
+  const bottom = top + stride;
+  return lerp(lerp(vertices[top]!, vertices[top + 4]!, col % 1), lerp(vertices[bottom]!, vertices[bottom + 4]!, col % 1), row % 1);
 }

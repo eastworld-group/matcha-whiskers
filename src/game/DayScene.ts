@@ -215,7 +215,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     const day = this.snapshot;
     const names = new Set<ArtName>([
       'rig-1', rigOf(day.upgrades), rigPaint(day, rigOf(day.upgrades)), ...backdropsFor(day.day).slice(0, 1),
-      'chasen-stand', 'chasen-stand-blink', 'chasen-happy', 'hana-sit', 'hana-sit-blink', 'hana-happy', 'hana-knit',
+      'chasen-stand', 'chasen-stand-blink', 'chasen-give', 'chasen-tail-up', 'hana-sit', 'hana-sit-blink', 'hana-happy', 'hana-knit',
       'postie-happy', 'usucha', 'star', 'coin', 'icon-settings', 'icon-code', 'icon-again', 'icon-shake', 'icon-music',
       'icon-map', 'icon-tasks', 'lantern', 'icon-house', 'grandma-idle',
     ]);

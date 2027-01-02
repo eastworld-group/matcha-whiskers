@@ -12,6 +12,7 @@ import {
   FLIP_FACE, flipPlace, GOODNIGHT, HOUSE, isNew, type Line, moreToCome, nameOf, onShelf, PAGE_DOTS, PAGE_FACE, PAGES, pagesFor, goalWords, SILKY, PART, PART_EFFECT, PART_ICON, PART_NAME, PART_PRICE, PURSE,
   CREW, reachedDay, ROAD, STAR_WORDS, STAR_Y, type ShelfTab, SMALLEST, TAB_FACE, tabPlace, TABS, TITLE, touchAreas, TRUCK, waitsUntil, within,
 } from './eveningLayout';
+import { cheer } from './crewMotion';
 import { drawHeart } from './hearts';
 import { CALM, follow, lerp, pop, smooth } from './motion';
 import { earnedSeal, farewellAge, lastGuest, sealAt, TruckParts } from './moments';
@@ -331,6 +332,7 @@ export class DayEndView implements DayView {
       if (!this.whiskReceipt) this.stale = true;
     }
     if (opened) {
+      this.clock = 0;
       this.carry = this.onTerrace;
       this.welcome(day);
     }
@@ -448,10 +450,6 @@ export class DayEndView implements DayView {
     for (const { part, picture: next } of RIGS) if (part && upgrades[part] > 0) rig = next;
     rig = rigPaint(day, rig);
     if (rig !== this.rig) swap(this.truck, (this.rig = rig));
-    for (let i = 0; i < this.crew.length; i++) {
-      const { part, x, before } = CREW[i]!;
-      this.crew[i]!.setVisible(upgrades[part] > 0).setX(upgrades.couple ? x : before);
-    }
     this.truckHop = Math.max(0, this.truckHop - dt * ui.hopSpeed);
     // On the way to the next day the truck drives off the page.
     this.leaving = this.active ? 0 : this.leaving + dt;
@@ -459,6 +457,13 @@ export class DayEndView implements DayView {
     const hop = Math.sin(this.truckHop * Math.PI);
     this.truck.setPosition(TRUCK.x - this.leaving * this.leaving * ui.driveOff, TRUCK.y).setScale(size * (1 + hop * 0.08), size * (1 + hop * 0.14));
     this.fittings.follow(this.truck, upgrades, true);
+    for (let i = 0; i < this.crew.length; i++) {
+      const { part, x, before, y, w } = CREW[i]!;
+      const beat = CALM ? 0 : cheer(this.clock, i);
+      this.crew[i]!.setVisible(upgrades[part] > 0)
+        .setPosition((upgrades.couple ? x : before) + this.truck.x - TRUCK.x, y - beat * w * TUNING.acting.greeting)
+        .setRotation((i % 2 ? 1 : -1) * beat * TUNING.acting.bow);
+    }
   }
 
   /** The cards of the open tab. */

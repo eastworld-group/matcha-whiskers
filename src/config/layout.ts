@@ -303,7 +303,10 @@ export function railPlace({ stage, view, ui }: Layout, index: number): Standing 
 /** A hired cat stands between the tools and the bowl: 0 Soba behind, 1 Sumi in front. Bottom middle. */
 export function staffPlace({ left }: Layout, side: 0 | 1): Standing {
   const w = staffWidth(left);
-  return { x: left.x + left.w - w * (side === 0 ? 0.42 : 0.62), y: left.y + left.h * (side === 0 ? 0.5 : 1.02), height: Math.min(w * 1.25, left.h * 0.52) };
+  // Reserve both whiskers even at full tilt, plus space for the centre cancel button.
+  const height = Math.min(w * 0.8, left.h * 0.39);
+  const y = left.y + left.h * (side === 0 ? 0.42 : 0.99);
+  return { x: left.x + left.w - w / 2, y, height };
 }
 
 /** Kiku looks over the back edge of the counter, behind the little plant: bottom middle. */

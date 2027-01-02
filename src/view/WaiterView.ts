@@ -7,17 +7,23 @@ import type { EventBus } from '../shared/events';
 import type { DaySnapshot, GameEvents } from '../shared/types';
 import { ArtSheet, box, ellipse, finish } from './ArtSheet';
 import { Drawings } from './drawing';
-import { follow, lerp, smooth } from './motion';
+import { CALM, follow, lerp, smooth } from './motion';
 import { bowAt, farewellAge, farewellTurn, lastGuest } from './moments';
 import { INK } from './palette';
 import { blink, fit, picture } from './pictures';
+import { onGrid } from './soft';
 import { SoftCat } from './SoftCat';
 import { DEPTH, floorDepth, type DayView } from './View';
 
 const { chasen: motion } = TUNING;
 const { farewell } = motion;
 /** The tray in his paws, as shares of the picture from its bottom middle. */
-const TRAY = { x: 0.29, y: 0.425, lower: 0.03 };
+const TRAY = { x: 0.29, y: 0.425 };
+// The tray itself changes drawing during a turn. These are centres on its top surface.
+const SIDE = [383, 295] as const;
+const TURN = [333, 315] as const;
+const FRONT = [245, 327] as const;
+const GIVE = [361, 326] as const;
 const TRAY_BOX = box(24, 6);
 /** The root of his tail, in pixels of the picture from its bottom middle. */
 const TAIL = { x: -133, y: -160 };
@@ -202,7 +208,11 @@ export class WaiterView implements DayView {
     this.shadow.setPosition(x, y).setScale((tall / 110) * this.art.unit).setDepth(depth - 0.001);
 
     this.trail = follow(this.trail, bob, motion.cupLag, dt);
-    const front = 1 - Math.abs(this.turn);
+    const tray = frame === 'chasen-front' ? FRONT : frame === 'chasen-turn' ? TURN : frame === 'chasen-give' ? GIVE : SIDE;
+    const u = tray[0] / cat.width;
+    const vTop = tray[1] / cat.height;
+    const rotation = mesh.rotation || 0;
+    const cos = Math.cos(rotation), sin = Math.sin(rotation);
     for (let i = 0; i < this.cups.length; i++) {
       const cup = this.cups[i]!;
       const parcel = carrying[i];
@@ -210,11 +220,15 @@ export class WaiterView implements DayView {
       if (!parcel) continue;
       const dango = parcel.item === 'dango';
       this.drawings.showParcel(cup, parcel, upgrades);
-      const width = tall * (cat.width / cat.height);
-      const beside = carrying.length > 1 ? (i === 0 ? -0.09 : 0.1) : 0;
-      const sway = pose.sway * TRAY.y * TRAY.y * tall * side;
-      cup.setPosition(x + (TRAY.x * this.turn + beside) * width + sway, y - (TRAY.y - front * TRAY.lower + this.trail) * tall - (dango ? tall * 0.05 : 0));
-      cup.setRotation(dango ? 1.3 : -this.lean * side).setDepth(depth + 0.001 * (i + 1));
+      const offset = carrying.length === 1 ? 0 : i === 0 ? -0.09 : 0.1;
+      // Follow the tray through a step, a nod and both turn frames. Only the
+      // contents rock. The cup's foot stays in contact with the painted tray.
+      const across = u + offset * side;
+      const px = (mesh.vertices ? onGrid(mesh.vertices, across, vTop, 0) : (across - 0.5) * cat.width) * mesh.scaleX;
+      const py = (mesh.vertices ? onGrid(mesh.vertices, across, vTop, 1) : (vTop - 1) * cat.height) * mesh.scaleY;
+      cup.setPosition(mesh.x + px * cos - py * sin, mesh.y + px * sin + py * cos - (dango ? tall * 0.05 : 0));
+      const rock = CALM ? 0 : (bob - this.trail - this.lean) * side;
+      cup.setRotation(dango ? 1.3 : rock).setDepth(depth + 0.001 * (i + 1));
       cup.setScale(fit(cup, tall * (dango ? 1 : 0.27), tall * (dango ? 0.34 : 0.25)));
     }
   }
@@ -246,12 +260,12 @@ export class WaiterView implements DayView {
     // Seen from the front it comes out from behind his back.
     const x = TAIL.x * Math.abs(mesh.scaleX) * (this.turn || 0.01);
     tail.setPosition(mesh.x + x, mesh.y + TAIL.y * mesh.scaleY).setScale(mesh.scaleX, mesh.scaleY).setDepth(mesh.depth - 0.0005);
-    tail.setRotation((pose.sway + Math.sin(this.wag) * (busy ? motion.tailBusy : motion.tail)) * side);
+    tail.setRotation(CALM ? 0 : (pose.sway + Math.sin(this.wag) * (busy ? motion.tailBusy : motion.tail)) * side);
   }
 
   /** Every step leaves one small puff. */
   private showDust(walking: boolean, step: number, tall: number, dt: number): void {
-    if (walking && step !== this.foot) {
+    if (!CALM && walking && step !== this.foot) {
       this.foot = step;
       this.puff = (this.puff + 1) % PUFFS;
       this.ages[this.puff] = 0;
