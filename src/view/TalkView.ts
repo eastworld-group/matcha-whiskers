@@ -48,7 +48,7 @@ export function bubblePlace(layout: Layout, table: number, count: number, width:
   }
   const wide = Math.ceil(width) + 2 * PAD.x + 4;
   const tall = PAD.h + PAD.tail + 4;
-  const kitty = view.x + kittySpot(count).u * view.w;
+  const kitty = view.x + kittySpot(count, layout.pairs).u * view.w;
   const room = guestHeight(layout, count) * 0.6;
   const end = crew.kitty ? Math.min(right, kitty - room) : right;
   const scale = Math.min(textScale(layout), (bottom - top) / tall, (end - left) / wide);

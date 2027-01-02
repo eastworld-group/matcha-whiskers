@@ -1,5 +1,5 @@
 import type * as Phaser from 'phaser';
-import { QUARREL, SNOW } from '../config/content';
+import { CONTEST, QUARREL, SNOW } from '../config/content';
 import { EYES } from '../config/eyes';
 import { GUESTS, MANNERS } from '../config/guests';
 import { GATE, kittySpot, lineSpot, MOST_TABLES } from '../config/floor';
@@ -148,7 +148,7 @@ export class TerraceView implements DayView {
   constructor(private readonly scene: Phaser.Scene, bus: EventBus<GameEvents>, private readonly drawings = new Drawings(scene)) {
     const art = (this.art = new ArtSheet(scene));
     drawParts(art);
-    this.shared = Array.from({ length: Math.floor(MOST_TABLES / 2) }, () => art.image('shared').setVisible(false));
+    this.shared = Array.from({ length: Math.floor(MOST_TABLES / 2) }, () => picture(scene, 'table').setVisible(false));
     this.puff = art.image('puff').setVisible(false);
     this.tables = Array.from({ length: MOST_TABLES }, () => ({
       paw: art.image('paw').setVisible(false),
@@ -288,7 +288,7 @@ export class TerraceView implements DayView {
   private setTables(count: number): void {
     this.count = count;
     this.seats = this.upgrades.cushions;
-    this.kitty = kittySpot(count);
+    this.kitty = kittySpot(count, this.place.pairs);
     this.highNotes.length = this.summerNotes.length = this.summerSeals.length = 0;
     if (count > 1) this.preview = gateNote(this.place, count);
     for (let i = 0; count > 1 && i < count; i++) {
@@ -315,12 +315,17 @@ export class TerraceView implements DayView {
       table.setPosition(x, y).setScale(w / table.width).setDepth(floorDepth(v, 0));
       // Retain the two anchors for the cups, taps, seat bumps and separate bills.
       if (sharesTable(this.place, i, count)) {
+        const seat = guestPlace(this.place, i, count);
+        cushion.setPosition(seat.x, seat.y + seat.height * 0.05).setScale(seat.height / cushion.width);
         table.setVisible(false);
+        shadow.setVisible(i % 2 === 0);
         if (i % 2 === 0) {
           const other = tablePlace(this.place, i + 1, count);
+          const centre = (x + other.x) / 2;
           const top = this.shared[i / 2]!;
-          top.setPosition((x + other.x) / 2, y).setDepth(table.depth).setVisible(true)
-            .setScale((other.x - x + w) / top.width, h / top.height);
+          const width = h / 0.48;
+          top.setPosition(centre, y).setDepth(table.depth).setVisible(true).setScale(width / top.width);
+          shadow.setPosition(centre, y - 2).setScale(width / 100 * unit);
         }
       }
       dishes.setPosition(x - w * 0.14, y - h * 0.62).setScale((w * 0.32) / dishes.width).setDepth(floorDepth(v, 1));
@@ -459,13 +464,14 @@ export class TerraceView implements DayView {
     // A bow is made on the cushion, behind the table.
     const bows = guest.stage === 'leaving' && guest.progress < motion.bow;
     if (guest.stage === 'leaving') v = seatSpot(this.place, guest.table, this.count).v - (bows ? 0 : 0.05);
-    const tall = walkerHeight(place, v, this.count);
-    const size = GUESTS[guest.guest].size ?? 1;
+    const walking = walkerHeight(place, v, this.count);
+    const tall = this.count >= 3 && guest.stage === 'line' && guest.guest !== 'yama' ? Math.min(walking, place.view.w * 0.078, place.view.h * 0.32) : walking;
+    const size = Math.min(place.pairs ? 1.12 : Infinity, GUESTS[guest.guest].size ?? 1);
     const big = size > 1;
     const liftStep = big ? yama.lift : 1;
 
     if (guest.stage === 'line') {
-      const goal = spotPlace(place, lineSpot(guest.place));
+      const goal = spotPlace(place, this.count >= 3 ? { u: 0.183 - guest.place * 0.073, v: 0.94 } : lineSpot(guest.place));
       const before = actor.x;
       actor.x = follow(actor.x, goal.x, motion.lineLag, dt);
       actor.y = follow(actor.y, goal.y, motion.lineLag, dt);
@@ -715,9 +721,16 @@ export class TerraceView implements DayView {
     if (!seated) actor.burst.setVisible(false);
     actor.look = follow(actor.look, look, actor.noAge < motion.noSeconds ? motion.lookLag * 0.2 : motion.lookLag, dt);
     pose.look = actor.look;
-    cat.settle(dt);
+    const paired = (seated || bows) && sharesTable(place, guest.table, this.count);
+    const direction = paired ? (guest.table % 2 ? -1 : 1) : 0;
+    if (paired) {
+      const { inward, facing, glanceWeight } = TUNING.acting;
+      pose.sway += direction * inward;
+      pose.look = direction * facing + actor.look * glanceWeight;
+    }
+    cat.settle(dt, direction);
     // Keep the coins in front while the builder walks past each table.
-    const crossing = big && (guest.stage === 'walking' || (guest.stage === 'leaving' && !bows));
+    const crossing = (big || this.count >= 3) && (guest.stage === 'walking' || (guest.stage === 'leaving' && !bows));
     const depth = crossing ? floorDepth(Math.min(v, seatSpot(this.place, 0, this.count).v), -2) : floorDepth(v, seated || bows ? -1 : 0.5);
     mesh.setDepth(depth);
     this.showFeelings(actor, guest, depth);
@@ -1019,7 +1032,7 @@ export class TerraceView implements DayView {
     const { slip } = actor;
     const { unit } = this.art;
     const front = guest.stage === 'line' && guest.place === 0;
-    const wanted = guest.stage === 'waiting' || (front && day.guests.every((one) => one.stage !== 'walking'));
+    const wanted = guest.stage === 'waiting' || (front && !CONTEST.has(day.day) && day.guests.every((one) => one.stage !== 'walking'));
     slip.shown = follow(slip.shown, wanted ? 1 : 0, 1 / motion.slipSpeed / 2, dt);
     const shows = slip.shown > 0.03;
     slip.body.setVisible(shows);
@@ -1027,7 +1040,17 @@ export class TerraceView implements DayView {
     const small = guest.stage === 'line' || guest.stage === 'walking';
     const items = guest.order.length;
     const big = (GUESTS[guest.guest].size ?? 1) > 1;
-    if (big || (small && day.day >= FESTIVAL)) {
+    if (this.count >= 3 && small) {
+      // Preview the front order in the gap between the crew and the first table.
+      const { view } = this.place;
+      const height = Math.min(this.preview.h, view.w * 0.041);
+      slip.sign.setPosition(items > 1 ? -60 : -28, -28);
+      slip.body.setPosition(view.x + view.w * 0.177, view.y + view.h * 0.445).setScale(height / 100 * smooth(slip.shown));
+    } else if (this.count >= 3 && (!big || this.place.pairs)) {
+      const box = this.summerNotes[guest.table * 2 + items - 1]!;
+      slip.sign.setPosition(items > 1 ? -60 : -28, -28);
+      slip.body.setPosition(box.x, box.y).setScale(box.h / 100 * smooth(slip.shown));
+    } else if (big || (small && day.day >= FESTIVAL)) {
       const box = small ? this.preview : this.highNotes[guest.table * 2 + items - 1]!;
       const y = small ? Math.max(box.y, actor.y - actor.cat.tall - box.h / 2) : box.y;
       slip.sign.setPosition(items > 1 ? -60 : -28, -28);
@@ -1174,25 +1197,6 @@ function known(name: string, otherwise: ArtName): ArtName {
 }
 
 function drawParts(art: ArtSheet): void {
-  // One uninterrupted maple top, two woven placemats, a leaf inlay in the middle.
-  art.add('shared', { left: -120, top: -50, right: 120, bottom: 0 }, p => {
-    for (const x of [-95, 83]) {
-      p.beginPath();
-      p.roundRect(x, -23, 12, 22, 4);
-      finish(p, '#e3a469', INK, 1.7);
-    }
-    for (const y of [-43, -49]) {
-      p.beginPath();
-      p.roundRect(-119, y, 238, 33, 17);
-      finish(p, y === -49 ? '#ffdb9e' : '#e6a666', INK, 1.7);
-    }
-    for (const side of [-1, 1]) {
-      ellipse(p, side * 66, -32, 39, 10);
-      finish(p, '#ffe7bd', '#d59b61', 1.2);
-      ellipse(p, side * 4, -32, 5, 2.6, -side * 0.7);
-      finish(p, '#78944b', null);
-    }
-  });
   art.add('snowCap', box(18, 7), (pen) => {
     for (const [x, y, r] of [[-9, 0, 6], [0, -1, 9], [9, 0, 6]] as const) {
       ellipse(pen, x, y, r, r * 0.52);

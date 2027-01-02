@@ -19,7 +19,7 @@ export interface Box {
 
 export interface Layout {
   /** Pair neighbouring place settings on a single low table. */
-  readonly shared?: boolean;
+  readonly pairs?: number;
   readonly width: number;
   readonly height: number;
   /** Canvas pixels per CSS pixel. */
@@ -80,7 +80,7 @@ const BOWL_ABOVE = 0.84;
 const GAP = 7;
 
 /** `width` is the long side: whoever holds the phone upright sees the game turned, see `src/game/page.ts`. */
-export function computeLayout(width: number, height: number, safe: Insets, pixelRatio: number, shared = false): Layout {
+export function computeLayout(width: number, height: number, safe: Insets, pixelRatio: number, pairs = 0): Layout {
   const density = Math.min(pixelRatio, MAX_DENSITY, Math.sqrt(MAX_CANVAS_PIXELS / (width * height)));
   const innerWidth = width - safe.left - safe.right;
   const innerHeight = height - safe.top - safe.bottom;
@@ -99,7 +99,7 @@ export function computeLayout(width: number, height: number, safe: Insets, pixel
   return {
     width,
     height,
-    shared, density,
+    pairs, density,
     safe,
     ui,
     stage,
@@ -147,8 +147,27 @@ export function spotPlace({ view }: Layout, { u, v }: Spot): { x: number; y: num
   return { x: view.x + u * view.w, y: view.y + v * view.h };
 }
 
-/** Height of a guest sitting at a table. There is always room for the order above it. */
-export function guestHeight({ view }: Layout, tables: number): number {
+// Aisle for the queue and crew, then one touch lane per order.
+const GATE_WIDTH = 0.21;
+const SEATING = 0.78;
+const TABLE_LINE = 0.90;
+const SINGLE_LINE = 0.86;
+const DIAMETER = 1.55;
+const CARD = 0.69;
+
+function orderTop({ help, view }: Layout): number {
+  return help.y + help.h / 2 + Math.max(5, view.w * 0.01);
+}
+
+export function guestHeight(layout: Layout, tables: number): number {
+  const { view } = layout;
+  if (tables >= 3) {
+    // One lane per guest. Reserve the top buttons, a two-item order, ears
+    // and the back edge of the round tabletop before scaling the cast.
+    const room = view.y + view.h * (layout.pairs ? TABLE_LINE : SINGLE_LINE) - orderTop(layout) - Math.max(6, view.w * 0.01);
+    const back = layout.pairs ? DIAMETER * 0.48 * 0.66 : 1.22 * 0.48 * 0.72;
+    return Math.min(room / (CARD + 1.12 + back), view.w * 0.096);
+  }
   // One table is only there for Grandma's first bowl: everything comes closer.
   return Math.min((view.w / Math.max(3, tables)) * 0.56, view.h * 0.335) * (tables === 1 ? 1.3 : 1);
 }
@@ -160,27 +179,34 @@ export function nearness(v: number): number {
 
 /** Height of a cat on its feet. Heads are as big as on the guests who sit, so nobody grows or shrinks by standing up. */
 export function walkerHeight(layout: Layout, v: number, tables: number, chasen = false): number {
-  return guestHeight(layout, tables) * (chasen ? (tables === 1 ? 1.25 : 1.5) : 1.35) * nearness(v);
+  return guestHeight(layout, tables) * (chasen ? (tables === 1 ? 1.25 : 1.17) : 1.35) * nearness(v);
 }
 
-/** The saved table number identifies a place setting. Sharing changes furniture,
- * never an order, its delivery address, the queue limit or the other cat's coins. */
+/** Paired addresses come first. Extra furniture keeps its own single seats. */
 export function sharesTable(layout: Layout, seat: number, count: number): boolean {
-  return !!layout.shared && seat >= 0 && seat < count && (seat ^ 1) < count;
+  return seat >= 0 && seat < (layout.pairs ?? 0) * 2 && (seat ^ 1) < count;
 }
 
 export function seatSpot(layout: Layout, seat: number, count: number): Spot {
-  const a = tableSpot(seat, count);
-  if (!sharesTable(layout, seat, count)) return a;
-  const b = tableSpot(seat ^ 1, count);
-  // Keep space for two order slips, even on the narrowest landscape phone.
-  const gap = Math.min(Math.abs(a.u - b.u), Math.max(0.15, guestHeight(layout, count) * 1.64 / layout.view.w));
-  return { u: (a.u + b.u + (seat % 2 ? gap : -gap)) / 2, v: Math.max(a.v, b.v) };
+  if (count < 3) return tableSpot(seat, count);
+  if (!layout.pairs) return { u: tableSpot(seat, count).u, v: SINGLE_LINE };
+  const step = SEATING / count;
+  const gap = Math.min(step * 0.9, guestHeight(layout, count) * 1.34 / layout.view.w);
+  const inset = sharesTable(layout, seat, count) ? (seat % 2 ? -1 : 1) * (step - gap) / 2 : 0;
+  return { u: GATE_WIDTH + step * (seat + 0.5) + inset, v: TABLE_LINE };
 }
 
-/** A low table, by the middle of its feet. */
+/** A place setting, by the middle of its feet. Cups are closer together than cushions. */
 export function tablePlace(layout: Layout, table: number, tables: number): { x: number; y: number; w: number; h: number } {
-  const w = guestHeight(layout, tables) * 1.22;
+  const height = guestHeight(layout, tables);
+  if (sharesTable(layout, table, tables)) {
+    const seat = spotPlace(layout, seatSpot(layout, table, tables));
+    const other = spotPlace(layout, seatSpot(layout, table ^ 1, tables));
+    const width = height * DIAMETER;
+    const x = (seat.x + other.x) / 2 + (table % 2 ? 1 : -1) * width * 0.23;
+    return { x, y: seat.y, w: width * 0.46, h: width * 0.48 };
+  }
+  const w = height * 1.22;
   return { ...spotPlace(layout, seatSpot(layout, table, tables)), w, h: w * 0.48 };
 }
 
@@ -192,7 +218,12 @@ export function cupOffset(index: number, items: number): number {
 /** The guest behind the table: bottom middle of the picture, resting on the table's far edge. */
 export function guestPlace(layout: Layout, table: number, tables: number): Standing {
   const { x, y, h } = tablePlace(layout, table, tables);
-  return { x, y: y - h * 0.72, height: guestHeight(layout, tables) };
+  const height = guestHeight(layout, tables);
+  if (layout.pairs) {
+    const seat = spotPlace(layout, seatSpot(layout, table, tables));
+    return { x: seat.x, y: y - height * DIAMETER * 0.48 * 0.66, height };
+  }
+  return { x, y: y - h * 0.72, height };
 }
 
 // From the front edge back up the path beside the gate. Heights diminish with distance.
@@ -214,11 +245,13 @@ export function bathPlace({ view }: Layout): Standing {
 
 /** Grandma on her cushion, by the middle of its lower edge. She sits a little further away than the guests. */
 export function hanaPlace(layout: Layout, tables: number): Standing {
+  if (tables >= 3) return { ...spotPlace(layout, { u: 0.056, v: 0.56 }), height: guestHeight(layout, tables) };
   return { ...spotPlace(layout, hanaSpot(tables)), height: guestHeight(layout, tables) * (tables >= 5 ? 1.02 : 1.12) };
 }
 
 /** Gen on his mat, by the middle of its lower edge. Smaller, because he sits far at the back. */
 export function contestPlace(layout: Layout, tables: number): Standing {
+  if (tables >= 3) return { ...spotPlace(layout, { u: 0.16, v: 0.56 }), height: guestHeight(layout, tables) };
   return { ...spotPlace(layout, contestSpot(tables)), height: guestHeight(layout, tables) * 0.8 };
 }
 
@@ -228,15 +261,17 @@ const CHEEK = 0.2;
 
 /** The order slip above a guest, by centre. `tall` leaves room for something high on the head, as far as the screen has it. */
 export function slipPlace(layout: Layout, table: number, tables: number, items: number, tall = 0): Box {
-  const note = singleSlip(layout, table, tables, items, tall);
-  if (!layout.shared || tables < 4) return note;
-  // A narrow phone can push the outer cards in under the HUD. Reserve enough
-  // width for a two-item order at every seat before centring the inner cards.
-  const left = singleSlip(layout, 0, tables, 2, tall);
-  const right = singleSlip(layout, tables - 1, tables, 2, tall);
-  // With four or five places a wide card may sit beside its guest. Keep
-  // all centres on the same spacing, including narrow cards and habit signs.
-  return { ...note, x: left.x + table * (right.x - left.x) / (tables - 1) };
+  if (tables < 3) return singleSlip(layout, table, tables, items, tall);
+  const height = guestHeight(layout, tables);
+  const { view } = layout;
+  const h = Math.min(Math.max(30, height * CARD), view.w * SEATING / tables * 0.45);
+  const w = h * (items > 1 ? 1.62 : 0.98);
+  const seat = guestPlace(layout, table, tables);
+  const centre = view.x + view.w * (GATE_WIDTH + (table + 0.5) * SEATING / tables);
+  const inner = view.w * SEATING / tables / 2 - h * 0.96;
+  const x = layout.pairs ? Math.max(centre - inner, Math.min(centre + inner, seat.x))
+    : Math.min(seat.x, view.x + view.w - w / 2 - h * 0.12);
+  return { x, y: orderTop(layout) + h / 2, w, h };
 }
 
 function singleSlip(layout: Layout, table: number, tables: number, items: number, tall: number): Box {
@@ -267,9 +302,9 @@ export function tableTouch(layout: Layout, table: number, tables: number): Box {
   const slip = slipPlace(layout, table, tables, 1);
   const top = slip.y - slip.h / 2;
   const bottom = Math.min(view.y + view.h, y + view.h * 0.06);
-  if (sharesTable(layout, table, tables)) {
-    const other = tablePlace(layout, table ^ 1, tables);
-    return { x, y: (top + bottom) / 2, w: Math.abs(other.x - x), h: bottom - top };
+  if (layout.pairs) {
+    const w = view.w * SEATING / tables;
+    return { x: view.x + view.w * GATE_WIDTH + (table + 0.5) * w, y: (top + bottom) / 2, w, h: bottom - top };
   }
   const step = tables > 1 ? Math.abs(tableSpot(1, tables).u - tableSpot(0, tables).u) : 0.3;
   return { x, y: (top + bottom) / 2, w: view.w * Math.min(step, 0.2), h: bottom - top };
@@ -345,13 +380,13 @@ export function staffPlace({ left }: Layout, side: 0 | 1): Standing {
 /** Kiku looks over the back edge of the counter, behind the little plant: bottom middle. */
 export function menderPlace(layout: Layout): Standing {
   const { x, y, h } = plantPlace(layout);
-  return { x, y: y + h * 0.1, height: h * 1.5 };
+  return { x, y: y + h * 0.1, height: Math.min(h * 1.18, staffPlace(layout, 0).height * 1.18) };
 }
 
 /** The kitten peeks out from behind the grill: bottom middle of the picture. */
 export function kittenPlace(layout: Layout, foods: readonly FoodId[], pairDay = false): Standing {
   const grill = foodPlace(layout, 'grill', foods, pairDay);
-  return { x: grill.x, y: grill.y - grill.h * 0.24, height: Math.max(46, grill.h * 0.8) };
+  return { x: grill.x, y: grill.y - grill.h * 0.24, height: Math.max(42, Math.min(grill.h * 0.8, staffPlace(layout, 0).height * 1.1)) };
 }
 
 /** Lanterns along the top, by the middle of their upper edge. */
