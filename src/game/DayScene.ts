@@ -452,7 +452,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
       ...this.pages,
       this.stop,
     ];
-    this.addGame();
+    this.prepareCrew();
     this.bowl = new BowlView(this, bus);
     this.tools = new ToolsView(this, bus);
     this.bowlViews = [this.bowl, this.tools, new EffectsView(this, bus)];
@@ -466,8 +466,9 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
     keepOffline(offlinePictures(this.reached));
   }
 
-  /** Natsu's poses are measured in the constructor. Wait until the pair are hired. */
-  private addGame(): void {
+  /** Only build portraits and measure poses once the hired cats have arrived. */
+  private prepareCrew(): void {
+    this.kitchen.prepareCrew(this.snapshot.upgrades);
     if (this.gameView || !this.snapshot.upgrades.couple) return;
     this.gameView = new GameView(this);
     this.dayViews.push(this.gameView);
@@ -491,7 +492,7 @@ export class DayScene extends Phaser.Scene implements PointerHandler<ButtonName>
         hideLoading();
       }
       start();
-      this.addGame();
+      this.prepareCrew();
       if (before !== this.snapshot.day) {
         this.pictures.after(this.snapshot.day, this.reached, TUNING.prefetch.days);
         if (before < beforeUji && this.snapshot.day >= beforeUji) keepOffline(offlinePictures(this.snapshot.day));

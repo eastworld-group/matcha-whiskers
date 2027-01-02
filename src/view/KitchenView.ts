@@ -204,6 +204,17 @@ export class KitchenView implements DayView {
     ];
   }
 
+  /** Called after the day loader has supplied the hired cats, before the first frame. */
+  prepareCrew(upgrades: DaySnapshot['upgrades']): void {
+    for (const helper of this.helpers) {
+      const { name, side } = helper;
+      if (!upgrades[name] || helper.cook) continue;
+      const depth = DEPTH.sill + (side === 2 ? 0.4 : 0.6 + side * 0.1);
+      helper.cook = new CookView(this.scene, this.art, name, depth);
+      helper.cook.cat.root.setVisible(false);
+    }
+  }
+
   layout(layout: Layout): void {
     this.place = layout;
     this.stations = undefined;
@@ -618,9 +629,8 @@ export class KitchenView implements DayView {
       helper.cook?.cat.root.setVisible(false);
       return;
     }
-    // The day loader only brings in hired cats. Never bake a missing portrait.
-    const depth = DEPTH.sill + (side === 2 ? 0.4 : 0.6 + side * 0.1);
-    const cook = helper.cook ??= new CookView(this.scene, this.art, name, depth);
+    const { cook } = helper;
+    if (!cook) return;
     const elapsed = recipe ? 0 : dt / crew.happySeconds;
     helper.happy = Math.max(0, helper.happy - elapsed);
     helper.work = Math.max(0, helper.work - elapsed);
